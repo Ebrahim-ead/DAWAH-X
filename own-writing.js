@@ -1,7 +1,10 @@
 /* The EAD source is public; this gate controls only the DAWAH X entry. */
 (()=>{
  'use strict';
- const $=id=>document.getElementById(id),form=$('own-gate'),password=$('own-password'),button=$('own-submit'),status=$('own-status'),content=$('own-content'),list=$('own-list'),reader=$('own-reader'),article=$('own-article'),title=$('own-title'),source=$('own-source'),lock=$('own-lock'),back=$('own-back');
+ const $=id=>document.getElementById(id),form=$('own-gate'),password=$('own-password'),visibility=$('own-visibility'),stage=$('own-stage'),lockedCopy=$('own-locked-copy'),unlockedCopy=$('own-unlocked-copy'),button=$('own-submit'),status=$('own-status'),content=$('own-content'),list=$('own-list'),reader=$('own-reader'),article=$('own-article'),title=$('own-title'),source=$('own-source'),lock=$('own-lock'),back=$('own-back');
+ function setPasswordVisible(visible){password.type=visible?'text':'password';visibility.setAttribute('aria-pressed',String(visible));visibility.setAttribute('aria-label',visible?'পাসওয়ার্ড লুকান':'পাসওয়ার্ড দেখান');visibility.textContent=visible?'লুকান':'দেখুন'}
+ visibility.addEventListener('click',()=>{setPasswordVisible(password.type==='password');password.focus()});
+ const scrollBehavior=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
  const endpoint='https://dawahx-assistant.www-mdrazu55555.workers.dev/own-writing',base='https://ebrahim-ead.github.io/ead/';
  let articles=[];
  const tags=new Set('P BR H2 H3 H4 H5 STRONG B I EM UL OL LI BLOCKQUOTE A DIV SECTION ASIDE SPAN TABLE THEAD TBODY TR TD TH FIGURE FIGCAPTION IMG SUB SUP'.split(' '));
@@ -27,10 +30,10 @@
    copy(child,el);parent.appendChild(el);
   }};copy(parsed.body,fragment);return fragment;
  }
- function showList(){reader.hidden=true;article.replaceChildren();list.hidden=false;back.blur();list.scrollIntoView({block:'start',behavior:'smooth'})}
+ function showList(){reader.hidden=true;article.replaceChildren();list.hidden=false;back.blur();list.scrollIntoView({block:'start',behavior:scrollBehavior()})}
  function open(item){
   if(typeof item.html!=='string')return;
-  title.textContent=item.title;source.href=item.source;article.replaceChildren(safeArticle(item.html,item.source));list.hidden=true;reader.hidden=false;title.setAttribute('tabindex','-1');title.focus();reader.scrollIntoView({block:'start',behavior:'smooth'});
+  title.textContent=item.title;source.href=item.source;article.replaceChildren(safeArticle(item.html,item.source));list.hidden=true;reader.hidden=false;title.setAttribute('tabindex','-1');title.focus();reader.scrollIntoView({block:'start',behavior:scrollBehavior()});
  }
  function render(items){
   list.replaceChildren();for(const item of items){
@@ -47,12 +50,12 @@
   event.preventDefault();if(button.disabled||!password.value)return;
   button.disabled=true;status.textContent='যাচাই ও লেখা লোড করা হচ্ছে…';
   try{
-   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:password.value}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000)});password.value='';
+   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:password.value}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000)});password.value='';setPasswordVisible(false);
    if(!response.ok){status.textContent=response.status===401?'পাসওয়ার্ড সঠিক নয়।':response.status===429?'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।':'বিভাগটি এখন চালু নেই বা সংযোগে সমস্যা হয়েছে। পরে আবার চেষ্টা করুন।';return}
    const data=await response.json();if(!Array.isArray(data.articles)||!data.articles.length){status.textContent='নতুন প্রবন্ধ বিভাগটি এখনও প্রস্তুত নয়। কিছুক্ষণ পরে আবার চেষ্টা করুন।';return}
-   articles=data.articles;render(articles);content.hidden=false;form.hidden=true;list.hidden=false;reader.hidden=true;status.textContent='';lock.focus();
-  }catch(_){password.value='';status.textContent='সংযোগ পাওয়া যায়নি। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।'}finally{button.disabled=false}
+   articles=data.articles;render(articles);content.hidden=false;form.hidden=true;stage.classList.add('is-unlocked');lockedCopy.hidden=true;unlockedCopy.hidden=false;list.hidden=false;reader.hidden=true;status.textContent='';lock.focus();
+  }catch(_){password.value='';setPasswordVisible(false);status.textContent='সংযোগ পাওয়া যায়নি। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।'}finally{button.disabled=false}
  });
  back.addEventListener('click',showList);
- lock.addEventListener('click',()=>{articles=[];list.replaceChildren();article.replaceChildren();title.textContent='';source.removeAttribute('href');reader.hidden=true;content.hidden=true;form.hidden=false;status.textContent='';password.value='';password.focus()});
+ lock.addEventListener('click',()=>{articles=[];list.replaceChildren();article.replaceChildren();title.textContent='';source.removeAttribute('href');reader.hidden=true;content.hidden=true;form.hidden=false;stage.classList.remove('is-unlocked');lockedCopy.hidden=false;unlockedCopy.hidden=true;status.textContent='';password.value='';setPasswordVisible(false);password.focus()});
 })();
