@@ -76,6 +76,13 @@ export function verifyAnswer(raw,refs){
  }
  if(/তাওহিদ[^\n]{0,35}(?:তিন|3)টি?\s*(?:স্তর|প্রকার)[^\n]{0,50}ইসলাম[^\n]{0,30}ইমান[^\n]{0,30}ইহসান/u.test(normalized))return {answer,valid:false};
  if(/(?:রোজা|সিয়াম|সাওম)[^\n]{0,50}(?:ভাঙ|ভঙ্গ|ভাঙ্গ)[^\n]{0,30}কারন/u.test(normalized) && /(?:^|\n)\s*[0-9০-৯]+[.)।]\s*(?:অসুস্থ|সফর|ভ্রমণ|গর্ভবতী|গর্ভবতি|দুগ্ধবতী|দুগ্ধবতি)[^\n]{0,100}(?:রোজা|সিয়াম|সাওম)[^\n]{0,30}(?:ভঙ্গ|ভাঙ|ভাঙ্গ)/u.test(normalized))return {answer,valid:false};
+ // Live review exposed prescriptive isolation and presentation of one
+ // jurisprudential position as an uncontested rule. Fail closed on these
+ // specific formulations; this is not a general disagreement detector.
+ if(/গিবত/u.test(normalized)&&/(?:বাড়ি|বাসা|ঘর)(?:র|ের)?\s*(?:থেকে\s*)?বাইরে\s*(?:না\s*জাওয়া|না\s*যাওয়া|না\s*জেতে|না\s*যেতে)/u.test(normalized))return {answer,valid:false};
+ if(/(?:নামাজ|সালাত)/u.test(normalized)&&/হাত[^\n।]{0,35}(?:বুকের উপর|নাভির নিচে)[^\n।]{0,20}বাধতে হয়/u.test(normalized)&&!/(?:মতে|মতানুজায়ি|মতানুযায়ী|উৎসে|সুত্রে)/u.test(normalized))return {answer,valid:false};
+ if(/(?:নাভির|নাভীর) নিচে[^\n।]{0,45}(?:কোন|কোনো)\s*(?:সহিহ|সহীহ|সহিহ্)\s*হাদিস নেই/u.test(normalized))return {answer,valid:false};
+ if(/(?:ওজু|অজু|উজু)র?\s*ফরজ\s*(?:সয়|6)টি/u.test(normalized)&&!/(?:মতে|মতানুজায়ি|মতানুযায়ী|উৎসে|সুত্রে)/u.test(normalized))return {answer,valid:false};
  // Reviewed output converted a disputed narration on cupping into an
  // unqualified cause and attributed an altered rationale to it. Avoid
  // generating this combination pending independent scholarly review.
