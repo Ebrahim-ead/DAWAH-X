@@ -40,6 +40,7 @@
   if(!words.length||!selected.length){status.textContent=!words.length?'কমপক্ষে দুই অক্ষরের শব্দ লিখুন।':'অন্তত একটি বিভাগ নির্বাচন করুন।';ids.forEach(function(id){message(box(id),'অনুসন্ধানের জন্য শব্দ ও বিভাগ বেছে নিন।');});return;}
   var url=new URL(location.href);url.searchParams.set('q',q);history.replaceState(null,'',url.pathname+url.search);
   status.textContent='অনুসন্ধান চলছে…';ids.forEach(function(id){message(box(id),selected.includes(id)?'খোঁজা হচ্ছে…':'এই বিভাগ নির্বাচন করা হয়নি।');});
+  document.getElementById('unified-questions-more').href='questions.html?s='+encodeURIComponent(q);document.getElementById('unified-fatwa-more').href='fatwa.html?s='+encodeURIComponent(q);
   document.getElementById('unified-quran-more').href='quran.html#/search?q='+encodeURIComponent(q);document.getElementById('unified-hadith-more').href='hadith.html#/hadith2/search?q='+encodeURIComponent(q);
   var tasks={quran:function(){return quran(q,words);},hadith:function(){return hadith(q,words,hadithBook.value);},articles:function(){return articles(q,articleType.value);},books:function(){return Promise.resolve(books(words));},videos:function(){return videos(words);}};
   var failures=[],pending=selected.length;

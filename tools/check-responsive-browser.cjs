@@ -55,7 +55,7 @@ const checkOverflow=async(page,label)=>{
    });
    page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
    await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.evaluate(t=>localStorage.setItem('dawahx-theme',t),theme);
-   const visit=async name=>{await page.goto(base+name,{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);await checkOverflow(page,`${theme} ${width} ${name}`)};
+   const visit=async name=>{await page.goto(base+name,{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),theme==='light'?'#f6f5ef':'#08151a',name+' browser theme color');await checkOverflow(page,`${theme} ${width} ${name}`)};
    const checkAssistant=async()=>{
     const trigger=page.locator('.dxa-trigger'),panel=page.locator('#dxa-panel');
     await trigger.waitFor();assert.equal(await panel.isVisible(),false);

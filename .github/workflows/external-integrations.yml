@@ -1,0 +1,38 @@
+name: External integrations (public probes)
+on:
+  schedule:
+    - cron: '14 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      form_test:
+        description: Send a synthetic FormSubmit message to the dedicated test inbox
+        type: boolean
+        default: false
+  push:
+    branches: ['arena/**']
+    paths: ['tools/check-external-integrations.cjs', '.github/workflows/external-integrations.yml']
+permissions:
+  contents: read
+jobs:
+  youtube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/check-external-integrations.cjs youtube
+  formsubmit:
+    if: github.event_name == 'workflow_dispatch' && inputs.form_test
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Send synthetic question only to dedicated activated test inbox
+        env:
+          FORM_TEST_INBOX: ${{ secrets.FORM_TEST_INBOX }}
+        run: node tools/check-external-integrations.cjs form

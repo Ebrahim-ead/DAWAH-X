@@ -16,7 +16,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   ['আপনাদের সেবাগুলো কী?','services.html'],
   ['ইসলামিক বই বিভাগে কয়টি সংগ্রহ আছে?','islamic-books.html'],
   ['ওয়েবসাইটে তাফসীরের বই আছে কি?','islamic-books.html'],
-  ['DAWAH X কে পরিচালনা করেন?','about.html']
+  ['DAWAH X কে পরিচালনা করেন?','about.html'],
+  ['সাইটে সংরক্ষিত লেখা কোথায়?','saved.html'],
+  ['সাইটে প্রশ্ন পাঠানোর নিয়ম কী?','ask.html'],
+  ['সাইটের বিষয়ভিত্তিক লেখা কোথায়?','topics.html'],
+  ['সাইটের ভিডিও কোথায়?','videos.html']
  ];
  for(const [q,page] of samples)assert(sitePageMatches(q).includes(page),q);
  assert.deepEqual(sitePageMatches('কুরআনের ইংরেজি অনুবাদ কী?'),[],'do not infer site context from scripture alone');
@@ -27,7 +31,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   if(url.endsWith('/islamic-books-catalog.js')){if(broken)return new Response('',{status:503});return new Response(fs.readFileSync(path.join(root,'islamic-books-catalog.js'),'utf8'))}
   if(url.includes('/assets/search-ayahs.js'))return new Response('window.SITE_AYAHS=[[1,1,\"পরীক্ষার তথ্য\"]];');
   if(url.includes('/assets/hadith/data/index.json'))return Response.json({books:[]});
-  const m=url.match(/^https:\/\/ebrahim-ead\.github\.io\/DAWAH-X\/(index|questions|fatwa|about|services|contact|policy)\.html$/);
+  const m=url.match(/^https:\/\/ebrahim-ead\.github\.io\/DAWAH-X\/(index|questions|fatwa|about|services|contact|policy|saved|ask|topics|videos|series|sources|recent|faq|search-all)\.html$/);
   if(m){if(broken)return new Response('',{status:503});return new Response(fs.readFileSync(path.join(root,m[1]+'.html'),'utf8'))}
   if(url.startsWith('https://raw.githubusercontent.com/'))return new Response('',{status:503});
   if(url.includes('/hadith-search/meta.json'))return Response.json(JSON.parse(fs.readFileSync(path.join(root,'hadith-search/meta.json'),'utf8')));
@@ -43,6 +47,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   data=await ask('ইসলামিক বই বিভাগে তাফসীরে উসমানীর কত খণ্ড আছে?');assert(data.sources.some(x=>x.path==='islamic-books.html'));assert(prompt.includes('তাফসীরে উসমানী ১ম খন্ড pdf'));assert(prompt.includes('তাফসীরে উসমানী ৭ম খন্ড pdf'));assert(!prompt.includes('তাফসীরে উসমানী ৩য় খন্ড pdf'));assert(prompt.includes('এই তালিকা বইয়ের ভেতরের পাঠ নয়'));
   data=await ask('ওয়েবসাইটে নাস্তিকতা বিষয়ে লেখা কোথায়?');assert(data.sources.some(x=>x.path==='questions.html'));assert(prompt.includes('Response to Anti-Islam'));
   data=await ask('তোমাদের ফতোয়া বিভাগটি কোথায়?');assert(data.sources.some(x=>x.path==='fatwa.html'));
+  data=await ask('সাইটে সংরক্ষিত লেখা কোথায়?');assert(data.sources.some(x=>x.path==='saved.html'));assert(prompt.includes('শুধু পাতার স্থির অংশ'));
   data=await ask('এর সম্পর্কে আরও বলুন',[{role:'user',content:'আপনাদের ওয়েবসাইটে কুরআনের ইংরেজি অনুবাদ আছে কি?'},{role:'assistant',content:'অনিশ্চিত আগের উত্তর'}]);assert(data.sources.some(x=>x.path==='index.html'),'follow-up uses earlier user topic');
   broken=true;data=await ask('আপনাদের ওয়েবসাইটে কুরআনের ইংরেজি অনুবাদ আছে কি?');assert.equal(data.partial,true);assert(data.search_failures.includes('site_pages'),'failed page retrieval disclosed');
   assert(paths.every(u=>u.startsWith('https://ebrahim-ead.github.io/')||u.startsWith('https://raw.githubusercontent.com/Ebrahim-ead/DAWAH-X/')),'fixed allowlist only');

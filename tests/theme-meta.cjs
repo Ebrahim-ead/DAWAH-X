@@ -1,0 +1,5 @@
+'use strict';
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');let checked=0;
+for(const f of fs.readdirSync('.').filter(x=>x.endsWith('.html'))){const h=fs.readFileSync(f,'utf8'),match=h.match(/<script>(try\{var t=localStorage\.getItem\("dawahx-theme"\)[\s\S]*?)<\/script>/);if(!match)continue;checked++;const metaPos=h.indexOf('name="theme-color"');assert(metaPos>=0&&metaPos<h.indexOf(match[0]),f+' metadata must exist before theme initializer');assert.equal((h.match(/<meta\b[^>]*name="theme-color"[^>]*>/g)||[]).length,1,f+' duplicate metadata');
+ for(const [stored,system,expected] of [['light',false,'#f6f5ef'],['dark',true,'#08151a'],[null,true,'#f6f5ef']]){let theme=null,color='#08151a';const ctx={localStorage:{getItem:()=>stored},matchMedia:()=>({matches:system}),document:{documentElement:{setAttribute:(_,v)=>{theme=v}},querySelector:()=>({setAttribute:(_,v)=>{color=v}})}};vm.runInNewContext(match[1],ctx);assert.equal(color,expected,f+' '+stored);assert.equal(theme,expected==='#f6f5ef'?'light':null)}
+}assert(checked>200);console.log('Theme metadata: pre-paint light/dark/system across '+checked+' pages pass');

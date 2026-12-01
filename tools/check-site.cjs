@@ -131,25 +131,31 @@ else{
  for(const m of fx.matchAll(/<link>([^<]+)<\/link>/g)){if(!m[1].startsWith(site)&&m[1]!==site)fail(`feed.xml: অন্য ডোমেইনের লিংক → ${m[1]}`)}
 }
 
-/* ---------- ৭) s/ পাতার নমুনা ---------- */
+/* ---------- ৭) সব s/ পাতা ---------- */
 const shareDir=path.join(ROOT,'s');
 if(fs.existsSync(shareDir)){
  const all=fs.readdirSync(shareDir).filter(f=>/^[0-9a-f]{14}\.html$/.test(f));
- const pick=[];for(let i=0;i<Math.min(20,all.length);i++)pick.push(all[Math.floor(i*all.length/20)]);
- let landing=0;
+ const pick=all;
+ let landing=0;const textBuckets=new Map();
  for(const f of pick){
+  const key=f.slice(0,14),bucket=key.slice(-3);if(!textBuckets.has(bucket)){try{textBuckets.set(bucket,JSON.parse(read(`texts/${bucket}.json`)))}catch(_){textBuckets.set(bucket,{})}}
+  if(!Object.prototype.hasOwnProperty.call(textBuckets.get(bucket),key))fail(`s/${f}: লেখার মূল রেকর্ড নেই`);
   const h=fs.readFileSync(path.join(shareDir,f),'utf8');
   if(/rel="canonical"/.test(h)){
    landing++;
    if(!/content="index,follow/.test(h))fail(`s/${f}: canonical আছে কিন্তু index নয়`);
    if(!/<h1>/.test(h))fail(`s/${f}: <h1> নেই`);
-   if(!/application\/ld\+json/.test(h))fail(`s/${f}: Article স্কিমা নেই`);
+   const canonical=site+'s/'+f;
+   if(!h.includes('<link rel="canonical" href="'+canonical+'">'))fail(`s/${f}: canonical ঠিকানা ভুল`);
+   if(!h.includes('../read.html?k='+key))fail(`s/${f}: পাঠকের লিংক ভুল`);
+   const ld=h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+   try{const schema=JSON.parse(ld&&ld[1]);if(schema['@type']!=='Article'||schema.url!==canonical||!schema.headline)throw Error('schema')}catch(_){fail(`s/${f}: Article স্কিমা ভুল`)}
   }else{
    if(!/noindex/.test(h))fail(`s/${f}: শেয়ার-স্টাবে noindex নেই`);
    if(!/location\.replace/.test(h))fail(`s/${f}: শেয়ার-স্টাবে রিডাইরেক্ট নেই`);
   }
  }
- console.log('s/ নমুনা:',pick.length,'পাতা, ল্যান্ডিং',landing);
+ console.log('s/ যাচাই:',pick.length,'পাতা, ল্যান্ডিং',landing);
 }
 
 /* ---------- ৮) সিরিজ, বিষয় ও নতুন প্রকাশনার সূচি ---------- */
