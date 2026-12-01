@@ -5,13 +5,47 @@ import {sourceText,EAD_SNAPSHOT} from './source-fetch.mjs';
 import {findHadithCandidates} from './hadith-index.mjs';
 const BASE='https://ebrahim-ead.github.io/ead/';
 const BOOKS=new Set(['bukhari','muslim','abu-dawud','tirmidhi','nasai','ibn-majah','mishkat']);
-const GENERIC=new Set('কুরআন কুরআনের কোরআন কোরআনের কুরানের হাদিস হাদিসের হাদীস হাদীসের ইসলাম ইসলামি ইসলামের আল্লাহ আল্লাহর বিষয়ে বিষয়ে সম্পরকে গুরুত্ব গুরুতব গুরুত্বপূর্ণ গুরুতবপূর্ণ আলোকে দলিল প্রমান প্রমাণ নিয়ম নিয়ম বিধান বলে বলুন ব্যাখ্যা বযাখযা বুঝিয়ে বুঝিয়ে বুঝতে বুঝান বোঝান জানতে জানাবেন চাই কেন কিভাবে কিভাবে সম্পর্কে আলোচনা উল্লেখ শুনতে শুনছি শুনেছি শুনেছি নাকি সঙ্গে সহিত প্রত্যেক প্রতিটি প্রতিটা প্রতিটিই প্রত্যেকটি হিসেবে রূপে হয়েছে কি কী হুকুম করনীয় করণীয় রেখে নিলে নিয়েছে নিয়েছে ভেঙে ভাঙে ভাঙ্গে যায় যায় হলো হলে করতে করলে করার অনুসারে অনুযায়ী quran hadith islam according evidence ruling'.split(' '));
+const GENERIC=new Set('কুরআন কুরআনের কোরআন কোরআনের কুরানের হাদিস হাদিসের হাদীস হাদীসের ইসলাম ইসলামি ইসলামের আল্লাহ আল্লাহর বিষয়ে বিষয়ে সম্পরকে গুরুত্ব গুরুতব গুরুত্বপূর্ণ গুরুতবপূর্ণ আলোকে দলিল প্রমান প্রমাণ নিয়ম নিয়ম বিধান বলে বলুন ব্যাখ্যা বযাখযা বুঝিয়ে বুঝিয়ে বুঝতে বুঝান বোঝান জানতে জানাবেন চাই কেন কিভাবে কিভাবে সম্পর্কে আলোচনা উল্লেখ শুনতে শুনছি শুনেছি শুনেছি নাকি সঙ্গে সহিত প্রত্যেক প্রতিটি প্রতিটা প্রতিটিই প্রত্যেকটি হিসেবে রূপে হয়েছে কি কী হুকুম করনীয় করণীয় রেখে নিলে যাবে জাবে যায় জাজ বাঁধবেন বাঁধে খাওয়া খাওয়ার বলতে বোঝায় বুঝায় বোঝানো কারা কতক্ষন কতক্সন কতদিন কতদিনের নামাজের নিয়েছে নিয়েছে ভেঙে ভাঙে ভাঙ্গে যায় যায় হলো হলে করতে করলে করার অনুসারে অনুযায়ী quran hadith islam according evidence ruling'.split(' '));
 const FOLD={'ী':'ি','ূ':'ু','ঈ':'ই','ঊ':'উ','ছ':'স','শ':'স','ষ':'স','য':'জ','ণ':'ন','ৎ':'ত'};
-export function fold(text){return String(text||'').normalize('NFC').toLowerCase().replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-0x09e6)).replace(/[\u200b-\u200d\u00ad\ufeff\u0981]/g,'').replace(/([\p{L}\p{M}])[‘’'ʼ](?=\p{L})/gu,'$1').replace(/\u09af\u09bc/g,'\u09df').replace(/\u09a1\u09bc/g,'\u09dc').replace(/\u09a2\u09bc/g,'\u09dd').replace(/([কত])\u09cd\u09ac/g,'$1').replace(/[ীূঈঊছশষযণৎ]/g,c=>FOLD[c]);}
+// Bengali spelling is not standardised in the sources: the same word is written
+// as তিলাওয়াত/তেলাওয়াত, ওমরাহ/উমরাহ, জুমআ/জুম'আ, রাকআত/রাক'আত. Folding these
+// pairs onto one searched spelling is candidate discovery only; it is never a
+// claim that two different words mean the same thing.
+export function fold(text){
+ return String(text||'').normalize('NFC').toLowerCase()
+  .replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-0x09e6))
+  .replace(/[\u200b-\u200d\u00ad\ufeff\u0981]/g,'')
+  // Transliteration marks (ayn, hamza, apostrophes) are not letters here.
+  .replace(/[ʻʼ‘’'´`]/g,'')
+  .replace(/\u09af\u09bc/g,'য়')
+  .replace(/\u09a1\u09bc/g,'ড়')
+  .replace(/\u09a2\u09bc/g,'ঢ়')
+  // য is used for জ in transliteration (ফরয, ওযু, রোযা), but the ্য conjunct is
+  // a real Bengali sound (অবাধ্য) and must not be rewritten.
+  .replace(/(?<!্)য/g,'জ')
+  // Bengali writes doubled letters for the same consonant (হজ্জ, আল্লাহ);
+  // collapse them so হজ and হজ্জ, আকীকা and আকীক্বা can meet.
+  .replace(/([ক-হ])্\1/g,'$1')
+  .replace(/([কত])্ব/g,'$1')
+  .replace(/[ীূঈঊছশষণৎ]/g,c=>FOLD[c])
+  // Pairs of accepted transliterations of the same Arabic word.
+  .replace(/ওমরাহ/g,'উমরাহ')
+  .replace(/তেলাও/g,'তিলাও')
+  .replace(/রাকআত/g,'রাকাত')
+  // জুমআ / জুম্মা / জুমা are the same Friday word.
+  .replace(/জুম(?:আ|্মা)/g,'জুমা')
+  .replace(/ছালাত/g,'সালাত')
+  // Same word, two transliterations: সাহারী/সেহরী is the pre-dawn meal.
+  .replace(/সাহারী|সাহারি|সেহরী/g,'সেহরি')
+  .replace(/বন্টন/g,'বণ্টন')
+  .replace(/ফ[যয়ল]িলত/g,'ফজিলত')
+  .replace(/ফিলত/g,'ফজিলত');}
 const generic=new Set([...GENERIC].map(fold));
 // Small, explicit topic vocabulary, used for candidate discovery only. The
 // original question and the full source always go to the model for context.
-const CONCEPTS=[['শিশু','বাচ্চা','সন্তান','নবজাতক'],['জন্ম','প্রসব'],['মুসলিম','মুসলমান','ইসলাম','ফিতরাত','ফিত্রাত','স্বভাবজাত'],['মা','মায়ের','মাতা','মাতাপিতা','পিতামাতা'],['বাবা','পিতা','মাতাপিতা','পিতামাতা'],['সদ্ব্যবহার','সদ্ব্যবহার','সদাচরণ','সৎব্যবহার','উত্তম ব্যবহার','ভালো ব্যবহার','ভাল ব্যবহার','সম্মান','ইহসান'],['তাওহিদ','একমাত্র ইলাহ','এক ইলাহ','ইলাহ এক','আল্লাহ ছাড়া কোনো সত্য ইলাহ','এক আল্লাহ']].map(g=>g.map(fold));
+// বাবা-মা is one topic: a question about either parent's rights or
+// obedience concerns the same pair, so both entries use one closed form list.
+const CONCEPTS=[['শিশু','বাচ্চা','সন্তান','নবজাতক'],['জন্ম','প্রসব'],['মুসলিম','মুসলমান','ইসলাম','ফিতরাত','ফিত্রাত','স্বভাবজাত'],['বাবা','বাবার','বাবায়ের','পিতা','মা','মায়ের','মাতা','মাতাপিতা','পিতামাতা'],['বাবা','বাবার','বাবায়ের','পিতা','মা','মায়ের','মাতা','মাতাপিতা','পিতামাতা'],['সদ্ব্যবহার','সদ্ব্যবহার','সদাচরণ','সৎব্যবহার','উত্তম ব্যবহার','ভালো ব্যবহার','ভাল ব্যবহার','সম্মান','ইহসান'],['তাওহিদ','একমাত্র ইলাহ','এক ইলাহ','ইলাহ এক','আল্লাহ ছাড়া কোনো সত্য ইলাহ','এক আল্লাহ']].map(g=>g.map(fold));
 // These narrowly defined inflections are candidates, not synonyms for every
 // use of the words. Keep short পা boundary-checked (it must not match পানি).
 const INFLECTIONS=[
@@ -19,7 +53,7 @@ const INFLECTIONS=[
  {forms:['মিলানো','মিলানোর','মিলানোয়','মিলিয়ে','মিলিয়ে','মিলানোকে','মিলান'],match:['মিলানো','মিলিয়ে','মিলান']},
  // Nominal forms such as ভাঙার/ভঙ্গের describe the same candidate topic;
  // keep the subject and other conditions required, and do not guess rulings.
- {forms:['ভাঙা','ভাঙ্গা','ভাঙার','ভাঙ্গার','ভঙ্গ','ভঙ্গের'],match:['ভাঙা','ভাঙ্গা','ভঙ্গ']},
+ {forms:['ভাঙা','ভাঙ্গা','ভাঙার','ভাঙ্গার','ভাঙলে','ভাঙলেই','ভাঙ্গলে','ভাঙারে','ভঙ্গ','ভঙ্গের'],match:['ভাঙা','ভাঙ্গা','ভঙ্গ']},
  // Bengali articles and translations use these words for the same substance.
  {forms:['মূত্র','মূত্রের','মূত্রকে','মুত্র','মুত্রের','প্রস্রাব','প্রস্রাবের','পেশাব','পেশাবের'],match:['মূত্র','প্রস্রাব','পেশাব']},
  {forms:['পান','পানের','পানকে','পানে'],match:['পান']},
@@ -30,10 +64,22 @@ const INFLECTIONS=[
  {forms:['জায়েজ','জায়েজ','জায়েয','জায়েয','বৈধ'],match:['জায়েজ','জায়েয','বৈধ','অবৈধ','হালাল','হারাম','নিষিদ্ধ']}
 ].map(({forms,match})=>({forms:new Set(forms.map(fold)),match:match.map(fold)}));
 export function topics(terms){
- const expanded=terms.filter(group=>!group.some(x=>generic.has(x))).map(group=>{const inflection=INFLECTIONS.find(g=>group.some(x=>g.forms.has(x)));if(inflection)return inflection.match;const concept=CONCEPTS.find((g,i)=>!(i===2&&group.some(x=>generic.has(x)))&&group.some(x=>g.some(y=>x===y||([...y].length>=3&&x.startsWith(y)))));return concept||group});
- const seen=new Set();const result=expanded.filter(group=>{const key=[...group].sort().join('|');if(seen.has(key))return false;seen.add(key);return true}).map(group=>[...new Set(group.flatMap(x=>{
+ const expanded=terms.filter(group=>!group.some(x=>generic.has(x))).map(group=>{const inflection=INFLECTIONS.find(g=>group.some(x=>g.forms.has(x)));if(inflection)return inflection.match;const concept=CONCEPTS.find((g,i)=>!(i===2&&group.some(x=>generic.has(x)))&&group.some(x=>g.some(y=>x===y||([...y].length>=3&&x.startsWith(y)))));
+  // Table matches already list their own spellings, so only a plain query
+  // word needs the case-ending stem as an extra candidate spelling.
+  if(concept)return concept;return Object.assign([...group],{plain:true})});
+ const seen=new Set();const result=expanded.filter(group=>{const key=[...group].sort().join('|');if(seen.has(key))return false;seen.add(key);return true}).map(group=>[...new Set(group.flatMap(x=>{if(!group.plain){return [x]}
   // A few common Bengali case suffixes; don't guess arbitrary stems.
-  const stem=x===fold('সফরে')?fold('সফর'):x.replace(/(?:ের|তে|কে)$/u,'').replace(/ার$/u,'া');return [...stem].length>=4||stem===fold('সফর')?[x,stem]:[x];
+  // The stem is only a candidate spelling (দিনের/দিন, জুমার/জুমা), so it rides
+  // in the same topic and never becomes an extra required topic itself.
+  // Case endings worth trying: ের/ার/তে/কে and the locative য় forms
+  // (আকিকায়, মিনায়). The stem is tried as a spelling, so it is kept short
+  // only when it stays a whole word.
+  const stem=x===fold('সফরে')?fold('সফর'):x.replace(/(?:া|ে)?য়$/u,'').replace(/(?:ের|ার|তে|কে)$/u,'').replace(/(?<!্)র$/u,'');
+  // A 2-letter stem is only safe for distinctive words; হজ must not answer
+  // হজের with হজ্জ and vice versa in unrelated text.
+  const short=new Set([fold('হজ')]);
+  return ([...stem].length>=3||short.has(stem))&&stem!==x?[x,stem]:[x];
  }))]);
  const numberWords={1:'এক',2:'দুই',3:'তিন',4:'চার',5:'পাঁচ',6:'ছয়',7:'সাত',8:'আট',9:'নয়',10:'দশ'};
  for(const group of result)if(group.length===1){
@@ -46,6 +92,7 @@ export function topics(terms){
  return result;
 }
 function locations(value,form){
+ form=fold(form);
  if([...form].length<=3){
   // Short Bengali stems occur inside unrelated words (সুদ / সুদৃশ্য).
   // Match whole words and a conservative set of case/derivational suffixes.
@@ -55,7 +102,14 @@ function locations(value,form){
  }
  const out=[];let at=-1;while(out.length<100&&(at=value.indexOf(form,at+1))!==-1)out.push(at);return out;
 }
-export function score(text,terms,normalized=false){const value=normalized?text:fold(text);let n=0;for(const forms of terms)if(forms.numeric?forms.numeric.test(value):forms.some(x=>[...x].length<=3?locations(value,x).length>0:value.includes(x)))n++;return n;}
+export function score(text,terms,normalized=false){const value=normalized?text:fold(text);let n=0;
+ for(const forms of terms){
+  if(forms.numeric){if(forms.numeric.test(value))n++;continue}
+  // A topic may be written with a different but equivalent spelling in the
+  // source (তাহাজ্জুদ/তাহাজুদ). Fold the form too, then compare against the
+  // already folded text; this is the same comparison, not a looser match.
+  if(forms.some(x=>{const f=fold(x);return [...f].length<=3?locations(value,f).length>0:value.includes(f)}))n++}
+ return n;}
 // Co-occurrence across a long narration/verse can describe unrelated events.
 // Require all meaningful groups near one another; this still is not semantic proof.
 export function near(text,terms,window=240,normalized=false){
@@ -137,7 +191,11 @@ function oneTypo(a,b){const x=[...a],y=[...b];if(x.length<4||x.length>24||y.leng
 // must still occur in the body; empty topic sets retain the previous behavior.
 export function articleCandidate(text,termGroups,correction,title=''){
  const t=topics(termGroups),body=text.split('\nলেখার প্রাসঙ্গিক পাদটীকা')[0].replace(/\([^()]{0,500}\)/gu,' ');
- if(!t.length)return true;if(score(body,t)===t.length&&near(body,t,300))return true;
+ if(!t.length)return true;
+ // A short answer paragraph may repeat the question words a few sentences
+ // apart; the distance test is about long narrations, not short records.
+ const gap=body.length<700?450:300;
+ if(score(body,t)===t.length&&near(body,t,gap))return true;
  // Q&A answers often say "give it to them" while the full subject and action
  // occur only in the question title. Require every topic together in the title
  // AND a non-numeric topic in the answer. The title is context, not evidence
