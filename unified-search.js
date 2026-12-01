@@ -1,7 +1,7 @@
 (function(){
  'use strict';
  var form=document.getElementById('unified-form');if(!form)return;
- var input=document.getElementById('unified-query'),status=document.getElementById('unified-status'),sequence=0,cache=new Map();
+ var input=document.getElementById('unified-query'),status=document.getElementById('unified-status'),articleType=document.getElementById('unified-article-type'),hadithBook=document.getElementById('unified-hadith-book'),sequence=0,cache=new Map(),debounce;
  function norm(x){return String(x||'').normalize('NFC').toLowerCase().replace(/[০-৯]/g,function(d){return String('০১২৩৪৫৬৭৮৯'.indexOf(d));}).replace(/[\u200b-\u200d\ufeff\u00ad]/g,'');}
  var aliases=[['namaz','namaj','salat','salah','নামাজ','নামায','সালাত','সালাতের'],['roja','roza','siyam','রোজা','রোযা','সিয়াম','সিয়াম'],['allah','আল্লাহ'],['tawhid','tawheed','তাওহিদ','তাওহীদ'],['hadith','hadis','হাদিস','হাদীস'],['quran','কুরআন','কোরআন'],['dua','doa','দোয়া','দোয়া'],['oju','wudu','অজু','ওজু'],['usmani','উসমানী','উসমানি']].map(function(a){return [...new Set(a.map(norm))];});
  function terms(q){return [...new Set((norm(q).match(/[\p{L}\p{M}\p{N}]+/gu)||[]).filter(function(w){return [...w].length>=2&&[...w].length<=60;}))].slice(0,8).map(function(w){return aliases.find(function(a){return a.includes(w);})||[w];});}
@@ -14,15 +14,16 @@
  function decode(s,max){if(typeof s!=='string'||s.length>1500000||!/^[A-Za-z0-9+/]*={0,2}$/.test(s))throw Error('invalid index');var b=atob(s),out=[],n=0,shift=0,prev=0;for(var i=0;i<b.length;i++){var c=b.charCodeAt(i);n+=(c&127)*2**shift;if(c&128){shift+=7;if(shift>28)throw Error('invalid index');}else{var id=prev+n;if(!Number.isSafeInteger(id)||id<0||id>=max||(out.length&&id<=prev))throw Error('invalid index');out.push(id);prev=id;n=0;shift=0;}}if(shift)throw Error('invalid index');return out;}
  async function quran(q,words){var data=await getJSON('unified-search/quran.json');if(!Array.isArray(data)||data.length!==114)throw Error('invalid Quran index');var result=[];for(var s of data){if(!Number.isInteger(s.n)||!Array.isArray(s.verses))throw Error('invalid Quran index');for(var i=0;i<s.verses.length;i++){var v=s.verses[i];if(Array.isArray(v)&&matches(v.join(' '),words)){result.push({title:'সূরা '+s.name+' · '+s.n+':'+(i+1),detail:String(v[0]||'').slice(0,210),href:'quran.html#/s/'+s.n+'/a/'+(i+1)});if(result.length===8)return result;}}}return result;}
  async function shardRows(id,section){var url='scripture-hadith-'+id+'-'+section+'.json.gz',r=await fetch(url);if(!r.ok)throw Error('hadith shard');var raw=new Uint8Array(await r.arrayBuffer());if(raw.length>8*1024*1024||!window.fflate)throw Error('hadith size');var bytes=raw[0]===31&&raw[1]===139?window.fflate.gunzipSync(raw):raw;if(bytes.length>8*1024*1024)throw Error('hadith size');var rows=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(!Array.isArray(rows))throw Error('hadith rows');return rows;}
- async function hadith(q,words){
+ async function hadith(q,words,bookFilter){
   var keyGroups=words.map(function(g){return [...new Set(g.filter(function(w){return [...w].length>=4;}).map(function(w){return [...w].slice(0,4).join('');}))];}).filter(function(g){return g.length;});if(!keyGroups.length)return {rows:[],limited:true,failed:false,short:true};
   var keys=[...new Set(keyGroups.flat())],meta=await getJSON('unified-search/hadith-meta.json');
   if(!meta||meta.version!==1||meta.shards!==32||!Array.isArray(meta.docs)||!Array.isArray(meta.books)||meta.docs.length>100000)throw Error('hadith metadata');
+  if(hadithBook.options.length===1){meta.books.forEach(function(b){if(!b||!/^[a-z]+$/.test(b.id)||typeof b.name!=='string'||typeof b.edition!=='string')return;var opt=document.createElement('option');opt.value=b.id;opt.textContent=b.name+' · '+b.edition;hadithBook.appendChild(opt);});}
   var ids=[...new Set(keys.map(hash))],parts=await Promise.all(ids.map(function(id){return getJSON('unified-search/hadith-'+String(id).padStart(2,'0')+'.json');}));
   var by=new Map(ids.map(function(id,i){return [id,parts[i]];}));var sets=keyGroups.map(function(group){var union=new Set();group.forEach(function(k){var data=by.get(hash(k));if(!data||typeof data!=='object')throw Error('invalid index');if(Object.hasOwn(data,k))decode(data[k],meta.docs.length).forEach(function(id){union.add(id);});});return [...union];}).sort(function(a,b){return a.length-b.length;});
   if(!sets.length||!sets[0].length)return {rows:[],limited:false,failed:false};
   var other=sets.slice(1).map(function(a){return new Set(a);}),candidates=sets[0].filter(function(id){return other.every(function(s){return s.has(id);});});
-  var groups=new Map();for(var n of candidates){var d=meta.docs[n],b=Array.isArray(d)&&meta.books[d[0]];if(!b||!/^[a-z]+$/.test(b.id)||!Number.isInteger(d[1])||d[1]<0||!Number.isInteger(d[2])||d[2]<1)throw Error('invalid reference');var k=b.id+':'+d[1];if(!groups.has(k))groups.set(k,{book:b,section:d[1],indices:[]});groups.get(k).indices.push(d[2]);}
+  var groups=new Map();for(var n of candidates){var d=meta.docs[n],b=Array.isArray(d)&&meta.books[d[0]];if(!b||!/^[a-z]+$/.test(b.id)||!Number.isInteger(d[1])||d[1]<0||!Number.isInteger(d[2])||d[2]<1)throw Error('invalid reference');if(bookFilter!=='all'&&b.id!==bookFilter)continue;var k=b.id+':'+d[1];if(!groups.has(k))groups.set(k,{book:b,section:d[1],indices:[]});groups.get(k).indices.push(d[2]);}
   // Group across editions, round-robin, and bound network traffic. An omitted
   // group or failed shard is explicitly disclosed, never shown as exhaustive.
   var lists=new Map();groups.forEach(function(g){var list=lists.get(g.book.id)||[];list.push(g);lists.set(g.book.id,list);});var chosen=[],round=0;while(chosen.length<24&&[...lists.values()].some(function(a){return round<a.length;})){for(var a of lists.values()){if(a[round])chosen.push(a[round]);if(chosen.length===24)break;}round++;}
@@ -31,13 +32,31 @@
   }return {rows:result,limited:limited,failed:failed};
  }
  function books(words){var out=[];(window.ISLAMIC_BOOKS||[]).forEach(function(g){g.items.forEach(function(item){if(matches(g.name+' '+item.name,words))out.push({title:item.name,detail:g.name+' · উৎসে তালিকাভুক্ত PDF',href:'islamic-book-read.html?book='+encodeURIComponent(item.id)});});});return out.slice(0,8);}
- async function articles(q){if(typeof window.dawahxAssistantSearch!=='function')throw Error('site search unavailable');var found=await window.dawahxAssistantSearch(q);if(!found||!Array.isArray(found.texts))throw Error('site search unavailable');return found.texts.map(function(x){return {title:x.title,detail:x.side==='f'?'ইসলামিক প্রশ্নোত্তর':'নাস্তিকতা বিষয়ক প্রশ্নোত্তর',href:'read.html?k='+encodeURIComponent(x.k)};});}
+ async function articles(q,type){if(typeof window.dawahxAssistantSearch!=='function')throw Error('site search unavailable');var found=await window.dawahxAssistantSearch(q);if(!found||!Array.isArray(found.texts))throw Error('site search unavailable');return found.texts.filter(function(x){return type==='all'||x.side===type;}).map(function(x){return {title:x.title,detail:x.side==='f'?'ইসলামিক প্রশ্নোত্তর':'নাস্তিকতা বিষয়ক প্রশ্নোত্তর',href:'read.html?k='+encodeURIComponent(x.k)};});}
+ async function videos(words){var data=await getJSON('youtube-videos.json');if(!Array.isArray(data))throw Error('invalid videos');var rows=[];for(var v of data){if(!v||!/^[-\w]{11}$/.test(v.id||'')||typeof v.title!=='string'||typeof v.channelTitle!=='string')continue;if(matches(v.title+' '+v.channelTitle,words)){rows.push({title:v.title,detail:v.channelTitle+' · ভিডিওর শিরোনাম',href:'videos.html?v='+encodeURIComponent(v.id)});if(rows.length===8)break;}}return rows;}
  function display(id,items,extra){var el=box(id);el.replaceChildren();if(!items.length)message(el,'এই সীমিত অনুসন্ধানে কোনো মিল পাওয়া যায়নি।');else items.forEach(function(x){row(el,x.title,x.detail,x.href);});if(extra){var p=document.createElement('p');p.textContent=extra;el.appendChild(p);}}
- async function search(q){var ticket=++sequence,words=terms(q),selected=[...form.querySelectorAll('fieldset input:checked')].map(function(x){return x.value;});if(!words.length){status.textContent='কমপক্ষে দুই অক্ষরের শব্দ লিখুন।';return;}if(!selected.length){status.textContent='অন্তত একটি বিভাগ নির্বাচন করুন।';return;}var url=new URL(location.href);url.searchParams.set('q',q);history.replaceState(null,'',url.pathname+url.search);status.textContent='অনুসন্ধান চলছে…';['quran','hadith','articles','books'].forEach(function(id){message(box(id),'খোঁজা হচ্ছে…');});
+ async function search(q){
+  var ticket=++sequence,words=terms(q),ids=['quran','hadith','articles','books','videos'],selected=[...form.querySelectorAll('fieldset input:checked')].map(function(x){return x.value;});
+  if(!words.length||!selected.length){status.textContent=!words.length?'কমপক্ষে দুই অক্ষরের শব্দ লিখুন।':'অন্তত একটি বিভাগ নির্বাচন করুন।';ids.forEach(function(id){message(box(id),'অনুসন্ধানের জন্য শব্দ ও বিভাগ বেছে নিন।');});return;}
+  var url=new URL(location.href);url.searchParams.set('q',q);history.replaceState(null,'',url.pathname+url.search);
+  status.textContent='অনুসন্ধান চলছে…';ids.forEach(function(id){message(box(id),selected.includes(id)?'খোঁজা হচ্ছে…':'এই বিভাগ নির্বাচন করা হয়নি।');});
   document.getElementById('unified-quran-more').href='quran.html#/search?q='+encodeURIComponent(q);document.getElementById('unified-hadith-more').href='hadith.html#/hadith2/search?q='+encodeURIComponent(q);
-  var tasks=[function(){return quran(q,words);},function(){return hadith(q,words);},function(){return articles(q);},function(){return Promise.resolve(books(words));}],ids=['quran','hadith','articles','books'];var results=await Promise.allSettled(tasks.map(function(task,i){return selected.includes(ids[i])?task():Promise.resolve(null);}));if(ticket!==sequence)return;var ids=['quran','hadith','articles','books'],failures=[];
-  results.forEach(function(r,i){if(!selected.includes(ids[i])){message(box(ids[i]),'এই বিভাগ নির্বাচন করা হয়নি।');return;}if(r.status==='rejected'){failures.push(ids[i]);message(box(ids[i]),'এই বিভাগে অনুসন্ধান সম্পূর্ণ হয়নি। সংযোগ পরীক্ষা করে আবার খুঁজুন।');return;}if(ids[i]==='hadith'){var data=r.value;if(data.failed)failures.push(ids[i]);display(ids[i],data.rows,data.short?'হাদিসে খুঁজতে অন্তত চার অক্ষরের একটি শব্দ ব্যবহার করুন।':data.failed?'কিছু হাদিস ফাইল পাওয়া যায়নি; অনুসন্ধান অসম্পূর্ণ।':data.limited?'শুধু কিছু মিল দেখানো হয়েছে। আরও ফলের জন্য হাদিসে খুঁজুন।':'');}else display(ids[i],r.value,ids[i]==='quran'&&r.value.length===8?'প্রথম ৮টি মিল; আরও ফলের জন্য কুরআনে খুঁজুন।':ids[i]==='books'&&r.value.length===8?'প্রথম ৮টি মিল দেখানো হয়েছে।':'');});
-  status.textContent=failures.length?'কিছু বিভাগে অনুসন্ধান অসম্পূর্ণ। আবার চেষ্টা করুন।':'অনুসন্ধান সম্পন্ন। ফলাফল যাচাইয়ের জন্য মূল পাঠ খুলুন।';
+  var tasks={quran:function(){return quran(q,words);},hadith:function(){return hadith(q,words,hadithBook.value);},articles:function(){return articles(q,articleType.value);},books:function(){return Promise.resolve(books(words));},videos:function(){return videos(words);}};
+  var failures=[],pending=selected.length;
+  // Render each section as soon as it completes. A newer edit invalidates all
+  // older results, including errors, even while the debounce timer is pending.
+  await Promise.all(selected.map(async function(id){
+   try{var value=await tasks[id]();if(ticket!==sequence)return;
+    if(id==='hadith'){if(value.failed)failures.push(id);display(id,value.rows,value.short?'হাদিসে খুঁজতে অন্তত চার অক্ষরের একটি শব্দ ব্যবহার করুন।':value.failed?'কিছু হাদিস ফাইল পাওয়া যায়নি; অনুসন্ধান অসম্পূর্ণ।':value.limited?'শুধু কিছু মিল দেখানো হয়েছে। আরও ফলের জন্য হাদিসে খুঁজুন।':'');}
+    else display(id,value,id==='articles'?'লেখার অনুসন্ধান সীমিত; সম্পূর্ণ ফলের জন্য সংশ্লিষ্ট প্রশ্নোত্তর বিভাগে খুঁজুন।':value.length===8?'প্রথম ৮টি মিল দেখানো হয়েছে।':'');
+   }catch(_){if(ticket!==sequence)return;failures.push(id);message(box(id),'এই বিভাগে অনুসন্ধান সম্পূর্ণ হয়নি। সংযোগ পরীক্ষা করে আবার খুঁজুন।');}
+   finally{if(ticket===sequence&&!--pending)status.textContent=failures.length?'কিছু বিভাগে অনুসন্ধান অসম্পূর্ণ। আবার চেষ্টা করুন।':'অনুসন্ধান সম্পন্ন। ফলাফল যাচাইয়ের জন্য মূল পাঠ খুলুন।';}
+  }));
  }
- form.addEventListener('submit',function(e){e.preventDefault();var q=input.value.trim();if(q)search(q);});var initial=new URLSearchParams(location.search).get('q');if(initial){input.value=initial;search(initial);}
+ function schedule(){clearTimeout(debounce);++sequence;var q=input.value.trim();if(!q){status.textContent='অনুসন্ধানের শব্দ লিখুন।';['quran','hadith','articles','books','videos'].forEach(function(id){message(box(id),'অনুসন্ধান করলে এখানে ফল দেখাবে।');});return;}debounce=setTimeout(function(){search(q);},350);}
+ input.addEventListener('input',schedule);
+ form.addEventListener('change',function(e){if(e.target.matches('fieldset input,select'))schedule();});
+ form.addEventListener('submit',function(e){e.preventDefault();clearTimeout(debounce);var q=input.value.trim();if(q)search(q);});
+ var initial=new URLSearchParams(location.search).get('q');if(initial){input.value=initial;search(initial);}
+
 }());

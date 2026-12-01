@@ -1482,3 +1482,10 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
 
 /* Unified site search entry */
 .home-unified-link{margin:12px 0 20px}.home-unified-link a{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:8px 14px;color:var(--gold2);font-weight:700}.home-unified-link a:hover{border-color:var(--gold)}
+/* Explain what each homepage counter represents without obscuring the cards. */
+.stats-explanation{margin:10px 0 0;color:var(--muted);font-size:.8rem;line-height:1.65}
+.prayer-retry{margin-top:10px;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text);font:inherit;cursor:pointer}.prayer-retry:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.prayer-card h3 small{font-size:.7em;font-weight:500}
+#read .article-body{line-height:var(--read-line,1.95)}
+.read-line-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.read-line-label select{min-height:38px;cursor:pointer}.read-line-label select option{background:var(--bg);color:var(--text)}.read-copy-status{font-size:13px;color:var(--muted)}
+body.read-focus header.top,body.read-focus .site-clockbar,body.read-focus footer,body.read-focus .ambient-motion,body.read-focus .cursor-light,body.read-focus #scroll-progress,body.read-focus .crumbs,body.read-focus #video-search-suggestions,body.read-focus #read-videos,body.read-focus #read-series,body.read-focus #read-more,body.read-focus .article-cta{display:none!important}
+#read-focus[aria-pressed="true"]{border-color:var(--gold);color:var(--gold2)}

@@ -690,7 +690,7 @@
     var key = refKey(s, a);
 
     var translation = (!mushaf && state.showTranslation)
-      ? '<div class="verse-translation"><span class="tr-label">বাংলা অনুবাদ</span><div class="tr-text">' +
+      ? '<div class="verse-translation"><span class="tr-label">বাংলা অনুবাদ · ড. আবূ বকর মুহাম্মাদ যাকারিয়া · QuranEnc v1.1.1</span><div class="tr-text">' +
           bnHtml(s, a) + '</div>' + fnLegend(s, a) + '</div>'
       : '';
     if (!mushaf && state.showEnglish) {
