@@ -1,6 +1,30 @@
 // Password gate for the DAWAH X entry point, NOT for the public EAD source.
 // No passwords, request bodies, or IP addresses are logged or stored.
+import {OWN_WRITING_DATA} from './own-writing-data.mjs';
 const SOURCE='https://ebrahim-ead.github.io/ead/atheism.html';
+const BASE='https://ebrahim-ead.github.io/ead/';
+// Future-dated articles are not bundled. Only fetch their fixed, allowlisted
+// original page after the publication instant, never a URL supplied by a user.
+async function publishedBody(card,fetcher){
+ const url=BASE+card.href,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ try{
+  const res=await fetcher(url,{redirect:'manual',signal:controller.signal});if(!res.ok||res.redirected)throw Error('unavailable');
+  const reader=res.body?.getReader();if(!reader)throw Error('empty');const chunks=[];let total=0;
+  while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>2*1024*1024){await reader.cancel();throw Error('large')}chunks.push(value)}
+  const all=new Uint8Array(total);let p=0;for(const chunk of chunks){all.set(chunk,p);p+=chunk.length}
+  const html=new TextDecoder().decode(all),matches=[...html.matchAll(/<article\s+class="prose article-body[^>]*>([\s\S]*?)<\/article>/g)];
+  if(matches.length!==1||matches[0][1].length<500)throw Error('invalid');return matches[0][1];
+ }finally{clearTimeout(timer)}
+}
+export async function ownWritingContent(now=Date.now(),fetcher=fetch){
+ return Promise.all(OWN_WRITING_DATA.map(async card=>{
+  const release=card.publishAt?Date.parse(card.publishAt):null;
+  const meta={id:card.id,title:card.title,kind:card.kind,excerpt:card.excerpt,publishAt:card.publishAt,source:BASE+card.href};
+  if(card.publishAt&&(!Number.isFinite(release)||now<release))return {...meta,locked:true};
+  if(card.html!==null)return {...meta,html:card.html};
+  try{return {...meta,html:await publishedBody(card,fetcher)}}catch(_){return {...meta,unavailable:true}}
+ }));
+}
 const json=(data,status,origin)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin',...(origin?{'Access-Control-Allow-Origin':origin}:{})}});
 export async function ownWriting(request,env,origin){
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'}});
@@ -22,5 +46,7 @@ export async function ownWriting(request,env,origin){
  const [a,b]=await Promise.all([crypto.subtle.digest('SHA-256',encoder.encode(input.password)),crypto.subtle.digest('SHA-256',encoder.encode(env.OWN_WRITING_PASSWORD))]);
  let diff=0;const x=new Uint8Array(a),y=new Uint8Array(b);for(let i=0;i<x.length;i++)diff|=x[i]^y[i];
  if(diff)return json({error:'incorrect'},401,origin);
- return json({url:SOURCE},200,origin);
+ // The URL keeps older deployed clients working during a staggered rollout.
+ // New clients render the copied articles directly rather than embedding EAD.
+ return json({url:SOURCE,articles:await ownWritingContent()},200,origin);
 }
