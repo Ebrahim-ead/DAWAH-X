@@ -80,9 +80,14 @@ export function verifyAnswer(raw,refs){
  // jurisprudential position as an uncontested rule. Fail closed on these
  // specific formulations; this is not a general disagreement detector.
  if(/গিবত/u.test(normalized)&&/(?:বাড়ি|বাসা|ঘর)(?:র|ের)?\s*(?:থেকে\s*)?বাইরে\s*(?:না\s*জাওয়া|না\s*যাওয়া|না\s*জেতে|না\s*যেতে)/u.test(normalized))return {answer,valid:false};
- if(/(?:নামাজ|সালাত)/u.test(normalized)&&/হাত[^\n।]{0,35}(?:বুকের উপর|নাভির নিচে)[^\n।]{0,20}বাধতে হয়/u.test(normalized)&&!/(?:মতে|মতানুজায়ি|মতানুযায়ী|উৎসে|সুত্রে)/u.test(normalized))return {answer,valid:false};
+ const attributed=/(?:উতসে|উতসের|সুত্রে|সুত্রের|লেখকের|হানাফি|মালিকি|সাফেয়ি|হাম্বলি)/u.test(normalized);
+ if(/(?:নামাজ|সালাত)/u.test(normalized)&&/হাত[^\n।]{0,35}(?:বুকের উপর|নাভির নিচে)[^\n।]{0,20}বাধতে হয়/u.test(normalized)&&!attributed)return {answer,valid:false};
  if(/(?:নাভির|নাভীর) নিচে[^\n।]{0,45}(?:কোন|কোনো)\s*(?:সহিহ|সহীহ|সহিহ্)\s*হাদিস নেই/u.test(normalized))return {answer,valid:false};
- if(/(?:ওজু|অজু|উজু)র?\s*ফরজ\s*(?:সয়|6)টি/u.test(normalized)&&!/(?:মতে|মতানুজায়ি|মতানুযায়ী|উৎসে|সুত্রে)/u.test(normalized))return {answer,valid:false};
+ if(/(?:ওজু|অজু|উজু)র?\s*ফরজ\s*(?:সয়|6)টি/u.test(normalized)&&!attributed)return {answer,valid:false};
+ if(/সর্বাধিক গ্রহনজোগ্জ মতানুজায়ি/u.test(normalized)&&!attributed)return {answer,valid:false};
+ // A reviewed Q&A covers missed fasts due to menstruation or illness only;
+ // it cannot by itself establish what follows every possible invalidation.
+ if(refs.some(r=>r.key==='0816da862d374f')&&/(?:রোজা|সিয়াম|সাওম)\s*(?:ভঙ্গ|ভাঙ|ভাঙ্গ)\s*হলে[^\n।]{0,60}কাজা/u.test(normalized))return {answer,valid:false};
  // Reviewed output converted a disputed narration on cupping into an
  // unqualified cause and attributed an altered rationale to it. Avoid
  // generating this combination pending independent scholarly review.
