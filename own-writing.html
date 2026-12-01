@@ -45,7 +45,31 @@
 <button aria-controls="menu" aria-expanded="false" aria-label="মেনু খুলুন" class="burger" id="burger" type="button">☰</button>
 </div>
 </div></header><div aria-hidden="true" id="scroll-progress"></div><div aria-label="বাংলাদেশের তারিখ ও সময়" class="site-clockbar" role="region"><div class="wrap site-clock-inner"><span class="site-clock-label"><span aria-hidden="true" class="site-clock-icon">◷</span>বাংলাদেশ সময়</span><time class="site-clock-date" id="site-date">…</time><span aria-hidden="true" class="site-clock-separator">•</span><time class="site-clock-time" id="site-time">--:--:--</time></div></div><main id="main-content">
-<section id="own-writing" class="own-writing"><div class="wrap"><div class="own-intro"><span class="own-kicker">EBRAHIM EAD · প্রবন্ধ সংকলন</span><h1>নিজের লেখা</h1><p>এই বিভাগে প্রবেশ করতে আপনার পাসওয়ার্ড দিন।</p><p class="own-note">এই প্রবেশদ্বারটি পাসওয়ার্ড নিয়ন্ত্রিত। লেখার মূল Ebrahim Ead সাইটটি আলাদাভাবে সবার জন্য উন্মুক্ত।</p></div><form class="own-gate" id="own-gate"><label for="own-password">পাসওয়ার্ড</label><div class="own-controls"><input id="own-password" name="password" type="password" autocomplete="current-password" required maxlength="128"/><button id="own-submit" type="submit">প্রবেশ করুন <span aria-hidden="true">→</span></button></div><p class="own-status" id="own-status" role="status" aria-live="polite"></p><noscript>এই বিভাগে প্রবেশ করতে JavaScript চালু করুন।</noscript></form><div id="own-content" class="own-content" hidden><div class="own-content-head"><h2>প্রবন্ধ সংকলন</h2><button id="own-lock" type="button">বিভাগ বন্ধ করুন</button></div><p>লেখক: Ebrahim Ead। মূল লেখার পাঠ এখানে সরাসরি পড়ুন; সংগ্রহটি নির্দিষ্ট সময়ে হালনাগাদ করা হয়।</p><div id="own-list" class="own-list" aria-label="প্রবন্ধের তালিকা"></div><article id="own-reader" class="own-reader" hidden><button id="own-back" type="button">← সব প্রবন্ধ</button><h2 id="own-title"></h2><p class="own-credit">লেখক: Ebrahim Ead</p><div id="own-article" class="own-article"></div><p class="own-credit">মূল উৎস: <a id="own-source" target="_blank" rel="noopener noreferrer">Ebrahim Ead-এর মূল প্রবন্ধ ↗</a></p></article></div></div></section>
+<section id="own-writing" class="own-writing"><div class="wrap">
+<div class="own-stage" id="own-stage">
+  <div class="own-main">
+    <div class="own-intro">
+      <div class="own-kicker"><span class="own-kicker-line" aria-hidden="true"></span> EBRAHIM EAD <span aria-hidden="true">·</span> প্রবন্ধ সংকলন</div>
+      <h1>নিজের <span>লেখা</span><span class="own-heading-dot" aria-hidden="true">.</span></h1>
+      <p class="own-lead" id="own-locked-copy">ভাবনা, অনুসন্ধান আর লেখার এই ব্যক্তিগত সংগ্রহে আপনাকে স্বাগতম। প্রবেশ করতে আপনার পাসওয়ার্ড দিন।</p>
+      <p class="own-lead" id="own-unlocked-copy" hidden>ভাবনা, অনুসন্ধান আর লেখার এই সংগ্রহ থেকে আপনার পছন্দের প্রবন্ধটি পড়ুন।</p>
+    </div>
+    <form class="own-gate" id="own-gate">
+      <div class="own-gate-top"><span class="own-lock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path></svg></span><div><span class="own-gate-eyebrow">পাঠের প্রবেশদ্বার</span><h2>পাসওয়ার্ড দিয়ে প্রবেশ করুন</h2></div></div>
+      <label for="own-password">পাসওয়ার্ড</label>
+      <div class="own-controls"><div class="own-input-wrap"><input id="own-password" name="password" type="password" autocomplete="current-password" placeholder="আপনার পাসওয়ার্ড লিখুন" required maxlength="128" aria-describedby="own-status"/><button class="own-visibility" id="own-visibility" type="button" aria-label="পাসওয়ার্ড দেখান" aria-pressed="false">দেখুন</button></div><button id="own-submit" type="submit">প্রবেশ করুন <span aria-hidden="true">→</span></button></div>
+      <p class="own-status" id="own-status" role="status" aria-live="polite"></p>
+      <div class="own-gate-foot"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path><path d="m9 12 2 2 4-4"></path></svg><p>এই প্রবেশদ্বারটি পাসওয়ার্ড নিয়ন্ত্রিত। মূল Ebrahim Ead সাইটটি সবার জন্য উন্মুক্ত।</p></div>
+      <noscript>এই বিভাগে প্রবেশ করতে JavaScript চালু করুন।</noscript>
+    </form>
+  </div>
+  <div class="own-art" aria-hidden="true">
+    <div class="own-art-glow"></div><div class="own-orbit own-orbit-one"></div><div class="own-orbit own-orbit-two"></div><span class="own-star own-star-one">✦</span><span class="own-star own-star-two">✧</span>
+    <div class="own-cover"><div class="own-cover-inner"><div class="own-cover-top"><span>DAWAH X</span><span>✦</span></div><div class="own-cover-mark"><svg viewBox="0 0 112 112" fill="none"><circle cx="56" cy="56" r="48"></circle><circle cx="56" cy="56" r="39"></circle><path d="M34 70h44M40 70l4-10 27-31 7 7-27 31-11 3Zm4-10 7 7M69 32l7 7M32 76h48"></path></svg></div><span class="own-cover-label">A COLLECTION OF THOUGHTS</span><strong>শব্দের ভেতর<br>একটি পৃথিবী<span>।</span></strong><div class="own-cover-rule"></div><span class="own-cover-author">EBRAHIM EAD</span></div></div>
+    <div class="own-art-caption"><span class="own-art-caption-icon">✦</span><span>ভাবনা থেকে লেখায়<br><strong>একান্ত কিছু কথা</strong></span></div>
+  </div>
+</div>
+<div id="own-content" class="own-content" hidden><div class="own-content-head"><h2>প্রবন্ধ সংকলন</h2><button id="own-lock" type="button">বিভাগ বন্ধ করুন</button></div><p>লেখক: Ebrahim Ead। মূল লেখার পাঠ এখানে সরাসরি পড়ুন; সংগ্রহটি নির্দিষ্ট সময়ে হালনাগাদ করা হয়।</p><div id="own-list" class="own-list" aria-label="প্রবন্ধের তালিকা"></div><article id="own-reader" class="own-reader" hidden><button id="own-back" type="button">← সব প্রবন্ধ</button><h2 id="own-title"></h2><p class="own-credit">লেখক: Ebrahim Ead</p><div id="own-article" class="own-article"></div><p class="own-credit">মূল উৎস: <a id="own-source" target="_blank" rel="noopener noreferrer">Ebrahim Ead-এর মূল প্রবন্ধ ↗</a></p></article></div></div></section>
 </main><footer id="footer"><div class="wrap">
 <div class="fg">
 <div><img alt="DAWAH X" class="word" height="179" src="logo.webp" width="700" loading="lazy" decoding="async"/><div class="tags">সত্য জানুন · সত্য বুঝুন · সত্যের দিকে আসুন</div></div>
