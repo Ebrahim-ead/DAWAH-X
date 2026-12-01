@@ -1,4 +1,5 @@
 import {answerAI} from './gemini.mjs';
+import {ownWriting} from './own-writing.mjs';
 import {queueUnanswered} from './unanswered.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
@@ -339,6 +340,7 @@ export default {
  async fetch(request, env, ctx) {
   const origin=request.headers.get('Origin'), allowed=origins(env);
   if (!origin || !allowed.includes(origin)) return reply({error:'Origin not allowed'},403,origin,allowed);
+  if(new URL(request.url).pathname==='/own-writing')return ownWriting(request,env,origin);
   if (request.method==='OPTIONS') return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'}});
   if (request.method!=='POST') return reply({error:'Method not allowed'},405,origin,allowed);
   if (!env.AI || !env.RATE_LIMITER) return reply({error:'Service not configured'},503,origin,allowed);
