@@ -3,7 +3,7 @@ import {ownWriting} from './own-writing.mjs';
 import {queueUnanswered} from './unanswered.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
-import {searchScripture,articleCandidate,topics,score,near} from './topic-search.mjs';
+import {searchScripture,articleCandidate,topics,score,near,fold as foldForSearch} from './topic-search.mjs';
 // Cloudflare Worker: the browser sends article IDs, never source text or credentials.
 const SITE = 'https://ebrahim-ead.github.io/DAWAH-X/';
 const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
@@ -176,13 +176,18 @@ function plain(html) { return String(html || '').replace(/<!--[\s\S]*?-->/g,' ')
 const ROMAN_BN={shishu:'শিশু',sishu:'শিশু',bachcha:'বাচ্চা',baccha:'বাচ্চা',sontan:'সন্তান',nobojatok:'নবজাতক',jonmo:'জন্ম',jonmogrohon:'জন্মগ্রহণ',muslim:'মুসলিম',fitrat:'ফিতরাত',fitrah:'ফিতরাত',prottek:'প্রত্যেক',protyek:'প্রত্যেক',sunechi:'শুনেছি',shunechi:'শুনেছি',hisebe:'হিসেবে',hishebe:'হিসেবে',kore:'করে',naki:'নাকি',namaj:'নামাজ',namaz:'নামাজ',namajer:'নামাজের',namazer:'নামাজের',namaje:'নামাজে',namaze:'নামাজে',salat:'সালাত',salah:'সালাত',salater:'সালাতের',roja:'রোজা',roza:'রোজা',rojar:'রোজার',rozar:'রোজার',siyam:'সিয়াম',quran:'কুরআন',quraner:'কুরআনের',koran:'কুরআন',hadis:'হাদিস',hadith:'হাদিস',hadiser:'হাদিসের',hadither:'হাদিসের',allah:'আল্লাহ',allaher:'আল্লাহর',islam:'ইসলাম',islamer:'ইসলামের',nabi:'নবি',rasul:'রাসুল',fazr:'ফজর',fajr:'ফজর',ramadan:'রমজান',ramzan:'রমজান',doa:'দোয়া',dua:'দোয়া',oju:'অজু',wudu:'অজু',gurutto:'গুরুত্ব',gurutwo:'গুরুত্ব',importance:'গুরুত্ব',rekhe:'রেখে',injection:'ইনজেকশন',nile:'নিলে',venge:'ভেঙে',vange:'ভাঙে',jay:'যায়',ki:'কি',keno:'কেন',kivabe:'কিভাবে',kibhabe:'কিভাবে'};
 function normalizeRoman(q){return String(q).replace(/[A-Za-z]+/g,w=>ROMAN_BN[w.toLowerCase()]||w)}
 const MATCH_FOLD={'ী':'ি','ূ':'ু','ঈ':'ই','ঊ':'উ','ছ':'স','শ':'স','ষ':'স','য':'জ','ণ':'ন','ৎ':'ত'};
-function fold(text){return String(text||'').normalize('NFC').toLowerCase().replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-0x09e6)).replace(/[\u200b-\u200d\u00ad\ufeff\u0981]/g,'').replace(/([\p{L}\p{M}])[‘’'ʼ](?=\p{L})/gu,'$1').replace(/\u09af\u09bc/g,'\u09df').replace(/\u09a1\u09bc/g,'\u09dc').replace(/\u09a2\u09bc/g,'\u09dd').replace(/([কত])\u09cd\u09ac/g,'$1').replace(/[ীূঈঊছশষযণৎ]/g,c=>MATCH_FOLD[c]);}
+function fold(text){return String(text||'').normalize('NFC').toLowerCase().replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-0x09e6)).replace(/[\u200b-\u200d\u00ad\ufeff\u0981]/g,'').replace(/([\p{L}\p{M}])[‘’'ʼ](?=\p{L})/gu,'$1').replace(/\u09af\u09bc/g,'\u09df').replace(/\u09a1\u09bc/g,'\u09dc').replace(/\u09a2\u09bc/g,'\u09dd').replace(/([কত])\u09cd\u09ac/g,'$1').replace(/[ীূঈঊছশষণৎ]/g,c=>MATCH_FOLD[c])
+ // The ্য conjunct is a real Bengali sound (অবাধ্য); য only stands for জ
+ // elsewhere, as in the sources' ফরয/ওযু/রোযা spellings.
+ .replace(/(?<!্)য/g,MATCH_FOLD['য']);}
 // Remove only an explicit source-preface from retrieval terms. The full user
 // question still goes to the model, including the requested sources.
 function stripSourcePreface(q){return q.replace(/(?:কুরআন|কোরআন|কুরান|কোরান)(?:ের)?\s*(?:ও|এবং|এবঙ)\s*(?:সুন্নাহ(?:র|ের)?|হাদিস(?:ের)?)\s*(?:আলোকে|অনুজায়ি|অনুসারে|ভিত্তিতে)/gu,' ')}
 // Interrogatives ask for a count; they are not literal words that must occur
 // in the answer. Explicit numbers and substantive conditions remain required.
-const SKIP=new Set('কি কেন কিভাবে কোথায় কেমন কোন কখন কয়টি কয়টা কতটি কতটা কাকে কাদের কাদেরকে আমার আমি আমাদের আপনি আপনার জানতে জানাবেন চাই সম্পর্কে বিষয় প্রস্ন উত্তর একটি একটা বলে বলা করা করব করবো করবে করবেন করি করে থাকলে থাকি থাকবো পারব পারবো পারবেন পারি গেলে হতে হবে আছে নাই থেকে মধ্যে সাথে তার এই এবং অথবা the what how when why who where for the and'.split(' ').map(fold));
+const SKIP=new Set('কি কেন কিভাবে কোথায় কেমন কোন কখন কয়টি কয়টা কতটি কতটা কাকে কাদের কাদেরকে আমার আমি আমাদের আপনি আপনার জানতে জানাবেন চাই সম্পর্কে বিষয় প্রস্ন উত্তর একটি একটা বলে বলা করা করব করবো করবে করবেন করি করে থাকলে থাকি থাকবো পারব পারবো পারবেন পারি গেলে হতে হবে আছে নাই থেকে মধ্যে সাথে তার এই এবং অথবা হওয়া হয়ে হয় হবে হলো করলে করা করে যাওয়া যায় গেলে লাগে লাগবে বলে বলুন পাওয়া পাবে জানা জানি চাই দরকার প্রয়োজন কোনটা কোনটি কীভাবে কতবার the what how when why who where for the and'.split(' ').map(fold));
+// Light verbs and question scaffolding above carry no subject. They are not
+// removed from the question the model sees; only the retrieval terms skip them.
 const SYNONYMS=[['নামাজ','সালাত'],['রোজা','সিয়াম','সাওম'],['কোরআন','কুরআন','কুরান'],['অজু','ওজু','উজু'],['হাদিস','হাদীস','হাদীছ'],['দোয়া','দোআ','দুআ'],['বিয়ে','বিবাহ']].map(g=>g.map(fold));
 // This is deliberately narrower than search: preserve all substantive words,
 // conditions, negations and their order. A title match is NOT proof that the
@@ -227,7 +232,13 @@ export function queryTerms(q){let normalized=stripSourcePreface(fold(normalizeRo
    /^(?:দেব|দেবো|দিব|দিবো|দেবে|দেবেন)$/u.test(word)?['দেওয়া','দিতে','দান','প্রদান']:
    /^(?:পড়ব|পড়বো|পড়বে|পড়বেন)$/u.test(word)?[word,'পড়া','পড়তে','পড়ে',...(prayer?['আদায়']:[])]:
    /^(?:ভাঙব|ভাঙবো|ভাঙ্গব|ভাঙ্গবো|ভাঙবে|ভাঙ্গবে)$/u.test(word)?[word,'ভাঙা','ভাঙ্গা','ভঙ্গ']:
-   SYNONYMS.find(g=>g.some(x=>word.startsWith(x)));out.push(group||[word]);if(out.length===12)break}return out;}
+   SYNONYMS.find(g=>g.some(x=>word.startsWith(x)));
+  // The group is an array of search forms: the written word plus explicit
+  // conjugation/synonym alternatives. Closed spelling variants are handled in
+  // `topic-search.mjs`, together with the other search-only lists.
+  out.push(group||[word]);
+  if(out.length===12)break}
+ return out;}
 export function excerpt(html,query){
  // Link the article's own footnotes to the excerpts that refer to them. They
  // are not model citation numbers, and must never be confused with [1], [2].
@@ -238,24 +249,57 @@ export function excerpt(html,query){
   for(const id of [...new Set(selected)]){const n=notes.get(id);if(!n||n.length+id.length+4>budget)continue;const line=id+': '+n;items.push(line);budget-=line.length+1}
   value=value.replace(/⟦note:(x_ftn\d+)⟧/g,'(পাদটীকা $1)');return value+(items.length?'\nলেখার প্রাসঙ্গিক পাদটীকা (উৎস-নম্বর নয়):\n'+items.join('\n'):'')};
  const text=plain(raw),limit=4500;if(text.length<=limit)return attach(text);
- const terms=topics(queryTerms(query)),parts=[];
+ const terms=topics(queryTerms(query)),parts=[],offsets=[];
  // Split very large paragraphs into overlapping pieces so a match near the end is not lost.
- for(const paragraph of text.split(/\n+/)){if(!paragraph.trim())continue;for(let i=0;i<paragraph.length;i+=900)parts.push(paragraph.slice(i,i+1100).trim())}
+ // Keep each piece's offset in the full text so the excerpt can be a readable
+ // window around the match instead of a few short lines.
+ let at=0;
+ for(const paragraph of text.split(/\n+/)){const start=text.indexOf(paragraph,at);at=start<0?at:start+paragraph.length;if(!paragraph.trim())continue;
+  for(let i=0;i<paragraph.length;i+=900){parts.push(paragraph.slice(i,i+1100).trim());offsets.push((start<0?0:start)+i)}}
  if(!parts.length)return attach(text.slice(0,limit));
- // On a tie, prefer a passage where all matched topics occur together.
- // Otherwise a distant co-occurrence near the start can hide the useful
- // passage later and cause the conservative candidate filter to reject it.
- let best=0,bestScore=0,bestNear=false;for(let i=0;i<parts.length;i++){
-  const relevance=score(parts[i],terms),isNear=relevance===terms.length&&relevance>1&&near(parts[i],terms,300);
-  if(relevance>bestScore||(relevance===bestScore&&isNear&&!bestNear)){bestScore=relevance;bestNear=isNear;best=i}
+ // Article bodies mix Arabic quotations and Bengali prose. Two things matter:
+ // (1) the opening the model sees must be Bengali, because it answers in
+ // Bengali from this text (a long Arabic head previously reached the model
+ // with no Bengali at all and it had to abstain); (2) a Bengali clause that
+ // runs into a long Arabic quotation must not be mistaken for Arabic.
+ const bengali=value=>{const letters=(String(value).match(/[\p{L}\p{M}]/gu)||[]).length;if(!letters)return 0;return (String(value).match(/[\u0980-\u09ff]/g)||[]).length/letters};
+ const prose=parts.map(bengali).map(x=>x>=0.05);
+ const folded=new Array(parts.length);
+ // Fold once: the coverage check below reuses the same text for every topic.
+ let best=-1,bestScore=0,bestNear=false,bestAll=0;
+ for(let i=0;i<parts.length;i++){
+  if(!prose[i])continue;
+  const relevance=score(parts[i],terms);
+  // The filter needs the topics together in one readable run, so prefer a
+  // phrase-level match over scattered mentions in the same long paragraph.
+  const span=near(parts[i],terms,300),isNear=relevance===terms.length&&relevance>1&&span;
+  // An article may answer the question over several adjacent paragraphs
+  // (a numbered list, a Q&A). Count every topic that this passage or a piece
+  // directly after it covers, so the model gets the whole answer instead of
+  // the single sentence that happens to repeat the most query words.
+  let covered=0;
+  const reach=Math.min(parts.length,i+3);
+  // Fold each neighbouring piece once, then test every topic against it.
+  for(const group of terms){let hit=false;
+   for(let j=i;j<reach&&!hit;j++){if(!folded[j])folded[j]=foldForSearch(parts[j]);if(score(folded[j],[group],true))hit=true}
+   if(hit)covered++}
+  const rank=[covered,relevance,isNear?1:0];
+  const bestRank=[bestAll,bestScore,bestNear?1:0];
+  if(best<0||rank[0]>bestRank[0]||(rank[0]===bestRank[0]&&(rank[1]>bestRank[1]||(rank[1]===bestRank[1]&&rank[2]>bestRank[2])))){bestAll=covered;bestScore=relevance;bestNear=isNear;best=i}
  }
- if(!bestScore)return attach(text.slice(0,limit));
- const chosen=[];let remaining=limit;
- // Keep the start for context, then include the best matching passage and neighbours.
- function add(value){if(!value||remaining<=0)return;const chunk=value.slice(0,remaining);chosen.push(chunk);remaining-=chunk.length+2}
- add(parts[0].slice(0,900));if(best>1)add('…');
- for(const i of [best-1,best,best+1,best+2])if(i>0&&i<parts.length)add(parts[i]);
- return attach(chosen.join('\n').slice(0,limit));
+ // No Bengali prose: return the bounded start rather than nothing.
+ if(best<0)return attach(text.slice(0,limit));
+ const window=(from,size)=>text.slice(Math.max(0,from),Math.max(0,from)+size).trim();
+ const head=prose[0]?window(0,700):'';
+ if(bestScore){
+  // A readable Bengali window around the match; add the Bengali opening for
+  // context when it is a different part of the article.
+  const from=Math.max(0,offsets[best]-400);
+  const body=window(from,limit-(head?head.length+3:0));
+  return attach((head&&offsets[best]>900?head+'\n…\n':'')+body);
+ }
+ const first=prose.findIndex(Boolean);
+ return attach(window(offsets[first],limit));
 }
 // Limit source I/O even when a response omits Content-Length. Never follow a
 // redirect from the fixed site origin to a user-controlled host.
