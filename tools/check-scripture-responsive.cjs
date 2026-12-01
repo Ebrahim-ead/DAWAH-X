@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'), fs=require('node:fs'), http=require(
 const {chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'..');
 const server=http.createServer((req,res)=>{
- const name=new URL(req.url,'http://localhost').pathname.replace(/^\/DAWAH-X\//,'');
+ const name=new URL(req.url,'http://localhost').pathname.replace(/^\/DAWAH-X\//,'')||'index.html';
  if(!/^[-a-z0-9.]+$/.test(name))return res.writeHead(404).end();
  fs.readFile(path.join(root,name),(err,data)=>{if(err)return res.writeHead(404).end();
  const ext=path.extname(name), types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.woff2':'font/woff2','.gz':'application/gzip'};
@@ -129,7 +129,7 @@ const server=http.createServer((req,res)=>{
   const offlineContext=await browser.newContext(); const offlinePage=await offlineContext.newPage();
   await offlinePage.goto(base+'hadith.html#/hadith2/bukhari/section/1');
   await offlinePage.waitForSelector('.hadith-card');
-  await offlinePage.evaluate(()=>navigator.serviceWorker.ready);
+  await offlinePage.waitForFunction(()=>navigator.serviceWorker.getRegistration().then(r=>!!r?.active),null,{timeout:30000});
   await offlinePage.reload(); await offlinePage.waitForSelector('.hadith-card');
   await offlinePage.waitForFunction(async()=>!!(await caches.match('scripture-hadith-bukhari-1.json.gz')));
   await offlineContext.setOffline(true); await offlinePage.reload(); await offlinePage.waitForSelector('.hadith-card');
