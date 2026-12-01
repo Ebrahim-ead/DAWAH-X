@@ -1,0 +1,5 @@
+# External integration checks
+
+`External integrations (public probes)` checks the public YouTube upload feeds for all configured channels once a week and on an explicit dispatch. The existing update workflow also fetches feeds every five minutes (subject to GitHub scheduling). Feed access does not prove video playback, embedding, or availability of every video.
+
+FormSubmit is tested only when a maintainer explicitly dispatches this workflow with `form_test` selected. Configure the GitHub Actions secret `FORM_TEST_INBOX` to a **dedicated test mailbox** that you control, and activate its FormSubmit endpoint beforehand. The probe sends one clearly labelled synthetic message to that mailbox, never a visitor's question and never the production recipient by default. A `success: true` response is acceptance by FormSubmit, not proof of actual mailbox receipt; check the test mailbox manually. The test inbox is a separate endpoint, so it does not prove production activation or delivery. Scheduled jobs and ordinary pushes do not send email. CI output intentionally omits the recipient and response body.

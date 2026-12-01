@@ -4,7 +4,7 @@
          আনা না গেলে তবেই জমানো কপি দেওয়া হয়। শুধু নিজের সাইটের ফাইল ও Google Fonts জমানো হয়।
    কোনো ফাইলের তালিকা বদলালে VERSION বাড়ান — পুরোনো জমা মুছে যায়। */
 'use strict';
-const VERSION='v88';
+const VERSION='v90';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
@@ -14,6 +14,8 @@ const LIMIT={[PAGES]:120,[TEXTS]:300,[FONTS]:30};
 const PRECACHE=['./','index.html','about.html','services.html','questions.html','topics.html','series.html','sources.html','recent.html','faq.html','topic-evil.html','topic-existence.html','topic-hadith.html','topic-prophet.html','topic-quran.html','topic-science.html','topic-sharia.html','topic-women.html','fatwa.html','videos.html','ask.html','contact.html','read.html','saved.html','policy.html','404.html',
  'quran.html','hadith.html','own-writing.html','own-writing.css','own-writing.js','assistant-share.html','assistant-share.js','search-all.html','unified-search.css','unified-search.js','islamic-books.html','islamic-book-collection.html','islamic-book-read.html','islamic-books-hero.jpg','islamic-books.css','islamic-books.js','islamic-books-catalog.js','scripture-shell.js','scripture-route.js','scripture-style.css','scripture-fflate.js','scripture-app.js','scripture-surahs.js','scripture-quran-data.js','scripture-quran-meta.js','scripture-bn-index.js','scripture-hadith-index.js','scripture-tafsir-ibn-kathir-index.js','scripture-bn-1.js','scripture-en-1.js','scripture-bn-108.js','scripture-bn-109.js','scripture-bn-110.js','scripture-bn-111.js','scripture-bn-112.js','scripture-bn-113.js','scripture-bn-114.js','scripture-hafs.woff2','scripture-bengali.woff2',
  'style.css','app.js','reader-assistant-search.js','assistant.js','assistant.css','assistant-logo.webp','features.js','prayer-times.js','quote-card.js','discovery.js','effects.js','live.js','youtube-gallery.js','logo.webp','logo-dark.webp','logo-icon.webp','favicon.svg','hero.webp','hero-sm.webp','hero.jpg','founder.webp','founder-sm.webp','fonts-arabic.css','manifest.webmanifest','stats.json','cross-links.json','texts/index.json'];
+// These files form the minimum offline homepage; optional assets may fail.
+const CRITICAL=new Set(['./','index.html','style.css','app.js','effects.js']);
 const FONT_HOSTS=['fonts.googleapis.com','fonts.gstatic.com'];
 const OFFLINE='<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ইন্টারনেট সংযোগ নেই — DAWAH X</title>'
  +'<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#08151a;color:#edf3fa;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">'
@@ -24,9 +26,10 @@ const OFFLINE='<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="
 self.addEventListener('install',event=>{
  /* একই সঙ্গে অল্প কয়েকটি অফলাইন ফাইল আনি, যাতে প্রথম পাতার ছবির সাথে ব্যান্ডউইথের প্রতিযোগিতা না হয়। */
  event.waitUntil(caches.open(SHELL).then(async cache=>{
-  let next=0;
-  const worker=async()=>{while(next<PRECACHE.length){const url=PRECACHE[next++];try{const res=await fetch(new Request(url,{cache:'reload'}));if(res.ok)await cache.put(url,res)}catch(_){}}};
+  let next=0;const failed=[];
+  const worker=async()=>{while(next<PRECACHE.length){const url=PRECACHE[next++];try{const res=await fetch(new Request(url,{cache:'reload'}));if(!res.ok)throw Error('HTTP failure');await cache.put(url,res)}catch(_){if(CRITICAL.has(url))failed.push(url)}}};
   await Promise.all(Array.from({length:3},worker));
+  if(failed.length){await caches.delete(SHELL);throw Error('Critical offline shell unavailable: '+failed.join(', '))}
  }).then(()=>self.skipWaiting()));
 });
 

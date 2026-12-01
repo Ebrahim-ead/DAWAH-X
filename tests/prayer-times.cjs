@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('prayer-times.js','utf8'),policy=fs.readFileSync('policy.html','utf8');
 const keys=['fajr','sunrise','dhuhr','asr','maghrib','isha'],api=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];
 assert.equal((html.match(/class="prayer-icon" aria-hidden="true"/g)||[]).length,6);
-assert(html.includes('https://aladhan.com/calendar/Dhaka/Bangladesh'));assert(html.includes('হানাফী আসরের সময় ভিন্ন'));assert(!html.includes('IslamicFinder'));assert(policy.includes('AlAdhan API'));
+assert(html.includes('https://aladhan.com/calendar/Dhaka/Bangladesh'));assert(html.includes('হানাফী আসর সাধারণত পরে'));assert(!html.includes('IslamicFinder'));assert(policy.includes('AlAdhan API'));
 // Captured from the linked calendar and its Karachi/standard API, 22 November 2026.
 const samples={22:['04:58','06:17','11:44','14:51','17:11','18:30']};
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -17,7 +17,7 @@ const node=()=>({textContent:'',dateTime:'',removeAttribute(){this.dateTime=''}}
 function harness(start,handler,storage){
  let now=start,nextTimer=0;const events={},docEvents={},timers=new Map(),requests=[];
  const cards=keys.map(key=>{const time=node(),state=node(),classes=new Set();return {key,time,state,classes,querySelector:s=>s==='time'?time:state,classList:{toggle:(name,on)=>on?classes.add(name):classes.delete(name),remove:(...names)=>names.forEach(name=>classes.delete(name))}}});
- const nodes={'prayer-date':node(),'prayer-next':node()};
+ const retry=node();retry.hidden=true;retry.addEventListener=(key,fn)=>events['retry-'+key]=fn;const nodes={'prayer-date':node(),'prayer-next':node(),'prayer-retry':retry};
  class FakeDate extends Date{constructor(...args){super(...(args.length?args:[now]))}static now(){return new Date(now).getTime()}}
  const document={hidden:false,getElementById:id=>nodes[id]||null,querySelector:s=>cards.find(c=>s.includes('"'+c.key+'"')),addEventListener:(key,fn)=>docEvents[key]=fn};
  const window={localStorage:storage,addEventListener:(key,fn)=>events[key]=fn,setInterval:(fn,ms)=>{assert.equal(ms,60000);events.tick=fn},setTimeout:(fn,ms)=>{const id=++nextTimer;timers.set(id,{fn,ms});return id},clearTimeout:id=>timers.delete(id)};
@@ -41,14 +41,14 @@ const minute=t=>{const m=t.match(/(\d+):(\d+)\s*([AP]M)/);assert(m,t);return (+m
  h.setNow('2026-11-25T04:00:00Z');h.events.focus();await flush();assert(h.nodes['prayer-date'].textContent.includes('25'));
  const count=h.requests.length;h.setNow('2026-11-25T10:01:00Z');h.events.tick();await flush();assert.equal(h.requests.length,count+1,'six-hour data is refreshed');
  h=harness('2026-12-31T16:00:00Z',async(y,m)=>ok(payload(y,m)));await flush();assert(h.nodes['prayer-next'].textContent.includes('আগামীকাল 05:10 AM'));assert(h.requests.some(r=>r.url.includes('/2027/1?')),'next year is fetched after Isha on Dec 31');
- h=harness('2026-11-22T05:00:00Z',async()=>({ok:false}));await flush();assert(h.cards.every(c=>c.time.textContent==='—'));assert(h.nodes['prayer-next'].textContent.includes('পাওয়া যাচ্ছে না'));h.events.tick();await flush();assert.equal(h.requests.length,1,'outage is throttled');
+ h=harness('2026-11-22T05:00:00Z',async()=>({ok:false,status:429}));await flush();assert(h.cards.every(c=>c.time.textContent==='—'));assert(h.nodes['prayer-next'].textContent.includes('অনুরোধের সীমা'));assert.equal(h.nodes['prayer-retry'].hidden,false);h.events.tick();await flush();assert.equal(h.requests.length,1,'outage is throttled');h.events['retry-click']();await flush();assert.equal(h.requests.length,2,'manual retry bypasses cooldown');
  h=harness('2026-11-22T05:00:00Z',async(y,m,n)=>n===1?{ok:false}:ok(payload(y,m)));await flush();h.setNow('2026-11-22T05:05:01Z');h.events.tick();await flush();assert.equal(h.requests.length,2);assert.notEqual(h.cards[0].time.textContent,'—','retry recovers');
  const values=new Map(),storage={get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
  h=harness('2026-11-22T05:00:00Z',async(y,m)=>ok(payload(y,m)),storage);await flush();assert(values.has('dawahx-prayer-2026-11'),'validated schedule persisted');
  h=harness('2026-11-22T05:00:00Z',async()=>({ok:false}),storage);await flush();assert.notEqual(h.cards[0].time.textContent,'—');assert(h.nodes['prayer-next'].textContent.includes('সংরক্ষিত সময়সূচি'),'offline schedule labelled');
  const saved=JSON.parse(values.get('dawahx-prayer-2026-11'));saved.raw.data[0].meta.school='HANAFI';values.set('dawahx-prayer-2026-11',JSON.stringify(saved));h=harness('2026-11-22T05:00:00Z',async()=>({ok:false}),storage);await flush();assert(h.cards.every(c=>c.time.textContent==='—'),'tampered cache is revalidated');
- let abortSeen=false;h=harness('2026-11-22T05:00:00Z',async(y,m,n,opts)=>new Promise((resolve,reject)=>opts.signal.addEventListener('abort',()=>{abortSeen=true;reject(Error('aborted'))})));await flush();
- const timeout=[...h.timers.values()].find(t=>t.ms===12000);assert(timeout);timeout.fn();await flush();assert(abortSeen);assert(h.nodes['prayer-next'].textContent.includes('পাওয়া যাচ্ছে না'));
+ let abortSeen=false;h=harness('2026-11-22T05:00:00Z',async(y,m,n,opts)=>new Promise((resolve,reject)=>opts.signal.addEventListener('abort',()=>{abortSeen=true;reject(Object.assign(Error('aborted'),{name:'AbortError'}))})));await flush();
+ const timeout=[...h.timers.values()].find(t=>t.ms===12000);assert(timeout);timeout.fn();await flush();assert(abortSeen);assert(h.nodes['prayer-next'].textContent.includes('সময় শেষ হয়েছে'));
  h=harness('2026-11-22T05:00:00Z',async(y,m,n)=>n===1?ok(payload(y,m)):new Promise(()=>{}));await flush();assert.notEqual(h.cards[0].time.textContent,'—');h.setNow('2026-11-22T11:00:01Z');h.events.focus();assert(h.cards.every(c=>c.time.textContent==='—'),'expired data disappears while refreshing');
  for(const mutate of [data=>data.data[0].meta.timezone='UTC',data=>data.data[0].meta.latitude=8.8888888,data=>data.data[0].meta.longitude=7.7777777,data=>data.data[0].meta.school='HANAFI',data=>data.data[0].meta.method.id=2,data=>data.data[0].meta.method.params.Fajr=15,data=>data.data[0].meta.offset.Fajr=1,data=>data.data[0].timings.Fajr='25:00 (+06)',data=>data.data[0].timings.Asr='01:00 (+06)',data=>data.data[0].date.gregorian.date='01-10-2026',data=>data.data.push(clone(data.data[0]))]){
   const data=payload(2026,11);mutate(data);h=harness('2026-11-22T05:00:00Z',async()=>ok(data));await flush();assert(h.cards.every(c=>c.time.textContent==='—'),'invalid source must never display');

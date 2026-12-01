@@ -1,6 +1,6 @@
 /* আলআযান: ঢাকা, করাচি পদ্ধতি (18°/18°), স্ট্যান্ডার্ড আসর। */
 (()=>{
- const dateNode=document.getElementById('prayer-date'),nextNode=document.getElementById('prayer-next');
+ const dateNode=document.getElementById('prayer-date'),nextNode=document.getElementById('prayer-next'),retryButton=document.getElementById('prayer-retry');
  if(!dateNode||!nextNode)return;
  const keys=['fajr','sunrise','dhuhr','asr','maghrib','isha'];
  const apiKeys={fajr:'Fajr',sunrise:'Sunrise',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'};
@@ -48,14 +48,14 @@
   const id=day.year+'-'+String(day.month).padStart(2,'0'),now=Date.now(),cached=months.get(id);
   if(cached&&cached.until>now)return cached.data;
   if(inflight.has(id))return inflight.get(id);
-  if((failures.get(id)||0)>now)throw Error('temporarily unavailable');
+  const recent=failures.get(id);if(recent&&recent.until>now)throw Object.assign(Error('temporarily unavailable'),{reason:recent.reason});
   const request=Promise.resolve().then(async()=>{
    const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),12000);
    try{
     const url='https://api.aladhan.com/v1/calendar/'+day.year+'/'+day.month+'?latitude=23.7104&longitude=90.40744&method=1&school=0';
     const response=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
-    if(!response.ok)throw Error('calendar unavailable');
-    const raw=await response.json(),data=parseCalendar(raw,day.year,day.month);
+    if(!response.ok)throw Object.assign(Error('calendar unavailable'),{reason:response.status===429?'rate': 'service'});
+    let raw,data;try{raw=await response.json();data=parseCalendar(raw,day.year,day.month)}catch(_){throw Object.assign(Error('invalid calendar'),{reason:'invalid'})}
     // Only validated calendars are saved; storage can be unavailable or cleared.
     try{
      const store=window.localStorage;store.setItem('dawahx-prayer-'+id,JSON.stringify({saved:Date.now(),raw}));
@@ -63,13 +63,13 @@
      keys.sort().reverse();for(const key of keys.slice(2))store.removeItem(key);
     }catch(_){}
     months.set(id,{data,until:Date.now()+ttl});failures.delete(id);return data;
-   }catch(error){months.delete(id);failures.set(id,Date.now()+retryAfter);
+   }catch(error){months.delete(id);const reason=error?.reason||(error?.name==='AbortError'?'timeout':'network');failures.set(id,{until:Date.now()+retryAfter,reason});
     try{const saved=JSON.parse(window.localStorage.getItem('dawahx-prayer-'+id)||'null');
      if(saved&&Number.isFinite(saved.saved)&&saved.saved<=Date.now()&&Date.now()-saved.saved<=35*24*60*60*1000){
       const data=parseCalendar(saved.raw,day.year,day.month);data.offline=true;data.savedAt=saved.saved;
       months.set(id,{data,until:Date.now()+retryAfter});return data;
      }
-    }catch(_){}throw error}
+    }catch(_){}throw Object.assign(Error('calendar unavailable'),{reason})}
    finally{window.clearTimeout(timer);inflight.delete(id)}
   });
   inflight.set(id,request);return request;
@@ -88,7 +88,7 @@
    const dayCalendar=await calendar(day),times=dayCalendar.get(day.day);
    if(id!==sequence)return;
    now=new Date();if(dayParts(now).key!==day.key){render();return}
-   if(!times)throw Error('missing day');
+   if(!times)throw Error('missing day');if(retryButton)retryButton.hidden=true;
    let current=-1;for(let i=0;i<keys.length;i++)if(now>=times[keys[i]])current=i;
    const next=current+1;
    cards.forEach((card,i)=>{
@@ -105,9 +105,10 @@
     }catch(_){if(id===sequence)nextNode.textContent='আগামীকালের ফজরের সময় পাওয়া যাচ্ছে না। আলআযানের লিংক বা স্থানীয় সময়সূচি দেখুন।'}
    }
    if(dayCalendar.offline&&!nextNode.textContent.includes('সংরক্ষিত সময়সূচি'))nextNode.textContent+=' · সংরক্ষিত সময়সূচি (ঢাকা, যাচাই করুন)';
-  }catch(_){if(id===sequence){clear();nextNode.textContent='আলআযানের সময়সূচি এখন পাওয়া যাচ্ছে না। লিংক বা স্থানীয় সময়সূচি দেখুন।'}}
+  }catch(error){if(id===sequence){clear();const detail={rate:'সেবা অনুরোধের সীমা দিয়েছে',service:'AlAdhan সাড়া দিচ্ছে না',timeout:'অনুরোধের সময় শেষ হয়েছে',invalid:'প্রাপ্ত সময়সূচি যাচাই করা যায়নি',network:'নেটওয়ার্ক বা সেবার সংযোগ ব্যর্থ হয়েছে'}[error?.reason]||'সেবা বা সংযোগে সমস্যা হয়েছে';nextNode.textContent='আলআযানের সময়সূচি এখন পাওয়া যাচ্ছে না: '+detail+'। আবার চেষ্টা করুন বা স্থানীয় নির্ভরযোগ্য সময়সূচি দেখুন।';if(retryButton)retryButton.hidden=false;}}
   finally{if(id===sequence)scheduleMidnight(new Date())}
  }
+ if(retryButton)retryButton.addEventListener('click',()=>{failures.clear();render()});
  render();window.setInterval(render,60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
  window.addEventListener('pageshow',render);window.addEventListener('focus',render);

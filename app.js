@@ -1339,6 +1339,17 @@ if(readTools){
  const dnBtn=$("read-font-down"),upBtn=$("read-font-up");
  if(dnBtn)dnBtn.addEventListener("click",()=>applyScale(scaleOf()-.1));
  if(upBtn)upBtn.addEventListener("click",()=>applyScale(scaleOf()+.1));
+ // Reader preferences stay on this device. A fixed allowlist prevents arbitrary CSS values.
+ const spacing=$("read-line"),focus=$("read-focus"),copy=$("read-copy-text"),copyStatus=$("read-copy-status");
+ if(spacing){let saved="1.95";try{saved=localStorage.getItem("dawahx-read-line")||saved}catch(e){}if(!["1.75","1.95","2.25"].includes(saved))saved="1.95";
+  const applyLine=v=>{if(!["1.75","1.95","2.25"].includes(v))return;article.style.setProperty("--read-line",v);spacing.value=v;try{localStorage.setItem("dawahx-read-line",v)}catch(e){}};
+  applyLine(saved);spacing.addEventListener("change",()=>applyLine(spacing.value));}
+ if(focus){const setFocus=on=>{document.body.classList.toggle("read-focus",on);focus.setAttribute("aria-pressed",String(on));focus.textContent=on?"পড়ার মোড বন্ধ করুন":"পড়ার মোড"};
+  focus.addEventListener("click",()=>setFocus(!document.body.classList.contains("read-focus")));document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("read-focus")){setFocus(false);focus.focus()}});}
+ if(copy)copy.addEventListener("click",async()=>{const body=$("read-body");if(body?.dataset.loaded!=="true"){if(copyStatus)copyStatus.textContent="লেখা এখনও লোড হয়নি।";return}const text=body.innerText||body.textContent||"";let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true}catch(e){try{const ta=document.createElement("textarea");try{ta.value=text;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";document.body.appendChild(ta);ta.select();ok=document.execCommand("copy")}finally{ta.remove();copy.focus()}}catch(e2){}}
+  if(copyStatus)copyStatus.textContent=ok?"লেখা কপি হয়েছে।":"কপি করা যায়নি; লেখা নির্বাচন করে কপি করুন।";});
+
  /* সংরক্ষণ: বোতাম চাপলে লেখাটি পড়ার তালিকায় যোগ হয় বা বাদ যায় */
  const saveBtn=$("read-save"),saveLabel=$("read-save-label");
  const canSave=/^[0-9a-f]{14}$/.test(curKey());

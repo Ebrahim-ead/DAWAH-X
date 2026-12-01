@@ -21,6 +21,8 @@ jobs:
       - name: Validate the site
         run: |
           node tools/check-site.cjs
+          node tools/build-unified-page.cjs
+          git diff --exit-code -- search-all.html
           node tools/build-unified-search.cjs
           git diff --exit-code -- unified-search
           node tools/run-tests.cjs
@@ -41,6 +43,8 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-scripture-reader.cjs
           NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-islamic-books-reader.cjs
           NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-unified-search.cjs
+          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-reader-controls.cjs
+          for shard in $(seq 0 15); do NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" AUDIT_SHARDS=16 AUDIT_SHARD="$shard" node tools/audit-content-render.cjs; done
           NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-assistant-features.cjs
   worker-runtime:
     runs-on: ubuntu-latest
