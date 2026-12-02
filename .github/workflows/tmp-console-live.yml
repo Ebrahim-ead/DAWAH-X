@@ -1,0 +1,21 @@
+name: tmp console live
+on:
+  push:
+    branches: [arena/88cbafe9-dawah-x]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: read the live console
+        run: |
+          url='https://ebrahim-ead.github.io/DAWAH-X/admin.html'
+          body=$(curl -sS --max-time 60 "$url?cb=$GITHUB_RUN_ID") || { echo "::error::curl failed"; exit 1; }
+          echo "bytes: ${#body}"
+          for want in 'class="ad-who"' 'data-admin-signout' 'class="ad-rail-foot"' 'adGateIn' 'DawahxRail'; do
+            echo "$body" | grep -q "$want" || echo "::warning::missing $want"
+          done
+          for gone in 'class="cm-bar"' 'class="ad-user"' 'ad-top-right'; do
+            if echo "$body" | grep -q "$gone"; then echo "::error::still present: $gone"; exit 1; fi
+          done
+          echo "$body" | grep -c 'id="admin-gate"' | sed 's/^/gates: /'
+# probe 1796205075
