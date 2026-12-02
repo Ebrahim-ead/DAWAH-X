@@ -89,6 +89,13 @@ assert((admin.match(/class="ad-link" data-mode=/g) || []).length === 3, 'the rai
 assert(/setCount\('comments'/.test(adminJs) && /setCount\('questions'/.test(adminJs) && /setCount\('writings'/.test(adminJs), 'each section reports its own count');
 assert(/data-admin-count="visible"/.test(admin) && /setCount\('visible'/.test(adminJs), 'the list reports how many rows it shows');
 assert(/ad-rail-open/.test(adminJs) && /id="admin-burger"/.test(admin), 'the drawer opens and closes');
+// The reference layout also has a working top bar: a notification bell that
+// counts real pending rows, and an account chip.
+assert(/id="admin-bell"/.test(admin) && /data-admin-count="pending"/.test(admin), 'the top bar has a pending-work bell');
+assert(/function syncPending/.test(adminJs) && /pendingTotals/.test(adminJs), 'the bell counts the rows that loaded');
+assert(/class="ad-user"/.test(admin) && /class="ad-user-avatar"/.test(admin), 'the top bar names the signed-in owner');
+assert(/data-admin-activity/.test(admin) && /function noteRecent/.test(adminJs), 'recent activity lists real submissions');
+assert((admin.match(/data-tone="(blue|green|purple|gold)"/g) || []).length >= 3, 'quick actions are coloured buttons, not plain rows');
 assert(/admin-unlocked/.test(adminJs) && /\.ad-unlocked/.test(style), 'signed in, the page makes room for the review desk');
 assert(/id="admin-signout"/.test(admin) && /passwordEl\.value = ''/.test(adminJs), 'signing out forgets the password');
 
