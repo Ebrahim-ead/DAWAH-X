@@ -93,6 +93,8 @@ jobs:
         # rail's entrance animation outranked the drawer's transform and the
         # body-level scrim covered the drawer itself. jsdom cannot see either.
         run: NODE_PATH="$RUNNER_TEMP/responsive-browser/node_modules" TEST_ARTIFACT_DIR="$RUNNER_TEMP/responsive-results" CHROME_PATH=/usr/bin/google-chrome node tools/check-console-browser.cjs
+      - name: Sweep every console panel at phone and laptop widths, both themes
+        run: NODE_PATH="$RUNNER_TEMP/responsive-browser/node_modules" TEST_ARTIFACT_DIR="$RUNNER_TEMP/responsive-results" CHROME_PATH=/usr/bin/google-chrome node tools/check-console-panels.cjs
       - name: Check own writing gate in Chromium
         run: NODE_PATH="$RUNNER_TEMP/responsive-browser/node_modules" node tools/check-own-writing-browser.cjs
       - name: Check scripture reader layouts in Chromium

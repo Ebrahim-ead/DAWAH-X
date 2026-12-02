@@ -138,7 +138,7 @@ const tick = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
 
   // --- the section exists in the script and the page ----------------------
   assert(/mode === 'own'/.test(fs.readFileSync(path.join(root, 'admin.js'), 'utf8')), 'the console has an own-writing section');
-  assert(/data-mode="own"/.test(html), 'the rail and the tabs both offer it');
+  assert((html.match(/class="ad-link" data-cms-view="manage" data-manage="own"/g) || []).length === 1, 'the rail offers the own-writing section once, with no tab strip repeating it');
 
   // Writing and publishing, pressed through the real buttons.
   const titleInput = app.document.getElementById('own-title-input');

@@ -157,37 +157,88 @@ html[data-admin-auth="in"] .ad-shell{grid-template-columns:264px minmax(0,1fr)}
 .admin-quote p{margin:0;font-size:13px;line-height:1.9;color:#dbe6f2}
 .admin-quote small{color:var(--ad-muted);font-size:11.5px;letter-spacing:.03em}
 
-/* --- the sign-in desk: the card, and a short brief beside it --------------- */
-.admin-desk{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:16px;align-items:start}
+/* --- the sign-in desk: the card, and a short brief beside it ---------------
+   The card is the console's own door, drawn in the site's gold and teal. Its
+   layers are pure CSS: a faint grid, two slow orbit rings, a scanning line and
+   the DAWAH X crest. Nothing loops behind the field (the owner asked for that),
+   every animation stops for reduced motion, and none of it is needed to type a
+   password. */
+.admin-desk{display:grid;grid-template-columns:minmax(0,432px) minmax(0,1fr);gap:16px;align-items:start}
 .admin-gate-wrap{position:relative;margin:0;min-width:0}
-.admin-horizon{position:absolute;left:0;right:0;bottom:0;width:100%;height:92px;pointer-events:none;opacity:.62;z-index:0}
-.admin-gate{position:relative;z-index:1;display:grid;gap:10px;margin:0;padding:20px;border:1px solid var(--ad-line);
- border-radius:var(--ad-radius);background:linear-gradient(165deg,var(--ad-panel),var(--ad-panel2));overflow:hidden;
- box-shadow:0 26px 60px -40px #000;transition:border-color .25s ease,box-shadow .25s ease}
-.admin-gate:hover{border-color:rgba(245,184,28,.3)}
+.admin-gate{position:relative;z-index:1;display:grid;gap:12px;margin:0;padding:26px 24px 22px;
+ border:1px solid rgba(245,184,28,.22);border-radius:20px;
+ background:linear-gradient(168deg,rgba(12,32,27,.97),rgba(6,17,15,.99));overflow:hidden;
+ box-shadow:0 30px 70px -46px #000,inset 0 1px 0 rgba(255,255,255,.05);
+ transition:border-color .25s ease,box-shadow .25s ease}
+.admin-gate:hover{border-color:rgba(245,184,28,.4)}
 .admin-gate.is-error{border-color:rgba(255,150,133,.6);animation:admNudge .4s cubic-bezier(.36,.07,.19,.97) both}
+.admin-gate.is-error .ad-gate-field,.admin-gate.is-error .ad-gate-field:focus-within{
+ border-color:#ff8a78;outline-color:#ff8a78;box-shadow:0 0 0 4px rgba(255,120,100,.18)}
+.admin-gate.is-error .ad-gate-field>svg{color:#ff9a86}
 @keyframes admNudge{25%{transform:translateX(-4px)}55%{transform:translateX(3px)}80%{transform:translateX(-1px)}100%{transform:none}}
-.ad-gate-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;
- background:rgba(245,184,28,.13);border:1px solid rgba(245,184,28,.3);color:var(--ad-gold2)}
-.ad-gate-icon svg{width:18px;height:18px}
-.admin-gate h2{margin:2px 0 0;font-size:16px;line-height:1.5}
-.ad-gate-note{margin:0 0 2px;font-size:12.5px;line-height:1.8;color:var(--ad-muted)}
-.admin-gate>*:not(.admin-horizon){position:relative;z-index:1}
-.admin-gate>label{margin-top:2px;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--ad-text)}
-.admin-gate input{min-height:46px;padding:11px 13px;border:1px solid var(--ad-line);border-radius:11px;
- background:rgba(0,0,0,.32);color:var(--ad-text);font:inherit;letter-spacing:.14em;
+/* the decorative field behind the form */
+.ad-gate-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.ad-gate-grid{position:absolute;inset:-30% -10% -20%;opacity:.85;
+ background-image:linear-gradient(rgba(34,211,166,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,166,.16) 1px,transparent 1px);
+ background-size:36px 36px;
+ -webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 8%,rgba(0,0,0,.35) 46%,transparent 82%);
+ mask-image:radial-gradient(ellipse at 50% 30%,#000 8%,rgba(0,0,0,.35) 46%,transparent 82%)}
+.ad-gate-orbit{position:absolute;left:50%;top:54px;width:250px;height:74px;margin-left:-125px;transform:rotateX(68deg)}
+.ad-gate-orbit i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(246,196,83,.45);
+ box-shadow:0 0 16px rgba(246,196,83,.22);animation:adGateOrbit 9s linear infinite}
+.ad-gate-orbit i:nth-child(2){inset:16% 10%;border-color:rgba(34,211,166,.5);animation-duration:13s;animation-direction:reverse}
+.ad-gate-orbit i:nth-child(3){inset:32% 22%;border-color:rgba(246,196,83,.25);animation-duration:17s}
+@keyframes adGateOrbit{to{transform:rotate(360deg)}}
+.ad-gate-scan{position:absolute;left:14px;right:14px;top:8%;height:1.5px;border-radius:2px;
+ background:linear-gradient(90deg,transparent,rgba(246,196,83,.9),transparent);opacity:0;
+ animation:adGateScan 6s ease-in-out 1.2s infinite}
+@keyframes adGateScan{0%,100%{top:8%;opacity:0}10%,86%{opacity:.85}52%{top:92%}}
+.ad-gate-crest{position:relative;z-index:1;display:grid;place-items:center;width:52px;height:52px;border-radius:15px;
+ color:var(--ad-gold);border:1px solid rgba(245,184,28,.34);background:radial-gradient(circle at 30% 20%,rgba(245,184,28,.22),rgba(245,184,28,.06));
+ box-shadow:0 10px 26px -18px rgba(245,184,28,.9),inset 0 1px 0 rgba(255,255,255,.12)}
+.ad-gate-crest svg{width:30px;height:30px}
+.ad-gate-badge{position:absolute;top:26px;right:24px;z-index:1;display:inline-flex;align-items:center;gap:6px;
+ padding:5px 10px;border:1px solid rgba(34,211,166,.34);border-radius:999px;background:rgba(34,211,166,.10);
+ font-size:10px;font-weight:800;letter-spacing:.16em;color:#7ff0c4}
+.ad-gate-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:#22d3a6;box-shadow:0 0 0 3px rgba(34,211,166,.18)}
+.ad-gate-kicker{position:relative;z-index:1;margin:4px 0 0;font-size:10.5px;font-weight:800;letter-spacing:.2em;color:rgba(246,196,83,.85)}
+.admin-gate h2{position:relative;z-index:1;margin:0;font-size:clamp(23px,5.4vw,28px);line-height:1.35;color:#fff}
+html[data-theme="light"] .admin-gate h2{color:#122530}
+html[data-theme="light"] .ad-gate-sub{color:#4b5c68}
+.ad-gate-sub{position:relative;z-index:1;margin:-4px 0 2px;font-size:12.5px;line-height:1.8;color:var(--ad-muted)}
+.admin-gate>*:not(.ad-gate-badge){position:relative;z-index:1}
+.admin-gate>label{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:12.5px;font-weight:700;color:var(--ad-gold2)}
+.admin-gate>label svg{width:17px;height:19px;flex:none}
+.ad-gate-field{display:flex;align-items:center;gap:10px;min-width:0;padding:0 14px;min-height:54px;
+ border:1px solid rgba(163,214,196,.24);border-radius:13px;background:rgba(3,12,11,.72);
  transition:border-color .2s ease,box-shadow .22s ease}
-.admin-gate input::placeholder{color:rgba(147,164,184,.7);letter-spacing:.02em}
-.admin-gate input:focus{border-color:var(--ad-gold);outline:0;box-shadow:0 0 0 4px rgba(245,184,28,.16)}
-.admin-gate button[type="submit"]{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;
- padding:11px 18px;border:0;border-radius:11px;background:linear-gradient(180deg,var(--ad-gold2),var(--ad-gold));
- color:var(--ad-ink);font:inherit;font-weight:800;cursor:pointer;transition:transform .18s ease,box-shadow .22s ease,filter .22s ease}
-.admin-gate button[type="submit"]:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 26px -16px rgba(245,184,28,.9)}
+.ad-gate-field:focus-within{border-color:var(--ad-gold);outline:2px solid var(--ad-gold);outline-offset:3px;
+ box-shadow:0 0 0 4px rgba(245,184,28,.14),0 0 26px -12px rgba(246,196,83,.7)}
+.ad-gate-field>svg{flex:none;width:18px;height:20px;color:#9db4ff}
+/* style.css gives every input a site-wide focus ring; inside this field the
+   field itself is the frame, so the ring would draw a second box within it. */
+.admin-gate #admin-password:focus,.admin-gate #admin-password:focus-visible{outline:0;animation:none}
+.admin-gate input{flex:1;min-width:0;min-height:52px;padding:0;border:0;background:none;color:var(--ad-text);
+ font:inherit;font-size:16px;letter-spacing:.14em;outline:0}
+.admin-gate input::placeholder{color:rgba(147,164,184,.72);letter-spacing:.02em;font-size:14.5px}
+.admin-gate button[type="submit"]{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;
+ padding:12px 20px;border:0;border-radius:13px;
+ background:linear-gradient(95deg,var(--ad-gold) 0%,var(--ad-gold2) 52%,#ffe9a8 100%);background-size:180% 100%;
+ color:var(--ad-ink);font:inherit;font-weight:800;font-size:16px;letter-spacing:.02em;cursor:pointer;
+ box-shadow:0 16px 34px -22px rgba(246,196,83,.95),inset 0 1px 0 rgba(255,255,255,.5);
+ transition:transform .18s ease,box-shadow .22s ease,background-position .5s ease,filter .22s ease}
+.admin-gate button[type="submit"]:hover:not(:disabled){transform:translateY(-1px);background-position:100% 0;box-shadow:0 20px 40px -22px rgba(246,196,83,1)}
 .admin-gate button[type="submit"]:active:not(:disabled){transform:translateY(0) scale(.995)}
+.admin-gate button[type="submit"]:focus-visible{outline:2px solid var(--ad-gold2);outline-offset:3px}
 .admin-gate button[type="submit"]:disabled{filter:saturate(.6);cursor:progress}
 .admin-gate button[data-busy]::after{content:"";width:13px;height:13px;border-radius:50%;
  border:2px solid rgba(8,19,26,.28);border-top-color:var(--ad-ink);animation:admSpin .68s linear infinite}
 @keyframes admSpin{to{transform:rotate(360deg)}}
+.ad-gate-meta{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;
+ font-size:11px;letter-spacing:.1em;color:var(--ad-muted)}
+.ad-gate-meta b{color:#7ff0c4;letter-spacing:.14em;font-size:10.5px}
+.ad-gate-dot{width:7px;height:7px;border-radius:50%;background:#22d3a6;box-shadow:0 0 10px #22d3a6;animation:admPulse 2.4s ease-in-out infinite}
+@keyframes admPulse{50%{opacity:.35}}
 
 .admin-brief{min-width:0;padding:18px 20px;border:1px solid var(--ad-line2);border-radius:var(--ad-radius);
  background:linear-gradient(165deg,rgba(255,255,255,.03),transparent)}
@@ -287,6 +338,11 @@ body.admin-unlocked #admin-panel{animation:adPanelIn .46s .06s cubic-bezier(.22,
 #admin-filters button:hover{color:var(--ad-text);border-color:var(--ad-line)}
 #admin-filters button[aria-pressed="true"]{background:rgba(245,184,28,.13);color:var(--ad-gold2);
  border-color:rgba(245,184,28,.4);font-weight:700}
+/* The status chips sit in their own row and wrap by whole chips. They used to
+   be squeezed into a half-width column next to the count, where «অনুমোদনের
+   অপেক্ষায়» was cut to «অনুমোদনের অপেক্ষ…» on every phone. */
+#admin-filters{display:flex;flex-wrap:wrap;flex-basis:100%;width:100%;min-width:0}
+#admin-filters button{white-space:nowrap;max-width:none;flex:0 1 auto}
 
 /* cards */
 #admin-list{display:grid;gap:10px;min-width:0}
@@ -310,6 +366,12 @@ body.admin-unlocked #admin-panel{animation:adPanelIn .46s .06s cubic-bezier(.22,
 .admin-actions .ok:hover{background:rgba(127,224,162,.1)}
 .admin-actions .no{border-color:rgba(255,156,138,.3);color:#ffb3a3}
 .admin-actions .no:hover{background:rgba(255,156,138,.1)}
+/* In day mode the two tinted buttons sat on paper with pale text of their own,
+   which was invisible — they now take the site's dark ink on a light wash. */
+html[data-theme="light"] .admin-actions .ok{color:#0b6b46;border-color:rgba(11,107,70,.34);background:rgba(18,184,134,.09)}
+html[data-theme="light"] .admin-actions .ok:hover{background:rgba(18,184,134,.16)}
+html[data-theme="light"] .admin-actions .no{color:#a3341f;border-color:rgba(163,52,31,.3);background:rgba(220,90,63,.08)}
+html[data-theme="light"] .admin-actions .no:hover{background:rgba(220,90,63,.15)}
 
 /* answer editor */
 .admin-answer{display:grid;gap:8px;margin:10px 0 0;padding:12px 0 0;border-top:1px solid var(--ad-line2)}
@@ -332,6 +394,11 @@ body.admin-unlocked #admin-panel{animation:adPanelIn .46s .06s cubic-bezier(.22,
 
 /* right rail: shortcuts and the connection check */
 .ad-rail-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+/* A coloured shortcut is a filled button: the day theme's faint panel wash would
+   otherwise rub out the gradient and leave dark ink on a pale card. */
+.ad-shortcut[data-tone]{background:linear-gradient(180deg,var(--ad-tone-2,var(--ad-green)),var(--ad-tone,var(--ad-green2)))}
+html[data-theme="light"] .ad-quick-list .ad-shortcut[data-tone]{background:linear-gradient(180deg,var(--ad-tone-2,var(--ad-green)),var(--ad-tone,var(--ad-green2)));box-shadow:0 10px 22px -18px rgba(23,36,44,.7)}
+html[data-theme="light"] .ad-quick-list .ad-shortcut:not([data-tone]){background:#fffdf8}
 .ad-shortcut{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--ad-line2);
  border-radius:11px;background:rgba(255,255,255,.025);color:var(--ad-text);font:inherit;font-size:12.5px;font-weight:600;
  text-align:left;text-decoration:none;cursor:pointer;transition:border-color .18s ease,background-color .18s ease}
@@ -479,8 +546,9 @@ html[data-theme="light"] .ad-top-brand b,html[data-theme="light"] .ad-brand b{co
 html[data-theme="light"] .ad-top-pill{background:rgba(18,184,134,.14);color:#0b6b4c;border-color:rgba(18,184,134,.3)}
 html[data-theme="light"] .ad-kicker,html[data-theme="light"] .admin-kicker{color:#0f7f70}
 html[data-theme="light"] .admin-quote p{color:#1b3140}
-html[data-theme="light"] .admin-horizon{opacity:.4}
-html[data-theme="light"] .admin-gate{box-shadow:0 20px 44px -34px rgba(20,40,52,.35)}
+html[data-theme="light"] .admin-gate:not(.is-error){background:linear-gradient(168deg,#fffdf8,#f6f2e6);border-color:rgba(162,112,10,.28);box-shadow:0 24px 50px -38px rgba(20,40,52,.45)}
+html[data-theme="light"] .ad-gate-grid{background-image:linear-gradient(rgba(15,127,112,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(15,127,112,.09) 1px,transparent 1px)}
+html[data-theme="light"] .ad-gate-field{background:#fff;border-color:rgba(162,112,10,.22)}
 html[data-theme="light"] .admin-gate input::-webkit-input-placeholder,
 html[data-theme="light"] .admin-gate input::placeholder{color:#8595a1}
 html[data-theme="light"] .admin-gate input,html[data-theme="light"] .admin-answer-field{background:#fff}
@@ -528,6 +596,7 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 @media(prefers-reduced-motion:reduce){
  .admin-gate,.admin-gate-wrap::after,body.admin-unlocked .ad-rail,body.admin-unlocked .ad-unlocked,
  body.admin-unlocked #admin-panel,
+ .ad-gate-orbit i,.ad-gate-scan,.ad-gate-dot,.ad-gate-grid,
  .admin-head,.admin-desk,.admin-head h1::after,#admin-panel,.admin-card,.admin-card.is-fresh,.admin-empty,
  .admin-status.is-fresh,.admin-gate.is-error,.admin-gate button[data-busy]::after{animation:none!important}
  .admin-gate,.admin-gate input,.admin-gate button[type="submit"],.admin-tabs button,#admin-filters button,
@@ -1045,13 +1114,31 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="admin-desk">
 <div class="admin-gate-wrap">
 <form class="admin-gate" id="admin-gate" novalidate>
-<canvas aria-hidden="true" class="admin-horizon" id="admin-gate-3d"></canvas>
-<span class="ad-gate-icon" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect height="9.5" rx="2" width="15" x="4.5" y="10.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke-linecap="round"/></svg></span>
+<!-- The sign-in card is the site's own console, not a poster: the same gold and
+     teal as the rest of DAWAH X, with the owner's crest instead of a 3-D globe.
+     Decorative layers are inert; the password field is the only thing that
+     matters. -->
+<div aria-hidden="true" class="ad-gate-fx">
+<div class="ad-gate-grid"></div>
+<div class="ad-gate-orbit"><i></i><i></i><i></i></div>
+<div class="ad-gate-scan"></div>
+</div>
+<span aria-hidden="true" class="ad-gate-crest"><svg fill="none" viewBox="0 0 48 48"><path d="M24 6c-4.2 0-7.6 3.2-7.6 7.2 0 2 .8 3.5 2 4.8H9.6c-1 0-1.8.8-1.8 1.8v2c0 1 .8 1.8 1.8 1.8h28.8c1 0 1.8-.8 1.8-1.8v-2c0-1-.8-1.8-1.8-1.8h-8.8c1.2-1.3 2-2.8 2-4.8C31.6 9.2 28.2 6 24 6Z" fill="currentColor" opacity=".95"></path><path d="M9 27h30v12a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V27Z" fill="currentColor" opacity=".55"></path></svg></span>
+<span aria-hidden="true" class="ad-gate-badge">SECURE</span>
+<p class="ad-gate-kicker">DAWAH X · CONTROL CENTER</p>
 <h2>প্রবেশ করুন</h2>
-<p class="ad-gate-note">একবার পাসওয়ার্ড দিলেই এই পাতার সব অংশ খুলে যাবে।</p>
-<label for="admin-password">পরিচালকের পাসওয়ার্ড</label>
-<input autocomplete="current-password" id="admin-password" maxlength="200" placeholder="এখানে লিখুন" required type="password">
-<button id="admin-enter" type="submit">দেখুন</button>
+<p class="ad-gate-sub">শুধু পরিচালকের জন্য · এক পাসওয়ার্ডেই পুরো প্যানেল</p>
+
+<label for="admin-password">
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 20 22"><path d="M10 1 18 4v7c0 5-4 8-8 10C6 19 2 16 2 11V4Z"></path><path d="m6.5 11 2.5 2.5 4.5-5"></path></svg>
+পরিচালকের পাসওয়ার্ড
+</label>
+<div class="ad-gate-field">
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 20 22"><rect height="11" rx="2" width="14" x="3" y="9"></rect><path d="M6 9V6a4 4 0 0 1 8 0v3"></path></svg>
+<input autocomplete="current-password" id="admin-password" maxlength="200" placeholder="পাসওয়ার্ড লিখুন" required type="password">
+</div>
+<button id="admin-enter" type="submit"><span>প্যানেল খুলুন</span><span aria-hidden="true">→</span></button>
+<div class="ad-gate-meta"><span aria-hidden="true" class="ad-gate-dot"></span><b>SYSTEM READY</b><span>এই ট্যাবে সুরক্ষিত</span></div>
 <p class="admin-status" data-admin-status role="status" aria-live="polite"></p>
 <p class="cm-gate-note">অ্যাডমিন নন? <a href="own-writing.html">«নিজের লেখা» পড়তে যান</a> · <a href="index.html">সাইটে ফিরুন</a></p>
 </form>
@@ -1106,7 +1193,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <section class="ad-panel">
 <div class="ad-panel-head"><h2>দ্রুত কাজ</h2></div>
 <div class="ad-panel-body">
-<ul class="ad-rail-list">
+<ul class="ad-rail-list ad-quick-list">
 <li><button class="ad-shortcut" data-manage="comments" data-tone="blue" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-4.5A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z" stroke-linejoin="round"/></svg>মন্তব্য দেখুন<span data-count-slot="comments">—</span><span class="ad-badge" data-admin-count="comments"></span></button></li>
 <li><button class="ad-shortcut" data-manage="questions" data-tone="purple" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 3.9 2.4c-.8.5-1.2 1-1.2 2" stroke-linecap="round"/><path d="M12 17h.01" stroke-linecap="round"/></svg>প্রশ্নের উত্তর<span data-count-slot="questions">—</span><span class="ad-badge" data-admin-count="questions"></span></button></li>
 <li><button class="ad-shortcut" data-manage="writings" data-tone="green" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M13 4v5h5" stroke-linejoin="round"/></svg>জমা পড়া লেখা<span data-count-slot="writings">—</span><span class="ad-badge" data-admin-count="writings"></span></button></li>
@@ -1259,12 +1346,6 @@ html,body{max-width:100%;overflow-x:hidden}
 <span class="ad-panel-hint" data-admin-message role="status" aria-live="polite"></span>
 </div>
 <div class="ad-panel-body">
-<div class="admin-tabs" role="group" aria-label="বিভাগ">
-<button aria-pressed="true" data-mode="comments" type="button">মন্তব্য</button>
-<button aria-pressed="false" data-mode="questions" type="button">প্রশ্ন ও উত্তর</button>
-<button aria-pressed="false" data-mode="writings" type="button">জমা পড়া লেখা</button>
-<button aria-pressed="false" data-mode="own" type="button">নিজের লেখা</button>
-</div>
 <div class="admin-tabs" id="admin-filters" role="group" aria-label="অবস্থা"></div>
 <p class="cm-count">এই তালিকায় <b data-admin-count="visible">—</b></p>
 <div id="admin-list"></div>
@@ -1341,7 +1422,6 @@ html,body{max-width:100%;overflow-x:hidden}
 </section>
 <script src="console-theme.js" defer></script>
 <script src="admin-session.js" defer></script>
-<script src="admin-gate-3d.js" defer></script>
 <script src="admin-diagnostics.js" defer></script>
 <script src="writing-markdown.js" defer></script>
 <script src="admin-cms.js" defer></script>

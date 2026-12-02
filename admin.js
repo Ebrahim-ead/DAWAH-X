@@ -70,13 +70,26 @@
   }
 
   // A wrong password shakes the gate once; the motion is purely decorative.
-  function shakeGate() {
-    if (!gate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    gate.classList.remove('is-error');
-    void gate.offsetWidth;
+  // The field also gets a visible red edge and aria-invalid, so the message is
+  // not the only thing that says "wrong" — and typing clears both again.
+  function markGateError() {
+    if (!gate) return;
     gate.classList.add('is-error');
-    window.setTimeout(() => gate.classList.remove('is-error'), 700);
+    passwordEl?.setAttribute('aria-invalid', 'true');
+    window.setTimeout(() => {
+      gate.classList.remove('is-error');
+      passwordEl?.removeAttribute('aria-invalid');
+    }, 1400);
   }
+  function shakeGate() {
+    if (!gate) return;
+    markGateError();
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  }
+  passwordEl?.addEventListener('input', () => {
+    gate?.classList.remove('is-error');
+    passwordEl.removeAttribute('aria-invalid');
+  });
 
   async function call(path, payload) {
     const res = await fetch(BASE + path, {
@@ -147,6 +160,13 @@
       document.dispatchEvent(new CustomEvent(name, detail ? { detail } : undefined));
     } catch (_) {}
   }
+
+  // The Worker stores statuses in English; every row shows them in Bengali.
+  const STATUS_LABEL = {
+    pending: 'অপেক্ষমাণ', approved: 'অনুমোদিত', rejected: 'বাতিল',
+    accepted: 'গৃহীত', draft: 'খসড়া', published: 'প্রকাশিত', archived: 'সংরক্ষিত',
+  };
+  const statusLabel = (value) => STATUS_LABEL[value] || 'অপেক্ষমাণ';
 
   // The rail and the count cards both mirror state that only this script knows:
   // which section is open, and how many rows each pending list returned. They
@@ -296,7 +316,7 @@
       return;
     }
     for (const item of comments) {
-      const meta = `${item.article} · ${item.name || 'অতিথি'} · ${when(item.created_at)} · ${item.status}`;
+      const meta = `${item.article || item.page || 'সাইটের পাতা'} · ${item.name || 'অতিথি'} · ${when(item.created_at)} · ${statusLabel(item.status)}`;
       listEl.appendChild(card(item.name || 'অতিথি', meta, item.body, [
         item.status !== 'approved' ? { label: 'অনুমোদন করুন', className: 'ok', run: () => setComment(item.id, 'approved') } : null,
         item.status !== 'rejected' ? { label: 'বাতিল করুন', className: 'no', run: () => setComment(item.id, 'rejected') } : null,
@@ -318,7 +338,7 @@
       return;
     }
     for (const item of items) {
-      const meta = [item.name, item.email ? '(' + item.email + ')' : '', item.section, when(item.created_at), item.status, item.note ? 'নোট: ' + item.note : '']
+      const meta = [item.name || 'অতিথি', item.email ? '(' + item.email + ')' : '', item.section, when(item.created_at), statusLabel(item.status), item.note ? 'নোট: ' + item.note : '']
         .filter(Boolean).join(' · ');
       const actions = [
         item.status !== 'accepted' ? { label: 'গৃহীত', className: 'ok', run: () => setWriting(item.id, 'accepted') } : null,
@@ -427,7 +447,7 @@
       // The contact address is shown here and nowhere else: it exists only so
       // the owner can reply, and the public route never returns it.
       const meta = [item.name || 'নামহীন', item.contact || 'যোগাযোগ দেওয়া হয়নি', item.topic, item.religion,
-        'জমা: ' + when(item.created_at), item.status,
+        'জমা: ' + when(item.created_at), statusLabel(item.status),
         item.status === 'approved' ? 'প্রকাশিত: ' + when(item.answered_at) : '']
         .filter(Boolean).join(' · ');
       // Named `entry`: `const card = card(...)` would reference the binding
@@ -971,7 +991,16 @@
       renderFilters();
       // The first list is the one this sign-in already fetched; showing it here
       // keeps unlocking to a single request per route.
-      renderComments(Array.isArray(data.comments) ? data.comments : []);
+      const pending = Array.isArray(data.comments)
+        ? data.comments
+        : Array.isArray(data.items) ? data.items : [];
+      renderComments(pending);
+      // Note the same answer's pending comment count, so the bell is right
+      // straight away instead of after a second round trip.
+      if (Number.isFinite(data.pendingComments)) {
+        pendingTotals.comments = data.pendingComments;
+        syncPending();
+      }
       say(messageEl, '');
       // The rest of the dashboard's numbers, in the background: the lists are
       // small and this is the only place they are needed.

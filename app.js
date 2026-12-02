@@ -37,7 +37,21 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
 
 /* ---- মোবাইল মেনু ---- */
 {const menu=$("menu"),burger=$("burger");
- if(menu&&burger){burger.addEventListener("click",()=>menu.classList.toggle("open"));menu.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu.classList.remove("open")))}}
+ if(menu&&burger){burger.addEventListener("click",()=>menu.classList.toggle("open"));menu.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu.classList.remove("open")))}
+ /* «উত্তর» group: click or hover on a laptop, tap-through on a phone where the
+    three links are laid out flat. Escape closes it and focus goes back to the
+    button, so it never traps a keyboard. */
+ if(menu)menu.querySelectorAll("[data-dawahx-menu-group]").forEach(group=>{
+  const btn=group.querySelector(".menu-group-btn");
+  if(!btn)return;
+  const set=open=>{group.dataset.open=open?"true":"false";btn.setAttribute("aria-expanded",open?"true":"false")};
+  set(false);
+  btn.addEventListener("click",()=>set(group.dataset.open!=="true"));
+  group.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")set(true)});
+  group.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")set(false)});
+  group.addEventListener("keydown",e=>{if(e.key==="Escape"){set(false);btn.focus()}});
+  group.addEventListener("focusout",e=>{if(!group.contains(e.relatedTarget))set(false)});
+ })}
 
 /* ---- লেখার লিংক কপি (উত্তরের পেজে) ---- */
 document.querySelectorAll("[data-copy-link]").forEach(b=>b.addEventListener("click",async()=>{

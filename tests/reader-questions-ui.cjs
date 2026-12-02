@@ -30,7 +30,7 @@ assert(/website:""/.test(app), 'the database call sends an empty honeypot field'
 // --- 2. the admin console can write and publish ------------------------------
 const adminHtml = read('admin.html');
 const adminJs = read('admin.js');
-assert(/data-mode="questions"/.test(adminHtml), 'the console has a questions tab');
+assert(/data-manage="questions"/.test(adminHtml), 'the console has a questions section (the rail entry, now that the tab strip is gone)');
 assert(/প্রশ্ন ও উত্তর/.test(adminHtml), 'the tab is labelled in Bengali');
 assert(/\/admin\/questions/.test(adminJs), 'the console calls the questions review route');
 assert(/answerEditor/.test(adminJs), 'each question gets an answer box');
