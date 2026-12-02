@@ -34,3 +34,22 @@ CREATE INDEX IF NOT EXISTS comments_status_created
   ON comments (status, created_at DESC);
 CREATE INDEX IF NOT EXISTS comments_ip
   ON comments (ip_hash, created_at DESC);
+
+-- Owner-added YouTube videos, stored in the same database so the owner never has
+-- to bind a fifth one. A row is written from the admin panel by pasting a link;
+-- the public route (/videos) serves them to videos.html, so a new video appears
+-- on the site without a deploy. Nothing here accepts HTML: the id is the only
+-- thing that reaches a page, and it must be a real 11-character YouTube id.
+CREATE TABLE IF NOT EXISTS videos (
+  id          TEXT    PRIMARY KEY,         -- the 11-character YouTube id
+  title       TEXT    NOT NULL DEFAULT '',
+  channel     TEXT    NOT NULL DEFAULT '',
+  published_at TEXT   NOT NULL DEFAULT '', -- ISO instant as typed by YouTube, '' if unknown
+  added_at    INTEGER NOT NULL,            -- epoch seconds, server clock only
+  CHECK (length(id) = 11),
+  CHECK (length(title) <= 300),
+  CHECK (length(channel) <= 120)
+);
+
+CREATE INDEX IF NOT EXISTS videos_added
+  ON videos (added_at DESC);

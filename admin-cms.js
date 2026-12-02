@@ -82,6 +82,103 @@
     }
   }
 
+  // --- ভিডিও: a pasted link becomes a video on the site ------------------
+  function videoRow(video) {
+    const row = document.createElement('div');
+    row.className = 'cm-owner-video';
+    const thumb = document.createElement('img');
+    thumb.loading = 'lazy';
+    thumb.decoding = 'async';
+    thumb.alt = '';
+    const id = encodeURIComponent(video.id);
+    thumb.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+    thumb.addEventListener('error', () => { thumb.remove(); });
+    const copy = document.createElement('div');
+    const title = document.createElement('b');
+    title.textContent = video.title || 'শিরোনামহীন ভিডিও';
+    const meta = document.createElement('small');
+    meta.textContent = [video.channel, video.added_at ? when(video.added_at) + ' যোগ হয়েছে' : ''].filter(Boolean).join(' · ');
+    copy.append(title, meta);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'সরান';
+    remove.addEventListener('click', () => removeVideo(video, remove));
+    row.append(thumb, copy, remove);
+    return row;
+  }
+
+  function renderOwnerVideos(list) {
+    const box = document.querySelector('[data-cms-owner-videos]');
+    if (!box) return;
+    box.replaceChildren();
+    const count = document.querySelector('[data-cms-owner-videos-count]');
+    if (count) count.textContent = list.length ? `${bn(list.length)}টি যোগ করা হয়েছে` : '';
+    if (!list.length) {
+      const empty = document.createElement('p');
+      empty.className = 'cm-empty';
+      empty.textContent = 'এখনও কিছু যোগ করা হয়নি। উপরের ঘরে ইউটিউবের লিংক দিলেই সাইটের ভিডিও পাতায় সবার আগে দেখা যাবে।';
+      box.appendChild(empty);
+      return;
+    }
+    for (const video of list) box.appendChild(videoRow(video));
+  }
+
+  async function loadOwnerVideos() {
+    try {
+      const data = await call('/admin/videos', { action: 'list' });
+      renderOwnerVideos(Array.isArray(data.videos) ? data.videos : []);
+    } catch (error) {
+      if (error.code === 'incorrect') return lock();
+      // An older deployment without the route: say so instead of pretending.
+      renderOwnerVideos([]);
+      const count = document.querySelector('[data-cms-owner-videos-count]');
+      if (count) count.textContent = error.code === 'unavailable'
+        ? 'ডাটাবেস বা নতুন Worker এখনও যুক্ত হয়নি'
+        : 'তালিকা আনা যায়নি';
+    }
+  }
+
+  async function addVideo(event) {
+    event.preventDefault();
+    const field = $('cms-video-url');
+    const button = $('cms-video-add');
+    const message = document.querySelector('[data-cms-video-message]');
+    const value = (field?.value || '').trim();
+    if (!value) return say(message, 'আগে ইউটিউবের লিংক দিন।', 'error');
+    button.disabled = true;
+    say(message, 'যোগ করা হচ্ছে…', 'info');
+    try {
+      const data = await call('/admin/videos', { action: 'add', url: value });
+      field.value = '';
+      say(message, data.looked_up === false
+        ? 'যোগ হয়েছে — শিরোনাম ইউটিউব থেকে আনা যায়নি, ভিডিওটি আইডি দিয়েই দেখাবে।'
+        : 'যোগ হয়েছে — videos.html-এ সবার আগে দেখা যাচ্ছে।', 'ok');
+      await loadOwnerVideos();
+      noteActivity('ভিডিও যোগ হয়েছে', data.video?.title || value, 'purple');
+    } catch (error) {
+      say(message,
+        error.code === 'invalid_link' ? 'এটি ইউটিউবের লিংক নয়। watch / youtu.be / shorts / live লিংক দিন।'
+          : error.code === 'rate_limit' ? 'অনেকবার চেষ্টা — এক মিনিট পরে।'
+            : error.code === 'unavailable' ? 'ভিডিও রাখার জায়গা এখনও যুক্ত হয়নি (D1 টেবিল / নতুন Worker)।'
+              : 'যোগ করা যায়নি।', 'error');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function removeVideo(video, button) {
+    if (!window.confirm('«' + (video.title || video.id) + '» সাইটের তালিকা থেকে সরাবেন?')) return;
+    button.disabled = true;
+    try {
+      await call('/admin/videos', { action: 'delete', id: video.id });
+      await loadOwnerVideos();
+      noteActivity('ভিডিও সরানো হয়েছে', video.title || video.id, 'gold');
+    } catch (_) {
+      button.disabled = false;
+      say(document.querySelector('[data-cms-video-message]'), 'সরানো যায়নি।', 'error');
+    }
+  }
+
   function syncNav() {
     for (const button of $$('[data-cms-view]')) {
       const on = button.dataset.cmsView === view
@@ -101,6 +198,7 @@
     const url = view === 'overview' ? 'cms.html' : 'cms.html#' + view + (view === 'manage' ? '/' + manageKind : '');
     history.replaceState(null, '', url);
     if (view === 'manage') loadManage();
+    if (view === 'youtube') loadOwnerVideos();
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
@@ -799,6 +897,7 @@
     window.clearTimeout(typing);
     typing = window.setTimeout(renderManage, 120);
   });
+  $('cms-video-form')?.addEventListener('submit', addVideo);
   burger?.addEventListener('click', () => setRail(!document.body.classList.contains('ad-rail-open')));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setRail(false); });
   $('cms-reload')?.addEventListener('click', () => window.location.reload());
@@ -858,6 +957,7 @@
     paintYoutube();
     paintHealth();
     await loadPending();
+    await loadOwnerVideos();
     const hash = location.hash.replace(/^#/, '');
     const [name, kind] = hash.split('/');
     if (['overview', 'collection', 'youtube', 'manage'].includes(name)) show(name, kind);

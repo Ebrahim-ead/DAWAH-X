@@ -25,6 +25,8 @@ const ANALYTICS={provider:"goatcounter",code:""};
 /* ================================== */
 /* ভিডিও গ্যালারিতে «নতুন» ব্যাজ কত দিন থাকবে — এই মানটি এক জায়গায় রাখুন। */
 window.DAWAHX_NEW_DAYS=3;
+/* প্যানেল থেকে যোগ করা ভিডিও (GET /videos) কোন Worker থেকে আসবে — এক জায়গায় লেখা */
+window.DAWAHX_API='https://dawahx-assistant.www-mdrazu55555.workers.dev';
 
 const $=id=>document.getElementById(id);
 const PAGE=document.body.dataset.page||"";

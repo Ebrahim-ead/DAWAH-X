@@ -964,6 +964,9 @@
     passwordEl.focus();
   });
 
+  // A session this tab already proved (it may have signed in on cms.html) means
+  // one password per tab, not one per page. The Worker still checks the secret:
+  // a stale copy answers 401 and the gate comes back.
   // Coming back to this page in the same tab should not mean typing the secret
   // again. The Worker still decides whether it is valid: if this copy is stale,
   // the first request answers 401 and the gate comes back.

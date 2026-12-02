@@ -241,9 +241,12 @@
       related.texts.forEach(item=>{if(!/^[0-9a-f]{14}$/.test(item.k))return;const a=document.createElement('a');a.href='s/'+item.k+'.html';a.textContent=String(item.t||'').replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)));section.append(a)});
       info.append(section);
     }
-    /* প্রকাশের পর ৩ দিন «নতুন» ব্যাজ — তালিকা নিজে থেকেই আপডেট হয় বলে পাঠক নতুন ভিডিও চিনতে পারেন */
-    if(video.publishedAt){
-      const age=Date.now()-Date.parse(video.publishedAt);
+    /* প্রকাশের পর ৩ দিন «নতুন» ব্যাজ — তালিকা নিজে থেকেই আপডেট হয় বলে পাঠক নতুন ভিডিও চিনতে পারেন।
+       প্যানেল থেকে যোগ করা ভিডিওর প্রকাশের সময় অজানা থাকতে পারে, তাই সেটি যোগ করার
+       সময়কেই গোনা হয়: নতুন কিছু যোগ করলে পাঠক সেটি «নতুন» হিসাবে দেখেন। */
+    const badgeFrom=video.publishedAt||(video.addedAt?new Date(video.addedAt*1000).toISOString():'');
+    if(badgeFrom){
+      const age=Date.now()-Date.parse(badgeFrom);
       if(age>-86400000&&age<NEW_DAYS*86400000){
         const badge=document.createElement('span');
         badge.className='video-new';
@@ -299,13 +302,40 @@
   pageInput?.addEventListener('keydown',event=>{if(event.key==='Enter')goToPage(pageInput.value,true);});
 
   fetch(new URL('cross-links.json',baseUrl)).then(r=>r.ok?r.json():null).then(data=>{if(Array.isArray(data?.links)){crossLinks=data.links;if(videos.length)render()}}).catch(()=>{});
+  /* ভিডিওর লিংক দেওয়ার পর সেটি সাথে সাথেই এখানে দেখাতে হয়। প্যানেল থেকে যোগ করা
+     ভিডিও Worker-এর /videos রুটে থাকে, তাই নতুন করে ডিপ্লয় ছাড়াই তালিকায় আসে।
+     এটি ব্যর্থ হলেও নিজের ক্যাটালগ আগের মতোই দেখায় — কেবল অতিরিক্ত ভিডিওগুলো থাকে না। */
+  const ownerVideosUrl = (window.DAWAHX_API||'https://dawahx-assistant.www-mdrazu55555.workers.dev') + '/videos';
+  const ownerVideos = fetch(ownerVideosUrl,{cache:'no-cache'})
+    .then(response=>response.ok?response.json():null)
+    .then(data=>{
+      if(!Array.isArray(data?.videos))return [];
+      const now=Math.floor(Date.now()/1000);
+      return data.videos
+        .filter(entry=>entry&&/^[\w-]{11}$/.test(entry.id||''))
+        .map(entry=>({
+          id:entry.id,
+          title:String(entry.title||'শিরোনামহীন ভিডিও').slice(0,300),
+          channelTitle:String(entry.channel||'DAWAH X').slice(0,120),
+          publishedAt:String(entry.published_at||''),
+          ownerAdded:true,
+          // নতুন যোগ করা ভিডিও «নতুন» হিসাবে গোনা হয়, তাই ব্যাজটি দেখায়।
+          addedAt:Number(entry.added_at)||now,
+        }));
+    })
+    .catch(()=>[]);
   const catalogUrl=new URL('youtube-videos.json',baseUrl);
   fetch(catalogUrl.href,{cache:'no-cache'})
     .then(response=>{if(!response.ok)throw new Error(`Catalogue request failed (${response.status})`);return response.json();})
-    .then(data=>{
+    .then(async data=>{
       if(!Array.isArray(data)||!data.length)throw new Error('Catalogue is empty or malformed');
-      videos=data.filter(video=>video&&/^[\w-]{11}$/.test(video.id||'')&&typeof video.title==='string');
-      if(!videos.length)throw new Error('No valid video records');
+      const own=data.filter(video=>video&&/^[\w-]{11}$/.test(video.id||'')&&typeof video.title==='string');
+      if(!own.length)throw new Error('No valid video records');
+      /* প্যানেল থেকে যোগ করা ভিডিও সবার আগে, তার নিজের ক্রমে; ক্যাটালগে আগেই থাকলে
+         দ্বিতীয়বার দেখানো হয় না। */
+      const extras=await ownerVideos;
+      const seen=new Set(own.map(video=>video.id));
+      videos=[...extras.filter(video=>!seen.has(video.id)),...own];
       page=1;
       drawFilters();
       render();

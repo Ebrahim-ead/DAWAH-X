@@ -93,4 +93,46 @@ const wide = [...cmsStyle.matchAll(/grid-template-columns:\s*([^;}]+)/g)]
   .filter((value) => /(^|\s)\d{3,}px/.test(value) && !/minmax\(0/.test(value));
 assert.deepEqual(wide, [], 'no rigid wide grid can force a horizontal scroll');
 
+
+// --- 5. the shell is closed until the Worker accepts the password ----------
+// Before this rule the dashboard's structure (rail, top bar, count cards,
+// shortcuts) was readable by anyone who opened the page; only the lists were
+// hidden. The closed state must be in the markup and in the stylesheet.
+assert(/<html lang="bn" data-admin-auth="out">/.test(html), 'cms.html starts closed, before any script runs');
+assert(html.indexOf('data-admin-auth="out"') < html.indexOf('<style'), 'the closed state is declared before the first style');
+for (const selector of ['.ad-rail', '.ad-top', '.ad-stats', '#cms-app']) {
+  const rule = new RegExp('html:not\\(\\[data-admin-auth="in"\\]\\)[^{}]*' + selector.replace('.', '\\.') + '[^{}]*\\{[^}]*display:none');
+  assert(rule.test(cmsStyle), 'the closed shell hides ' + selector);
+}
+assert(/html:not\(\[data-admin-auth="in"\]\)[^{]*\.ad-wrap[^{]*\{[^}]*place-items:center/.test(cmsStyle), 'the sign-in card is centred on an otherwise empty page');
+const adminHtml = read('admin.html');
+assert(/<html lang="bn" data-admin-auth="out">/.test(adminHtml), 'admin.html starts closed too');
+assert(/html:not\(\[data-admin-auth="in"\]\)[^{}]*#admin-panel/.test(cmsStyle), 'admin.html structure is covered by the same closed rule');
+
+// --- 6. the console follows the site's day/night choice ---------------------
+assert(/html\[data-theme="light"\] \.ad-page\{[^}]*--ad-bg:#f6f5ef/.test(cmsStyle), "the light ground is the site's own #f6f5ef, not navy");
+assert(/html\[data-theme="light"\] \.ad-top\{[^}]*rgba\(252,251,246/.test(cmsStyle), 'the top bar matches the site header in light mode');
+const theme = read('console-theme.js');
+assert(/dawahx-theme/.test(theme), 'the console reads the same theme key as effects.js');
+assert(/localStorage/.test(theme), 'and writes the same key back');
+assert(!/ADMIN_PASSWORD|sessionStorage|fetch\(/.test(theme), 'the theme file touches nothing but the theme');
+assert(html.includes('src="console-theme.js"') && adminHtml.includes('src="console-theme.js"'), 'both console pages load it');
+assert(/data-admin-theme/.test(html) && /data-admin-theme/.test(adminHtml), 'both top bars offer the switch');
+
+// --- 7. a pasted link becomes a video --------------------------------------
+assert(html.includes('id="cms-video-form"') && html.includes('id="cms-video-url"'), 'the panel has a video form');
+assert(html.includes('data-cms-owner-videos'), 'and a list of what was added');
+assert(/\/admin\/videos/.test(js) && /action: 'add'/.test(js) && /action: 'delete'/.test(js), 'the form talks to /admin/videos');
+assert(/invalid_link/.test(js), 'a non-YouTube link is refused with its own message');
+const worker = read('ai-worker/worker.mjs');
+assert(/path==='\/videos'/.test(worker) && /path==='\/admin\/videos'/.test(worker), 'the Worker serves both video routes');
+const videosModule = read('ai-worker/videos.mjs');
+assert(/COMMENTS/.test(videosModule), 'the rows live in the database that is already bound');
+assert(/oembed/.test(videosModule), 'the title is read from YouTube itself');
+assert(!/<iframe/.test(videosModule) && !/\.innerHTML/.test(videosModule), 'no embed markup is stored or built');
+const gallery = read('youtube-gallery.js');
+assert(/ownerVideos/.test(gallery), 'the gallery merges the owner list');
+assert(/DAWAHX_API/.test(read('app.js')), 'the Worker address is declared once for the gallery');
+assert(/CREATE TABLE IF NOT EXISTS videos/.test(read('ai-worker/comments-schema.sql')), 'the table is in the schema the owner already applies');
+
 console.log('cms.html: real figures only, every hook wired, one h1, no fixed widths, motion off, session shared with admin.html');
