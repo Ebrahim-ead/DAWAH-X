@@ -1712,3 +1712,30 @@ html[data-theme="light"] .submit-consent:has(input:checked) span{color:#125f36}
  .submit-actions button[data-busy]::after,.admin-status[data-tone="info"]::after,.submit-progress::after{animation:none!important}
  .submit-progress::before{transition:none!important}
 }
+
+/* ---------- প্রকাশিত প্রশ্নোত্তর (ask.html-এর নিচে ও answers.html) ---------- */
+.answers{margin:38px 0 8px;min-width:0;max-width:100%}
+.answers[hidden]{display:none}
+.answers-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:14px}
+.answers-head h2{margin:0;font-size:clamp(19px,2.6vw,24px);line-height:1.4;color:var(--text)}
+.answers-count{margin:0;color:var(--muted);font-size:13px}
+.answers-tools{margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px}
+.answers-tools input{flex:1 1 240px;min-width:0;min-height:42px;padding:9px 13px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:14.5px}
+.answers-tools input:focus-visible{outline:2px solid var(--gold2);outline-offset:1px}
+.answers-status{margin:0 0 12px;color:var(--muted);font-size:13px}
+.answers-status[hidden]{display:none}
+.answers-list{display:flex;flex-direction:column;gap:12px;min-width:0}
+.answers-empty{margin:0;padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:14.5px}
+.answer-card{min-width:0;padding:15px 17px 16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+.answer-q{margin:0 0 6px;font-size:16.5px;line-height:1.6;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.answer-q::before{content:"প্রশ্ন: ";color:var(--gold2);font-weight:600}
+.answer-meta{margin:0 0 10px;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.answer-a{color:#dfe6f0;font-size:15px;line-height:1.9;overflow-wrap:anywhere}
+.answer-a p{margin:0 0 9px}
+.answer-a p:last-child{margin-bottom:0}
+.answers-note{margin:16px 0 0;font-size:13px;line-height:1.75;color:var(--muted)}
+.answers-note a{color:var(--gold2)}
+html[data-theme="light"] .answer-card{background:linear-gradient(160deg,#fffdf8,#f6f4ea);border-color:rgba(162,112,10,.22)}
+html[data-theme="light"] .answer-a{color:#2a3a3c}
+html[data-theme="light"] .answers-tools input{background:#fff;border-color:rgba(162,112,10,.24)}
+@media(max-width:560px){.answer-card{padding:13px 14px 14px}.answer-q{font-size:15.5px}.answer-a{font-size:14.5px}}

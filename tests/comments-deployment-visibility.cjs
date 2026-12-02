@@ -25,6 +25,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
           if (/FROM comments\s+WHERE article = \? AND status = 'approved'/i.test(sql)) return { results: [] };
           if (/FROM comments\s+WHERE status = \?/i.test(sql)) return { results: rows.comments.filter(r => r.status === this.args[0]) };
           if (/FROM submissions WHERE status = \?/i.test(sql)) return { results: rows.submissions.filter(r => r.status === this.args[0]) };
+          if (/FROM questions WHERE status = \?/i.test(sql)) return { results: rows.questions.filter(r => r.status === this.args[0]) };
           throw Error('unexpected query: ' + sql);
         },
         async run() { throw Error('unexpected run: ' + sql); },
@@ -32,12 +33,14 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
       return st;
     },
   });
-  const rows = { comments: [{ id: 1, article: '0000150b28862a', name: 'পাঠক', body: 'ঠিক আছে', created_at: 1, status: 'pending' }], submissions: [] };
+  const rows = { comments: [{ id: 1, article: '0000150b28862a', name: 'পাঠক', body: 'ঠিক আছে', created_at: 1, status: 'pending' }], submissions: [], questions: [] };
   const baseEnv = () => ({
     ALLOWED_ORIGINS: origin,
     ADMIN_PASSWORD: 'সঠিক-পাসওয়ার্ড',
     COMMENTS: d1(rows),
     WRITINGS: d1(rows),
+    QUESTIONS: d1(rows),
+    QUESTION_LIMITER: { limit: async () => ({ success: true }) },
     COMMENT_LIMITER: { limit: async () => ({ success: true }) },
     SUBMIT_WRITING_LIMITER: { limit: async () => ({ success: true }) },
     ADMIN_LIMITER: { limit: async () => ({ success: true }) },
@@ -50,7 +53,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
   const version = await res.json();
   assert.equal(version.ok, true);
   assert(typeof version.build === 'string' && version.build.length > 0, 'the build id is reported');
-  for (const route of ['comments', 'submit-writing', 'admin/comments', 'admin/writings']) {
+  for (const route of ['comments', 'submit-writing', 'questions', 'admin/comments', 'admin/writings', 'admin/questions']) {
     assert(version.routes.includes(route), '/version lists ' + route);
   }
   // It must not leak configuration.

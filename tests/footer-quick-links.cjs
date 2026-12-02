@@ -6,7 +6,7 @@ const css=fs.readFileSync('style.css','utf8');
 assert.match(css,/\.fg ul\.qlinks\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 // The last entry is the reader-submission page; it sits after «নিজের লেখা» so
 // the two reader-written sections stay next to each other.
-const expected=['index.html','quran.html','hadith.html','islamic-books.html','about.html','services.html','questions.html','topics.html','fatwa.html','videos.html','ask.html','contact.html','saved.html','policy.html','own-writing.html','submit-writing.html'];
+const expected=['index.html','quran.html','hadith.html','islamic-books.html','about.html','services.html','questions.html','topics.html','fatwa.html','videos.html','ask.html','answers.html','contact.html','saved.html','policy.html','own-writing.html','submit-writing.html'];
 let count=0;
 for(const page of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){
  const html=fs.readFileSync(page,'utf8');
@@ -14,7 +14,7 @@ for(const page of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){
  const list=html.match(/<ul class="qlinks">([\s\S]*?)<\/ul>/);
  assert.ok(list,`${page} must use the shared quick links layout`);
  const links=[...list[1].matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><\/li>/g)];
- assert.deepEqual(links.map(x=>x[1]),page==='saved.html'?[...expected.slice(0,12),'own-writing.html','submit-writing.html']:expected,`${page} must retain all quick links in order`);
+ assert.deepEqual(links.map(x=>x[1]),page==='saved.html'?[...expected.slice(0,13),'own-writing.html','submit-writing.html']:expected,`${page} must retain all quick links in order`);
  assert.equal(links.find(x=>x[1]==='islamic-books.html')[2],'ইসলামিক বই',`${page} must label the books link`);
  count++;
 }

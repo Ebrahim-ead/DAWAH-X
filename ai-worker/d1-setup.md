@@ -6,11 +6,14 @@ Two reader-written sections now write into two D1 databases you created:
 | --- | --- | --- | --- | --- |
 | Reader comments under every article | `read.html`, every `s/<key>.html` | `GET/POST /comments` | `dawahx_comments` | `comments` |
 | «নিজের লেখা যুক্তকরণ» submission form | `submit-writing.html` (footer link) | `POST /submit-writing` | `dawahx_writings` | `submissions` |
-| Owner review | `admin.html` (noindex, no menu link) | `POST /admin/comments`, `POST /admin/writings` | both | — |
+| প্রশ্ন করুন + published answers | `ask.html`, `answers.html` | `GET/POST /questions` | `dawahx_questions` | `questions` |
+| Owner review | `admin.html` (noindex, no menu link) | `POST /admin/comments`, `POST /admin/questions`, `POST /admin/writings` | all three | — |
 
 Nothing a reader writes is published automatically. A comment is inserted with
 `status = 'pending'` and is returned by the public list only after you approve
-it. A submitted article never leaves the database through a public route; when
+it. A question is stored `pending` too, and it only becomes public when you
+write the answer and approve it **in the same step** — an approved question with
+an empty answer can never reach the site, because the Worker refuses it. A submitted article never leaves the database through a public route; when
 you accept one you copy it into `tools/manual/` and run the normal reviewed
 import, so publishing always stays a human decision.
 
@@ -29,9 +32,14 @@ database_id = "170adf69-aa21-4af6-96b6-73864a4fa15a"
 binding = "WRITINGS"
 database_name = "dawahx_writings"
 database_id = "7a7fc8c9-4f84-40ec-b93c-155fd9e7ec93"
+
+[[d1_databases]]
+binding = "QUESTIONS"
+database_name = "dawahx_questions"
+database_id = "01c0ff92-271c-4252-9f7c-d77624e2e116"
 ```
 
-Both IDs are already filled in, in **both** files. If a database is ever
+All three IDs are already filled in, in **both** files. If a database is ever
 recreated, get the new ID and change it in both places:
 
 ```bash
@@ -43,6 +51,7 @@ npx wrangler d1 list
 ```bash
 npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/comments-schema.sql
 npx wrangler d1 execute dawahx_writings --remote --file=ai-worker/submissions-schema.sql
+npx wrangler d1 execute dawahx_questions --remote --file=ai-worker/questions-schema.sql
 ```
 
 Run them once. The scripts are idempotent (`CREATE TABLE IF NOT EXISTS`), so
@@ -55,7 +64,7 @@ The review page needs one secret, set once in the Worker dashboard
 
 | Secret | Used by |
 | --- | --- |
-| `ADMIN_PASSWORD` | `/admin/comments`, `/admin/writings` |
+| `ADMIN_PASSWORD` | `/admin/comments`, `/admin/questions`, `/admin/writings` |
 
 `OWN_WRITING_PASSWORD` is the separate password for the existing
 `own-writing.html` gate; the review page uses its own secret so the two can be
@@ -69,8 +78,8 @@ npx wrangler deploy
 ```
 
 If the dashboard does not pick the D1 bindings up from `wrangler.toml`, add them
-by hand: Worker → Settings → Bindings → D1 database, variable name `COMMENTS`
-and `WRITINGS`. A preview deployment has **no** D1 binding on purpose: the
+by hand: Worker → Settings → Bindings → D1 database, variable names
+`COMMENTS`, `WRITINGS` and `QUESTIONS`. A preview deployment has **no** D1 binding on purpose: the
 preview limiter namespaces are separate, and a preview must never be able to
 write into the production comment or submission tables.
 
@@ -84,7 +93,8 @@ curl -s https://dawahx-assistant.www-mdrazu55555.workers.dev/version
 ```
 
 A current deployment answers JSON with `routes` listing `comments`,
-`submit-writing`, `admin/comments` and `admin/writings`. A `404`, or an HTML
+`submit-writing`, `questions`, `admin/comments`, `admin/questions` and
+`admin/writings`. A `404`, or an HTML
 page, means the deployed build predates these routes: run `npx wrangler deploy`
 again and watch for an error (an invalid `wrangler.toml` fails the deploy while
 the previous version keeps serving).
@@ -120,6 +130,11 @@ FROM comments ORDER BY id DESC LIMIT 10;
 - Submission: name, optional email, title, section, the text, the server time,
   status, your private note, and the same salted hash. The email is used only to
   reply and is returned **only** to the password-protected review page.
+- Question: the asker's name, the e-mail or phone they gave, the topic and
+  religion they picked, the question, your answer, the server times, the review
+  status, and the same salted hash. Name, topic, question, answer and the
+  publication time are public **after approval**; the contact address is
+  returned only to the review page, so a published question can never leak it.
 - The hash salt rotates every hour, so it cannot be used to follow a reader over
   time; it exists to stop one reader from posting the same text repeatedly.
 
@@ -129,6 +144,9 @@ FROM comments ORDER BY id DESC LIMIT 10;
   same reader within ten minutes is silently ignored (`duplicate: true`).
 - `SUBMIT_WRITING_LIMITER`: 2 attempts a minute, and one stored submission per
   reader per ten minutes.
+- `QUESTION_LIMITER`: 3 questions a minute per location; the same text from the
+  same reader within thirty minutes is silently ignored (`duplicate: true`), so
+  a double press never creates two rows.
 - `ADMIN_LIMITER`: 10 review requests a minute, which also slows password
   guessing. Cloudflare limits are per location, not global.
 - A hidden `website` field (honeypot) gets a success answer but stores nothing.

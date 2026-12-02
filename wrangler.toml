@@ -29,6 +29,13 @@ name = "COMMENT_LIMITER"
 namespace_id = "1007"
 simple = { limit = 3, period = 60 }
 
+# Reader questions go to one inbox the owner answers by hand, so the ceiling is
+# lower than comments: three a minute is already generous for a person.
+[[ratelimits]]
+name = "QUESTION_LIMITER"
+namespace_id = "1013"
+simple = { limit = 3, period = 60 }
+
 # Submitted articles are long and slow to write; two attempts a minute is plenty
 # and still stops a scripted flood.
 [[ratelimits]]
@@ -54,6 +61,13 @@ database_id = "170adf69-aa21-4af6-96b6-73864a4fa15a"
 binding = "WRITINGS"
 database_name = "dawahx_writings"
 database_id = "7a7fc8c9-4f84-40ec-b93c-155fd9e7ec93"
+
+# Questions a reader asks on ask.html, and the owner's answer to each one. A row
+# only becomes public after the answer is written and approved in admin.html.
+[[d1_databases]]
+binding = "QUESTIONS"
+database_name = "dawahx_questions"
+database_id = "01c0ff92-271c-4252-9f7c-d77624e2e116"
 
 # Dedicated production namespace; previews remain unbound.
 # See ai-worker/unanswered-setup.md for privacy and operational controls.
@@ -102,6 +116,11 @@ simple = { limit = 2, period = 60 }
 name = "ADMIN_LIMITER"
 namespace_id = "1012"
 simple = { limit = 10, period = 60 }
+
+[[previews.ratelimits]]
+name = "QUESTION_LIMITER"
+namespace_id = "1014"
+simple = { limit = 2, period = 60 }
 
 [previews.vars]
 ALLOWED_ORIGINS = "https://ebrahim-ead.github.io"

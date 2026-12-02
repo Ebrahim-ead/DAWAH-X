@@ -18,3 +18,5 @@ test-results/
 # Python bytecode
 __pycache__/
 *.pyc
+# local preview harness, never served by the site
+.preview-server.cjs

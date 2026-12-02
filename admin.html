@@ -95,6 +95,16 @@ html[data-theme="light"] .admin-gate input{background:#fff}
 #admin-filters button[aria-pressed="true"]{background:rgba(245,184,28,.14);color:var(--gold2);border-color:rgba(245,184,28,.45);font-weight:700}
 
 /* --- the list --- */
+.admin-answer{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--adm-line)}
+.admin-answer-label{display:block;margin-bottom:6px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.02em}
+.admin-answer-field{display:block;width:100%;min-height:84px;padding:10px 12px;border:1px solid var(--adm-line);border-radius:10px;background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:14.5px;line-height:1.7;resize:vertical;overflow-wrap:anywhere}
+.admin-answer-field:focus-visible{outline:2px solid var(--gold2);outline-offset:1px;border-color:rgba(245,184,28,.45)}
+.admin-answer-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.admin-answer-bar .ok{min-height:38px;padding:8px 16px;border:1px solid transparent;border-radius:9px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#08131a;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.admin-answer-bar .ok:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(245,184,28,.22)}
+.admin-answer-bar .ok:disabled{opacity:.62;cursor:progress}
+.admin-answer-bar button:not(.ok){min-height:38px;padding:8px 14px;border:1px solid var(--adm-line);border-radius:9px;background:transparent;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.admin-answer-bar .ok:hover{transform:none}}
 #admin-panel{animation:admPanel .5s cubic-bezier(.2,.8,.25,1) both}
 @keyframes admPanel{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .admin-card{position:relative;margin:0 0 12px;padding:16px 18px;border:1px solid var(--adm-line);border-radius:12px;background:var(--adm-panel);
@@ -184,6 +194,7 @@ html[data-theme="light"] .admin-card h3{color:#0b2130}
 <div hidden id="admin-panel">
 <div class="admin-tabs" role="group" aria-label="বিভাগ">
 <button aria-pressed="true" data-mode="comments" type="button">মন্তব্য</button>
+<button aria-pressed="false" data-mode="questions" type="button">প্রশ্ন ও উত্তর</button>
 <button aria-pressed="false" data-mode="writings" type="button">জমা পড়া লেখা</button>
 </div>
 <div class="admin-tabs" id="admin-filters" role="group" aria-label="অবস্থা"></div>

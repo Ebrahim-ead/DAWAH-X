@@ -3,6 +3,7 @@ import {ownWriting} from './own-writing.mjs';
 import {queueUnanswered} from './unanswered.mjs';
 import {comments,moderateComments} from './comments.mjs';
 import {submitWriting,reviewWritings} from './submit-writing.mjs';
+import {questions,reviewQuestions} from './questions.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
 import {searchScripture,articleCandidate,topics,score,near,fold as foldForSearch} from './topic-search.mjs';
@@ -449,8 +450,8 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','admin/comments','admin/writings'];
-const BUILD = '2026-12-02-routes';
+const ROUTES = ['comments','submit-writing','questions','admin/comments','admin/writings','admin/questions'];
+const BUILD = '2026-12-03-questions';
 
 export default {
  async fetch(request, env, ctx) {
@@ -474,9 +475,11 @@ export default {
   // need no AI binding, only their D1 database, so they are routed before the
   // assistant's own configuration checks.
   if(path==='/comments')return comments(request,env,origin);
+  if(path==='/questions')return questions(request,env,origin);
   if(path==='/submit-writing')return submitWriting(request,env,origin);
   if(path==='/admin/comments')return moderateComments(request,env,origin);
   if(path==='/admin/writings')return reviewWritings(request,env,origin);
+  if(path==='/admin/questions')return reviewQuestions(request,env,origin);
   if(path==='/own-writing')return ownWriting(request,env,origin);
   if (request.method==='OPTIONS') return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'}});
   if (request.method!=='POST') return reply({error:'Method not allowed'},405,origin,allowed);

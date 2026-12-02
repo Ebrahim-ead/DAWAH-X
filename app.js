@@ -14,6 +14,7 @@ const MESSENGER="https://m.me/61595349861689"; /* প্রশ্ন এই Mess
    ঠিকানা বদলাতে ASK_USER-এর দুই টুকরো বদলান; ফাঁকা ("") রাখলে আগের মতো Messenger খোলে।
    FormSubmit-এর দেওয়া এলোমেলো কোডও এখানে বসানো যায় (তখন ঠিকানাটি কোডে থাকে না)। */
 const ASK_ACTION="https://formsubmit.co/ajax/"+["www","mdrazu55555"].join(".")+String.fromCharCode(64)+["gmail","com"].join(String.fromCharCode(46));
+
 /* পরিসংখ্যান (ঐচ্ছিক) — GoatCounter: কুকি ছাড়া, ব্যানার/সম্মতি লাগে না, বিনা পয়সায়।
    চালু করতে: goatcounter.com-এ বিনা পয়সার অ্যাকাউন্ট খুলে নিজের সাইট-কোডটি (যেমন "dawahx") এখানে বসান।
    খালি থাকলে সাইট থেকে কোনো বাইরের স্ক্রিপ্টই লোড হয় না (পাঠকের কিছুই ট্র্যাক হয় না)।
@@ -1171,6 +1172,25 @@ setupLibrary({id:"f",deep:PAGE==="fatwa",rows:FT,manifest:PAGE==="fatwa"?FATWA_P
   /* স্প্যাম ঠেকাতে লুকানো ফাঁদ; দ্রুত পূরণ করা বা autofill ব্যবহার করা
      প্রকৃত পাঠকের প্রশ্ন কেবল সময়ের ভিত্তিতে বাতিল করা হয় না। */
   const looksAutomated=()=>{const trap=$("ab");return !!(trap&&trap.value.trim().length>0)};
+
+/* প্রশ্নের দ্বিতীয় পথ: একই প্রশ্ন Worker-এর D1 ডেটাবেজেও জমা হয়, যাতে অ্যাডমিন
+   প্যানেল থেকে উত্তর দিয়ে অনুমোদন করলে সেটি সাইটে দেখা যায়। ইমেইল পাঠানো ব্যর্থ হলেও
+   প্রশ্নটি ডেটাবেজে থাকে; ডেটাবেজে জমা না হলেও ইমেইল যায় — একটির ব্যর্থতায় অন্যটি নষ্ট হয় না। */
+const ASK_DB="https://dawahx-assistant.www-mdrazu55555.workers.dev/questions";
+const askDbSave=async data=>{
+ try{
+  const ctl=typeof AbortController==="function"?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),12000):0;
+  try{
+   const r=await fetch(ASK_DB,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",keepalive:true,
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({name:data.name,contact:data.contact,topic:data.topic,religion:data.religion,question:data.question,website:""}),
+    signal:ctl?ctl.signal:undefined});
+   if(!r.ok)return false;
+   const j=await r.json().catch(()=>null);
+   return Boolean(j&&j.saved===true);
+  }finally{if(timer)clearTimeout(timer)}
+ }catch(e){return false}
+};
   if(!directPossible&&how)how.textContent="«প্রশ্ন পাঠান» চাপলে WhatsApp ও Messenger-এর বোতাম আসবে; যেকোনো একটিতে আপনার প্রশ্ন লেখা অবস্থায় চ্যাট খুলবে, সেখানে Send চাপলেই প্রশ্নটি আমাদের কাছে পৌঁছাবে।";
 
   const copyText=async text=>{
@@ -1255,25 +1275,38 @@ setupLibrary({id:"f",deep:PAGE==="fatwa",rows:FT,manifest:PAGE==="fatwa"?FATWA_P
    if(!directPossible){chatOptions(text,"");return}
    btn.disabled=true;msg.textContent="পাঠানো হচ্ছে...";
    try{
-    let ok=false;
-    if(ASK_ACTION){
-     /* FormSubmit: ফাঁকা ঘর বাদ; _subject = ইমেইলের শিরোনাম; _captcha:"false" = কোনো reCAPTCHA নয়; _template:"table" = ইমেইলে ঘরগুলো ছকে;
-        যোগাযোগের ঘরে ইমেইল থাকলে email ও _replyto হিসেবেও যায় (তখন ইমেইলে Reply চাপলেই উত্তর দেওয়া যায়)।
-        উত্তরে success "true" না এলে (যেমন ফর্ম এখনো সক্রিয় করা হয়নি) জমা হয়নি ধরে Messenger/WhatsApp-এর পথ দেখানো হয় */
-     const out={};for(const k in data)if(data[k])out[k]=data[k];
-     out._subject="DAWAH X — নতুন প্রশ্ন ("+data.topic+")";out._captcha="false";out._template="table";out._honey="";
-     if(EMAIL_RE.test(data.contact)){out.email=data.contact;out._replyto=data.contact}
-     const ctl=typeof AbortController==="function"?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),20000):0;
-     try{const r=await fetch(ASK_ACTION,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(out),signal:ctl?ctl.signal:undefined});
-      let j=null;try{j=await r.json()}catch(e){}
-      /* FormSubmit সফল হলে {"success":"true"} দেয়; অন্য কিছু এলে (ত্রুটির পাতা, "needs Activation") জমা হয়নি ধরা হয়, যাতে প্রশ্ন নীরবে হারিয়ে না যায় */
-      ok=r.ok&&(/formsubmit\.co/i.test(ASK_ACTION)?Boolean(j)&&String(j.success)==="true":!(j&&typeof j==="object"&&"success" in j&&String(j.success)!=="true"))}
-     finally{clearTimeout(timer)}}
-    else{const body=new URLSearchParams({"form-name":"question",...data,"bot-field":""});
-     const r=await fetch("__forms.html",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body.toString()});
-     ok=r.ok&&/netlify/i.test(r.headers.get("server")||"")} /* Netlify ছাড়া অন্য হোস্টে ফর্ম জমা হয় না */
-    if(!ok)throw new Error("not delivered");
-    msg.textContent="পাঠানোর সেবা বার্তাটি গ্রহণ করেছে; ইনবক্সে পৌঁছানো নিশ্চিত নয়। উত্তর দেওয়ার নির্দিষ্ট সময় বা নিশ্চয়তা নেই।";aq.value="";saveDraft();showSuggestions();
+    /* দুই পথ একসাথে: ডেটাবেজ (অ্যাডমিন প্যানেল থেকে উত্তর দেওয়ার জন্য) এবং ইমেইল।
+       একটির ব্যর্থতা অন্যটিকে আটকায় না, আর কোনোটিই সফল না হলে পাঠককে স্পষ্ট বলা হয়। */
+    const dbEmail=EMAIL_RE.test(data.contact)?data.contact:"";
+    const [stored,ok]=await Promise.all([
+     ASK_DB?askDbSave(data):Promise.resolve(false),
+     (async()=>{
+      try{
+       if(ASK_ACTION){
+        /* FormSubmit: ফাঁকা ঘর বাদ; _subject = ইমেইলের শিরোনাম; _captcha:"false" = কোনো reCAPTCHA নয়; _template:"table" = ইমেইলে ঘরগুলো ছকে;
+           যোগাযোগের ঘরে ইমেইল থাকলে email ও _replyto হিসেবেও যায় (তখন ইমেইলে Reply চাপলেই উত্তর দেওয়া যায়)।
+           উত্তরে success "true" না এলে (যেমন ফর্ম এখনো সক্রিয় করা হয়নি) জমা হয়নি ধরা হয়, যাতে প্রশ্ন নীরবে হারিয়ে না যায় */
+        const out={};for(const k in data)if(data[k])out[k]=data[k];
+        out._subject="DAWAH X — নতুন প্রশ্ন ("+data.topic+")";out._captcha="false";out._template="table";out._honey="";
+        if(dbEmail){out.email=dbEmail;out._replyto=dbEmail}
+        const ctl=typeof AbortController==="function"?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),20000):0;
+        try{const r=await fetch(ASK_ACTION,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(out),signal:ctl?ctl.signal:undefined});
+         let j=null;try{j=await r.json()}catch(e){}
+         return r.ok&&(/formsubmit\.co/i.test(ASK_ACTION)?Boolean(j)&&String(j.success)==="true":!(j&&typeof j==="object"&&"success" in j&&String(j.success)!=="true"))}
+        finally{clearTimeout(timer)}}
+       const body=new URLSearchParams({"form-name":"question",...data,"bot-field":""});
+       const r=await fetch("__forms.html",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body.toString()});
+       return r.ok&&/netlify/i.test(r.headers.get("server")||"") /* Netlify ছাড়া অন্য হোস্টে ফর্ম জমা হয় না */
+      }catch(e){return false}
+     })()
+    ]);
+    if(!stored&&!ok)throw new Error("not delivered");
+    /* ডেটাবেজে জমা হলে প্রশ্নটি অ্যাডমিন প্যানেলে অপেক্ষমাণ থাকে: উত্তর দিয়ে অনুমোদন
+       করলেই সেটি ওয়েবসাইটে দেখা যাবে — তাই এটিই পাঠককে জানানো সবচেয়ে দরকারি তথ্য। */
+    msg.textContent=stored
+     ?"প্রশ্নটি জমা হয়েছে। উত্তর দিয়ে অনুমোদন করা হলে তা এই পাতার নিচে প্রকাশিত হবে; প্রযোজ্য হলে আপনার দেওয়া ইমেইল বা ফোনে জানানো হবে।"
+     :"প্রশ্নটি জমা হয়েছে। উত্তর দেওয়া হলে আপনার দেওয়া ইমেইল বা ফোনে জানানোর চেষ্টা করা হবে; নির্দিষ্ট সময় বা নিশ্চয়তা নেই।";
+    aq.value="";saveDraft();showSuggestions();
    }catch(e){
     chatOptions(text,"সরাসরি জমা হয়েছে কি না নিশ্চিত করা যায়নি। আবার পাঠালে একই প্রশ্ন দুবার পৌঁছাতে পারে। ");
    }
