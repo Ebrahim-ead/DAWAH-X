@@ -13,7 +13,10 @@ export function json(body, status, origin) {
     'Cache-Control': 'no-store',
     Vary: 'Origin',
   };
+  // Echo an allowed origin, and allow the owner's token header through, so the
+  // same route works from the site and from the signed-in diagnostics.
   if (origin) headers['Access-Control-Allow-Origin'] = origin;
+  headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Dawahx-Token';
   return new Response(JSON.stringify(body), { status, headers });
 }
 
@@ -23,7 +26,7 @@ export function preflight(origin, methods = 'GET, POST, OPTIONS') {
     headers: {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Methods': methods,
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, X-Dawahx-Token',
       'Access-Control-Max-Age': '600',
       Vary: 'Origin',
     },

@@ -57,7 +57,13 @@
       method: 'POST',
       mode: 'cors',
       credentials: 'omit',
-      headers: { 'Content-Type': 'application/json' },
+      // The same secret travels twice: once as the body field the route checks,
+      // and once as the token that lets the request past the Origin gate. That
+      // way an allow-list problem cannot lock the owner out of their own review
+      // page, while a reader still cannot reach it.
+      // A header is a byte string, so a Bengali password must be encoded; the
+      // Worker decodes it before comparing digests.
+      headers: { 'Content-Type': 'application/json', ...(password ? { 'X-Dawahx-Token': encodeURIComponent(password) } : {}) },
       body: JSON.stringify({ password, ...payload }),
     });
     const data = await res.json().catch(() => ({}));
