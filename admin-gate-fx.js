@@ -62,7 +62,24 @@
   var depth = gate.querySelector('.ad-gate-depth');
   var shards = gate.querySelector('.ad-gate-shards');
   if (depth && shards && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+    /* One frame at a time. The handler used to write six custom properties on
+       every pointermove — up to 120 times a second on a 120Hz screen — and each
+       write invalidated a layer that the compositor then had to re-transform.
+       Now the newest pointer position waits for the next frame, and a frame
+       that has not painted yet is not followed by another write. */
+    var pending = null;
     var parallax = function (event) {
+      pending = event;
+      if (parallax.queued) return;
+      parallax.queued = true;
+      window.requestAnimationFrame(function () {
+        parallax.queued = false;
+        var e = pending;
+        if (!e) return;
+        parallax.write(e);
+      });
+    };
+    parallax.write = function (event) {
       if (reduce()) return;
       var box = gate.getBoundingClientRect();
       if (!box.width || !box.height) return;
@@ -75,6 +92,7 @@
       gate.style.setProperty('--ad-depth-ry', (px * 16).toFixed(2) + 'deg');
     };
     var resetParallax = function () {
+      pending = null;
       gate.classList.remove('is-parallax');
       gate.style.setProperty('--ad-depth-x', '0px');
       gate.style.setProperty('--ad-depth-y', '0px');
@@ -103,8 +121,18 @@
   var nodes = gate.querySelector('.ad-gate-nodes');
   var stars = gate.querySelector('.ad-gate-stars');
   if (vault && gate.classList && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+    var deepPending = null;
     var deep = function (event) {
-      if (reduce()) return;
+      deepPending = event;
+      if (deep.queued) return;
+      deep.queued = true;
+      window.requestAnimationFrame(function () {
+        deep.queued = false;
+        deep.write(deepPending);
+      });
+    };
+    deep.write = function (event) {
+      if (!event || reduce()) return;
       var box = gate.getBoundingClientRect();
       if (!box.width || !box.height) return;
       var px = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) - 0.5;
@@ -122,6 +150,7 @@
       }
     };
     var deepReset = function () {
+      deepPending = null;
       for (var el of [vault, nodes, stars]) {
         if (!el) continue;
         el.style.setProperty('--ad-vault-x', '0px');
@@ -140,8 +169,18 @@
   var monoliths = gate.querySelector('.ad-gate-monoliths');
   var shell = gate.querySelector('.ad-gate-shell');
   if (orrery && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+    var insPending = null;
     var instrument = function (event) {
-      if (reduce()) return;
+      insPending = event;
+      if (instrument.queued) return;
+      instrument.queued = true;
+      window.requestAnimationFrame(function () {
+        instrument.queued = false;
+        instrument.write(insPending);
+      });
+    };
+    instrument.write = function (event) {
+      if (!event || reduce()) return;
       var box = gate.getBoundingClientRect();
       if (!box.width || !box.height) return;
       var px = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) - 0.5;
@@ -159,6 +198,7 @@
       }
     };
     var instrumentReset = function () {
+      insPending = null;
       for (var el of [orrery, monoliths, shell]) {
         if (!el) continue;
         el.style.setProperty('--ad-ory-x', '0px');
@@ -221,7 +261,10 @@
       globe.strokeStyle = 'rgba(246,196,83,.65)'; globe.lineWidth = 1.6;
       globe.beginPath(); globe.ellipse(mid, mid + side * 0.04, radius * 1.16, radius * 0.28, -0.18, 0, Math.PI * 2); globe.stroke();
       spin += 0.006;
-      frames.globe = window.requestAnimationFrame(drawGlobe);
+      /* A hidden globe (the signed-out page no longer draws one) has no box and
+         nothing to show: stop the loop instead of painting 60 frames a second
+         into an element the layout gives no size. */
+      frames.globe = globeCanvas.clientWidth ? window.requestAnimationFrame(drawGlobe) : 0;
     };
     var globeTick = function () {
       if (frames.globe) { window.cancelAnimationFrame(frames.globe); frames.globe = 0; }

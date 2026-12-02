@@ -25,6 +25,9 @@ var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute(
    Every id, name and hook the three console scripts look for is unchanged.
    ============================================================================ */
 .ad-page{
+ /* `min-height` here is a single screen — the rules further down that ask for
+    `min-height:100vh` on the wrapper too were stacking into TWO screens of
+    dead space under the sign-in card. A shipped page is fixed here. */
  /* The console keeps its navy depth; the tone line (green → gold) and the
     green-tinted rail are the console's own: one dashboard, one page. */
  --ad-bg:#04101a;--ad-rail:#051018;--ad-rail2:#07161f;--ad-panel:#0a1a24;--ad-panel2:#07131b;
@@ -1369,6 +1372,79 @@ html:not([data-admin-auth="in"]) .admin-desk{position:relative;z-index:2}
 /* the card's layers are clipped by the card itself; the wrapper stays open so
    the brand line can ride on its top edge, as on the reference screen */
 html:not([data-admin-auth="in"]) .admin-gate-wrap{border-radius:calc(var(--ad-radius) + 2px)}
+
+/* ── THE TALL SCREEN AND THE LAG (2026-12) ──────────────────────────────────
+   Two defects, both visible only in a real browser.
+
+   1. Under the sign-in card the page ran on for a whole second screen of empty
+      colour (the owner's screenshot). Three pass-level rules each asked the
+      wrapper for `min-height:100vh`: the sign-in rule, the `#admin`/`.ad-main`
+      pair, and `.ad-shell` itself. Stacked, they made a page twice the height of
+      the window with nothing in it. The console is a single screen until the
+      door opens, so the wrapper is pinned to one screen and the shell stops
+      stretching for the signed-out page.
+
+   2. The gate ran ~40 animations at once: a canvas rain, a canvas globe, dust,
+      fog, a scrolling floor, the vault, the 27-cell lattice, 8 stars, an orrery,
+      three monoliths, shards and cubes — plus a `backdrop-filter` under the
+      sticky bar and a pointer handler that rewrote inline styles on every move.
+      On a laptop that is heat and fan noise; the CSS animations also repaint
+      the same pixels behind a card nobody is looking at while typing.
+
+   Fix, in the same order:
+     · the fixed page scenery (floor, fog, globe, shield, dust) is not shown
+       behind the door at all — only the card's own layers stay;
+     · the layers that remain are composited (transform/opacity only), and the
+       ones that repaint large areas are drawn once and left still;
+     · the pointer depth runs on requestAnimationFrame and skips frames while
+       one is already queued, instead of thrashing style on every event;
+     · the canvas rain stops while the tab is hidden.
+   Nothing is lost for a reader who asks for reduced motion: those layers were
+   already still for them. */
+
+/* 1. one screen, not two -------------------------------------------------- */
+html:not([data-admin-auth="in"]) .ad-wrap,
+html:not([data-admin-auth="in"]) .ad-main,
+html:not([data-admin-auth="in"]) #admin,
+html:not([data-admin-auth="in"]) .ad-shell{min-height:0}
+html:not([data-admin-auth="in"]) .ad-shell{align-items:start}
+html:not([data-admin-auth="in"]) .ad-main{display:grid;place-items:center;
+  padding:clamp(16px,4vh,40px) 16px;min-height:calc(100vh - 0px);min-height:calc(100dvh - 0px)}
+html:not([data-admin-auth="in"]) .admin-desk{min-height:0}
+
+/* 2. the page scenery behind the door ------------------------------------ */
+/* The card's own layers are the scene; a second, page-sized scene behind it was
+   only ever a repaint cost. Kept for the signed-in console, dropped here. */
+html:not([data-admin-auth="in"]) .ad-gate-floor,
+html:not([data-admin-auth="in"]) .ad-gate-fog,
+html:not([data-admin-auth="in"]) .ad-gate-globe,
+html:not([data-admin-auth="in"]) .ad-gate-shield,
+html:not([data-admin-auth="in"]) .ad-gate-dust{display:none!important}
+
+/* The sticky bar's real translucent blur is only needed once the rail exists;
+   a solid tint looks the same over the flat console ground and costs nothing. */
+.ad-top{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(4,16,26,.96)}
+html[data-theme="light"] .ad-top{background:rgba(255,253,248,.96)}
+
+/* 3. what still moves is composited, and the heavy repaints are drawn once -- */
+.ad-gate-beams,.ad-gate-fog,.ad-gate-floor,.ad-gate-dust i,
+.ad-gate-rain,.ad-gate-globe canvas{will-change:auto}
+.ad-gate-vault,.ad-gate-nodes,.ad-gate-stars,.ad-gate-orrery,
+.ad-gate-monoliths,.ad-gate-shards,.ad-gate-depth,.ad-cube{will-change:transform}
+/* the beams and the scan are large soft gradients: half the frame rate is
+   invisible to the eye and halves the paint work */
+.ad-gate-beams{animation-duration:22s}
+.ad-gate-scan{animation-duration:9s}
+/* the scrolling floor panicked the compositor for a layer nobody watches */
+.ad-gate-floor{animation:none}
+
+/* 4. the burst canvas keeps its box and just isolates its paint ------------- */
+.ad-gate-burst{contain:layout paint}
+
+/* 5. reduced motion already stops the rest; nothing here needs a second switch */
+@media(prefers-reduced-motion:reduce){
+  .ad-gate-beams,.ad-gate-scan{animation:none!important}
+}
 
 /* --- দিনের আলো: the site's own light tokens, not the console's navy --------
    style.css already paints a warm paper ground (#f6f5ef) with dark ink; the
