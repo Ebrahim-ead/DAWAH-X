@@ -148,6 +148,21 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  out=await post('/submit-writing',{name:'লেখক',email:'reader@example.com',title:'আমার লেখা',section:'ইসলামিক',body:articleText,own:true});
  assert.equal(out.status,200);assert.equal(out.data.saved,true);
  assert.equal(rows.submissions.length,1);assert.equal(rows.submissions[0].status,'pending');
+
+ // 6b. ত্রুটি যা ২০২৬-১২-০২-এ পাওয়া গেল: বাংলা অক্ষর UTF-8-এ ৩ বাইট, তাই ১৭,৭১২ অক্ষরের
+ // লেখা ৫৩,০০০+ বাইট — ৪০,০০০-বাইট সীমায় সার্ভারে পৌঁছানোর আগেই ৪১৩ হয়ে ঝরে যেত।
+ const longArticle='আল্লাহ তাআলা বলেন, নিশ্চয়ই আল্লাহ ধৈর্যশীলদের সাথে আছেন। '.repeat(600).slice(0,17712);
+ assert.equal([...longArticle].length,17712);
+ assert.ok(Buffer.byteLength(JSON.stringify({body:longArticle}))>40000,'পুরোনো সীমা এর চেয়ে ছোট ছিল');
+ out=await post('/submit-writing',{name:'লেখক',email:'reader@example.com',title:'লম্বা লেখা',section:'ইসলামিক',body:longArticle,own:true},undefined,'192.0.2.77');
+ assert.equal(out.status,200,'১৭,৭১২ অক্ষরের বাংলা লেখা জমা নিতে হবে: '+JSON.stringify(out.data));
+ assert.equal(rows.submissions[1].body.length,17712,'পুরো লেখাই সংরক্ষিত হবে, কাটা নয়');
+ // সীমার বেশি হলে চুপচাপ কাটা নয় — স্পষ্ট body_too_long, সাথে কত অক্ষর
+ const tooLong='ক'.repeat(20001);
+ out=await post('/submit-writing',{name:'লেখক',email:'reader@example.com',title:'বেশি লম্বা',section:'ইসলামিক',body:tooLong,own:true},undefined,'192.0.2.78');
+ assert.equal(out.status,400);assert.equal(out.data.error,'body_too_long');assert.equal(out.data.max,20000);
+ assert.equal(out.data.length,20001,'কত অক্ষর ছিল তা-ও জানায়');
+ assert.equal(rows.submissions.length,2,'সীমার বেশি কিছুই সংরক্ষিত হয় না');
  out=await get('/comments?article='+key);
  assert(!JSON.stringify(out.data).includes('reader@example.com'),'a submission never appears on the comment endpoint');
  out=await post('/submit-writing',{name:'লেখক',email:'bad@@example',title:'আরেক লেখা',body:articleText,own:true});
@@ -159,13 +174,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  out=await post('/submit-writing',{name:'লেখক',email:'a@b.example',title:'আরেক লেখা',body:articleText,own:true});
  assert.equal(out.status,429,'one submission per reader per ten minutes');
  out=await post('/submit-writing',{name:'লেখক',email:'a@b.example',title:'আরেক লেখা',body:articleText,own:true},null,'192.0.2.99');
- assert.equal(rows.submissions.length,2);
+ assert.equal(rows.submissions.length,3,'৬b-এর লম্বা লেখাটিও সংরক্ষিত, সাথে এই নতুনটি');
 
  // 7. The review list is owner-only and is the only place the email comes back.
  out=await post('/admin/writings',{action:'list',status:'pending',password:'ভুল'});
  assert.equal(out.status,401);
  out=await post('/admin/writings',{action:'list',status:'pending',password:'সঠিক-পাসওয়ার্ড-১২৩'});
- assert.equal(out.data.submissions.length,2);assert.equal(out.data.submissions[0].email,'reader@example.com');
+ assert.equal(out.data.submissions.length,3);assert.equal(out.data.submissions[0].email,'reader@example.com');
  out=await post('/admin/writings',{action:'set',id:1,status:'accepted',note:'ভালো লেখা',password:'সঠিক-পাসওয়ার্ড-১২৩'});
  assert.equal(out.status,200);assert.equal(rows.submissions[0].status,'accepted');
  out=await post('/admin/writings',{action:'set',id:2,status:'published',password:'সঠিক-পাসওয়ার্ড-১২৩'});

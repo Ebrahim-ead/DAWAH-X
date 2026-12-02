@@ -4,34 +4,46 @@
     {
       "title": "DAWAH X",
       "handle": "@ead-s3b",
-      "channelId": "UCnYA8VEMUbs64MrJqUn7XHw"
+      "channelId": "UCnYA8VEMUbs64MrJqUn7XHw",
+      "lastLatest": "2026-10-21T18:00:16.000Z",
+      "lastCount": 4
     },
     {
       "title": "Professor Dr. Abubakar Muhammad Zakaria",
       "handle": "@AbuBakarMdZakaria",
-      "channelId": "UCsdrsrt-_eB_x3R85GVqwVQ"
+      "channelId": "UCsdrsrt-_eB_x3R85GVqwVQ",
+      "lastLatest": "2026-12-02T10:20:40.000Z",
+      "lastCount": 2857
     },
     {
       "title": "Salafi Manhaj 2 · সালাফী মানহাজ",
       "handle": "@salafimanhaz.2",
-      "channelId": "UCMjwytkTZpf2WhR7iDm3jVw"
+      "channelId": "UCMjwytkTZpf2WhR7iDm3jVw",
+      "lastLatest": "2026-12-02T03:33:38.000Z",
+      "lastCount": 230
     },
     {
       "title": "Peace TV Bangla · PeaceTVprogram",
       "handle": "@PeaceTVprogram",
-      "channelId": "UCClsYw7y1BTTtTT8-EE_GPw"
+      "channelId": "UCClsYw7y1BTTtTT8-EE_GPw",
+      "lastLatest": "2026-05-07T08:19:06.000Z",
+      "lastCount": 2000
     },
     {
       "title": "Attahreek TV",
       "handle": "@attahreektv",
       "channelId": "UCc6cxJCSSaLxd4JE_GHxsEA",
-      "backfill": true
+      "backfill": true,
+      "lastLatest": "2026-12-02T14:00:07.000Z",
+      "lastCount": 2306
     },
     {
       "title": "Al-Itisam TV",
       "handle": "",
       "channelId": "UCtip528n2pKDumGCvftZPIg",
-      "backfill": true
+      "backfill": true,
+      "lastLatest": "2026-12-02T15:00:27.000Z",
+      "lastCount": 1988
     }
   ]
 }

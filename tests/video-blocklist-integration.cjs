@@ -4,7 +4,7 @@ const assert=require('assert'),fs=require('fs'),path=require('path'),os=require(
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dawahx-block-'));const tools=path.join(dir,'tools'),fixtures=path.join(dir,'fixtures');fs.mkdirSync(tools);fs.mkdirSync(fixtures);
 const write=(p,data)=>fs.writeFileSync(path.join(dir,p),typeof data==='string'?data:JSON.stringify(data));
 try{
- for(const name of ['update-videos.cjs','video-blocklist.cjs'])fs.copyFileSync(path.join(__dirname,'../tools',name),path.join(tools,name));
+ for(const name of ['update-videos.cjs','video-catchup.cjs','video-blocklist.cjs'])fs.copyFileSync(path.join(__dirname,'../tools',name),path.join(tools,name));
  const blocked='YxQsc-_PAYw',added='abcdefghijk',channel='UC'+'a'.repeat(22);
  write('tools/video-blocklist.json',{v:1,ids:[blocked]});write('tools/video-channels.json',{addSince:'2020-01-01T00:00:00Z',channels:[{title:'DAWAH X',channelId:channel}]});
  const videos=Array.from({length:1001},(_,i)=>({id:String(i).padStart(11,'0'),title:'পুরোনো',channelTitle:'DAWAH X'}));write('youtube-videos.json',videos);write('stats.json',{videos:1001});

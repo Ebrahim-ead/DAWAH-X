@@ -11,6 +11,10 @@ import {json, preflight, readJson, withinLimit, hashedIp, cleanText, looksLikeSp
 
 const BODY_MIN = 500;
 const BODY_MAX = 20000;
+// বাংলা UTF-8-এ প্রতি অক্ষরে ৩ বাইট — ২০,০০০ অক্ষরের লেখা JSON-খামসহ ~৬০,০০০ বাইট।
+// আগে এই সীমা ছিল ৪০,০০০ বাইট, তাই ১৩,২৬৭ অক্ষরের বেশি প্রতিটি বাংলা লেখা
+// সার্ভারে পৌঁছানোর আগেই ৪১৩ হয়ে ঝরে যেত (কাউন্টার ঠিক থাকলেও জমা হতো না)।
+const BODY_BYTES = BODY_MAX * 3 + 4096;
 const SECTIONS = new Set(['ইসলামিক', 'নাস্তিকতা', 'আকীদা', 'ইবাদত', 'পরিবার', 'সমাজ', 'অন্যান্য']);
 const EMAIL = /^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
@@ -25,12 +29,16 @@ export async function submitWriting(request, env, origin) {
   const db = store(env);
   if (!db) return json({ error: 'unavailable' }, 503, origin);
 
-  const parsed = await readJson(request, 40000);
+  const parsed = await readJson(request, BODY_BYTES);
   if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
   const input = parsed.value;
 
   // Hidden field: a filled value means a bot. Report success without writing.
   if (typeof input.website === 'string' && input.website.trim()) return json({ saved: true }, 200, origin);
+  // অক্ষর-সীমা বাইট-সীমার আগে দেখানো হয়, যাতে বার্তাটি "অনেক বড়" নয় বরং "কত অক্ষর" বলে।
+  if (typeof input.body === 'string' && [...input.body.trim()].length > BODY_MAX) {
+    return json({ error: 'body_too_long', max: BODY_MAX, length: [...input.body.trim()].length }, 400, origin);
+  }
 
   const name = cleanText(input.name, 80);
   const email = typeof input.email === 'string' ? input.email.trim() : '';
