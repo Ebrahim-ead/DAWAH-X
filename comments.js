@@ -70,6 +70,7 @@
       const empty = document.createElement('p');
       empty.className = 'comment-empty';
       empty.textContent = TEXTS.none;
+      empty.dataset.empty = '1';
       listEl.appendChild(empty);
       return;
     }
@@ -98,18 +99,26 @@
     }
   }
 
-  async function load() {
-    say(TEXTS.loading, 'info');
+  // `quiet` refreshes the list without touching the status line, so a refresh
+  // after sending a comment cannot wipe out the thank-you message.
+  async function load({ quiet = false } = {}) {
+    // The key must be read here, not captured at load time: on the reader page
+    // it is filled in after this file runs. The old line used a variable that no
+    // longer existed, so every page threw a ReferenceError and the existing
+    // approved comments never appeared.
+    const key = articleKey();
+    if (!KEY.test(key)) return null;
+    if (!quiet) say(TEXTS.loading, 'info');
     try {
-      const res = await fetch(`${endpoint}?article=${encodeURIComponent(article)}`, { method: 'GET', mode: 'cors', credentials: 'omit' });
+      const res = await fetch(`${endpoint}?article=${encodeURIComponent(key)}`, { method: 'GET', mode: 'cors', credentials: 'omit' });
       if (!res.ok) throw Error('http');
       const data = await res.json();
       const comments = Array.isArray(data.comments) ? data.comments.slice(0, 100) : [];
       render(comments);
-      say('', '');
+      if (!quiet) say('', '');
       return comments;
     } catch (_) {
-      say(navigator.onLine === false ? TEXTS.offline : TEXTS.failed, 'error');
+      if (!quiet) say(navigator.onLine === false ? TEXTS.offline : TEXTS.failed, 'error');
       if (listEl) listEl.replaceChildren();
       return null;
     }
@@ -150,6 +159,9 @@
       if (!res.ok) return say(TEXTS.unavailable, 'error');
       form.reset();
       say(TEXTS.sent, 'ok');
+      // Refresh the thread quietly: an approved comment appears as soon as the
+      // owner approves it, and the thank-you message stays on screen.
+      load({ quiet: true });
     } catch (_) {
       say(navigator.onLine === false ? TEXTS.offline : TEXTS.unavailable, 'error');
     } finally {
