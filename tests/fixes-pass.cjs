@@ -75,4 +75,21 @@ for (const name of pages) {
   for (const m of html.matchAll(/<img[^>]*>/g)) assert(/\salt=/.test(m[0]), `${name}: every image has alt text`);
 }
 
+// --- 7. the keyboard path exists on every page that has a menu -----------
+for (const name of pages) {
+  const html = read(name);
+  if (!/id="main-content"/.test(html) || /id="menu"/.test(html) === false) continue;
+  const target = (html.match(/class="skip-link" href="([^"]+)"/) || [])[1];
+  assert(target, `${name}: a reader who tabs first must find a skip link`);
+  const id = target.slice(1);
+  assert(html.includes(`id="${id}"`), `${name}: the skip link points at an element that exists`);
+}
+// the console's own skip link must land on the console's main landmark
+assert(/<main id="admin-main">/.test(read('admin.html')), 'the console has one main landmark with an id');
+// 404 and the shared-answer page are reachable without a mouse too
+for (const name of ['404.html', 'assistant-share.html']) {
+  assert(read(name).includes('class="skip-link"'), `${name}: has a skip link`);
+  assert(read(name).includes('id="main-content"'), `${name}: the skip target exists`);
+}
+
 console.log('fixes: deferred scripts, Bengali counts, no-zero strip, focus rings, print, image boxes and a bumped shell pass');
