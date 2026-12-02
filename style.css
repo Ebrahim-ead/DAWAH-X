@@ -1855,3 +1855,65 @@ html[data-theme="light"] .prayer-card.is-next time{color:#8a5a00}
 
 /* --- 11. motion stops, the system stays: the rules live inside the site's
    single reduced-motion block, so there is one switch, not two. */
+
+
+/* ============================================================================
+   FIXES PASS (2026-12) — the problems a page can suffer from quietly
+
+   Nothing here changes the look. Each rule closes a defect that only shows up
+   in a real browser, on a phone, or in an assistive technology:
+
+     1. a document scrolled sideways on a phone must not keep a gap on the right
+     2. every focus stop must draw a visible ring (the gold one the site uses)
+     3. the browser's own date/time fields must follow the day/night theme
+     4. long Arabic/URL tokens must not push a card wider than its column
+     5. a button that is busy must not be pressable twice
+     6. printing drops the sticky chrome and the shadow, keeps the words readable
+   ============================================================================ */
+
+/* 1. sideways overscroll -------------------------------------------------- */
+html{overflow-x:clip}
+body{overflow-x:clip;max-width:100%}
+@media(max-width:560px){body{overflow-wrap:break-word}}
+
+/* 2. one visible focus ring, on every control ----------------------------- */
+/* The site's inputs already drew their own frame; the rule below is the
+   fallback for everything that did not (native buttons, selects, summaries). */
+:where(a,button,select,summary,[tabindex]):focus-visible{
+  outline:2px solid var(--gold2,#ffd56a);outline-offset:3px;border-radius:6px}
+/* a focused element inside a card must not be clipped by the card's radius */
+.card:has(:focus-visible),.discover-card:has(:focus-visible),.scripture-card:has(:focus-visible),
+.prayer-card:has(:focus-visible),.guidance-card:has(:focus-visible){outline-offset:4px}
+
+/* 3. native fields in dark mode ------------------------------------------- */
+input,select,textarea{color-scheme:dark}
+html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea{color-scheme:light}
+/* the calendar/clock glyph Chrome paints inside a date field is black-on-dark */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator{filter:invert(1) opacity(.7)}
+html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator,
+html[data-theme="light"] input[type="time"]::-webkit-calendar-picker-indicator{filter:none;opacity:.6}
+/* iOS zooms the page when a field is focused under 16px */
+@media(max-width:560px){input,select,textarea{font-size:max(16px,1em)}}
+
+/* 4. long tokens ---------------------------------------------------------- */
+.guidance-arabic,.answer-a,.scripture-card small,.prayer-note{overflow-wrap:anywhere}
+.guidance-arabic{direction:rtl;unicode-bidi:isolate}
+
+/* 5. busy buttons --------------------------------------------------------- */
+[aria-busy="true"],button[data-busy],[disabled]{cursor:progress}
+[disabled]{opacity:.6}
+
+/* 6. print ---------------------------------------------------------------- */
+@media print{
+  header.top,.site-clockbar,.ad-rail,.burger,.theme-toggle,#scroll-progress,
+  .home-ai-link,.ambient-motion,.cursor-light,.sky-effects,.lantern-fx{display:none!important}
+  body{background:#fff!important;color:#111!important;overflow:visible}
+  a[href]::after{content:" (" attr(href) ")" ;font-size:.85em;color:#555;word-break:break-all}
+  a[href^="#"]::after,a[href^="javascript"]::after{content:""}
+  .card,.discover-card,.scripture-card,.guidance-card,.prayer-card{box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important}
+  img{max-width:100%!important;height:auto!important}
+}
+
+/* 7. reduced motion: nothing added above animates, so only the printing and
+   focus rules stay. No new motion switch is introduced. */

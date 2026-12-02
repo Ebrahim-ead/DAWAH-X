@@ -468,7 +468,8 @@ async function assistantSearch(q){
 }
 /* ===== /মিলে-যাওয়া লেখা ও ভিডিও ===== */
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}};
-const formatCount=n=>new Intl.NumberFormat("en-US").format(n);
+/* সংখ্যা বাংলা অঙ্কে: «২৪,২০৭». হোমপেজের কাউন্ট-আপ тоже এই ফর্ম্যাটারই ব্যবহার করে, তাই অ্যানিমেশনের মাঝপথেও ইংরেজি অঙ্ক আসে না। */
+const formatCount=n=>new Intl.NumberFormat("bn-BD").format(n);
 /* ---- সাইটেই পড়ার লেখা (texts/…json; tools/import-texts.cjs দিয়ে আনা) ---- */
 const TEXT_SOURCES={ai:"মাসিক আল-ইতিছাম",at:"মাসিক আত-তাহরীক",ik:"মাসিক আল-ইখলাছ",ra:"Response to Anti-Islam",fm:"From Muslims",ia:"Islamic Authors",iz:"Insight Zone"};
 /* tools/import-texts.cjs-এর keyOfUrl()-এর সাথে হুবহু এক হতে হবে */
@@ -1749,9 +1750,13 @@ if(statStrip){
    const v=s[el.dataset.stat];
    if(typeof v!=="number"||v<=0)return;
    if(calm||v<20){el.textContent=formatCount(v);return}
-   const dur=1000,t0=performance.now();
+   /* The count-up used to begin at 0, so the strip read «0 লেখা» during the
+      first frames. It now starts three quarters of the way there and settles
+      quickly: the motion still reads as a count, but the number is never a
+      wrong number on screen. */
+   const dur=620,t0=performance.now(),from=Math.round(v*0.75);
    const step=now=>{const t=Math.max(0,Math.min(1,(now-t0)/dur)),eased=1-Math.pow(1-t,3);
-    el.textContent=formatCount(Math.round(v*eased));
+    el.textContent=formatCount(Math.round(from+(v-from)*eased));
     if(t<1)requestAnimationFrame(step);else el.textContent=formatCount(v)};
    requestAnimationFrame(step);
   });
