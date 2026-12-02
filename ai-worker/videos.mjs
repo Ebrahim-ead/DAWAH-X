@@ -109,6 +109,77 @@ async function lookUp(id) {
   }
 }
 
+// When was it published? The owner's site sorts everything by date, so a video
+// added by hand needs its own date and not the moment it was pasted in. There is
+// no API key here, so the date is read from the watch page's own metadata, in
+// this order: the player response, then the microformat block. Anything that
+// does not parse is left empty — a missing date is honest, an invented one is
+// not.
+const ISO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})$/;
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+export function cleanInstant(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  // YouTube's microformat sometimes gives the day only. The day is real, so it is
+  // kept — placed at noon in Dhaka, the same convention the panel's date field
+  // uses, so it can never slide to the day before or after on the site.
+  const day = DAY.exec(raw);
+  if (day) {
+    const t = Date.parse(day[1] + '-' + day[2] + '-' + day[3] + 'T12:00:00+06:00');
+    // 31 February parses in some engines; the day must survive a round trip.
+    if (Number.isNaN(t) || dhakaDay(t) !== raw) return '';
+    if (t > Date.now() + 36 * 3600 * 1000) return '';
+    if (t < Date.parse('2005-01-01T00:00:00Z')) return '';
+    return new Date(t).toISOString();
+  }
+  if (!ISO.test(raw)) return '';
+  const t = Date.parse(raw);
+  if (Number.isNaN(t)) return '';
+  // A date in the future is almost always a typo; keep the record honest.
+  if (t > Date.now() + 36 * 3600 * 1000) return '';
+  if (t < Date.parse('2005-01-01T00:00:00Z')) return '';
+  return new Date(t).toISOString();
+}
+
+// The calendar day a Dhaka reader sees for an instant, as YYYY-MM-DD.
+const DHAKA_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' });
+function dhakaDay(instant) {
+  try {
+    return DHAKA_DAY.format(new Date(instant));
+  } catch (_) {
+    return '';
+  }
+}
+
+function instantFrom(html) {
+  const text = String(html || '');
+  const tries = [
+    /"publishDate"\s*:\s*"([^"]+)"/,
+    /"uploadDate"\s*:\s*"([^"]+)"/,
+    /<meta[^>]+itemprop=["']datePublished["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+itemprop=["']datePublished["']/i,
+  ];
+  for (const re of tries) {
+    const m = re.exec(text);
+    const iso = m && cleanInstant(m[1]);
+    if (iso) return iso;
+  }
+  return '';
+}
+
+async function publishedAt(id) {
+  const endpoint = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id) + '&hl=en&gl=US';
+  try {
+    const response = await fetch(endpoint, {
+      headers: { Accept: 'text/html', 'Accept-Language': 'en-US,en;q=0.9', 'User-Agent': 'Mozilla/5.0 (compatible; DAWAHX/1.0)' },
+    });
+    if (!response.ok) return '';
+    return instantFrom(await response.text());
+  } catch (_) {
+    return '';
+  }
+}
+
 export async function publicVideos(request, env, origin) {
   if (request.method === 'OPTIONS') return preflight(origin, 'GET, OPTIONS');
   if (request.method !== 'GET') return json({ error: 'method' }, 405, origin);
@@ -158,12 +229,16 @@ export async function reviewVideos(request, env, origin) {
       const manualTitle = cleanText(input.title, TITLE_MAX);
       const found = manualTitle ? null : await lookUp(id);
       const title = manualTitle || found?.title || '';
-      const published = cleanText(input.published_at, 40);
+      // A date the owner typed wins; otherwise YouTube's own published date is
+      // read once, at add time. Nothing is guessed.
+      const typed = cleanInstant(input.published_at);
+      const published = typed || (await publishedAt(id));
       await db.prepare(
         // The table has a channel column from an earlier version. It is left
         // empty on every write now: the owner adds a video, not a channel.
         `INSERT INTO videos (id, title, channel, published_at, added_at) VALUES (?, ?, ?, ?, ?)
-           ON CONFLICT(id) DO UPDATE SET title = excluded.title, channel = excluded.channel`,
+           ON CONFLICT(id) DO UPDATE SET title = excluded.title, channel = excluded.channel,
+             published_at = CASE WHEN excluded.published_at <> '' THEN excluded.published_at ELSE videos.published_at END`,
       ).bind(id, title, NO_CHANNEL, published, nowSeconds()).run();
       const { results } = await db.prepare(
         'SELECT id, title, channel, published_at, added_at FROM videos WHERE id = ?',
