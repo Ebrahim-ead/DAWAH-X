@@ -165,8 +165,10 @@ const visible = () => [...document.querySelectorAll('.cm-view')].filter((node) =
     check(lit.length === 1, key + ' leaves exactly one rail entry lit (got ' + lit.length + ')');
     check(lit[0] === button, key + ' is the entry that is lit');
     if (expected === 'cms-view-manage') {
-      const tabs = [...document.querySelectorAll('.admin-tabs [data-mode][aria-pressed="true"]')];
-      check(tabs.length === 1 && tabs[0].dataset.mode === key, key + ' is the one open review tab');
+      // The four-chip tab strip is gone (the owner asked for it); the rail entry
+      // is the only thing that says which review section is open.
+      check(document.querySelectorAll('.admin-tabs [data-mode]').length === 0, 'no tab strip repeats the four sections');
+      check(button.getAttribute('aria-pressed') === 'true', key + ' is the rail entry that is lit');
     }
   }
 
@@ -197,8 +199,7 @@ const visible = () => [...document.querySelectorAll('.cm-view')].filter((node) =
   quick.click();
   await tick(160);
   check(visible()[0] === 'cms-view-manage', 'a quick row opens the review panel');
-  const tab = [...document.querySelectorAll('.admin-tabs [data-mode][aria-pressed="true"]')];
-  check(tab.length === 1 && tab[0].dataset.mode === 'questions', 'and the section it names');
+  check([...document.querySelectorAll('.ad-link[data-manage][aria-pressed="true"]')].length === 1, 'and exactly one rail entry is lit for it');
 
   // «সংযোগ পরীক্ষা» unhides and opens the probe panel.
   const diag = $('#admin-diagnostics');

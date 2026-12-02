@@ -83,22 +83,24 @@ assert(/\.ad-shell\{display:grid;grid-template-columns:264px minmax\(0,1fr\)/.te
 // .ad-shell` is more specific, and while it was left out the whole main column was
 // laid out inside the rail's 264px on a phone.
 assert(/@media\(max-width:900px\)\{\s*\.ad-shell,html\[data-admin-auth="in"\] \.ad-shell\{grid-template-columns:minmax\(0,1fr\)\}/.test(style), 'the rail becomes a drawer on a tablet, signed in too');
-assert(/grid-template-columns:minmax\(0,400px\) minmax\(0,1fr\)/.test(style), 'the desk is two columns on a wide screen');
+assert(/\.admin-desk\{display:grid;grid-template-columns:minmax\(0,43[0-9]px\) minmax\(0,1fr\)/.test(style), 'the desk is two columns on a wide screen');
 assert(/@media\(max-width:820px\)\{\s*\.admin-desk\{grid-template-columns:minmax\(0,1fr\)\}/.test(style), 'and one column on a phone');
 // A <section> is padded 56px by style.css; the console panels must reset that
 // or every panel head floats in empty space.
 assert(/\.ad-panel\{[^}]*padding:0/s.test(style), 'the console panels reset the page-section padding');
 // Nothing decorative may be permanently animating behind the password field.
 assert(!/admHalo|admEdge/.test(style), 'no endlessly pulsing halo or edge around the form');
-assert(/\.admin-horizon\{[^}]*height:92px/s.test(style), 'the canvas is a thin strip under the card, not a floating box');
 // Markup hooks the motion rules target must exist, or the entrance is dead CSS.
-for (const hook of ['class="admin-gate-wrap"', 'id="admin-gate-3d"', 'class="admin-horizon"', 'class="admin-gate"', 'id="admin-panel"', 'class="admin-tabs"', 'class="admin-card"', 'class="admin-answer"']) {
+for (const hook of ['class="admin-gate-wrap"', 'class="admin-gate"', 'class="ad-gate-field"', 'class="ad-gate-crest"', 'id="admin-panel"', 'class="admin-card"', 'class="admin-answer"']) {
   const bare = hook.replace(/^(class|id)="|"$/g, '');
   assert(admin.includes(bare), 'admin.html has ' + bare);
 }
 // The rail mirrors the same sections as the tabs, so both carry data-mode.
 assert((admin.match(/class="ad-link" data-cms-view="manage" data-manage=/g) || []).length === 4, 'the rail has one entry per review section, including the owner\'s own writing');
-assert((admin.match(/data-mode="(comments|questions|writings|own)"/g) || []).length >= 4, 'the tab strip names the same four sections');
+// The four-chip tab strip is gone: the rail's four entries are the only
+// navigation, at the owner's request.
+assert.equal((admin.match(/data-mode="/g) || []).length, 0, 'no tab strip repeats the rail');
+assert.equal((admin.match(/class="ad-link" data-cms-view="manage" data-manage=/g) || []).length, 4, 'the rail alone names the four sections');
 assert(/data-manage="(comments|questions|writings|own)"/.test(admin), 'the rail now speaks to the section code in admin.js');
 // Counts are written by admin.js into every node that carries the hook.
 assert(/setCount\('comments'/.test(adminJs) && /setCount\('questions'/.test(adminJs) && /setCount\('writings'/.test(adminJs), 'each section reports its own count');
@@ -131,60 +133,28 @@ assert((admin.match(/data-tone="(blue|green|purple|gold)"/g) || []).length >= 3,
 assert(/admin-unlocked/.test(adminJs) && /\.ad-unlocked/.test(style), 'signed in, the page makes room for the review desk');
 assert(/id="admin-signout"/.test(admin) && /passwordEl\.value = ''/.test(adminJs), 'signing out forgets the password');
 
-// --- 3. the horizon behind the card -----------------------------------------
-const three = read('admin-gate-3d.js');
-// Compare the script TAGS, not the first mention: the file name also appears
-assert(admin.lastIndexOf('<script src="admin-gate-3d.js"') > 0 &&
-  admin.lastIndexOf('<script src="admin-gate-3d.js"') < admin.lastIndexOf('<script src="admin-diagnostics.js"'),
-  'the scene loads before the diagnostics');
-assert(/<canvas aria-hidden="true" class="admin-horizon" id="admin-gate-3d"><\/canvas>/.test(admin), 'the canvas is decorative and carries the id');
-assert(/requestAnimationFrame/.test(three) && /cancelAnimationFrame/.test(three), 'the loop can be stopped');
-assert(/prefers-reduced-motion: reduce/.test(three), 'the scene reads the motion preference');
-assert(/matchMedia/.test(three) && /visibilitychange/.test(three), 'the scene pauses for reduced motion and a hidden tab');
-assert(!/fetch\(|XMLHttpRequest|import\s/.test(three), 'the scene loads nothing from the network');
-assert(!/innerHTML|localStorage/.test(three), 'the scene touches no markup and stores nothing');
-assert(/devicePixelRatio/.test(three), 'the scene scales for high-density screens');
-assert(/<canvas/.test(admin) && !/getContext\('webgl'/.test(three), 'the scene uses 2D canvas, so it cannot fail on a GPU-less browser');
-
-// The scene must paint even when the animation loop is throttled or off.
-const fake = { strokes: 0, arcs: 0, clears: 0, fills: 0, lines: 0 };
-const gradient = { addColorStop() {} };
-const ctx = {
-  setTransform() {}, clearRect() { fake.clears++; }, beginPath() {}, moveTo() {}, lineTo() {},
-  stroke() { fake.strokes++; }, fill() { fake.fills++; }, fillRect() { fake.fills++; },
-  lineTo() { fake.lines++; }, closePath() {}, arc() { fake.arcs++; },
-  createRadialGradient: () => gradient, set strokeStyle(v) {}, set fillStyle(v) {}, set lineWidth(v) {},
-};
-const canvas = {
-  width: 0, height: 0, style: {}, getContext: () => ctx,
-  getBoundingClientRect: () => ({ width: 420, height: 150, left: 0, top: 0 }), addEventListener() {},
-  parentElement: { getBoundingClientRect: () => ({ width: 420, height: 150, left: 0, top: 0 }), addEventListener() {} },
-};
-const previous = { raf: global.requestAnimationFrame, caf: global.cancelAnimationFrame, perf: global.performance };
-global.requestAnimationFrame = () => 1;
-global.cancelAnimationFrame = () => {};
-global.performance = { now: () => 16 };
-global.ResizeObserver = class { observe() {} };
-const savedGlobals = { window: global.window, document: global.document };
-// reduced motion: exactly one still frame, no loop
-global.window = {
-  devicePixelRatio: 2, setTimeout: fn => fn(), addEventListener() {},
-  matchMedia: () => ({ matches: true, addEventListener() {} }),
-};
-global.document = { getElementById: id => (id === 'admin-gate-3d' ? canvas : null), addEventListener() {}, hidden: false };
-new Function(three)();
-assert(fake.strokes >= 2, 'the still frame draws both ridge lines');
-assert(fake.lines > 50, 'the ridges are smooth curves, not a box');
-assert(fake.fills >= 3, 'the glow and both ridge bodies are filled');
-assert(fake.clears > 0, 'the frame clears the canvas first');
+// --- 3. the sign-in card's own backdrop -------------------------------------
+// The 2-D horizon canvas and its script are gone. The card now draws everything
+// in CSS (grid, orbit rings, one scan line, the crest), so the assertions are
+// about that: the layers exist, and nothing loops behind the password field
+// except the slow orbit and scan, all of which stop for reduced motion.
+for (const hook of ['class="ad-gate-fx"', 'class="ad-gate-grid"', 'class="ad-gate-orbit"', 'class="ad-gate-scan"', 'class="ad-gate-crest"', 'class="ad-gate-badge"', 'class="ad-gate-field"']) {
+  assert(admin.includes(hook), 'the card carries ' + hook);
+}
+assert(!/admin-gate-3d/.test(admin), 'the canvas scene is gone from the page');
+assert(!fs.existsSync(path.join(root, 'admin-gate-3d.js')), 'and its script is gone too');
+assert(/\.ad-gate-field:focus-within\{[^}]*border-color:var\(--ad-gold\)/s.test(style), 'the field lights up gold on focus');
+assert(/\.admin-gate button\[type="submit"\]\{[^}]*linear-gradient\(95deg,var\(--ad-gold\)/s.test(style), 'the button is the site gold, not a borrowed gradient');
+assert(!/conic-gradient|@property --a/.test(style), 'no endlessly spinning conic border');
+// Every decorative loop that does exist is cancelled for reduced motion.
+const reducedLayer = style.slice(style.indexOf('@media(prefers-reduced-motion:reduce)'));
+for (const hook of ['.ad-gate-orbit i', '.ad-gate-scan', '.ad-gate-dot']) {
+  assert(reducedLayer.includes(hook), 'reduced motion also stops ' + hook);
+}
 
 // --- 4. the service worker reaches returning readers ------------------------
 const sw = read('sw.js');
 assert(/const VERSION='v\d+'/.test(sw));
-assert(sw.includes("'admin-gate-3d.js'"), 'the scene is precached');
+assert(sw.includes("'admin-cms.js'"), 'the console scripts are precached');
 
-Object.assign(global, { requestAnimationFrame: previous.raf, cancelAnimationFrame: previous.caf, performance: previous.perf });
-global.window = savedGlobals.window;
-global.document = savedGlobals.document;
-
-console.log('owner console: compact comment form, a laid-out review page (head + desk + brief) where every animation has a keyframe and reduced motion wins, and a quiet network-free horizon that still paints one frame without the loop');
+console.log('owner console: compact comment form, a laid-out review page (head + desk + brief), a CSS-only sign-in card in the site gold where every animation has a keyframe and reduced motion wins');

@@ -241,10 +241,11 @@
     // One rule for every entry: admin.js owns the review sections, so a section
     // is opened once here and marked as current exactly as admin.js does it.
     if (view === 'manage' && tell) announce('dawahx:section', { mode: manageKind });
-    // Exactly one entry per section is lit: the tab strip and the rail's review
-    // entries say the same thing, and nothing else is pressed while a dashboard
-    // panel (content, youtube) is open.
-    for (const button of [...document.querySelectorAll('[data-mode]'), ...document.querySelectorAll('.ad-link[data-manage]')]) {
+    // Exactly one entry per section is lit: the rail's review entries, and
+    // nothing else is pressed while a dashboard panel (content, youtube) is open.
+    // (The four-chip tab strip this used to mirror is gone — the rail is the one
+    // place that names a section.)
+    for (const button of document.querySelectorAll('.ad-link[data-manage]')) {
       const name = button.dataset.mode || button.dataset.manage;
       button.setAttribute('aria-pressed', view === 'manage' && name === manageKind ? 'true' : 'false');
     }

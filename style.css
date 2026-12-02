@@ -11,7 +11,7 @@ a{color:inherit;text-decoration:none}
 .word{display:block;-webkit-mask-image:radial-gradient(ellipse at center,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse at center,#000 62%,transparent 100%)}
 /* header */
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:rgba(7,12,20,.74);backdrop-filter:blur(15px) saturate(1.15);-webkit-backdrop-filter:blur(15px) saturate(1.15);border-bottom:1px solid rgba(173,193,215,.14)}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
 .bar .word{height:46px;width:auto}
 .menu{display:flex;gap:26px}
 .menu a{padding:6px 2px;color:var(--text);font-weight:500;border-bottom:2px solid transparent}
@@ -179,7 +179,9 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}
 @media(max-width:560px){.back-to-top{right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}::view-transition-old(root),::view-transition-new(root){animation:none!important}}
 .skip-link{position:fixed;z-index:200;top:9px;left:12px;padding:10px 14px;border-radius:10px;background:var(--gold2);color:#111!important;font-weight:800;text-decoration:none;transform:translateY(-160%);transition:transform .2s ease}.skip-link:focus{transform:translateY(0)}
-a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold2)!important;outline-offset:3px!important}main#main-content{display:block;min-height:50vh}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold2)!important;outline-offset:3px!important}
+/* …except the console's sign-in field, whose frame is the focus ring itself. */
+.admin-gate #admin-password:focus-visible{outline:0!important}main#main-content{display:block;min-height:50vh}
 body{background:radial-gradient(ellipse at 85% 8%,rgba(31,103,91,.15),transparent 32%),radial-gradient(ellipse at 8% 55%,rgba(245,184,28,.075),transparent 28%),var(--bg);background-size:170% 170%,155% 155%;animation:atmosphereDrift 24s ease-in-out infinite alternate}
 @keyframes atmosphereDrift{0%{background-position:0% 0%,100% 15%}100%{background-position:100% 80%,0% 100%}}
 .scroll-progress{position:fixed;z-index:100;left:0;top:0;width:100%;height:3px;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#f6a800,#ffe09a,#73dfc4);box-shadow:0 0 16px rgba(246,196,83,.8);pointer-events:none;transition:transform .12s linear}
@@ -306,7 +308,10 @@ section{animation:sectionIn .55s cubic-bezier(.2,.75,.25,1) both}
 .library-stat{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(173,193,215,.12);border-radius:999px;color:var(--muted);background:rgba(0,0,0,.12);font-size:11px;line-height:1.35}
 .library-stat strong{color:#f1f4f5;font-size:12px;font-variant-numeric:tabular-nums}
 .library-note{margin:10px 1px 0!important;color:var(--muted);font-size:11px;line-height:1.55;text-align:left}
+/* The console's sign-in field draws its own focus frame; the site-wide ring
+   would box the text inside that frame. Scoped, so no other input changes. */
 input:focus,textarea:focus,select:focus{outline:2px solid rgba(246,196,83,.55);outline-offset:2px}
+.admin-gate #admin-password:focus,.admin-gate #admin-password:focus-visible{outline:0}
 .askbtn,.qmore,.sub button{transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
 .askbtn:hover,.qmore:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(246,196,83,.2)}
 footer{background:rgba(0,0,0,.13)}
@@ -1188,8 +1193,8 @@ html[data-theme="light"] .video-lightbox-close{color:var(--text)}
 
 /* খুব ছোট ফোন (≤৪৩০px): নতুন দিন/রাত বোতামের জায়গা করে দিতে হেডার একটু ঘেঁষে */
 @media(max-width:430px){
- .bar{gap:10px}
- .bar .word{height:38px}
+ .bar{gap:9px}
+ .bar .word{height:40px}
  .acts{gap:8px}
  .theme-toggle{width:32px;height:32px;border-radius:10px}
 }
@@ -1197,9 +1202,11 @@ html[data-theme="light"] .video-lightbox-close{color:var(--text)}
    ৩২০px-এ আঁটে না, ফলে পুরো পাতা পাশে সরে যেত (৩৬px)। ফেসবুকের আইকনটি ফুটারে ও
    মেনুতে দুবার আছে, তাই এখানে শুধু সেটিই সরানো হয় — বাকি বোতামগুলোর আকার অটুট থাকে। */
 @media(max-width:360px){
- .bar{gap:8px;padding-left:16px;padding-right:16px}
- .bar .word{height:34px}
+ .bar{gap:6px;padding-left:14px;padding-right:14px;height:64px}
+ .bar .word{height:36px}
  .fbp{display:none}
+ .theme-toggle{width:30px;height:30px}
+ #burger{width:38px;height:38px}
 }
 
 /* ছোট পর্দায় হালকা হিরো ছবি (LCP দ্রুত): ৬২০px চওড়া, ৩২ KB */
@@ -1412,12 +1419,44 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
 /* Dedicated Quran and Hadith readers on the home page. */
 .home-scripture{padding:clamp(30px,5vw,62px) 0}.home-scripture-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}.scripture-card{display:flex;align-items:center;gap:15px;min-height:104px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);text-decoration:none;transition:border-color .2s,transform .2s}.scripture-card:hover{border-color:var(--gold);transform:translateY(-2px)}.scripture-card:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.scripture-card>span:nth-child(2){flex:1;min-width:0}.scripture-card strong,.scripture-card small{display:block}.scripture-card strong{font-size:19px;color:var(--gold2)}.scripture-card small{font-size:13px;margin-top:4px;color:var(--muted)}.scripture-card-icon{display:grid;place-items:center;width:50px;height:50px;flex:0 0 50px;border-radius:14px;color:var(--gold2);background:rgba(212,175,55,.12);font-size:25px}@media(max-width:560px){.home-scripture-grid{grid-template-columns:1fr}.scripture-card{min-height:92px}}
 
+/* --- «উত্তর» group in the main menu ---------------------------------------
+   প্রশ্ন করুন, প্রশ্নোত্তর and the new যোগাযোগ link share one short word so the
+   bar keeps a readable size instead of shrinking ten labels into two lines.
+   On a laptop the group opens on hover or click; on a phone the drawer shows
+   the three links flat, because a nested popup in a scrolling drawer is a
+   nuisance under a thumb. */
+.menu-group{position:relative;display:flex;align-items:center;flex:0 0 auto}
+.menu-group-btn{display:inline-flex;align-items:center;gap:4px;padding:7px 6px;border:0;border-radius:9px;
+ background:none;color:var(--text);font:inherit;font-size:17px;font-weight:700;cursor:pointer;white-space:nowrap}
+.menu-group-btn .i{width:13px;height:13px;transition:transform .2s ease}
+.menu-group-btn[aria-expanded="true"]{color:var(--gold2)}
+.menu-group-btn[aria-expanded="true"] .i{transform:rotate(180deg)}
+.menu-group-btn:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.menu-group-list{position:absolute;top:calc(100% + 10px);right:0;z-index:60;display:none;flex-direction:column;
+ min-width:186px;padding:7px;border:1px solid rgba(246,196,83,.26);border-radius:14px;
+ background:linear-gradient(160deg,#0b1a1e,#08131a);box-shadow:0 22px 48px -22px rgba(0,0,0,.9)}
+html[data-theme="light"] .menu-group-list{background:linear-gradient(160deg,#fffdf7,#f4f2e8);border-color:rgba(162,112,10,.28);
+ box-shadow:0 20px 44px -26px rgba(23,36,44,.45)}
+.menu-group[data-open="true"] .menu-group-list,.menu-group:focus-within .menu-group-list{display:flex}
+.menu-group-list a{display:flex;align-items:center;min-height:42px;padding:8px 12px;border-radius:9px;
+ color:var(--text);font-size:16px;font-weight:600;text-decoration:none;white-space:nowrap}
+.menu-group-list a:hover,.menu-group-list a:focus-visible{background:rgba(246,196,83,.12);color:var(--gold2)}
+.menu-group-list a[aria-current="page"]{color:var(--gold2);background:rgba(246,196,83,.1)}
+/* The phone drawer shows the three links in place, never a popup. */
+@media(max-width:1099px){
+ #menu .menu-group{display:contents}
+ #menu .menu-group-btn{display:none}
+ #menu .menu-group-list{position:static;display:flex;min-width:0;padding:0;border:0;background:none;box-shadow:none;gap:inherit}
+ #menu .menu-group-list a{min-height:44px;padding:10px 14px;font-size:16px}
+ html[data-theme="light"] #menu .menu-group-list{background:none;box-shadow:none}
+}
+
 /* Keep the ten main sections visible on desktop without horizontal overflow. */
 @media(min-width:1100px){
- header.top .bar{max-width:1500px;width:100%;gap:8px;padding-inline:16px}
- #menu{flex:1 1 auto;min-width:0;max-width:1100px;gap:7px;justify-content:space-evenly}
- #menu a{font-size:17px;padding:7px 5px;flex-shrink:0}
- .bar .word{height:clamp(34px,3.4vw,46px)}
+ header.top .bar{max-width:1560px;width:100%;gap:10px;padding-inline:18px}
+ #menu{flex:1 1 auto;min-width:0;max-width:1160px;gap:6px;justify-content:space-evenly}
+ #menu a,#menu .menu-group-btn{font-size:clamp(15px,1.02vw,18px);padding:8px 5px;flex-shrink:0;white-space:nowrap}
+ .bar .word{height:clamp(46px,3.6vw,56px)}
 }
 
 /* Resume the last explicitly opened Quran ayah, stored only in this browser. */
@@ -1428,18 +1467,23 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
 /* Bengali headings use the site's bundled font; icons do not depend on glyph availability. */
 .guidance-heading>span{font-family:"Hind Siliguri",system-ui,sans-serif;letter-spacing:.04em}
 .scripture-card-icon .i{width:25px;height:25px}
-/* Long Bengali section names may wrap within their own desktop menu item. */
-@media(min-width:1100px){#menu a[href="questions.html"],#menu a[href="fatwa.html"]{white-space:normal;max-width:110px;line-height:1.2;text-align:center;overflow-wrap:anywhere}}
-@media(min-width:1100px) and (max-width:1559px){.fbp span{display:none} #menu a{font-size:15px;padding-inline:5px} .bar .word{height:32px}}
-/* Tightest desktop widths need a slightly more compact row without squeezing words together. */
-@media(min-width:1100px) and (max-width:1199px){#menu{gap:6px}#menu a{font-size:14px;padding-inline:2px}}
+@media(min-width:1100px) and (max-width:1559px){.fbp span{display:none}}
 
 /* New book catalogue joins the shared navigation and home reading cards. */
-@media(min-width:1100px){#menu a[href="islamic-books.html"]{white-space:normal;max-width:80px;line-height:1.2;text-align:center}}
-@media(min-width:1100px) and (max-width:1199px){#menu{gap:6px}#menu a{padding-inline:0}#menu a[href="questions.html"],#menu a[href="fatwa.html"]{max-width:84px}}
 @media(min-width:800px){.home-scripture-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:1200px) and (max-width:1559px){#menu a{padding-inline:0}}
-@media(min-width:1560px){#menu a{padding-inline:0}}
+@media(min-width:1100px){#menu a,#menu .menu-group-btn{padding-inline:2px}}
+/* 1100–1279px is the tightest desktop row: the Bengali label text there is
+   rendered with the fallback font when the web font misses, which is wider than
+   the bundled one. The Facebook chip (icon only by now, and still in the footer
+   and the drawer) steps out and the row tightens, so যোগাযোগ never slides under
+   the buttons even without the web font. */
+@media(min-width:1100px) and (max-width:1279px){
+ header.top .bar{gap:8px;padding-inline:14px}
+ #menu{gap:6px}
+ #menu a,#menu .menu-group-btn{padding-inline:0}
+ .fbp{display:none}
+ .bar .word{height:clamp(46px,3.5vw,52px)}
+}
 
 /* Unified site search entry */
 .home-unified-link{margin:12px 0 20px}.home-unified-link a{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:8px 14px;color:var(--gold2);font-weight:700}.home-unified-link a:hover{border-color:var(--gold)}
