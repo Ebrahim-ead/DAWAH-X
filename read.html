@@ -56,13 +56,28 @@
 <p class="read-progress" id="reading-progress" aria-live="polite"></p><div aria-live="polite" class="article-body" id="read-body"><noscript><p>লেখাটি দেখাতে JavaScript চালু থাকা প্রয়োজন।</p></noscript></div>
 <aside class="article-source" hidden="" id="read-source"><b>উৎস</b><p id="read-credit"></p><a class="share-btn" href="#" id="read-original" rel="noopener" target="_blank"><svg class="i"><use href="#link"></use></svg><span>মূল লেখা দেখুন ↗</span></a></aside>
 <div class="article-share" hidden="" id="read-share"><span>শেয়ার করুন</span><a class="share-btn share-wa" href="#" id="read-wa" rel="noopener" target="_blank"><svg class="ic"><use href="#wa"></use></svg>WhatsApp</a><a class="share-btn" href="#" id="read-fb" rel="noopener" target="_blank"><svg class="ic"><use href="#fb"></use></svg>Facebook</a><button class="share-btn" data-copy-link="" type="button"><svg class="i"><use href="#link"></use></svg><span>লিংক কপি করুন</span></button></div>
+<section class="comments" id="comments" aria-labelledby="comments-heading" hidden>
+<h2 id="comments-heading">মন্তব্য <span class="comments-count" data-comments-count></span></h2>
+<p class="comments-note">পাঠকের মতামত। প্রতিটি মন্তব্য প্রকাশের আগে পর্যালোচনা করা হয়, তাই কিছু সময় লাগতে পারে। লেখাটি প্রেরণের ভাষায় লিখুন; ব্যক্তিগত তথ্য দেবেন না।</p>
+<div class="comments-list" data-comments-list></div>
+<p class="comments-status" data-comments-status role="status" aria-live="polite"></p>
+<form class="comments-form" novalidate>
+<label for="comment-name">আপনার নাম <span class="comments-optional">(ঐচ্ছিক)</span></label>
+<input id="comment-name" name="name" maxlength="60" autocomplete="name" type="text"/>
+<label for="comment-body">আপনার মন্তব্য</label>
+<textarea id="comment-body" name="body" maxlength="1200" rows="4" required></textarea>
+<div class="comments-honey" aria-hidden="true"><label for="comment-website">ওয়েবসাইট</label><input id="comment-website" name="website" tabindex="-1" autocomplete="off" type="text"/></div>
+<button type="submit">মন্তব্য পাঠান</button>
+<p class="comments-small">মন্তব্য প্রকাশের আগে অনুমোদন করা হয়। শালীন ভাষা ব্যবহার করুন; অন্যায়, গালি বা বিজ্ঞাপন রাখা হয় না।</p>
+</form>
+</section>
 <section class="article-more" id="video-search-suggestions"><h2>ভিডিও খুঁজুন</h2><p>লেখার শিরোনামের শব্দে ভিডিও খোঁজা হবে; ফলের বিষয় মিলিয়ে দেখুন।</p><button type="button" class="tool-btn" id="read-find-videos" disabled>মিলে যেতে পারে এমন ভিডিও খুঁজুন</button><div id="read-suggested-videos" aria-live="polite"></div></section><section class="article-more" id="read-videos" hidden><h2>সংশ্লিষ্ট ভিডিও</h2><p>একই বিষয়ে আলাদা আলোচনা।</p><div id="read-video-links"></div></section><nav class="series-inline" aria-label="লেখার সিরিজ" id="read-series" hidden></nav><p><a id="read-report" class="share-btn" href="contact.html">ভুল বা সংশোধনের অনুরোধ জানান</a></p><section aria-labelledby="read-more-h" class="article-more" hidden="" id="read-more"><h2 id="read-more-h">এ বিষয়ে আরও পড়ুন</h2><div class="qgrid more-list"></div></section>
 <aside aria-label="প্রশ্ন করুন" class="article-cta"><div><b>এ বিষয়ে আরও প্রশ্ন আছে?</b><p>আপনার প্রশ্ন বা সংশয় নির্দ্বিধায় আমাদের জানান।</p></div><a class="askbtn" href="ask.html">প্রশ্ন করুন</a></aside>
 </div></article>
 </main><footer id="footer"><div class="wrap">
 <div class="fg">
 <div><img alt="DAWAH X" class="word" height="179" src="logo.webp" width="700" loading="lazy" decoding="async"/><div class="tags">সত্য জানুন · সত্য বুঝুন · সত্যের দিকে আসুন</div></div>
-<div><h2>দ্রুত লিংক</h2><ul class="qlinks"><li><a href="index.html">হোম</a></li><li><a href="quran.html">আল-কুরআন</a></li><li><a href="hadith.html">হাদিস</a></li><li><a href="islamic-books.html">ইসলামিক বই</a></li><li><a href="about.html">আমাদের সম্পর্কে</a></li><li><a href="services.html">সেবা সমূহ</a></li><li><a href="questions.html">নাস্তিকতা বিষয়ক প্রশ্নোত্তর</a></li><li><a href="topics.html">বিষয়ভিত্তিক</a></li><li><a href="fatwa.html">ইসলামিক প্রশ্নোত্তর</a></li><li><a href="videos.html">ভিডিও</a></li><li><a href="ask.html">প্রশ্ন করুন</a></li><li><a href="contact.html">যোগাযোগ</a></li><li><a href="saved.html">সংরক্ষিত লেখা</a></li><li><a href="policy.html">উৎস ও সংশোধন নীতি</a></li><li><a href="own-writing.html">নিজের লেখা</a></li></ul></div>
+<div><h2>দ্রুত লিংক</h2><ul class="qlinks"><li><a href="index.html">হোম</a></li><li><a href="quran.html">আল-কুরআন</a></li><li><a href="hadith.html">হাদিস</a></li><li><a href="islamic-books.html">ইসলামিক বই</a></li><li><a href="about.html">আমাদের সম্পর্কে</a></li><li><a href="services.html">সেবা সমূহ</a></li><li><a href="questions.html">নাস্তিকতা বিষয়ক প্রশ্নোত্তর</a></li><li><a href="topics.html">বিষয়ভিত্তিক</a></li><li><a href="fatwa.html">ইসলামিক প্রশ্নোত্তর</a></li><li><a href="videos.html">ভিডিও</a></li><li><a href="ask.html">প্রশ্ন করুন</a></li><li><a href="contact.html">যোগাযোগ</a></li><li><a href="saved.html">সংরক্ষিত লেখা</a></li><li><a href="policy.html">উৎস ও সংশোধন নীতি</a></li><li><a href="own-writing.html">নিজের লেখা</a></li><li><a href="submit-writing.html">নিজের লেখা যুক্তকরণ</a></li></ul></div>
 <div><h2>সামাজিক যোগাযোগ</h2><div class="soc">
 <a aria-label="Facebook" data-link="facebook" href="https://www.facebook.com/profile.php?id=61595349861689" rel="noopener" target="_self"><svg class="ic"><use href="#fb"></use></svg></a>
 <a aria-label="YouTube" data-link="youtube" href="https://www.youtube.com/@ead-s3b" rel="noopener" target="_self"><svg class="ic"><use href="#yt"></use></svg></a>
@@ -76,5 +91,6 @@
 <script fetchpriority="low" src="app.js"></script>
 <script src="features.js"></script>
 <script src="quote-card.js"></script>
+<script src="comments.js"></script>
 <script src="effects.js"></script></body>
 </html>

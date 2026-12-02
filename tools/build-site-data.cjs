@@ -9,6 +9,8 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {excerptSource}=require('./article-excerpt.cjs');
 const ROOT=path.join(__dirname,'..'),TEXTS=path.join(ROOT,'texts');
+// Comments load lazily under each article; the script is shared by every page.
+const COMMENTS_SCRIPT='<script src="../comments.js" defer></script>';
 const SITE=JSON.parse(fs.readFileSync(path.join(__dirname,'site.json'),'utf8')).url.replace(/\/*$/,'/');
 const SHARDS=512,REL_N=5;
 const ONLY=process.argv[2]||''; /* "search" | "titles" | "rel" | "share" দিলে শুধু সেটি ("search" দিলে titles-ও হয়) */
@@ -259,9 +261,27 @@ if(!ONLY||ONLY==='share'){
     +'<div class="article-share"><span>শেয়ার করুন:</span><a class="share-btn" href="https://wa.me/?text='+encodeURIComponent(t+'\n'+url)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
     +'<a class="share-btn" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url)+'" target="_blank" rel="noopener noreferrer">Facebook</a></div>'
     +seriesNav
+    // Reader comments: the block stays empty in the static file. comments.js
+    // fills it from the Worker once it scrolls into view, and only approved
+    // comments are ever returned, so the generated page needs no build-time
+    // moderation state.
+    +'<section class="comments" id="comments" data-article="'+esc(d.k)+'" aria-labelledby="comments-heading">'
+    +'<h2 id="comments-heading">মন্তব্য <span class="comments-count" data-comments-count></span></h2>'
+    +'<p class="comments-note">পাঠকের মতামত। প্রতিটি মন্তব্য প্রকাশের আগে পর্যালোচনা করা হয়, তাই কিছু সময় লাগতে পারে। ব্যক্তিগত তথ্য দেবেন না।</p>'
+    +'<div class="comments-list" data-comments-list></div>'
+    +'<p class="comments-status" data-comments-status role="status" aria-live="polite"></p>'
+    +'<form class="comments-form" novalidate>'
+    +'<label for="comment-name">আপনার নাম <span class="comments-optional">(ঐচ্ছিক)</span></label>'
+    +'<input id="comment-name" name="name" maxlength="60" autocomplete="name" type="text"/>'
+    +'<label for="comment-body">আপনার মন্তব্য</label>'
+    +'<textarea id="comment-body" name="body" maxlength="1200" rows="4" required></textarea>'
+    +'<div class="comments-honey" aria-hidden="true"><label for="comment-website">ওয়েবসাইট</label><input id="comment-website" name="website" tabindex="-1" autocomplete="off" type="text"/></div>'
+    +'<button type="submit">মন্তব্য পাঠান</button>'
+    +'<p class="comments-small">অনুমোদনের পর মন্তব্য প্রকাশিত হয়। শালীন ভাষা ব্যবহার করুন।</p>'
+    +'</form></section>'
     +'<p class="article-note">'+(d.u?'এই লেখাটি <a href="'+esc(d.u)+'" target="_blank" rel="noopener noreferrer nofollow">'+esc(src||'মূল সূত্র')+'</a>-এ প্রকাশিত হয়েছিল।':'সূত্র: '+esc(src||'DAWAH X'))
     +' · <a href="../'+sec+'">সব '+secName+' দেখুন</a></p>'
-    +'</article></main></body></html>\n';
+    +'</article></main>'+COMMENTS_SCRIPT+'</body></html>\n';
   }else{
    stub++;
    const desc=esc(cut(plain(excerptHtml).replace(/^(প্রশ্ন|উত্তর)\s*[:ঃ]?\s*/,''),120)||'কুরআন ও সুন্নাহর আলোকে প্রশ্নোত্তর');

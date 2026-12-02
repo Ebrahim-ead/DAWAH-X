@@ -1,6 +1,8 @@
 import {answerAI} from './gemini.mjs';
 import {ownWriting} from './own-writing.mjs';
 import {queueUnanswered} from './unanswered.mjs';
+import {comments,moderateComments} from './comments.mjs';
+import {submitWriting,reviewWritings} from './submit-writing.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
 import {searchScripture,articleCandidate,topics,score,near,fold as foldForSearch} from './topic-search.mjs';
@@ -429,7 +431,15 @@ export default {
  async fetch(request, env, ctx) {
   const origin=request.headers.get('Origin'), allowed=origins(env);
   if (!origin || !allowed.includes(origin)) return reply({error:'Origin not allowed'},403,origin,allowed);
-  if(new URL(request.url).pathname==='/own-writing')return ownWriting(request,env,origin);
+  // Reader-written sections: public comments and article submissions. They
+  // need no AI binding, only their D1 database, so they are routed before the
+  // assistant's own configuration checks.
+  const path=new URL(request.url).pathname;
+  if(path==='/comments')return comments(request,env,origin);
+  if(path==='/submit-writing')return submitWriting(request,env,origin);
+  if(path==='/admin/comments')return moderateComments(request,env,origin);
+  if(path==='/admin/writings')return reviewWritings(request,env,origin);
+  if(path==='/own-writing')return ownWriting(request,env,origin);
   if (request.method==='OPTIONS') return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'}});
   if (request.method!=='POST') return reply({error:'Method not allowed'},405,origin,allowed);
   if (!env.AI || !env.RATE_LIMITER) return reply({error:'Service not configured'},503,origin,allowed);
