@@ -84,9 +84,15 @@ for (const hook of ['class="admin-gate-wrap"', 'id="admin-gate-3d"', 'class="adm
   assert(admin.includes(bare), 'admin.html has ' + bare);
 }
 // The rail mirrors the same sections as the tabs, so both carry data-mode.
-assert((admin.match(/class="ad-link" data-mode=/g) || []).length === 3, 'the rail has one entry per review section');
+assert((admin.match(/class="ad-link" data-mode=/g) || []).length === 4, 'the rail has one entry per review section, including the owner\'s own writing');
+assert((admin.match(/data-mode="(comments|questions|writings|own)"/g) || []).length >= 8, 'the rail and the tabs name the same four sections');
 // Counts are written by admin.js into every node that carries the hook.
 assert(/setCount\('comments'/.test(adminJs) && /setCount\('questions'/.test(adminJs) && /setCount\('writings'/.test(adminJs), 'each section reports its own count');
+// The editor lives in the console and can write, publish and remove articles.
+assert(/id="admin-own-editor"/.test(admin) && /id="own-body"/.test(admin) && /data-own-preview/.test(admin), 'the console carries the article editor');
+assert(/id="own-publish"/.test(admin) && /saveOwn\('published'\)/.test(adminJs), 'the editor has a publish button');
+assert(/function saveOwn/.test(adminJs) && /action: 'delete'/.test(adminJs), 'the editor saves and deletes through the Worker');
+assert(/writing-markdown\.js/.test(admin), 'the editor previews with the same renderer as the reader');
 assert(/data-admin-count="visible"/.test(admin) && /setCount\('visible'/.test(adminJs), 'the list reports how many rows it shows');
 assert(/ad-rail-open/.test(adminJs) && /id="admin-burger"/.test(admin), 'the drawer opens and closes');
 // The reference layout also has a working top bar: a notification bell that

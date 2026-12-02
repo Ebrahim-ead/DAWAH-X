@@ -1,5 +1,6 @@
 import {answerAI} from './gemini.mjs';
-import {ownWriting} from './own-writing.mjs';
+import {ownWriting,ownWritingArchive} from './own-writing.mjs';
+import {publicOwnArticles, publicOwnArticle, reviewOwnArticles} from './own-articles.mjs';
 import {queueUnanswered} from './unanswered.mjs';
 import {comments,moderateComments} from './comments.mjs';
 import {submitWriting,reviewWritings} from './submit-writing.mjs';
@@ -450,8 +451,8 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','questions','admin/comments','admin/writings','admin/questions'];
-const BUILD = '2026-12-03-questions';
+const ROUTES = ['comments','submit-writing','questions','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own'];
+const BUILD = '2026-12-05-own-articles';
 
 export default {
  async fetch(request, env, ctx) {
@@ -481,6 +482,18 @@ export default {
   if(path==='/admin/writings')return reviewWritings(request,env,origin);
   if(path==='/admin/questions')return reviewQuestions(request,env,origin);
   if(path==='/own-writing')return ownWriting(request,env,origin);
+  // «নিজের লেখা» is open to every reader now, and the owner writes into it from
+  // admin.html. The public list needs no secret; the editor route does.
+  if(path==='/own-articles')return publicOwnArticles(request,env,origin);
+  // The owner's older EAD collection, open now that the section is unlocked.
+  if(path==='/own-articles/archive'){
+   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'}});
+   if(request.method!=='GET')return reply({error:'method'},405,origin,allowed);
+   return reply({articles:await ownWritingArchive()},200,origin,allowed);
+  }
+  const ownMatch=/^\/own-articles\/(\d{1,9})$/.exec(path);
+  if(ownMatch)return publicOwnArticle(request,env,origin,ownMatch[1]);
+  if(path==='/admin/own')return reviewOwnArticles(request,env,origin);
   if (request.method==='OPTIONS') return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'}});
   if (request.method!=='POST') return reply({error:'Method not allowed'},405,origin,allowed);
   if (!env.AI || !env.RATE_LIMITER) return reply({error:'Service not configured'},503,origin,allowed);

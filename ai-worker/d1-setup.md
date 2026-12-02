@@ -7,7 +7,8 @@ Two reader-written sections now write into two D1 databases you created:
 | Reader comments under every article | `read.html`, every `s/<key>.html` | `GET/POST /comments` | `dawahx_comments` | `comments` |
 | «নিজের লেখা যুক্তকরণ» submission form | `submit-writing.html` (footer link) | `POST /submit-writing` | `dawahx_writings` | `submissions` |
 | প্রশ্ন করুন + published answers | `ask.html`, `answers.html` | `GET/POST /questions` | `dawahx_questions` | `questions` |
-| Owner review | `admin.html` (noindex, no menu link) | `POST /admin/comments`, `POST /admin/questions`, `POST /admin/writings` | all three | — |
+| Owner's own articles | `own-writing.html` | `GET /own-articles` | `dawahx_own_writing` | `own_articles` |
+| Owner review | `admin.html` (noindex, no menu link) | `POST /admin/comments`, `POST /admin/questions`, `POST /admin/writings`, `POST /admin/own` | all four | — |
 
 Nothing a reader writes is published automatically. A comment is inserted with
 `status = 'pending'` and is returned by the public list only after you approve
@@ -37,7 +38,17 @@ database_id = "7a7fc8c9-4f84-40ec-b93c-155fd9e7ec93"
 binding = "QUESTIONS"
 database_name = "dawahx_questions"
 database_id = "01c0ff92-271c-4252-9f7c-d77624e2e116"
+
+[[d1_databases]]
+binding = "OWN_WRITING"
+database_name = "dawahx_own_writing"
+database_id = "REPLACE_WITH_DATABASE_ID"
 ```
+
+The new database is the one exception: create it once with
+`npx wrangler d1 create dawahx_own_writing` and paste the id it prints into
+both `wrangler.toml` files. Until you do, the editor says the store is
+unavailable and the reader simply shows the older collection.
 
 All three IDs are already filled in, in **both** files. If a database is ever
 recreated, get the new ID and change it in both places:
@@ -52,6 +63,7 @@ npx wrangler d1 list
 npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/comments-schema.sql
 npx wrangler d1 execute dawahx_writings --remote --file=ai-worker/submissions-schema.sql
 npx wrangler d1 execute dawahx_questions --remote --file=ai-worker/questions-schema.sql
+npx wrangler d1 execute dawahx_own_writing --remote --file=ai-worker/own-articles-schema.sql
 ```
 
 Run them once. The scripts are idempotent (`CREATE TABLE IF NOT EXISTS`), so
@@ -64,12 +76,12 @@ The review page needs one secret, set once in the Worker dashboard
 
 | Secret | Used by |
 | --- | --- |
-| `ADMIN_PASSWORD` | `/admin/comments`, `/admin/questions`, `/admin/writings` |
+| `ADMIN_PASSWORD` | `/admin/comments`, `/admin/questions`, `/admin/writings`, `/admin/own` |
 
-`OWN_WRITING_PASSWORD` is the separate password for the existing
-`own-writing.html` gate; the review page uses its own secret so the two can be
-rotated independently. With no `ADMIN_PASSWORD` the review routes answer `503`
-and nobody can list, approve or delete anything.
+With no `ADMIN_PASSWORD` the review routes answer `503` and nobody can list,
+approve, delete or publish anything. `OWN_WRITING_PASSWORD` is no longer needed:
+the «নিজের লেখা» section is open, and the owner writes into it from the admin
+panel with this same secret. See `ai-worker/own-writing-setup.md`.
 
 ## 4. Deploy and bind
 
@@ -79,7 +91,7 @@ npx wrangler deploy
 
 If the dashboard does not pick the D1 bindings up from `wrangler.toml`, add them
 by hand: Worker → Settings → Bindings → D1 database, variable names
-`COMMENTS`, `WRITINGS` and `QUESTIONS`. A preview deployment has **no** D1 binding on purpose: the
+`COMMENTS`, `WRITINGS`, `QUESTIONS` and `OWN_WRITING`. A preview deployment has **no** D1 binding on purpose: the
 preview limiter namespaces are separate, and a preview must never be able to
 write into the production comment or submission tables.
 

@@ -1,5 +1,12 @@
-// Password gate for the DAWAH X entry point, NOT for the public EAD source.
-// No passwords, request bodies, or IP addresses are logged or stored.
+// The owner's older EAD collection (নিজের লেখা), kept as a public archive so the
+// sixteen long articles written before the editor existed stay readable.
+//
+// This module no longer guards anything: the section is open, the bodies are
+// served without a password, and new articles are written in admin.html into the
+// OWN_WRITING database (see own-articles.mjs). What remains here is the fixed
+// snapshot, the allowlisted fetch for the two late-dated cards, and the old POST
+// route kept only so an already-deployed client does not break. No passwords,
+// request bodies, or IP addresses are logged or stored.
 import {OWN_WRITING_DATA} from './own-writing-data.mjs';
 const SOURCE='https://ebrahim-ead.github.io/ead/atheism.html';
 const BASE='https://ebrahim-ead.github.io/ead/';
@@ -24,6 +31,13 @@ export async function ownWritingContent(now=Date.now(),fetcher=fetch){
   if(card.html!==null)return {...meta,html:card.html};
   try{return {...meta,html:await publishedBody(card,fetcher)}}catch(_){return {...meta,unavailable:true}}
  }));
+}
+// The archive as every reader sees it: past-dated cards with their body, future
+// cards withheld entirely (no titles, no dates), and a card whose body cannot be
+// fetched reporting itself as unavailable rather than failing the whole list.
+export async function ownWritingArchive(now=Date.now(),fetcher=fetch){
+ const cards=await ownWritingContent(now,fetcher);
+ return cards.filter(card=>!card.locked).map(({locked,...rest})=>rest);
 }
 const json=(data,status,origin)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Vary':'Origin',...(origin?{'Access-Control-Allow-Origin':origin}:{})}});
 export async function ownWriting(request,env,origin){

@@ -33,6 +33,7 @@
     comments: [['pending', 'অনুমোদনের অপেক্ষায়'], ['approved', 'অনুমোদিত'], ['rejected', 'বাতিল']],
     questions: [['pending', 'উত্তরের অপেক্ষায়'], ['approved', 'প্রকাশিত'], ['rejected', 'বাতিল']],
     writings: [['pending', 'নতুন জমা'], ['accepted', 'গৃহীত'], ['rejected', 'বাতিল']],
+    own: [['published', 'প্রকাশিত'], ['draft', 'খসড়া'], ['archived', 'সংরক্ষিত']],
   };
 
   const timeFormat = new Intl.DateTimeFormat('bn-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
@@ -181,7 +182,10 @@
       button.addEventListener('click', () => {
         status = value;
         renderFilters();
-        load();
+        // The owner's own articles are already in memory; filtering them must
+        // not spend an admin request or a rate-limit token.
+        if (mode === 'own') renderOwnList();
+        else load();
       });
       filtersEl.appendChild(button);
     }
@@ -419,9 +423,431 @@
     }
   }
 
+  // ---------------------------------------------------------------------
+  // «নিজের লেখা» — the owner writes their own articles here. They are stored
+  // by the Worker and appear on own-writing.html the moment they are
+  // published; nothing needs a redeploy. Drafts stay private.
+  // ---------------------------------------------------------------------
+  const own = {
+    articles: [],
+    events: [],
+    selected: 0,
+    rev: 0,
+    snapshot: { title: '', kind: '', excerpt: '', body: '', source: '', publishAt: '', status: 'draft' },
+    loaded: false,
+  };
+  const ownEditor = document.getElementById('admin-own-editor');
+  const ownForm = document.getElementById('own-form');
+  const ownListEl = document.querySelector('[data-own-list]');
+  const ownPreviewEl = document.querySelector('[data-own-preview]');
+  const ownStateEl = document.querySelector('[data-own-state]');
+  const ownTitleInput = document.getElementById('own-title-input');
+  const ownKindInput = document.getElementById('own-kind');
+  const ownExcerptInput = document.getElementById('own-excerpt');
+  const ownSourceInput = document.getElementById('own-source');
+  const ownPublishInput = document.getElementById('own-publish-at');
+  const ownBody = document.getElementById('own-body');
+  const ownCountEl = document.querySelector('[data-own-count]');
+  const ownTotalEl = document.querySelector('[data-own-total]');
+  const ownSaveBtn = document.getElementById('own-save-draft');
+  const ownPublishBtn = document.getElementById('own-publish');
+  const ownNewBtn = document.getElementById('own-new');
+  const markdown = window.DawahxMarkdown;
+
+  const ownDigits = (n) => new Intl.NumberFormat('bn-BD').format(n);
+
+  function sayOwn(text, tone) {
+    say(ownStateEl, text, tone);
+  }
+
+  function ownFields() {
+    return {
+      title: ownTitleInput ? ownTitleInput.value.trim() : '',
+      kind: ownKindInput ? ownKindInput.value.trim() : '',
+      excerpt: ownExcerptInput ? ownExcerptInput.value.trim() : '',
+      source: ownSourceInput ? ownSourceInput.value.trim() : '',
+      publishAt: ownPublishInput ? ownPublishInput.value : '',
+      body: ownBody ? ownBody.value : '',
+    };
+  }
+
+  function ownDirty() {
+    const fields = ownFields();
+    const saved = own.snapshot;
+    return fields.title !== saved.title || fields.kind !== saved.kind || fields.excerpt !== saved.excerpt
+      || fields.source !== saved.source || fields.publishAt !== saved.publishAt || fields.body !== saved.body;
+  }
+
+  // A datetime-local value is wall-clock time in the owner's timezone; the
+  // Worker stores an instant, so convert once here.
+  function publishAtSeconds(value) {
+    if (!value) return 0;
+    const at = new Date(value);
+    return Number.isFinite(at.getTime()) ? Math.floor(at.getTime() / 1000) : 0;
+  }
+
+  function publishAtValue(seconds) {
+    if (!Number(seconds)) return '';
+    const at = new Date(Number(seconds) * 1000);
+    if (!Number.isFinite(at.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return at.getFullYear() + '-' + pad(at.getMonth() + 1) + '-' + pad(at.getDate())
+      + 'T' + pad(at.getHours()) + ':' + pad(at.getMinutes());
+  }
+
+  function setSnapshot(article) {
+    own.snapshot = {
+      title: String(article?.title || ''),
+      kind: String(article?.kind || ''),
+      excerpt: String(article?.excerpt || ''),
+      source: String(article?.source || ''),
+      publishAt: publishAtValue(article?.publish_at),
+      body: String(article?.body || ''),
+    };
+    if (ownTitleInput) ownTitleInput.value = own.snapshot.title;
+    if (ownKindInput) ownKindInput.value = own.snapshot.kind;
+    if (ownExcerptInput) ownExcerptInput.value = own.snapshot.excerpt;
+    if (ownSourceInput) ownSourceInput.value = own.snapshot.source;
+    if (ownPublishInput) ownPublishInput.value = own.snapshot.publishAt;
+    if (ownBody) ownBody.value = own.snapshot.body;
+    refreshOwnPreview();
+  }
+
+  function refreshOwnPreview() {
+    const fields = ownFields();
+    if (ownCountEl) ownCountEl.textContent = ownDigits(fields.body.trim().length) + ' অক্ষর · ' + ownDigits(fields.title.trim().length) + ' শিরোনামে';
+    if (!ownPreviewEl || !markdown) return;
+    ownPreviewEl.replaceChildren(markdown.renderBody(fields.body, { headingBase: 2 }));
+  }
+
+  function currentArticle() {
+    return own.articles.find((item) => item.id === own.selected) || null;
+  }
+
+  function setOwnButtons(busy) {
+    for (const button of [ownSaveBtn, ownPublishBtn, ownNewBtn]) {
+      if (button) button.disabled = Boolean(busy) || !own.loaded;
+    }
+  }
+
+  function loadOwnIntoEditor(article) {
+    own.selected = article ? article.id : 0;
+    own.rev = article ? Number(article.updated_at) || 0 : 0;
+    setSnapshot(article || {});
+    if (ownEditor && article) ownEditor.dataset.status = article.status || 'draft';
+    sayOwn(
+      !article ? 'নতুন লেখা — সংরক্ষণ করলে খসড়া হিসেবে থাকবে'
+        : article.status === 'published' ? 'প্রকাশিত — সম্পাদনা করলে সাথে সাথে সাইটেও বদলাবে'
+          : article.status === 'archived' ? 'সংরক্ষিত — সাইটে দেখা যাচ্ছে না'
+            : 'খসড়া — এখনও সাইটে যায়নি',
+      !article ? 'info' : article.status === 'published' ? 'ok' : 'info',
+    );
+    renderOwnList();
+  }
+
+  function renderOwnList() {
+    if (!ownListEl) return;
+    ownListEl.replaceChildren();
+    const items = own.articles.filter((item) => !status || item.status === status);
+    if (ownTotalEl) {
+      ownTotalEl.textContent = items.length === own.articles.length
+        ? '(' + ownDigits(own.articles.length) + ')'
+        : '(' + ownDigits(items.length) + ' / ' + ownDigits(own.articles.length) + ')';
+    }
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'ad-own-empty';
+      empty.textContent = own.articles.length
+        ? 'এই অবস্থায় কোনো লেখা নেই।'
+        : 'এখনও কোনো লেখা লেখা হয়নি। উপরের ঘরে লিখে «প্রকাশ করুন» চাপুন — তখনই সাইটে যুক্ত হবে।';
+      ownListEl.appendChild(empty);
+      setCount('own', own.articles.filter((item) => item.status === 'draft').length);
+      return;
+    }
+    for (const item of items) {
+      const row = document.createElement('article');
+      row.className = 'ad-own-item';
+      if (item.id === own.selected) row.classList.add('is-current');
+
+      const main = document.createElement('div');
+      main.className = 'ad-own-main';
+      const name = document.createElement('p');
+      name.className = 'ad-own-name';
+      name.textContent = item.title;
+      const pill = document.createElement('span');
+      pill.className = 'ad-own-pill';
+      pill.dataset.status = item.status;
+      pill.textContent = item.status === 'published' ? 'প্রকাশিত' : item.status === 'archived' ? 'সংরক্ষিত' : 'খসড়া';
+      name.appendChild(pill);
+      const meta = document.createElement('p');
+      meta.className = 'ad-own-meta';
+      const bits = [item.kind || 'নিজস্ব প্রবন্ধ', ownDigits(String(item.body || '').length) + ' অক্ষর'];
+      if (item.updated_at) bits.push('শেষ সম্পাদনা ' + when(item.updated_at));
+      if (item.status === 'published' && item.publish_at && item.publish_at * 1000 > Date.now()) {
+        bits.push('প্রকাশ হবে ' + when(item.publish_at));
+      }
+      meta.textContent = bits.join(' · ');
+      main.append(name, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'ad-own-actions';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.textContent = 'সম্পাদনা';
+      edit.addEventListener('click', () => {
+        loadOwnIntoEditor(item);
+        ownTitleInput?.focus();
+      });
+      actions.appendChild(edit);
+
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.textContent = item.status === 'published' ? 'প্রত্যাহার' : 'প্রকাশ';
+      toggle.addEventListener('click', () => setOwnStatus(item, item.status === 'published' ? 'draft' : 'published'));
+      actions.appendChild(toggle);
+
+      if (item.status !== 'archived') {
+        const archive = document.createElement('button');
+        archive.type = 'button';
+        archive.textContent = 'সংরক্ষণ';
+        archive.addEventListener('click', () => setOwnStatus(item, 'archived'));
+        actions.appendChild(archive);
+      }
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'danger';
+      remove.textContent = 'মুছুন';
+      remove.addEventListener('click', () => deleteOwn(item));
+      actions.appendChild(remove);
+
+      row.append(main, actions);
+      ownListEl.appendChild(row);
+    }
+    setCount('own', own.articles.filter((item) => item.status === 'draft').length);
+  }
+
+  function ownErrorText(code) {
+    if (code === 'title_required') return 'শিরোনাম অন্তত তিন অক্ষরের দিন।';
+    if (code === 'body_required') return 'লেখার ঘরটি খালি রাখা যাবে না।';
+    if (code === 'conflict') return 'অন্য কোথাও থেকে লেখাটি বদলেছে — «সম্পাদনা» চেপে নতুন অবস্থাটি নিন।';
+    if (code === 'rate_limit') return 'অনেকবার চেষ্টা হয়েছে; একটু পরে আবার করুন।';
+    if (code === 'unavailable') return 'সংরক্ষণাগার এখন পাওয়া যাচ্ছে না।';
+    return 'সংরক্ষণ করা যায়নি।';
+  }
+
+  async function loadOwn() {
+    if (!ownEditor) return;
+    ownEditor.hidden = false;
+    setOwnButtons(true);
+    sayOwn('লেখাগুলো আনা হচ্ছে…', 'info');
+    try {
+      const data = await call('/admin/own', { action: 'list' });
+      own.articles = Array.isArray(data.articles) ? data.articles : [];
+      own.events = Array.isArray(data.events) ? data.events : [];
+      own.loaded = true;
+      setOwnButtons(false);
+      const keep = own.articles.find((item) => item.id === own.selected);
+      if (keep) {
+        own.rev = Number(keep.updated_at) || 0;
+        setSnapshot(keep);
+        renderOwnList();
+        sayOwn('প্রকাশিত — সম্পাদনা করলে সাথে সাথে সাইটেও বদলাবে', keep.status === 'published' ? 'ok' : 'info');
+      } else {
+        loadOwnIntoEditor(null);
+      }
+      setCount('own', own.articles.filter((item) => item.status === 'draft').length);
+      if (own.articles.length && mode === 'own') say(messageEl, '', '');
+    } catch (error) {
+      setOwnButtons(true);
+      if (error.code === 'incorrect') {
+        panel.hidden = true;
+        password = '';
+        shakeGate();
+        say(gateStatus, 'পাসওয়ার্ড ঠিক নয়।', 'error');
+        return;
+      }
+      sayOwn(ownErrorText(error.code), 'error');
+    }
+  }
+
+  async function saveOwn(status, options) {
+    const fields = ownFields();
+    if (fields.title.trim().length < 3) {
+      sayOwn(ownErrorText('title_required'), 'error');
+      ownTitleInput?.focus();
+      return null;
+    }
+    if (!fields.body.trim()) {
+      sayOwn(ownErrorText('body_required'), 'error');
+      ownBody?.focus();
+      return null;
+    }
+    setOwnButtons(true);
+    sayOwn('সংরক্ষণ করা হচ্ছে…', 'info');
+    try {
+      const payload = {
+        action: 'save',
+        id: own.selected || undefined,
+        rev: own.selected ? own.rev : undefined,
+        title: fields.title,
+        kind: fields.kind,
+        excerpt: fields.excerpt,
+        source: fields.source,
+        publish_at: publishAtSeconds(fields.publishAt),
+        body: fields.body,
+        status,
+      };
+      const data = await call('/admin/own', payload);
+      own.selected = Number(data.id) || own.selected;
+      own.rev = Number(data.updated_at) || own.rev;
+      // A save that publishes is the only save that changes what the site shows,
+      // so the confirmation can be exact about it.
+      const published = data.status === 'published';
+      const data2 = await call('/admin/own', { action: 'list' });
+      own.articles = Array.isArray(data2.articles) ? data2.articles : own.articles;
+      own.events = Array.isArray(data2.events) ? data2.events : own.events;
+      const saved = own.articles.find((item) => item.id === own.selected);
+      if (saved) {
+        own.selected = saved.id;
+        own.rev = Number(saved.updated_at) || own.rev;
+        setSnapshot(saved);
+      }
+      renderOwnList();
+      noteRecent('own', [{ id: own.selected, title: fields.title, created_at: Math.floor(Date.now() / 1000) }]);
+      sayOwn(published
+        ? 'প্রকাশিত হয়েছে — «নিজের লেখা» বিভাগে এখনই দেখা যাবে'
+        : status === 'archived' ? 'সংরক্ষণাগারে রাখা হয়েছে' : 'খসড়া সংরক্ষিত হয়েছে', 'ok');
+      if (!options || !options.quiet) say(messageEl, '', '');
+      return data;
+    } catch (error) {
+      if (error.code === 'incorrect') {
+        panel.hidden = true;
+        password = '';
+        shakeGate();
+        say(gateStatus, 'পাসওয়ার্ড ঠিক নয়।', 'error');
+        return null;
+      }
+      sayOwn(ownErrorText(error.code), 'error');
+      return null;
+    } finally {
+      setOwnButtons(false);
+    }
+  }
+
+  async function setOwnStatus(article, next) {
+    if (next === 'archived' && !window.confirm('«' + article.title + '» সংরক্ষণাগারে সরাবেন? সাইট থেকে সরে যাবে।')) return;
+    setOwnButtons(true);
+    sayOwn('পরিবর্তন করা হচ্ছে…', 'info');
+    try {
+      await call('/admin/own', { action: 'set', id: article.id, status: next, clear_publish_at: next === 'published' });
+      const data = await call('/admin/own', { action: 'list' });
+      own.articles = Array.isArray(data.articles) ? data.articles : own.articles;
+      own.events = Array.isArray(data.events) ? data.events : own.events;
+      const updated = own.articles.find((item) => item.id === article.id);
+      if (updated && own.selected === article.id) {
+        own.rev = Number(updated.updated_at) || own.rev;
+        setSnapshot(updated);
+      }
+      renderOwnList();
+      sayOwn(next === 'published' ? 'প্রকাশিত হয়েছে' : next === 'archived' ? 'সংরক্ষণাগারে সরানো হয়েছে' : 'প্রত্যাহার করা হয়েছে', 'ok');
+    } catch (error) {
+      sayOwn(ownErrorText(error.code), 'error');
+    } finally {
+      setOwnButtons(false);
+    }
+  }
+
+  async function deleteOwn(article) {
+    if (!window.confirm('«' + article.title + '» সম্পূর্ণ মুছে ফেলবেন? এটি ফেরানো যাবে না।')) return;
+    setOwnButtons(true);
+    sayOwn('মোছা হচ্ছে…', 'info');
+    try {
+      await call('/admin/own', { action: 'delete', id: article.id });
+      own.articles = own.articles.filter((item) => item.id !== article.id);
+      if (own.selected === article.id) loadOwnIntoEditor(null);
+      else renderOwnList();
+      setCount('own', own.articles.filter((item) => item.status === 'draft').length);
+      sayOwn('লেখাটি মুছে ফেলা হয়েছে', 'ok');
+    } catch (error) {
+      sayOwn(ownErrorText(error.code), 'error');
+    } finally {
+      setOwnButtons(false);
+    }
+  }
+
+  // Writing tools: insert the marker around the selection (or at the caret) and
+  // keep the caret where the owner was typing.
+  function insertMarker(marker) {
+    if (!ownBody) return;
+    const start = ownBody.selectionStart ?? ownBody.value.length;
+    const end = ownBody.selectionEnd ?? start;
+    const value = ownBody.value;
+    const before = value.slice(0, start);
+    const chosen = value.slice(start, end);
+    const after = value.slice(end);
+    let text;
+    let caret;
+    if (marker === '## ' || marker === '- ' || marker === '> ') {
+      const lineStart = before.lastIndexOf('\n') + 1;
+      const atLineStart = lineStart === start;
+      text = value.slice(0, atLineStart ? lineStart : start) + marker + value.slice(atLineStart ? lineStart : start);
+      caret = (atLineStart ? lineStart : start) + marker.length + (atLineStart ? 0 : chosen.length);
+    } else {
+      text = before + marker + chosen + marker + after;
+      caret = start + marker.length + chosen.length + (chosen ? marker.length : 0);
+    }
+    ownBody.value = text;
+    ownBody.focus();
+    ownBody.setSelectionRange(caret, caret);
+    refreshOwnPreview();
+  }
+
+  ownBody?.addEventListener('input', refreshOwnPreview);
+  for (const input of [ownTitleInput, ownKindInput, ownExcerptInput, ownSourceInput, ownPublishInput]) {
+    input?.addEventListener('input', refreshOwnPreview);
+  }
+  for (const button of document.querySelectorAll('[data-insert]')) {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      insertMarker(button.dataset.insert);
+    });
+  }
+  ownNewBtn?.addEventListener('click', () => {
+    if (ownDirty() && !window.confirm('সংরক্ষণ না করা পরিবর্তন মুছে যাবে। নতুন লেখা শুরু করবেন?')) return;
+    loadOwnIntoEditor(null);
+    ownTitleInput?.focus();
+  });
+  ownSaveBtn?.addEventListener('click', () => saveOwn('draft'));
+  ownPublishBtn?.addEventListener('click', () => saveOwn('published'));
+  ownForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    saveOwn('published');
+  });
+  // Nothing is lost by an accidental reload once something has been written.
+  window.addEventListener('beforeunload', (event) => {
+    if (own.loaded && !ownEditor?.hidden && ownDirty()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
+
   async function load() {
     say(messageEl, 'লোড হচ্ছে…', 'info');
     try {
+      if (mode === 'own') {
+        if (ownEditor) ownEditor.hidden = false;
+        // The editor keeps its own list and filters; the review list below the
+        // tabs would otherwise sit there empty.
+        if (filtersEl) filtersEl.hidden = false;
+        if (listEl) listEl.hidden = true;
+        if (!own.loaded) await loadOwn();
+        else renderOwnList();
+        say(messageEl, '', '');
+        return;
+      }
+      if (ownEditor) ownEditor.hidden = true;
+      if (listEl) listEl.hidden = false;
       if (mode === 'comments') {
         const data = await call('/admin/comments', { action: 'list', status });
         renderComments(Array.isArray(data.comments) ? data.comments : []);
@@ -448,7 +874,9 @@
   for (const button of [...tabs, ...modeButtons]) {
     button.addEventListener('click', () => {
       mode = button.dataset.mode;
-      status = 'pending';
+      // The owner's articles open on what is already public; other sections on
+      // what is still waiting for a decision.
+      status = mode === 'own' ? 'published' : 'pending';
       syncSections();
       setRail(false);
       renderFilters();
@@ -510,6 +938,16 @@
     setCount('comments', NaN);
     setCount('questions', NaN);
     setCount('writings', NaN);
+    setCount('own', NaN);
+    own.loaded = false;
+    own.articles = [];
+    own.events = [];
+    own.selected = 0;
+    if (ownEditor) ownEditor.hidden = true;
+    if (ownListEl) ownListEl.replaceChildren();
+    if (ownPreviewEl) ownPreviewEl.replaceChildren();
+    setSnapshot({});
+    setOwnButtons(true);
     const bell = document.getElementById('admin-bell');
     if (bell) {
       const badge = bell.querySelector('[data-admin-count="pending"]');
