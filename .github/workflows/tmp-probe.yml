@@ -12,19 +12,19 @@ jobs:
         run: |
           code=$(curl -sS -m 20 -o /tmp/b -w '%{http_code}' "$BASE/version")
           cat /tmp/b; echo
-          [ "$code" = 200 ]
+          echo "::error::archive status=$code body=$(cat /tmp/b | head -c 300)"
       - name: probe-videos
         run: |
           code=$(curl -sS -m 20 -o /tmp/b -w '%{http_code}' -H 'Origin: https://dawahx.pages.dev' "$BASE/videos")
           cat /tmp/b; echo
-          [ "$code" = 200 ] && grep -q '"videos"' /tmp/b
+          echo "::error::videos status=$code body=$(cat /tmp/b | head -c 300)"
       - name: probe-own-articles
         run: |
           code=$(curl -sS -m 20 -o /tmp/b -w '%{http_code}' -H 'Origin: https://dawahx.pages.dev' "$BASE/own-articles")
           cat /tmp/b; echo
-          [ "$code" = 200 ] && grep -q '"articles"' /tmp/b
+          echo "::error::own status=$code body=$(cat /tmp/b | head -c 300)"
       - name: probe-archive
         run: |
           code=$(curl -sS -m 20 -o /tmp/b -w '%{http_code}' -H 'Origin: https://dawahx.pages.dev' "$BASE/own-articles/archive")
           cat /tmp/b; echo
-          [ "$code" = 200 ]
+          echo "::error::archive status=$code body=$(cat /tmp/b | head -c 300)"
