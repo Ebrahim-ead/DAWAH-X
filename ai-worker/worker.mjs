@@ -177,6 +177,25 @@ function reply(body, status, origin, allowed) {
   return new Response(JSON.stringify(body), {status, headers});
 }
 function origins(env) { return (env.ALLOWED_ORIGINS || '').split(',').map(x=>x.trim()).filter(Boolean); }
+// The owner review routes accept the admin secret as a header as well as in the
+// body. That is what keeps them reachable if the allow-list no longer names the
+// site's origin; it grants nothing to a caller who does not know the secret.
+async function ownerToken(env, raw) {
+  const secret = env.ADMIN_PASSWORD;
+  if (typeof secret !== 'string' || secret.length < 8 || !raw) return false;
+  let supplied = '';
+  try { supplied = decodeURIComponent(raw); } catch (_) { return false; }
+  if (!supplied || supplied.length > 400) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(supplied)),
+    crypto.subtle.digest('SHA-256', enc.encode(secret)),
+  ]);
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
 // Only known identifiers and provenance leave the Worker. Candidate links are
 // not citations and are not proof that the texts answer the question.
 function referenceInfo(r,number){return {number,title:r.title,...(r.snapshot?{snapshot:r.snapshot}:{}),...(r.type==='quran'?{type:r.type,surah:r.surah,verse:r.verse}:r.type==='hadith'?{type:r.type,book:r.book,chapter:r.chapter,hadith:r.hadith,...(r.origin==='dawahx'?{origin:r.origin,readerIndex:r.readerIndex}:{})}:r.path?{path:r.path}:{key:r.key})}}
@@ -427,14 +446,33 @@ async function routeMessage(message,history,ai){
  }catch(_){return 'GROUNDED'}
 }
 
+// Which endpoints this build actually serves. The owner review page reads it to
+// tell "an old deployment is still running" apart from "the database is empty",
+// and a browser tab can open it directly, where CORS never applies.
+const ROUTES = ['comments','submit-writing','admin/comments','admin/writings'];
+const BUILD = '2026-12-02-routes';
+
 export default {
  async fetch(request, env, ctx) {
   const origin=request.headers.get('Origin'), allowed=origins(env);
-  if (!origin || !allowed.includes(origin)) return reply({error:'Origin not allowed'},403,origin,allowed);
+  const path=new URL(request.url).pathname;
+  // A plain browser tab sends no Origin header at all, so the gate below cannot
+  // answer a manual check: without this route the owner only ever sees a 403 and
+  // cannot tell a misconfigured allowlist from a deployment that never happened.
+  // It exposes no data and no environment.
+  if (path==='/version') return new Response(JSON.stringify({ok:true, build:BUILD, routes:ROUTES}), {
+   status:200, headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'},
+  });
+  // The owner's own diagnostics are allowed past the gate so they can report
+  // what this deployment is instead of only "Origin not allowed".
+  // HTTP headers are byte strings, so a Bengali password cannot travel raw; the
+  // owner pages send it percent-encoded and it is decoded here. The comparison
+  // uses fixed-length digests so it cannot leak a prefix.
+  const tokenOk = await ownerToken(env, request.headers.get('X-Dawahx-Token'));
+  if (!tokenOk && (!origin || !allowed.includes(origin))) return reply({error:'Origin not allowed'},403,origin,allowed);
   // Reader-written sections: public comments and article submissions. They
   // need no AI binding, only their D1 database, so they are routed before the
   // assistant's own configuration checks.
-  const path=new URL(request.url).pathname;
   if(path==='/comments')return comments(request,env,origin);
   if(path==='/submit-writing')return submitWriting(request,env,origin);
   if(path==='/admin/comments')return moderateComments(request,env,origin);

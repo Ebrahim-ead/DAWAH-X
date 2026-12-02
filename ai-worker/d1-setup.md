@@ -23,15 +23,16 @@ byte-identical apart from `main`) already declares both bindings:
 [[d1_databases]]
 binding = "COMMENTS"
 database_name = "dawahx_comments"
-database_id = "REPLACE_WITH_DAWAHX_COMMENTS_ID"
+database_id = "170adf69-aa21-4af6-96b6-73864a4fa15a"
 
 [[d1_databases]]
 binding = "WRITINGS"
 database_name = "dawahx_writings"
-database_id = "REPLACE_WITH_DAWAHX_WRITINGS_ID"
+database_id = "7a7fc8c9-4f84-40ec-b93c-155fd9e7ec93"
 ```
 
-Get the two IDs and put them in **both** files:
+Both IDs are already filled in, in **both** files. If a database is ever
+recreated, get the new ID and change it in both places:
 
 ```bash
 npx wrangler d1 list
@@ -72,6 +73,45 @@ by hand: Worker → Settings → Bindings → D1 database, variable name `COMMEN
 and `WRITINGS`. A preview deployment has **no** D1 binding on purpose: the
 preview limiter namespaces are separate, and a preview must never be able to
 write into the production comment or submission tables.
+
+## 5. Check that the deployment really is live
+
+A Worker that never deployed keeps answering with the old build, and every
+comment silently fails. Two checks settle it in seconds:
+
+```bash
+curl -s https://dawahx-assistant.www-mdrazu55555.workers.dev/version
+```
+
+A current deployment answers JSON with `routes` listing `comments`,
+`submit-writing`, `admin/comments` and `admin/writings`. A `404`, or an HTML
+page, means the deployed build predates these routes: run `npx wrangler deploy`
+again and watch for an error (an invalid `wrangler.toml` fails the deploy while
+the previous version keeps serving).
+
+A plain browser tab can open the same URL: no `Origin` header is sent there, so
+the allow-list cannot interfere. `admin.html` also runs these checks itself, in
+its «সংযোগ পরীক্ষা» panel, and prints the exact status of every route.
+
+To test the write path by hand from the site's own origin, run this in the
+browser console on `ebrahim-ead.github.io/DAWAH-X/`:
+
+```js
+fetch('https://dawahx-assistant.www-mdrazu55555.workers.dev/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({article:'0000150b28862a',name:'পরীক্ষা',body:'পরীক্ষামূলক মন্তব্য'})}).then(async r=>console.log(r.status,await r.json()))
+```
+
+- `{saved:true,pending:true}` — stored; check it in the D1 console.
+- `{"error":"unavailable"}` with `503` — the D1 binding is missing.
+- `{"error":"Origin not allowed"}` with `403` — `ALLOWED_ORIGINS` does not
+  contain the page's origin; add it and deploy.
+- `{"error":"rate_limit"}` with `429` — the minutely limit was already used.
+
+Confirm the row directly in D1 → `comment` → Console:
+
+```sql
+SELECT id, article, substr(body,1,40) AS body, status, datetime(created_at,'unixepoch') AS at
+FROM comments ORDER BY id DESC LIMIT 10;
+```
 
 ## What is stored, and what is not
 
