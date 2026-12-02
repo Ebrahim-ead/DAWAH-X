@@ -24,7 +24,6 @@
   const passwordEl = $('admin-password');
   const enterBtn = $('admin-enter');
   const signOutBtn = $('admin-signout');
-  const app = $('admin-panel');
   const gateStatus = document.querySelector('[data-admin-status]');
   const rail = $('admin-rail');
   const burger = $('admin-burger');

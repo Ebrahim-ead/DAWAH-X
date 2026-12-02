@@ -46,7 +46,6 @@
 
 | ফাইল | কাজ |
 |---|---|
-| `adhan.min.js` | নামাজের সময় হিসাবের ছোট লাইব্রেরি (লাইসেন্স নথিসহ) |
 | `admin-cms.js` | প্যানেলের কনটেন্ট অংশ |
 | `admin-diagnostics.js` | সংযোগ পরীক্ষা |
 | `admin-gate-fx.js` | পাসওয়ার্ড পাতার 3D অ্যানিমেশন |
@@ -111,7 +110,6 @@
 ## নথি ও লাইসেন্স (১৮টি)
 
 - `README.md`
-- `adhan-license.txt`
 - `agents.md`
 - `books-pdf-license.txt`
 - `domain-setup.md`

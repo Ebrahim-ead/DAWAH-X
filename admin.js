@@ -19,7 +19,6 @@
   const gateStatus = gate?.querySelector('[data-admin-status]');
   const messageEl = document.querySelector('[data-admin-message]');
   const modeButtons = [...document.querySelectorAll('.ad-link[data-mode], .ad-link[data-manage]')];
-  const counts = new Map([...document.querySelectorAll('[data-admin-count]')].map(el => [el.dataset.adminCount, el]));
   const signOut = document.getElementById('admin-signout');
 
   let password = '';
@@ -569,10 +568,6 @@
     if (ownCountEl) ownCountEl.textContent = ownDigits(fields.body.trim().length) + ' অক্ষর · ' + ownDigits(fields.title.trim().length) + ' শিরোনামে';
     if (!ownPreviewEl || !markdown) return;
     ownPreviewEl.replaceChildren(markdown.renderBody(fields.body, { headingBase: 2 }));
-  }
-
-  function currentArticle() {
-    return own.articles.find((item) => item.id === own.selected) || null;
   }
 
   function setOwnButtons(busy) {
