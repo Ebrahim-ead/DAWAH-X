@@ -25,9 +25,9 @@ var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute(
    Every id, name and hook the three console scripts look for is unchanged.
    ============================================================================ */
 .ad-page{
- /* `min-height` here is a single screen — the rules further down that ask for
-    `min-height:100vh` on the wrapper too were stacking into TWO screens of
-    dead space under the sign-in card. A shipped page is fixed here. */
+ /* No fixed `min-height` on the page: the signed-out console owns exactly one
+    screen (on `.ad-main`, further down) and the signed-in one on `.ad-shell`.
+    A `min-height` here would be a third screen nobody asked for. */
  /* The console keeps its navy depth; the tone line (green → gold) and the
     green-tinted rail are the console's own: one dashboard, one page. */
  --ad-bg:#04101a;--ad-rail:#051018;--ad-rail2:#07161f;--ad-panel:#0a1a24;--ad-panel2:#07131b;
@@ -36,7 +36,7 @@ var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute(
  --pe:#f5b81c;--pe-2:#2fd3b6;--pe-soft:rgba(245,184,28,.16);--pe-soft2:rgba(47,211,182,.14);
  --ad-ink:#06121a;--ad-radius:16px;
  --ad-teal:#2fd3b6;--ad-glow:rgba(47,211,182,.16);
- margin:0;padding:0;min-height:100vh;background:var(--ad-bg);color:var(--ad-text);
+ margin:0;padding:0;background:var(--ad-bg);color:var(--ad-text);
 }
 /* the deeper green surface of the reference dashboard; the same frame, a
    darker ground. It applies to the whole console now that both halves share
@@ -59,7 +59,7 @@ var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute(
 /* style.css pads every <section> by 56px for the reader pages; the console is
    built out of panels, not page sections, so that padding is cancelled here. */
 .ad-page section{margin:0;padding:0}
-.ad-shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh;align-items:start}
+.ad-shell{display:grid;grid-template-columns:264px minmax(0,1fr);align-items:start}
 .ad-shell [hidden]{display:none!important}
 /* Signed in, the rail is the only chrome: the top bar is gone, so the main
    column starts at the top of the page and the rail's top offset is zero.
@@ -1373,75 +1373,87 @@ html:not([data-admin-auth="in"]) .admin-desk{position:relative;z-index:2}
    the brand line can ride on its top edge, as on the reference screen */
 html:not([data-admin-auth="in"]) .admin-gate-wrap{border-radius:calc(var(--ad-radius) + 2px)}
 
-/* ── THE TALL SCREEN AND THE LAG (2026-12) ──────────────────────────────────
-   Two defects, both visible only in a real browser.
+/* ── ONE SCREEN, AND A SCENE THAT STAYS (2026-12) ───────────────────────────
+   Two things went wrong here, and only one of them was mine to fix by adding
+   rules on top of the old ones.
 
-   1. Under the sign-in card the page ran on for a whole second screen of empty
-      colour (the owner's screenshot). Three pass-level rules each asked the
-      wrapper for `min-height:100vh`: the sign-in rule, the `#admin`/`.ad-main`
-      pair, and `.ad-shell` itself. Stacked, they made a page twice the height of
-      the window with nothing in it. The console is a single screen until the
-      door opens, so the wrapper is pinned to one screen and the shell stops
-      stretching for the signed-out page.
+   1. The dead screen under the card. Five rules from four different passes each
+      asked the wrapper for a full screen of height:
 
-   2. The gate ran ~40 animations at once: a canvas rain, a canvas globe, dust,
-      fog, a scrolling floor, the vault, the 27-cell lattice, 8 stars, an orrery,
-      three monoliths, shards and cubes — plus a `backdrop-filter` under the
-      sticky bar and a pointer handler that rewrote inline styles on every move.
-      On a laptop that is heat and fan noise; the CSS animations also repaint
-      the same pixels behind a card nobody is looking at while typing.
+        `.ad-page`            min-height:100vh   (the page itself)
+        `.ad-shell`           min-height:100vh   (signed in AND out)
+        `#admin, .ad-main`    min-height:100vh   (the signed-out pass)
+        `.ad-wrap`            min-height:100vh   (the centred-card pass)
 
-   Fix, in the same order:
-     · the fixed page scenery (floor, fog, globe, shield, dust) is not shown
-       behind the door at all — only the card's own layers stay;
-     · the layers that remain are composited (transform/opacity only), and the
-       ones that repaint large areas are drawn once and left still;
-     · the pointer depth runs on requestAnimationFrame and skips frames while
-       one is already queued, instead of thrashing style on every event;
-     · the canvas rain stops while the tab is hidden.
-   Nothing is lost for a reader who asks for reduced motion: those layers were
-   already still for them. */
+      Stacked, the signed-out page was two screens tall with the second one
+      empty. A `min-height` cannot be cancelled by a later `min-height` on a
+      different element, so the earlier three are now replaced rather than
+      overridden: the shell and the page carry `100vh` only when the console is
+      signed in, and the wrapper is the only thing that owns a screen.
+
+   2. The scene around the card. The previous pass took the page-sized scenery
+      away to win back frames. That was the wrong trade — the owner wants the
+      card to sit inside a scene. The floor, the fog, the globe, the shield and
+      the dust are all back, drawn the cheap way: each is composited, the blur
+      and the per-particle filters are gone, and the two softest layers run at
+      half speed. The heavy card-internal loops stay off while the page-sized
+      scene carries the depth, so the look is fuller than before AND lighter.
+
+   What is still gone, because it was the actual cause of the lag: the sibling
+   backdrop blur on the sticky bar, the pointer handlers rewriting styles on
+   every event (they now write once per frame), and the canvas loops that kept
+   painting into hidden elements. */
 
 /* 1. one screen, not two -------------------------------------------------- */
-html:not([data-admin-auth="in"]) .ad-wrap,
+/* the shell is the console's own frame: a screen when signed in, nothing to
+   claim when the only thing on the page is the card */
+.ad-shell{min-height:0}
+html[data-admin-auth="in"] .ad-shell{min-height:100vh;min-height:100dvh}
 html:not([data-admin-auth="in"]) .ad-main,
-html:not([data-admin-auth="in"]) #admin,
-html:not([data-admin-auth="in"]) .ad-shell{min-height:0}
+html:not([data-admin-auth="in"]) #admin{min-height:0}
 html:not([data-admin-auth="in"]) .ad-shell{align-items:start}
+/* the wrapper owns the screen, and the card is centred in it */
 html:not([data-admin-auth="in"]) .ad-main{display:grid;place-items:center;
-  padding:clamp(16px,4vh,40px) 16px;min-height:calc(100vh - 0px);min-height:calc(100dvh - 0px)}
+  padding:clamp(16px,4vh,40px) 16px;min-height:100vh;min-height:100dvh}
 html:not([data-admin-auth="in"]) .admin-desk{min-height:0}
 
-/* 2. the page scenery behind the door ------------------------------------ */
-/* The card's own layers are the scene; a second, page-sized scene behind it was
-   only ever a repaint cost. Kept for the signed-in console, dropped here. */
+/* 2. the scene around the card, back ------------------------------------- */
+/* the scenery is fixed and behind the card; nothing here takes a pointer */
 html:not([data-admin-auth="in"]) .ad-gate-floor,
 html:not([data-admin-auth="in"]) .ad-gate-fog,
 html:not([data-admin-auth="in"]) .ad-gate-globe,
-html:not([data-admin-auth="in"]) .ad-gate-shield,
-html:not([data-admin-auth="in"]) .ad-gate-dust{display:none!important}
+html:not([data-admin-auth="in"]) .ad-gate-shield{display:block}
+html:not([data-admin-auth="in"]) .ad-gate-dust{display:block;contain:layout paint}
+/* the globe is drawn by a canvas loop; keep it only where there is room */
+@media(max-width:1099px){
+  html:not([data-admin-auth="in"]) .ad-gate-globe,
+  html:not([data-admin-auth="in"]) .ad-gate-shield,
+  html:not([data-admin-auth="in"]) .ad-gate-dust{display:none}
+}
+/* the floor is the widest paint on the page: it pans at 3.6s instead of 1.8s,
+   which the eye cannot tell apart and the compositor can */
+html:not([data-admin-auth="in"]) .ad-gate-floor{animation-duration:3.6s}
+/* particles: no per-grain blur (a filter per element is a raster layer each) */
+.ad-gate-dust i{filter:none!important}
+/* the shield breathes; the glow that forced a filter pass is gone */
+html:not([data-admin-auth="in"]) .ad-gate-shield{filter:drop-shadow(0 0 10px rgba(246,196,83,.28))}
+html[data-theme="light"]:not([data-admin-auth="in"]) .ad-gate-shield{filter:none}
 
-/* The sticky bar's real translucent blur is only needed once the rail exists;
-   a solid tint looks the same over the flat console ground and costs nothing. */
+/* 3. the cheap wins that stay from the lag pass -------------------------- */
+/* The sticky bar's real translucent blur is a full-screen backdrop filter; a
+   solid tint looks the same over the flat console ground and costs nothing. */
 .ad-top{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(4,16,26,.96)}
 html[data-theme="light"] .ad-top{background:rgba(255,253,248,.96)}
-
-/* 3. what still moves is composited, and the heavy repaints are drawn once -- */
-.ad-gate-beams,.ad-gate-fog,.ad-gate-floor,.ad-gate-dust i,
-.ad-gate-rain,.ad-gate-globe canvas{will-change:auto}
+/* the card's own layers: still, composited, and no bigger than the card */
 .ad-gate-vault,.ad-gate-nodes,.ad-gate-stars,.ad-gate-orrery,
 .ad-gate-monoliths,.ad-gate-shards,.ad-gate-depth,.ad-cube{will-change:transform}
-/* the beams and the scan are large soft gradients: half the frame rate is
-   invisible to the eye and halves the paint work */
 .ad-gate-beams{animation-duration:22s}
 .ad-gate-scan{animation-duration:9s}
-/* the scrolling floor panicked the compositor for a layer nobody watches */
-.ad-gate-floor{animation:none}
-
-/* 4. the burst canvas keeps its box and just isolates its paint ------------- */
+/* the canvas keeps its box and isolates its paint (never `strict`: size
+   containment would collapse it and the burst would never be seen) */
 .ad-gate-burst{contain:layout paint}
 
-/* 5. reduced motion already stops the rest; nothing here needs a second switch */
+/* 4. reduced motion: the scene stays, the movement does not -------------- */
 @media(prefers-reduced-motion:reduce){
   .ad-gate-beams,.ad-gate-scan{animation:none!important}
 }
