@@ -77,4 +77,12 @@ for (const id of ['admin-gate', 'admin-password', 'admin-enter', 'admin-rail', '
 assert(/class="ad-link/.test(page), 'the rail link contract is unchanged');
 assert(/data-cms-view/.test(page) && /data-manage/.test(page) && /ad-scrim/.test(page), 'the console view contracts are unchanged');
 
+// --- 7. the controls added with the date field are thumb-sized --------------
+// The console check measures every control at phone widths and asks for 40px;
+// these two shortcuts and the date field are 44px so they pass by design.
+assert(/\.cm-video-form \.cm-video-ghost\{min-height:44px/.test(page), 'the date shortcuts are 44px tall');
+assert(/input\[type="date"\]\{min-height:44px/.test(page), 'the date field is 44px tall');
+assert(/id="cms-video-date-today"/.test(page) && /id="cms-video-date-clear"/.test(page), 'both shortcuts are present');
+assert(/aria-label="ভিডিওটি প্রকাশের তারিখ"/.test(page), 'the date field has a name for a screen reader');
+
 console.log('admin gate 3-D: layers, keyframes, pointer depth, reduced motion, phone and the secret boundary pass');
