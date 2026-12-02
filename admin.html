@@ -183,20 +183,10 @@ html[data-admin-auth="in"] .ad-shell{grid-template-columns:264px minmax(0,1fr)}
  background-size:36px 36px;
  -webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 8%,rgba(0,0,0,.35) 46%,transparent 82%);
  mask-image:radial-gradient(ellipse at 50% 30%,#000 8%,rgba(0,0,0,.35) 46%,transparent 82%)}
-.ad-gate-orbit{position:absolute;left:50%;top:54px;width:250px;height:74px;margin-left:-125px;transform:rotateX(68deg)}
-.ad-gate-orbit i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(246,196,83,.45);
- box-shadow:0 0 16px rgba(246,196,83,.22);animation:adGateOrbit 9s linear infinite}
-.ad-gate-orbit i:nth-child(2){inset:16% 10%;border-color:rgba(34,211,166,.5);animation-duration:13s;animation-direction:reverse}
-.ad-gate-orbit i:nth-child(3){inset:32% 22%;border-color:rgba(246,196,83,.25);animation-duration:17s}
-@keyframes adGateOrbit{to{transform:rotate(360deg)}}
 .ad-gate-scan{position:absolute;left:14px;right:14px;top:8%;height:1.5px;border-radius:2px;
  background:linear-gradient(90deg,transparent,rgba(246,196,83,.9),transparent);opacity:0;
  animation:adGateScan 6s ease-in-out 1.2s infinite}
 @keyframes adGateScan{0%,100%{top:8%;opacity:0}10%,86%{opacity:.85}52%{top:92%}}
-.ad-gate-crest{position:relative;z-index:1;display:grid;place-items:center;width:52px;height:52px;border-radius:15px;
- color:var(--ad-gold);border:1px solid rgba(245,184,28,.34);background:radial-gradient(circle at 30% 20%,rgba(245,184,28,.22),rgba(245,184,28,.06));
- box-shadow:0 10px 26px -18px rgba(245,184,28,.9),inset 0 1px 0 rgba(255,255,255,.12)}
-.ad-gate-crest svg{width:30px;height:30px}
 .ad-gate-badge{position:absolute;top:26px;right:24px;z-index:1;display:inline-flex;align-items:center;gap:6px;
  padding:5px 10px;border:1px solid rgba(34,211,166,.34);border-radius:999px;background:rgba(34,211,166,.10);
  font-size:10px;font-weight:800;letter-spacing:.16em;color:#7ff0c4}
@@ -206,7 +196,7 @@ html[data-admin-auth="in"] .ad-shell{grid-template-columns:264px minmax(0,1fr)}
 html[data-theme="light"] .admin-gate h2{color:#122530}
 html[data-theme="light"] .ad-gate-sub{color:#4b5c68}
 .ad-gate-sub{position:relative;z-index:1;margin:-4px 0 2px;font-size:12.5px;line-height:1.8;color:var(--ad-muted)}
-.admin-gate>*:not(.ad-gate-badge){position:relative;z-index:1}
+.admin-gate>*:not(.ad-gate-badge):not(.ad-gate-burst):not(.ad-gate-pedestal):not(.ad-gate-fx):not(.ad-gate-tag){position:relative;z-index:1}
 .admin-gate>label{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:12.5px;font-weight:700;color:var(--ad-gold2)}
 .admin-gate>label svg{width:17px;height:19px;flex:none}
 .ad-gate-field{display:flex;align-items:center;gap:10px;min-width:0;padding:0 14px;min-height:54px;
@@ -240,6 +230,148 @@ html[data-theme="light"] .ad-gate-sub{color:#4b5c68}
 .ad-gate-dot{width:7px;height:7px;border-radius:50%;background:#22d3a6;box-shadow:0 0 10px #22d3a6;animation:admPulse 2.4s ease-in-out infinite}
 @keyframes admPulse{50%{opacity:.35}}
 
+/* --- the reference's motion, in DAWAH X's colours -------------------------
+   The owner's login file animates a 3-D lock, orbit rings, a conic border, a
+   scanning line, a tiled floor, floating glass cubes, rising dust and a
+   particle burst. Every layer below is that same idea, drawn in the console's
+   gold and teal, and every one of them stops under reduced motion. The layers
+   are inert: nothing here takes a pointer event or a tab stop. */
+
+/* the tiled floor that runs under the card */
+
+/* matrix rain inside the card, dim so the words stay readable */
+.ad-gate-rain{position:absolute;inset:0;width:100%;height:100%;opacity:.5;
+ -webkit-mask-image:linear-gradient(to bottom,#000,transparent 92%);mask-image:linear-gradient(to bottom,#000,transparent 92%)}
+
+/* two slow light beams crossing behind the heading */
+.ad-gate-beams{position:absolute;inset:-20% -40%;pointer-events:none;
+ background:linear-gradient(102deg,transparent 38%,rgba(246,196,83,.13) 50%,transparent 62%),
+            linear-gradient(78deg,transparent 40%,rgba(34,211,166,.12) 52%,transparent 64%);
+ animation:adBeams 11s ease-in-out infinite alternate}
+@keyframes adBeams{from{transform:translate3d(-4%,0,0) scale(1.02)}to{transform:translate3d(4%,-2%,0) scale(1.08)}}
+
+/* floating glass cubes, seen from a shallow angle */
+.ad-cube{position:absolute;width:var(--s,30px);height:var(--s,30px);transform-style:preserve-3d;
+ animation:adTumble var(--d,18s) linear infinite;opacity:.55}
+.ad-cube b{position:absolute;inset:0;border:1px solid rgba(246,196,83,.55);background:rgba(246,196,83,.06);
+ box-shadow:inset 0 0 10px rgba(246,196,83,.18),0 0 8px rgba(246,196,83,.12)}
+.ad-cube b:nth-child(1){transform:translateZ(calc(var(--s,30px)/2))}
+.ad-cube b:nth-child(2){transform:rotateY(180deg) translateZ(calc(var(--s,30px)/2))}
+.ad-cube b:nth-child(3){transform:rotateY(90deg) translateZ(calc(var(--s,30px)/2))}
+.ad-cube b:nth-child(4){transform:rotateY(-90deg) translateZ(calc(var(--s,30px)/2))}
+.ad-cube b:nth-child(5){transform:rotateX(90deg) translateZ(calc(var(--s,30px)/2))}
+.ad-cube b:nth-child(6){transform:rotateX(-90deg) translateZ(calc(var(--s,30px)/2))}
+.ad-cube-1{--s:26px;--d:19s;left:9%;top:16%}
+.ad-cube-2{--s:18px;--d:26s;right:11%;bottom:22%;animation-direction:reverse;opacity:.4}
+@keyframes adTumble{from{transform:perspective(700px) rotateX(0) rotateY(0) rotateZ(0)}
+ to{transform:perspective(700px) rotateX(360deg) rotateY(720deg) rotateZ(360deg)}}
+
+/* the pedestal: rings on the floor under the lock, one of them pulsing out.
+   It sits beneath the words, not across them. */
+.ad-gate-pedestal{position:absolute;left:50%;top:112px;width:min(78%,286px);height:70px;margin-left:calc(min(78%,286px)/-2);
+ transform:perspective(620px) rotateX(70deg);pointer-events:none;z-index:0}
+.ad-gate-pedestal i{position:absolute;border-radius:50%}
+.ad-gate-pedestal i:nth-child(1){inset:0;border:2px solid rgba(34,211,166,.6);box-shadow:0 0 22px rgba(34,211,166,.35),inset 0 0 22px rgba(34,211,166,.2)}
+.ad-gate-pedestal i:nth-child(2){inset:12%;border:2px dashed rgba(246,196,83,.55);animation:adRz 16s linear infinite}
+.ad-gate-pedestal i:nth-child(3){inset:26%;border:2px solid rgba(34,211,166,.45);background:radial-gradient(circle,rgba(34,211,166,.22),transparent 70%);animation:adRz 10s linear infinite reverse}
+.ad-gate-pedestal i:nth-child(4){inset:0;border:2px solid rgba(255,255,255,.75);opacity:0;animation:adPring 3.6s ease-out infinite}
+@keyframes adRz{to{transform:rotate(360deg)}}
+@keyframes adPring{0%{transform:scale(.35);opacity:.85}100%{transform:scale(1.18);opacity:0}}
+
+/* the 3-D lock: stacked SVG layers turning in depth */
+.ad-gate-lock{position:relative;z-index:1;display:block;width:100%;height:132px;margin:6px 0 0;
+ perspective:600px;transform-style:preserve-3d;pointer-events:none;filter:drop-shadow(0 0 14px rgba(246,196,83,.5));
+ transition:filter .6s ease}
+.ad-gate-lock.is-open{filter:drop-shadow(0 0 22px rgba(34,211,166,.8))}
+.ad-lock-ring{position:absolute;left:50%;top:34px;width:212px;height:64px;margin-left:-106px;border:2px solid rgba(34,211,166,.7);
+ border-radius:50%;box-shadow:0 0 14px rgba(34,211,166,.55);animation:adLockOrbit 6s linear infinite}
+.ad-lock-ring-2{width:168px;height:50px;margin-left:-84px;top:41px;border-color:rgba(246,196,83,.7);
+ box-shadow:0 0 14px rgba(246,196,83,.5);animation-duration:9s;animation-direction:reverse}
+@keyframes adLockOrbit{from{transform:rotateX(72deg) rotateZ(0)}to{transform:rotateX(72deg) rotateZ(360deg)}}
+.ad-lock-body{position:relative;width:78px;height:96px;margin:8px auto 0;transform-style:preserve-3d;animation:adLockTurn 9s linear infinite}
+.ad-lock-layer{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.ad-lock-face{position:absolute;inset:0;transform:translateZ(9px)}
+.ad-lock-face svg{width:100%;height:100%}
+.ad-lock-face path{transition:transform .7s cubic-bezier(.3,1.5,.5,1);transform-origin:68px 50px}
+.ad-gate-lock.is-open .ad-lock-face path{transform:translate(0,-14px) rotate(-26deg)}
+@keyframes adLockTurn{to{transform:rotateY(360deg)}}
+
+/* the corner tag, as on the reference screen */
+.ad-gate-tag{position:absolute;top:24px;left:22px;z-index:1;padding:2px 0 2px 9px;border-left:2px solid rgba(34,211,166,.6);
+ font-size:9px;font-weight:700;line-height:1.75;letter-spacing:.1em;color:var(--ad-muted);text-align:left;pointer-events:none}
+
+/* the shimmering rule on either side of the subtitle */
+.ad-gate-sub{display:flex;align-items:center;gap:9px}
+.ad-gate-sub i{height:1px;flex:1;min-width:12px;background:linear-gradient(90deg,transparent,rgba(246,196,83,.55));
+ animation:adRule 4.5s ease-in-out infinite}
+.ad-gate-sub i:last-child{background:linear-gradient(270deg,transparent,rgba(246,196,83,.55))}
+@keyframes adRule{50%{opacity:.35}}
+
+/* show / hide the password, as in the reference field */
+.ad-gate-show{flex:none;display:grid;place-items:center;width:34px;height:34px;margin-right:-6px;padding:0;border:0;
+ border-radius:9px;background:none;color:#9db4ff;cursor:pointer;transition:color .2s,background-color .2s}
+.ad-gate-show svg{width:19px;height:19px}
+.ad-gate-show:hover{color:var(--ad-gold2);background:rgba(246,196,83,.1)}
+.ad-gate-show[aria-pressed="true"]{color:var(--ad-gold2)}
+.ad-gate-show:focus-visible{outline:2px solid var(--ad-gold);outline-offset:2px}
+
+/* the card leans with the pointer. The tilt lives on the wrapper, because the
+   card itself carries its entrance animation (and an animated transform would
+   overwrite an inline one). */
+.admin-gate-wrap{transform-style:preserve-3d}
+html:not([data-admin-auth="in"]) .admin-gate-wrap{perspective:900px;transition:transform .2s ease-out}
+html:not([data-admin-auth="in"]) .admin-gate-wrap.is-tilting{transition:transform .07s linear;
+ transform:rotateX(var(--ad-tilt-x,0deg)) rotateY(var(--ad-tilt-y,0deg))}
+.admin-gate{transform-style:preserve-3d;transition:border-color .25s ease,box-shadow .25s ease}
+/* granted: the green edge, a bright pulse and a sheet of light drawn across
+   the card once. (A full 360° flip was the reference's demo move; on the real
+   door it turned the card edge-on and hid the words, so it stays a sweep.) */
+.admin-gate.is-granted{border-color:rgba(34,211,166,.6);
+ box-shadow:0 0 60px -12px rgba(34,211,166,.45),inset 0 0 34px rgba(34,211,166,.1);
+ animation:adGateGranted .9s cubic-bezier(.2,.9,.3,1)}
+.admin-gate.is-granted::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
+ background-size:250% 100%;animation:adGateSheen .9s ease-out}
+@keyframes adGateGranted{0%{transform:scale(1)}38%{transform:scale(1.022)}100%{transform:scale(1)}}
+@keyframes adGateSheen{from{background-position:150% 0}to{background-position:-60% 0}}
+/* the turning conic border. @property makes --ad-gate-a animatable; a browser
+   without it simply shows the ring still, which is fine. */
+@property --ad-gate-a{syntax:"<angle>";initial-value:0deg;inherits:false}
+html:not([data-admin-auth="in"]) .admin-gate-wrap::before{content:"";position:absolute;inset:-1px;z-index:0;border-radius:22px;padding:1.5px;
+ background:conic-gradient(from var(--ad-gate-a,0deg),rgba(246,196,83,.95),rgba(34,211,166,.9),rgba(246,196,83,.2),rgba(246,196,83,.95));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+ animation:adGateConic 7s linear infinite;pointer-events:none}
+@keyframes adGateConic{to{--ad-gate-a:360deg}}
+
+/* the burst canvas sits over the card and takes nothing */
+.ad-gate-burst{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
+
+/* light theme: the same layers, darker lines on paper */
+html[data-theme="light"] .ad-gate-rain{opacity:.22;filter:grayscale(1) contrast(1.4)}
+html[data-theme="light"] .ad-cube b{border-color:rgba(162,112,10,.5);background:rgba(162,112,10,.05);box-shadow:inset 0 0 8px rgba(162,112,10,.12)}
+html[data-theme="light"] .ad-gate-beams{opacity:.5}
+html[data-theme="light"] .ad-gate-lock{filter:drop-shadow(0 0 12px rgba(162,112,10,.35))}
+html[data-theme="light"] .ad-gate-pedestal i:nth-child(1){border-color:rgba(15,127,112,.55);box-shadow:0 0 18px rgba(15,127,112,.25)}
+html[data-theme="light"] .ad-gate-tag{color:#5b6b77}
+
+/* a phone has no room for the wide scene: keep the lock, the rings, the scan
+   and the conic edge, drop the cubes and the rain */
+@media(max-width:520px){
+ .ad-cube,.ad-gate-rain{display:none}
+ .ad-gate-lock{height:112px;margin-top:22px}
+ .ad-gate-pedestal{top:70px;height:56px;width:min(72%,250px);margin-left:calc(min(72%,250px)/-2)}
+}
+
+/* reduced motion: everything above falls still, nothing disappears */
+@media(prefers-reduced-motion:reduce){
+ .ad-gate-beams,.ad-cube,.ad-lock-ring,.ad-lock-body,.ad-gate-sub i,
+ .ad-gate-pedestal i:nth-child(2),.ad-gate-pedestal i:nth-child(3),.ad-gate-pedestal i:nth-child(4),
+ html:not([data-admin-auth="in"]) .admin-gate-wrap::before{animation:none!important}
+ .admin-gate.is-granted{animation:none!important}
+ .admin-gate.is-granted::after{animation:none!important;display:none}
+ html:not([data-admin-auth="in"]) .admin-gate-wrap.is-tilting{transform:none!important}
+}
+
 .admin-brief{min-width:0;padding:18px 20px;border:1px solid var(--ad-line2);border-radius:var(--ad-radius);
  background:linear-gradient(165deg,rgba(255,255,255,.03),transparent)}
 .admin-brief h2{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ad-muted)}
@@ -269,6 +401,20 @@ html[data-theme="light"] .ad-gate-sub{color:#4b5c68}
  font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .18s ease,background-color .18s ease}
 .ad-unlocked .ad-exit:hover{border-color:rgba(255,156,138,.45);background:rgba(255,156,138,.1)}
 body.admin-unlocked .admin-head,body.admin-unlocked .admin-desk{display:none}
+/* The reference plays the whole granted moment on the card. The console hides
+   the desk as soon as the panel opens, so the card is kept for the length of
+   that moment — the lock opening, the green edge, the burst — and then it goes.
+   No delay at all for reduced motion. */
+body.admin-unlocked[data-ad-gate-closing] .admin-desk{display:flex!important;position:fixed;inset:0;z-index:60;padding:16px;
+ align-items:center;justify-content:center;background:var(--ad-bg);animation:adGateCurtain 1.5s ease forwards}
+/* the desk is a two-column grid once the console exists; during the curtain it
+   holds the card alone, so no stray box appears beside it */
+body.admin-unlocked[data-ad-gate-closing] .admin-brief{display:none!important}
+body.admin-unlocked[data-ad-gate-closing] .admin-gate-wrap{margin:0;width:100%;max-width:420px}
+body.admin-unlocked[data-ad-gate-closing] .admin-gate{max-width:420px}
+body.admin-unlocked[data-ad-gate-closing] .admin-head{display:none!important}
+@keyframes adGateCurtain{0%{opacity:1}74%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){body.admin-unlocked[data-ad-gate-closing] .admin-desk{display:none!important}}
 body.admin-unlocked .ad-unlocked{display:flex}
 
 /* --- the review panel ----------------------------------------------------- */
@@ -596,7 +742,7 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 @media(prefers-reduced-motion:reduce){
  .admin-gate,.admin-gate-wrap::after,body.admin-unlocked .ad-rail,body.admin-unlocked .ad-unlocked,
  body.admin-unlocked #admin-panel,
- .ad-gate-orbit i,.ad-gate-scan,.ad-gate-dot,.ad-gate-grid,
+ .ad-gate-scan,.ad-gate-dot,.ad-gate-grid,
  .admin-head,.admin-desk,.admin-head h1::after,#admin-panel,.admin-card,.admin-card.is-fresh,.admin-empty,
  .admin-status.is-fresh,.admin-gate.is-error,.admin-gate button[data-busy]::after{animation:none!important}
  .admin-gate,.admin-gate input,.admin-gate button[type="submit"],.admin-tabs button,#admin-filters button,
@@ -1114,20 +1260,38 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="admin-desk">
 <div class="admin-gate-wrap">
 <form class="admin-gate" id="admin-gate" novalidate>
-<!-- The sign-in card is the site's own console, not a poster: the same gold and
-     teal as the rest of DAWAH X, with the owner's crest instead of a 3-D globe.
-     Decorative layers are inert; the password field is the only thing that
+<!-- The sign-in card is built the way the owner's reference login screen is
+     built: a 3-D lock on orbit rings, a turning conic border, a scanning line,
+     a card that tilts with the pointer and a particle burst the moment the
+     password is accepted. The colours, the type and every word stay DAWAH X's
+     own. All of it is decoration: the password field is the only thing that
      matters. -->
 <div aria-hidden="true" class="ad-gate-fx">
 <div class="ad-gate-grid"></div>
-<div class="ad-gate-orbit"><i></i><i></i><i></i></div>
+<canvas class="ad-gate-rain" height="620" width="470"></canvas>
+<div class="ad-gate-beams"><i></i><i></i></div>
+<i class="ad-cube ad-cube-1"><b></b><b></b><b></b><b></b><b></b><b></b></i>
+<i class="ad-cube ad-cube-2"><b></b><b></b><b></b><b></b><b></b><b></b></i>
 <div class="ad-gate-scan"></div>
 </div>
-<span aria-hidden="true" class="ad-gate-crest"><svg fill="none" viewBox="0 0 48 48"><path d="M24 6c-4.2 0-7.6 3.2-7.6 7.2 0 2 .8 3.5 2 4.8H9.6c-1 0-1.8.8-1.8 1.8v2c0 1 .8 1.8 1.8 1.8h28.8c1 0 1.8-.8 1.8-1.8v-2c0-1-.8-1.8-1.8-1.8h-8.8c1.2-1.3 2-2.8 2-4.8C31.6 9.2 28.2 6 24 6Z" fill="currentColor" opacity=".95"></path><path d="M9 27h30v12a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V27Z" fill="currentColor" opacity=".55"></path></svg></span>
+<div aria-hidden="true" class="ad-gate-pedestal"><i></i><i></i><i></i><i></i></div>
+
+<!-- The lock the card already had, now stacked along Z so it turns in real
+     depth; the shackle of the top layer lifts once the password is accepted. -->
+<div aria-hidden="true" class="ad-gate-lock" data-ad-gate-lock>
+<div class="ad-lock-ring"></div>
+<div class="ad-lock-ring ad-lock-ring-2"></div>
+<div class="ad-lock-body">
+<svg class="ad-lock-layer" fill="none" stroke-width="9" viewBox="0 0 90 110"><path d="M22 52V36a23 23 0 0 1 46 0v16" stroke="#b9c3d6"></path></svg>
+<div class="ad-lock-face"><svg fill="none" viewBox="0 0 90 110"><path d="M22 52V36a23 23 0 0 1 46 0v16" stroke="#e6ebf4" stroke-linecap="round" stroke-width="9"></path><rect fill="#f5b81c" height="52" rx="11" stroke="#ffd56a" stroke-width="2" width="70" x="10" y="50"></rect><circle cx="45" cy="72" fill="#2b1500" r="7.5"></circle><rect fill="#2b1500" height="16" rx="3" width="7" x="41.5" y="74"></rect></svg></div>
+</div>
+</div>
+
 <span aria-hidden="true" class="ad-gate-badge">SECURE</span>
+<span aria-hidden="true" class="ad-gate-tag">সুরক্ষিত<br>প্রবেশপথ<br>শুধু পরিচালক</span>
 <p class="ad-gate-kicker">DAWAH X · CONTROL CENTER</p>
 <h2>প্রবেশ করুন</h2>
-<p class="ad-gate-sub">শুধু পরিচালকের জন্য · এক পাসওয়ার্ডেই পুরো প্যানেল</p>
+<p class="ad-gate-sub"><i aria-hidden="true"></i>শুধু পরিচালকের জন্য · এক পাসওয়ার্ডেই পুরো প্যানেল<i aria-hidden="true"></i></p>
 
 <label for="admin-password">
 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 20 22"><path d="M10 1 18 4v7c0 5-4 8-8 10C6 19 2 16 2 11V4Z"></path><path d="m6.5 11 2.5 2.5 4.5-5"></path></svg>
@@ -1136,10 +1300,12 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="ad-gate-field">
 <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 20 22"><rect height="11" rx="2" width="14" x="3" y="9"></rect><path d="M6 9V6a4 4 0 0 1 8 0v3"></path></svg>
 <input autocomplete="current-password" id="admin-password" maxlength="200" placeholder="পাসওয়ার্ড লিখুন" required type="password">
+<button aria-controls="admin-password" aria-label="পাসওয়ার্ড দেখুন" aria-pressed="false" class="ad-gate-show" data-ad-gate-show type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"></path><circle cx="12" cy="12" r="3.2"></circle></svg></button>
 </div>
 <button id="admin-enter" type="submit"><span>প্যানেল খুলুন</span><span aria-hidden="true">→</span></button>
 <div class="ad-gate-meta"><span aria-hidden="true" class="ad-gate-dot"></span><b>SYSTEM READY</b><span>এই ট্যাবে সুরক্ষিত</span></div>
 <p class="admin-status" data-admin-status role="status" aria-live="polite"></p>
+<canvas aria-hidden="true" class="ad-gate-burst" data-ad-gate-burst></canvas>
 <p class="cm-gate-note">অ্যাডমিন নন? <a href="own-writing.html">«নিজের লেখা» পড়তে যান</a> · <a href="index.html">সাইটে ফিরুন</a></p>
 </form>
 </div>
@@ -1426,5 +1592,6 @@ html,body{max-width:100%;overflow-x:hidden}
 <script src="writing-markdown.js" defer></script>
 <script src="admin-cms.js" defer></script>
 <script src="admin.js" defer></script>
+<script src="admin-gate-fx.js" defer></script>
 </body>
 </html>
