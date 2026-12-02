@@ -14,7 +14,15 @@
   'use strict';
   const canvas = document.getElementById('admin-gate-3d');
   if (!canvas || !canvas.getContext) return;
-  const ctx = canvas.getContext('2d', { alpha: true });
+  // The horizon is decoration. A browser that refuses a 2D context (or a page
+  // rendered without one) must simply show the card without it, never log an
+  // uncaught error.
+  let ctx = null;
+  try {
+    ctx = canvas.getContext('2d', { alpha: true });
+  } catch (_) {
+    return;
+  }
   if (!ctx) return;
 
   const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>কর্তৃপক্ষের পর্যালোচনা — DAWAH X</title>
+<title>পরিচালনা প্যানেল — DAWAH X</title>
 <meta content="noindex,nofollow" name="robots"/>
-<meta content="DAWAH X সাইট পরিচালকের জন্য পাঠকের মন্তব্য অনুমোদন ও জমা পড়া লেখা পর্যালোচনার পাতা।" name="description"/>
+<meta content="DAWAH X পরিচালকের একক প্যানেল: কনটেন্টের হিসাব, ইউটিউবে ভিডিও যোগ, মন্তব্য ও প্রশ্নের অনুমোদন, জমা পড়া লেখা এবং নিজের লেখা প্রকাশ।" name="description"/>
 <meta content="#08151a" name="theme-color"/>
 <script>/* The console follows the site's day/night choice, decided before the first
 paint so a light preference never flashes a dark panel. dawahx-theme is the key
@@ -26,7 +26,7 @@ var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute(
    ============================================================================ */
 .ad-page{
  /* The console keeps its navy depth; the tone line (green → gold) and the
-    green-tinted rail follow cms.html so the two pages read as one dashboard. */
+    green-tinted rail are the console's own: one dashboard, one page. */
  --ad-bg:#04101a;--ad-rail:#051018;--ad-rail2:#07161f;--ad-panel:#0a1a24;--ad-panel2:#07131b;
  --ad-line:rgba(255,255,255,.075);--ad-line2:rgba(255,255,255,.05);--ad-text:#eef2f8;--ad-muted:#93a4b8;
  --ad-gold:#f5b81c;--ad-gold2:#ffd56a;--ad-green:#12b886;--ad-green2:#0e9f6e;--ad-blue:#3b7ef2;--ad-purple:#8b5cf6;
@@ -35,9 +35,9 @@ var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute(
  --ad-teal:#2fd3b6;--ad-glow:rgba(47,211,182,.16);
  margin:0;padding:0;min-height:100vh;background:var(--ad-bg);color:var(--ad-text);
 }
-/* cms.html runs the deeper green surface from the reference dashboard; the same
-   frame, a darker ground. Everything else is shared, so a fix on one page is a
-   fix on both. */
+/* the deeper green surface of the reference dashboard; the same frame, a
+   darker ground. It applies to the whole console now that both halves share
+   one page. */
 .ad-page[data-surface="green"]{
  --ad-bg:#07110f;--ad-rail:#061512;--ad-rail2:#08201b;--ad-panel:#0c1e19;--ad-panel2:#0a1a16;
  --ad-line:rgba(163,214,196,.14);--ad-line2:rgba(163,214,196,.08);
@@ -490,13 +490,13 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
  .admin-card,.admin-actions button,.admin-answer-bar button,.admin-status,.ad-link,.ad-shortcut,.ad-rail{transition:none!important}
  .admin-gate:hover,.admin-card:hover,.ad-link:hover,.ad-shortcut:hover{transform:none!important}
 }
+</style>
 <style id="ad-cms">
 /* ============================================================================
-   cms.html — the management half of the console. The shell, rail, top bar,
-   cards, panels and buttons are admin.html's own rules; this block adds only
-   what a management page needs (section bar, tables, sync block, chart) and is
-   inert on admin.html. Nothing here loads from a CDN: no fonts, no chart
-   library, no third-party request of any kind.
+   admin.html — the owner's single console. This block adds what the
+   management side needs (section bar, tables, sync block, chart) on top of the
+   shell rules above. Nothing here loads from a CDN: no fonts, no chart library,
+   no third-party request of any kind.
    ============================================================================ */
 .ad-body{min-width:0}
 .cm-bar{position:sticky;top:62px;z-index:15;display:flex;align-items:center;gap:6px;padding:8px 20px;
@@ -649,6 +649,33 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
  .cm-channel-num:nth-of-type(4){display:none}
  .cm-chart svg{height:160px}
 }
+@media(prefers-reduced-motion:reduce){
+ .cm-view>*,.cm-view{animation:none!important}
+ .cm-lib-row,.cm-bar button,.cm-sync button,.cm-row-actions button{transition:none!important}
+ .cm-lib-row:hover{transform:none!important}
+}
+
+/* --- ভিডিও যোগ (only after unlock: the element carries [hidden] until then) -- */
+.cm-video-form{display:grid;gap:9px;padding:12px;border:1px solid var(--ad-line);border-radius:12px;background:var(--ad-panel2)}
+.cm-video-form label{font-size:11.5px;font-weight:700;color:var(--ad-muted)}
+.cm-video-form input{width:100%;min-width:0;min-height:42px;padding:0 12px;border:1px solid var(--ad-line);border-radius:10px;
+ background:rgba(255,255,255,.04);color:var(--ad-text);font:inherit;font-size:13.5px}
+.cm-video-form input:focus{outline:2px solid rgba(22,201,149,.45);outline-offset:1px}
+.cm-video-form .cm-video-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cm-video-form button{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--ad-teal);color:#04140f;
+ font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.cm-video-form button[disabled]{opacity:.6;cursor:progress}
+.cm-video-form small{color:var(--ad-muted);font-size:11.5px;line-height:1.7}
+.cm-owner-video{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:11px;align-items:center;padding:9px 0;border-bottom:1px solid var(--ad-line2)}
+.cm-owner-video:last-child{border-bottom:0}
+.cm-owner-video img{width:96px;height:54px;border-radius:8px;object-fit:cover;background:rgba(0,0,0,.3)}
+.cm-owner-video b{display:block;font-size:13px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+.cm-owner-video small{display:block;color:var(--ad-muted);font-size:11.5px;margin-top:2px}
+.cm-owner-video button{min-height:34px;padding:0 12px;border:1px solid var(--ad-line);border-radius:9px;background:transparent;
+ color:#f3a1a1;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+@media(max-width:820px){.cm-owner-video{grid-template-columns:76px minmax(0,1fr)}.cm-owner-video img{width:76px;height:43px}
+ .cm-owner-video button{grid-column:1/-1;justify-self:start;margin-top:2px}
+ .cm-video-form button{width:100%}}
 
 /* --- locked shell: nothing but the sign-in card until the password is right ---
    Both console pages carry a full dashboard in their markup. Before this rule
@@ -736,9 +763,49 @@ html[data-theme="light"] .ad-theme .tt-moon{display:none}
 .cm-gate-note a{color:var(--ad-gold2);text-decoration:underline;text-underline-offset:2px}
 html[data-theme="light"] .cm-gate-note a{color:var(--ad-gold)}
 </style>
+<style id="ad-merge">
+/* ============================================================================
+   ONE CONSOLE — the two halves (review + management) are one page now, and this
+   block fixes what that merge exposed:
+
+   1. a panel is never wider than the column it sits in (a grid child defaults to
+      min-content, which used to push long tables past the window);
+   2. .cm-view carries a full-width background band, so no horizontal strip of
+      the page can be left over from a hidden view;
+   3. the sticky bar sticks under the sticky top bar at every width;
+   4. long words, links and code samples wrap instead of overflowing;
+   5. the rail scrolls on its own when the window is short, instead of pushing
+      its own footer off the bottom of the screen.
+   ============================================================================ */
+.ad-main,.ad-body,.ad-wrap,.ad-grid,.ad-grid-rail{min-width:0;max-width:100%}
+.ad-grid>*,.ad-grid-rail>*,.cm-view>*,.ad-panel,.ad-panel-body{min-width:0}
+.cm-view{display:block;width:100%;max-width:100%}
+.ad-panel-body{padding:16px 18px}
+.ad-panel-body>*+*{margin-top:12px}
+.ad-panel-body p,.ad-panel-body li,.cm-row-text,.cm-note,.admin-diag-help{overflow-wrap:anywhere;word-break:break-word}
+.ad-panel-body a,.cm-note a{overflow-wrap:anywhere}
+.ad-panel-body code{overflow-wrap:anywhere;white-space:normal}
+.ad-panel-body table,.cm-kv{max-width:100%}
+/* two-column rows inside a panel keep their columns inside the panel */
+.ad-field-row,.cm-tools,.cm-lib-row,.cm-row,.cm-channel,.cm-owner-video{max-width:100%}
+.cm-tools{flex-wrap:wrap}
+.cm-search{min-width:0;flex:1 1 200px}
+.cm-select{max-width:100%}
+/* no dead strip on the right of the page */
+html,body{max-width:100%;overflow-x:hidden}
+.ad-shell{overflow-x:clip}
+.cm-bar{top:62px}
+@media(max-width:900px){.cm-bar{top:56px}}
+/* a short window scrolls the rail, not the page */
+.ad-rail{overscroll-behavior:contain;scrollbar-width:thin}
+.ad-rail-nav{min-width:0}
+.ad-link{min-width:0}
+.ad-link .ad-badge{flex:none}
+/* the dashboard's own header is the page's main heading; the heading inside a
+   panel must not compete with it for size or weight */
+.cm-view .ad-panel-head h2{font-size:15.5px}
 </style>
-</head>
-<body class="ad-page" data-page="admin">
+<body class="ad-page" data-page="admin" data-surface="green">
 <a class="skip-link" href="#main-content">মূল কনটেন্টে যান</a>
 
 <section id="admin" class="ad-shell">
@@ -749,26 +816,34 @@ html[data-theme="light"] .cm-gate-note a{color:var(--ad-gold)}
 </a>
 
 <div class="ad-rail-nav">
-<p class="ad-rail-title">ব্যবস্থাপনা</p>
-<a class="ad-link" href="cms.html">
+<p class="ad-rail-title">ড্যাশবোর্ড</p>
+<button aria-pressed="true" class="ad-link" data-cms-view="overview" type="button">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect height="7" rx="1.5" width="7" x="3.5" y="3.5"/><rect height="7" rx="1.5" width="7" x="13.5" y="3.5"/><rect height="7" rx="1.5" width="7" x="3.5" y="13.5"/><rect height="7" rx="1.5" width="7" x="13.5" y="13.5"/></svg>
-কনটেন্ট ব্যবস্থাপনা <span class="ad-badge">→</span>
-</a>
+সারসংক্ষেপ
+</button>
+<button aria-pressed="false" class="ad-link" data-cms-view="collection" type="button">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" stroke-linejoin="round"/><path d="M8 3v18M11.5 8h4" stroke-linecap="round"/></svg>
+কনটেন্ট
+</button>
+<button aria-pressed="false" class="ad-link" data-cms-view="youtube" type="button">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect height="13" rx="4" width="19" x="2.5" y="5.5"/><path d="m10 9.5 4.5 2.5-4.5 2.5z" stroke-linejoin="round"/></svg>
+ইউটিউব ও ভিডিও <span class="ad-badge" data-cms-count="videos-day"></span>
+</button>
 
 <p class="ad-rail-title">পর্যালোচনার বিভাগ</p>
-<button class="ad-link" data-mode="comments" type="button" aria-pressed="true">
+<button aria-pressed="false" class="ad-link" data-cms-view="manage" data-manage="comments" type="button">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-4.5A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z" stroke-linejoin="round"/></svg>
 মন্তব্য <span class="ad-badge" data-admin-count="comments"></span>
 </button>
-<button class="ad-link" data-mode="questions" type="button" aria-pressed="false">
+<button aria-pressed="false" class="ad-link" data-cms-view="manage" data-manage="questions" type="button">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 3.9 2.4c-.8.5-1.2 1-1.2 2" stroke-linecap="round"/><path d="M12 17h.01" stroke-linecap="round"/></svg>
 প্রশ্ন ও উত্তর <span class="ad-badge" data-admin-count="questions"></span>
 </button>
-<button class="ad-link" data-mode="writings" type="button" aria-pressed="false">
+<button aria-pressed="false" class="ad-link" data-cms-view="manage" data-manage="writings" type="button">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M13 4v5h5M8.5 13h7M8.5 17h5" stroke-linecap="round"/></svg>
 জমা পড়া লেখা <span class="ad-badge" data-admin-count="writings"></span>
 </button>
-<button class="ad-link" data-mode="own" type="button" aria-pressed="false">
+<button aria-pressed="false" class="ad-link" data-cms-view="manage" data-manage="own" type="button">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke-linejoin="round"/><path d="M14 5.5 18.5 10" stroke-linecap="round"/></svg>
 নিজের লেখা <span class="ad-badge" data-admin-count="own"></span>
 </button>
@@ -794,31 +869,44 @@ html[data-theme="light"] .cm-gate-note a{color:var(--ad-gold)}
 </button>
 </div>
 
-<p class="ad-rail-foot">একবার ঢুকলে এই ট্যাবের দুই প্যানেলেই কাজ করে; ৩০ মিনিট নিষ্ক্রিয় থাকলে বা ট্যাব বন্ধ করলে নিজে থেকে বন্ধ হয়। পাসওয়ার্ড কোনো ফাইলে বা localStorage-এ যায় না।</p>
+<p class="ad-rail-foot">একবার ঢুকলে এই এক পাতাতেই সব কাজ — কনটেন্ট, ভিডিও, মন্তব্য, প্রশ্ন ও নিজের লেখা। ৩০ মিনিট নিষ্ক্রিয় থাকলে বা ট্যাব বন্ধ করলে নিজে থেকে বন্ধ হয়। পাসওয়ার্ড কোনো ফাইলে বা localStorage-এ যায় না।</p>
 </aside>
 
 <div class="ad-main">
 <header class="ad-top">
 <button aria-controls="admin-rail" aria-expanded="false" aria-label="তালিকা খুলুন" class="ad-burger" id="admin-burger" type="button">
-<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
+<svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="18"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
 </button>
-<div class="ad-top-brand"><b>DAWAH X</b><span class="ad-top-pill">পরিচালনা প্যানেল</span></div>
+<div class="ad-top-brand"><b>DAWAH X</b><span class="ad-top-pill" data-console-pill>পরিচালনা প্যানেল</span></div>
 <div class="ad-top-right">
 <span class="ad-online">অনলাইন</span>
-<button class="ad-bell" id="admin-bell" type="button" aria-label="অপেক্ষমাণ কাজ" title="অপেক্ষমাণ কাজ">
-<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 3 .7 4.6 1.5 5.5H5c.8-.9 1.5-2.5 1.5-5.5Z" stroke-linejoin="round"/><path d="M10 18.5a2 2 0 0 0 4 0" stroke-linecap="round"/></svg>
+<button aria-label="অপেক্ষমাণ কাজ" class="ad-bell" id="admin-bell" title="অপেক্ষমাণ কাজ" type="button">
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 3 .7 4.6 1.5 5.5H5c.8-.9 1.5-2.5 1.5-5.5Z" stroke-linejoin="round"/><path d="M10 18.5a2 2 0 0 0 4 0" stroke-linecap="round"/></svg>
 <span class="ad-bell-count" data-admin-count="pending" hidden></span>
 </button>
-<button aria-label="দিন ও রাতের মোড বদলান" aria-pressed="false" class="ad-theme" data-admin-theme title="দিন/রাত মোড" type="button"><svg aria-hidden="true" class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 13.4A8.2 8.2 0 1 1 10.6 4a6.6 6.6 0 0 0 9.4 9.4Z" stroke-linejoin="round"/></svg><svg aria-hidden="true" class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke-linecap="round"/></svg></button>
-<span class="ad-user"><span class="ad-user-avatar" aria-hidden="true">প</span>পরিচালক</span>
-<a href="cms.html">ম্যানেজার</a>
+<button aria-label="দিন ও রাতের মোড বদলান" aria-pressed="false" class="ad-theme" data-admin-theme title="দিন/রাত মোড" type="button"><svg aria-hidden="true" class="tt-moon" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M20 13.4A8.2 8.2 0 1 1 10.6 4a6.6 6.6 0 0 0 9.4 9.4Z" stroke-linejoin="round"/></svg><svg aria-hidden="true" class="tt-sun" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke-linecap="round"/></svg></button>
+<span class="ad-user"><span aria-hidden="true" class="ad-user-avatar">প</span>পরিচালক</span>
 <a href="index.html">সাইট দেখুন</a>
 </div>
 </header>
 
+<div class="ad-body">
+<div class="cm-bar" role="group" aria-label="ব্যবস্থাপনার অংশ">
+<button aria-pressed="true" data-cms-view="overview" type="button">সারসংক্ষেপ</button>
+<button aria-pressed="false" data-cms-view="collection" type="button">কনটেন্ট</button>
+<button aria-pressed="false" data-cms-view="youtube" type="button">ইউটিউব</button>
+<button aria-pressed="false" data-manage="comments" type="button">মন্তব্য</button>
+<button aria-pressed="false" data-manage="questions" type="button">প্রশ্নোত্তর</button>
+<button aria-pressed="false" data-manage="writings" type="button">জমা পড়া লেখা</button>
+<button aria-pressed="false" data-manage="own" type="button">নিজের লেখা</button>
+<span class="cm-bar-count" data-cms-stamp></span>
+</div>
+
 <main class="ad-wrap" id="main-content">
+
+<!-- ── the one sign-in card ─────────────────────────────────────────────── -->
 <header class="admin-head">
-<svg aria-hidden="true" class="admin-sky" viewBox="0 0 600 220" preserveAspectRatio="xMaxYMax meet">
+<svg aria-hidden="true" class="admin-sky" preserveAspectRatio="xMaxYMax meet" viewBox="0 0 600 220">
 <g fill="none" stroke="#f5b81c" stroke-width="1.2" opacity=".55">
 <path d="M470 52a16 16 0 1 0 14 24 19 19 0 0 1-14-24Z" fill="#f5b81c" stroke="none" opacity=".75"/>
 </g>
@@ -842,7 +930,7 @@ html[data-theme="light"] .cm-gate-note a{color:var(--ad-gold)}
 <div class="admin-head-copy">
 <p class="admin-kicker">DAWAH X · পরিচালনা</p>
 <h1>স্বাগতম, পরিচালক</h1>
-<p class="submit-intro">এই পাতাটি কেবল সাইট পরিচালকের জন্য। পাঠকের মন্তব্য অনুমোদন করুন, প্রশ্নের উত্তর লিখে প্রকাশ করুন এবং জমা পড়া লেখা পড়ে সিদ্ধান্ত নিন — সাইটে কিছুই নিজে থেকে প্রকাশ পায় না।</p>
+<p class="submit-intro">এই এক পাতাতেই সাইটের সব কাজ: কনটেন্টের হিসাব, ইউটিউবে ভিডিও যোগ, পাঠকের মন্তব্য ও প্রশ্নের অনুমোদন, জমা পড়া লেখা এবং নিজের লেখা প্রকাশ। সাইটে কিছুই নিজে থেকে প্রকাশ পায় না।</p>
 </div>
 <div class="admin-quote">
 <p>«আপনার প্রতিপালকের পথে আহ্বান করুন জ্ঞান ও সুন্দর উপদেশ দিয়ে»</p>
@@ -854,58 +942,213 @@ html[data-theme="light"] .cm-gate-note a{color:var(--ad-gold)}
 <div class="admin-gate-wrap">
 <form class="admin-gate" id="admin-gate" novalidate>
 <canvas aria-hidden="true" class="admin-horizon" id="admin-gate-3d"></canvas>
-<span class="ad-gate-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke-linecap="round"/></svg></span>
+<span class="ad-gate-icon" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect height="9.5" rx="2" width="15" x="4.5" y="10.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke-linecap="round"/></svg></span>
 <h2>প্রবেশ করুন</h2>
-<p class="ad-gate-note">পরিচালকের পাসওয়ার্ড দিয়ে ঢুকলে পর্যালোচনার তালিকা খুলে যাবে।</p>
+<p class="ad-gate-note">একবার পাসওয়ার্ড দিলেই এই পাতার সব অংশ খুলে যাবে।</p>
 <label for="admin-password">পরিচালকের পাসওয়ার্ড</label>
 <input autocomplete="current-password" id="admin-password" maxlength="200" placeholder="এখানে লিখুন" required type="password">
 <button id="admin-enter" type="submit">দেখুন</button>
 <p class="admin-status" data-admin-status role="status" aria-live="polite"></p>
-<!-- The sign-in card is the only thing on the page before the password is
-     accepted, so it also carries the door to the reader's own section: a person
-     who opens this address by mistake should not be stuck. -->
 <p class="cm-gate-note">অ্যাডমিন নন? <a href="own-writing.html">«নিজের লেখা» পড়তে যান</a> · <a href="index.html">সাইটে ফিরুন</a></p>
 </form>
 </div>
 
-<aside class="admin-brief" aria-label="এই পাতা কী করে">
+<aside class="admin-brief" aria-label="এই পাতায় কী করবেন">
 <h2>এই পাতায় যা করবেন</h2>
 <ul>
-<li><span><b>অনুমোদন করুন</b> — মন্তব্য অনুমোদনের পরই সাইটে দেখা যায়, তার আগে নয়।</span></li>
-<li><span><b>উত্তর দিয়ে প্রকাশ করুন</b> — পাঠকের প্রশ্নের উত্তর লিখে অনুমোদন করলেই তা সাইটে যুক্ত হয়।</span></li>
-<li><span><b>জমা পড়া লেখা</b> — গৃহীত হলেও লেখা নিজে থেকে প্রকাশ পায় না; আলাদাভাবে আমদানি করতে হয়।</span></li>
-<li><span><b>পাসওয়ার্ড</b> ব্রাউজারে সংরক্ষণ হয় না; প্রতিবার লিখতে হয়।</span></li>
+<li><span><b>মন্তব্য</b> — অনুমোদনের পরই পাঠকের মন্তব্য সাইটে দেখা যায়, তার আগে নয়।</span></li>
+<li><span><b>প্রশ্ন ও উত্তর</b> — পাঠকের প্রশ্নের উত্তর লিখে প্রকাশ করুন।</span></li>
+<li><span><b>ভিডিও</b> — ইউটিউবের লিংক পেস্ট করলেই সাইটের ভিডিও পাতায় সবার আগে দেখা যাবে।</span></li>
+<li><span><b>নিজের লেখা</b> — লিখুন, খসড়া রাখুন বা প্রকাশ করুন; প্রকাশের সঙ্গে সঙ্গেই সাইটে যুক্ত হয়।</span></li>
+<li><span><b>পাসওয়ার্ড</b> ব্রাউজারে সংরক্ষণ হয় না; ট্যাব বন্ধ হলে আবার লিখতে হয়।</span></li>
 </ul>
 </aside>
 </div>
 
 <div class="ad-unlocked" role="status">
-<span class="ad-stat-ic" aria-hidden="true" style="--ad-tone:var(--ad-green);width:36px;height:36px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-<div><b>পরিচালক হিসেবে ঢোকা হয়েছে</b><p>নিচের তালিকা থেকে অনুমোদন করুন বা উত্তর লিখুন।</p></div>
+<span class="ad-stat-ic" aria-hidden="true" style="--ad-tone:var(--ad-green);width:36px;height:36px"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+<div><b>পরিচালক হিসেবে ঢোকা হয়েছে</b><p>উপরের অংশ বেছে নিন — সব একই পাতায়।</p></div>
 <button class="ad-exit" id="admin-signout" type="button">বেরিয়ে যান</button>
 </div>
 
 <div hidden id="admin-panel">
-<section class="ad-stats" aria-label="অপেক্ষমাণ সংখ্যা">
-<article class="ad-stat" data-tone="green">
-<span class="ad-stat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-4.5A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z" stroke-linejoin="round"/></svg></span>
-<div><p class="ad-stat-label">অপেক্ষমাণ মন্তব্য</p><p class="ad-stat-value" data-admin-count="comments">—</p><p class="ad-stat-note">শেষ লোডে গোনা</p></div>
-</article>
-<article class="ad-stat" data-tone="blue">
-<span class="ad-stat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 3.9 2.4c-.8.5-1.2 1-1.2 2" stroke-linecap="round"/><path d="M12 17h.01" stroke-linecap="round"/></svg></span>
-<div><p class="ad-stat-label">উত্তরের অপেক্ষায়</p><p class="ad-stat-value" data-admin-count="questions">—</p><p class="ad-stat-note">শেষ লোডে গোনা</p></div>
-</article>
-<article class="ad-stat" data-tone="purple">
-<span class="ad-stat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M13 4v5h5" stroke-linejoin="round"/></svg></span>
-<div><p class="ad-stat-label">নতুন জমা</p><p class="ad-stat-value" data-admin-count="writings">—</p><p class="ad-stat-note">শেষ লোডে গোনা</p></div>
-</article>
-<article class="ad-stat" data-tone="gold">
-<span class="ad-stat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg></span>
-<div><p class="ad-stat-label">এই তালিকায়</p><p class="ad-stat-value" data-admin-count="visible">—</p><p class="ad-stat-note">নিচে যা দেখছেন</p></div>
-</article>
+
+<!-- ── overview ─────────────────────────────────────────────────────────── -->
+<section class="cm-view" id="cms-view-overview">
+<section class="ad-welcome" aria-labelledby="console-welcome-title">
+<div>
+<p class="ad-welcome-kicker">DAWAH X · পরিচালক</p>
+<h2 id="console-welcome-title">আজকের কাজ</h2>
+<p>সত্যের জ্ঞান ছড়িয়ে দিন — কনটেন্ট, প্রশ্ন ও ভিডিওর হিসাব এক জায়গায়।</p>
+</div>
+<div class="ad-welcome-date"><b data-cms-today>—</b><small data-cms-clock></small></div>
+</section>
+
+<section class="ad-stats" aria-label="পরিসংখ্যান">
+<article class="ad-stat" data-tone="green"><span class="ad-stat-ic" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" stroke-linejoin="round"/><path d="M8 3v18" stroke-linecap="round"/></svg></span><div><p class="ad-stat-label">কুরআন ও হাদিস</p><p class="ad-stat-value" data-cms-stat="scripture">—</p><p class="ad-stat-note" data-cms-note="scripture">দুই গ্রন্থের মোট পাঠ</p></div></article>
+<article class="ad-stat" data-tone="blue"><span class="ad-stat-ic" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M13 4v5h5" stroke-linejoin="round"/></svg></span><div><p class="ad-stat-label">ফতোয়া ও প্রবন্ধ</p><p class="ad-stat-value" data-cms-stat="writing">—</p><p class="ad-stat-note" data-cms-note="writing">সাইটে প্রকাশিত</p></div></article>
+<article class="ad-stat" data-tone="purple"><span class="ad-stat-ic" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 3.9 2.4c-.8.5-1.2 1-1.2 2" stroke-linecap="round"/><path d="M12 17h.01" stroke-linecap="round"/></svg></span><div><p class="ad-stat-label">প্রশ্নোত্তর</p><p class="ad-stat-value" data-cms-stat="questions">—</p><p class="ad-stat-note" data-cms-note="questions">লাইব্রেরিতে মোট</p></div></article>
+<article class="ad-stat" data-tone="gold"><span class="ad-stat-ic" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect height="13" rx="4" width="19" x="2.5" y="5.5"/><path d="m10 9.5 4.5 2.5-4.5 2.5z" stroke-linejoin="round"/></svg></span><div><p class="ad-stat-label">ইউটিউব ভিডিও</p><p class="ad-stat-value" data-cms-stat="videos">—</p><p class="ad-stat-note" data-cms-note="videos">সর্বশেষ ২৪ ঘণ্টায়</p></div></article>
 </section>
 
 <div class="ad-grid">
+<section class="ad-panel" aria-labelledby="cms-lib-title">
+<div class="ad-panel-head"><h2 id="cms-lib-title">কনটেন্ট লাইব্রেরি</h2><span class="ad-panel-hint">সাইটের নিজের ফাইল থেকে গোনা</span></div>
+<div class="ad-panel-body"><div class="cm-lib" data-cms-library></div></div>
+</section>
+
+<aside class="ad-grid-rail" aria-label="দ্রুত কাজ">
+<section class="ad-panel">
+<div class="ad-panel-head"><h2>দ্রুত কাজ</h2></div>
+<div class="ad-panel-body">
+<ul class="ad-rail-list">
+<li><button class="ad-shortcut" data-manage="comments" data-tone="blue" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-4.5A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z" stroke-linejoin="round"/></svg>মন্তব্য দেখুন<span data-count-slot="comments">—</span><span class="ad-badge" data-admin-count="comments"></span></button></li>
+<li><button class="ad-shortcut" data-manage="questions" data-tone="purple" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 3.9 2.4c-.8.5-1.2 1-1.2 2" stroke-linecap="round"/><path d="M12 17h.01" stroke-linecap="round"/></svg>প্রশ্নের উত্তর<span data-count-slot="questions">—</span><span class="ad-badge" data-admin-count="questions"></span></button></li>
+<li><button class="ad-shortcut" data-manage="writings" data-tone="green" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M13 4v5h5" stroke-linejoin="round"/></svg>জমা পড়া লেখা<span data-count-slot="writings">—</span><span class="ad-badge" data-admin-count="writings"></span></button></li>
+<li><button class="ad-shortcut" data-manage="own" data-tone="gold" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke-linejoin="round"/><path d="M14 5.5 18.5 10" stroke-linecap="round"/></svg>নিজের লেখা লিখুন<span>সম্পাদনা</span></button></li>
+<li><a class="ad-shortcut" href="index.html"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10.5V20h13v-9.5" stroke-linejoin="round"/></svg>সাইটের হোম<span>দেখুন</span></a></li>
+</ul>
+</div>
+</section>
+<section class="ad-panel">
+<div class="ad-panel-head"><h2>সাম্প্রতিক কার্যক্রম</h2></div>
+<div class="ad-panel-body">
+<ol class="ad-activity" data-admin-activity></ol>
+<p class="ad-activity-empty" data-admin-activity-empty>লগইন করার পর নতুন মন্তব্য, প্রশ্ন ও জমা পড়া লেখা এখানে দেখা যাবে।</p>
+<p class="cm-note">এটি এই ট্যাবে যা লোড হয়েছে তার সারসংক্ষেপ — বানানো সময় নয়।</p>
+<noscript><p class="cm-note">এই তালিকা দেখতে জাভাস্ক্রিপ্ট চালু রাখুন।</p></noscript>
+</div>
+</section>
+</aside>
+</div>
+
+<div class="ad-grid">
+<section class="ad-panel" aria-labelledby="cms-chart-title">
+<div class="ad-panel-head"><h2 id="cms-chart-title">নতুন ভিডিও — দিনপ্রতি</h2>
+<div class="cm-chart-period" role="group" aria-label="সময়"><button aria-pressed="true" data-cm-days="7" type="button">৭ দিন</button><button aria-pressed="false" data-cm-days="30" type="button">৩০ দিন</button><button aria-pressed="false" data-cm-days="60" type="button">৬০ দিন</button></div>
+</div>
+<div class="ad-panel-body">
+<div class="cm-chart" data-cms-chart><p class="cm-empty">লেখচিত্র আনার জন্য content-history.json দরকার।</p></div>
+<div class="cm-chart-legend"><span><b data-cms-chart-total>—</b> এই সময়ে যোগ হয়েছে</span><span>দিনপ্রতি গড় <b data-cms-chart-avg>—</b></span><span>সর্বোচ্চ <b data-cms-chart-max>—</b></span></div>
+</div>
+</section>
+<section class="ad-panel" aria-labelledby="cms-diag-title">
+<div class="ad-panel-head"><h2 id="cms-diag-title">সার্ভার ও সংযোগ</h2><span class="ad-panel-hint">প্রকৃত পরীক্ষা</span></div>
+<div class="ad-panel-body">
+<div class="cm-kv" data-cms-health><div><span>অবস্থা</span><b>লগইন করার পর দেখা যাবে</b></div></div>
+<details class="admin-diag" id="admin-diagnostics" hidden>
+<summary>বিস্তারিত সংযোগ পরীক্ষা</summary>
+<div data-admin-diag-body></div>
+<p class="admin-diag-help">এটি আপনার Worker-এ ছোট অনুরোধ পাঠিয়ে দেখে কোন ধাপে সমস্যা। কোনো পাঠকের লেখা এখানে আসে না। নতুন ট্যাবে সরাসরি দেখতে চাইলে: <a href="https://dawahx-assistant.www-mdrazu55555.workers.dev/version" rel="noopener noreferrer" target="_blank">/version</a> — এখানে <code>routes</code> তালিকা দেখালে ডিপ্লয় ঠিক আছে।</p>
+<button id="admin-diagnose" type="button">আবার পরীক্ষা করুন</button>
+</details>
+<p class="admin-diag-help">প্রথমে ঢুকুন; তারপর সংযোগ পরীক্ষা নিজে থেকেই চলে যাবে।</p>
+</div>
+</section>
+</div>
+</section>
+
+<!-- ── content ──────────────────────────────────────────────────────────── -->
+<section class="cm-view" id="cms-view-collection" hidden>
+<header class="ad-panel">
+<div class="ad-panel-head"><h2>কনটেন্ট ব্যবস্থাপনা</h2><span class="ad-panel-hint">কুরআন · হাদিস · ফতোয়া · প্রবন্ধ · বই</span></div>
+<div class="ad-panel-body">
+<p class="cm-note">এই পাঁচটি অংশ সাইটের নিজের ফাইল থেকে তৈরি হয় — import ও build স্ক্রিপ্ট দিয়ে, যাতে প্রতিটি পাঠের উৎস যাচাই করা যায়। এখানে সংখ্যা, ধরনভেদে ভাগ ও পড়ার পাতার লিংক দেখা যায়; ফাইল হাতে সম্পাদনা করে প্রকাশ করা হয় না, কারণ তাতে উৎসের হিসাব হারিয়ে যেতে পারে।</p>
+<div class="cm-lib" data-cms-collection></div>
+</div>
+</header>
+
+<div class="ad-grid">
+<section class="ad-panel">
+<div class="ad-panel-head"><h2>হাদিস — كتاب অনুযায়ী</h2></div>
+<div class="ad-panel-body"><div class="cm-kv" data-cms-hadith-books></div></div>
+</section>
+<section class="ad-panel">
+<div class="ad-panel-head"><h2>বইয়ের সংগ্রহ</h2></div>
+<div class="ad-panel-body"><div class="cm-kv" data-cms-books></div></div>
+</section>
+</div>
+
+<section class="ad-panel">
+<div class="ad-panel-head"><h2>কোন পাতায় কী দেখবেন</h2></div>
+<div class="ad-panel-body">
+<ul class="ad-rail-list">
+<li><a class="ad-shortcut" data-tone="green" href="quran.html"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" stroke-linejoin="round"/></svg>কুরআন<span data-cms-stat="quran">—</span></a></li>
+<li><a class="ad-shortcut" data-tone="blue" href="hadith.html"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M13 4v5h5" stroke-linejoin="round"/></svg>হাদিস<span data-cms-stat="hadith">—</span></a></li>
+<li><a class="ad-shortcut" data-tone="purple" href="fatwa.html"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 3.9 2.4c-.8.5-1.2 1-1.2 2" stroke-linecap="round"/><path d="M12 17h.01" stroke-linecap="round"/></svg>ফতোয়া<span data-cms-stat="fatwa">—</span></a></li>
+<li><a class="ad-shortcut" data-tone="gold" href="topics.html"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>প্রবন্ধ<span data-cms-stat="articles">—</span></a></li>
+<li><a class="ad-shortcut" href="islamic-books.html"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" stroke-linejoin="round"/><path d="M8 3v18" stroke-linecap="round"/></svg>বই ও রিডার<span data-cms-stat="books">—</span></a></li>
+<li><a class="ad-shortcut" href="answers.html"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-4.5A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z" stroke-linejoin="round"/></svg>প্রশ্নোত্তর<span data-cms-stat="questions">—</span></a></li>
+</ul>
+</div>
+</section>
+</section>
+
+<!-- ── youtube ──────────────────────────────────────────────────────────── -->
+<section class="cm-view" id="cms-view-youtube" hidden>
+<section class="ad-panel" aria-labelledby="cms-add-title">
+<div class="ad-panel-head"><h2 id="cms-add-title">ভিডিও যোগ করুন</h2><span class="ad-panel-hint">লিংক দিলেই সাইটে</span></div>
+<div class="ad-panel-body">
+<form class="cm-video-form" id="cms-video-form" novalidate>
+<label for="cms-video-url">ইউটিউবের লিংক</label>
+<input autocomplete="off" id="cms-video-url" inputmode="url" name="video-url" placeholder="https://www.youtube.com/watch?v=… বা https://youtu.be/…" required type="url">
+<div class="cm-video-row">
+<button id="cms-video-add" type="submit">যোগ করুন</button>
+<small>watch, youtu.be, shorts, live — যেকোনো রকম লিংক চলবে। যোগ করার পরই videos.html-এ সবার আগে দেখা যাবে; নতুন করে ডিপ্লয় করতে হবে না।</small>
+</div>
+<p class="admin-status" data-cms-video-message role="status" aria-live="polite"></p>
+</form>
+</div>
+</section>
+
+<section class="ad-panel" aria-labelledby="cms-owner-videos-title">
+<div class="ad-panel-head"><h2 id="cms-owner-videos-title">প্যানেল থেকে যোগ করা ভিডিও</h2><span class="ad-panel-hint" data-cms-owner-videos-count></span></div>
+<div class="ad-panel-body"><div data-cms-owner-videos></div></div>
+</section>
+
+<section class="cm-sync" aria-labelledby="cms-sync-title">
+<div class="cm-sync-head"><b id="cms-sync-title">স্বয়ংক্রিয় সিঙ্ক</b><span class="cm-sync-state" data-cms-sync-state>চলছে</span></div>
+<ol>
+<li>প্রতি ৫ মিনিটে চ্যানেলের পাবলিক আপলোড-ফিড পড়া হয় (API key লাগে না)।</li>
+<li>নতুন ভিডিও <code>youtube-videos.json</code>-এ যোগ হয়ে সাইটে যায়; পুরোনো কিছু মুছে যায় না।</li>
+<li>প্রতি ৬ ঘণ্টায় পুরোনো ভিডিও পালাক্রমে যাচাই হয় — অনুপলব্ধ হলে ব্লকলিস্টে যায়।</li>
+</ol>
+<div class="cm-sync-actions">
+<a href="https://github.com/Ebrahim-ead/DAWAH-X/actions/workflows/update-videos.yml" rel="noopener noreferrer" target="_blank">সিঙ্কের রান দেখুন ↗</a>
+<a href="https://github.com/Ebrahim-ead/DAWAH-X/actions/workflows/update-videos.yml" rel="noopener noreferrer" target="_blank">এখনই হালনাগাদ চালান ↗</a>
+<button id="cms-reload" type="button">সংখ্যা আবার পড়ুন</button>
+</div>
+<p class="cm-note">হালনাগাদ এককথায় “এখানেই” বোতাম নয়: GitHub Actions-এর রান কয়েক সেকেন্ড লাগায়, তাই উপরের লিংকে রান শুরু করে এখানে ফিরে <b>সংখ্যা আবার পড়ুন</b> চাপুন। কোনো টোকেন এই পাতায় রাখা হয় না।</p>
+</section>
+
+<section class="ad-stats" aria-label="ভিডিওর পরিসংখ্যান">
+<article class="ad-stat" data-tone="green"><div><p class="ad-stat-label">মোট ভিডিও</p><p class="ad-stat-value" data-cms-stat="videos">—</p><p class="ad-stat-note">ছয় চ্যানেল মিলিয়ে</p></div></article>
+<article class="ad-stat" data-tone="blue"><div><p class="ad-stat-label">শেষ ২৪ ঘণ্টায়</p><p class="ad-stat-value" data-cms-video="day">—</p><p class="ad-stat-note">নতুন আপলোড</p></div></article>
+<article class="ad-stat" data-tone="purple"><div><p class="ad-stat-label">শেষ ৭ দিনে</p><p class="ad-stat-value" data-cms-video="week">—</p><p class="ad-stat-note">নতুন আপলোড</p></div></article>
+<article class="ad-stat" data-tone="gold"><div><p class="ad-stat-label">এই মুহূর্তে লাইভ</p><p class="ad-stat-value" data-cms-video="liveNow">—</p><p class="ad-stat-note">live.json অনুযায়ী</p></div></article>
+</section>
+
+<div class="ad-grid">
+<section class="ad-panel">
+<div class="ad-panel-head"><h2>চ্যানেলভেদে</h2><span class="ad-panel-hint">মোট · ২৪ ঘণ্টা · ৭ দিন</span></div>
+<div class="ad-panel-body"><div class="cm-channels" data-cms-channels></div>
+<p class="cm-note">চ্যানেল যোগ বা বাদ দিতে <code>tools/video-channels.json</code> সম্পাদনা করে সিঙ্ক চালান।</p></div>
+</section>
+<aside class="ad-grid-rail">
+<section class="ad-panel">
+<div class="ad-panel-head"><h2>সর্বশেষ যোগ হওয়া</h2></div>
+<div class="ad-panel-body"><div class="cm-videos" data-cms-newest-added></div></div>
+</section>
+<section class="ad-panel">
+<div class="ad-panel-head"><h2>স্বাস্থ্য</h2></div>
+<div class="ad-panel-body"><div class="cm-kv" data-cms-video-health></div></div>
+</section>
+</aside>
+</div>
+</section>
+
+<!-- ── review: comments / questions / writings / own ─────────────────────── -->
+<section class="cm-view" id="cms-view-manage" hidden>
 <section class="ad-panel" aria-labelledby="admin-review-title">
 <div class="ad-panel-head">
 <h2 id="admin-review-title">পর্যালোচনার তালিকা</h2>
@@ -919,11 +1162,12 @@ html[data-theme="light"] .cm-gate-note a{color:var(--ad-gold)}
 <button aria-pressed="false" data-mode="own" type="button">নিজের লেখা</button>
 </div>
 <div class="admin-tabs" id="admin-filters" role="group" aria-label="অবস্থা"></div>
+<p class="cm-count">এই তালিকায় <b data-admin-count="visible">—</b></p>
 <div id="admin-list"></div>
 </div>
 </section>
 
-<section class="ad-panel admin-editor" id="admin-own-editor" hidden aria-labelledby="admin-own-title">
+<section class="ad-panel admin-editor" hidden id="admin-own-editor" aria-labelledby="admin-own-title">
 <div class="ad-panel-head">
 <h2 id="admin-own-title">নিজের লেখা — লেখা ও প্রকাশ</h2>
 <span class="ad-panel-hint">লেখাটি সেই মুহূর্তে «নিজের লেখা» বিভাগে যুক্ত হবে</span>
@@ -985,43 +1229,8 @@ html[data-theme="light"] .cm-gate-note a{color:var(--ad-gold)}
 <div class="ad-own-list" data-own-list></div>
 </div>
 </section>
-
-<aside class="ad-grid-rail" aria-label="দ্রুত কাজ">
-<section class="ad-panel">
-<div class="ad-panel-head"><h2>দ্রুত কাজ</h2></div>
-<div class="ad-panel-body">
-<ul class="ad-rail-list">
-<li><button class="ad-shortcut" data-admin-jump="review" type="button" data-tone="blue"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke-linejoin="round"/></svg>পর্যালোচনার তালিকা<span>দেখুন</span></button></li>
-<li><a class="ad-shortcut" data-tone="green" href="answers.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>প্রকাশিত প্রশ্নোত্তর<span>দেখুন</span></a></li>
-<li><a class="ad-shortcut" data-tone="purple" href="ask.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 3.9 2.4c-.8.5-1.2 1-1.2 2" stroke-linecap="round"/><path d="M12 17h.01" stroke-linecap="round"/></svg>প্রশ্নের পাতা<span>দেখুন</span></a></li>
-<li><a class="ad-shortcut" data-tone="gold" href="submit-writing.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M13 4v5h5" stroke-linejoin="round"/></svg>লেখা জমার ফর্ম<span>দেখুন</span></a></li>
-<li><a class="ad-shortcut" href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11.5 12 4l9 7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10.5V20h13v-9.5" stroke-linejoin="round"/></svg>সাইটের হোম<span>দেখুন</span></a></li>
-</ul>
-</div>
 </section>
 
-<section class="ad-panel">
-<div class="ad-panel-head"><h2>সাম্প্রতিক কার্যক্রম</h2></div>
-<div class="ad-panel-body">
-<ol class="ad-activity" data-admin-activity></ol>
-<p class="ad-activity-empty" data-admin-activity-empty>তালিকা লোড হলে সর্বশেষ জমাগুলো এখানে দেখা যাবে।</p>
-</div>
-</section>
-
-<section class="ad-panel">
-<div class="ad-panel-head"><h2>সংযোগ পরীক্ষা</h2></div>
-<div class="ad-panel-body">
-<details class="admin-diag" id="admin-diagnostics" hidden>
-<summary>কিছু কাজ না করলে এখানে দেখুন</summary>
-<div data-admin-diag-body></div>
-<p class="admin-diag-help">এটি আপনার Worker-এ সরাসরি ছোট ছোট অনুরোধ পাঠিয়ে দেখায় কোন ধাপে সমস্যা। কোনো পাঠকের লেখা এখানে আসে না। পাসওয়ার্ড দিয়ে ঢোকার পর স্বয়ংক্রিয়ভাবে চলে; আবার চালাতে চাইলে নিচের বোতাম। নতুন ট্যাবে সরাসরি দেখতে চাইলে: <a href="https://dawahx-assistant.www-mdrazu55555.workers.dev/version" rel="noopener noreferrer" target="_blank">/version</a> — এখানে <code>routes</code> তালিকা দেখালে নতুন ডিপ্লয় ঠিক আছে, পুরোনো ডিপ্লয়ে ৪০৪ আসবে।</p>
-<button id="admin-diagnose" type="button">আবার পরীক্ষা করুন</button>
-</details>
-<p class="admin-diag-help">প্রথমে ঢুকুন; তারপর সংযোগ পরীক্ষা নিজে থেকেই চলে যাবে।</p>
-</div>
-</section>
-</aside>
-</div>
 </div>
 </main>
 </div>
@@ -1030,6 +1239,8 @@ html[data-theme="light"] .cm-gate-note a{color:var(--ad-gold)}
 <script src="admin-session.js" defer></script>
 <script src="admin-gate-3d.js" defer></script>
 <script src="admin-diagnostics.js" defer></script>
-<script src="writing-markdown.js" defer></script><script src="admin.js" defer></script>
+<script src="writing-markdown.js" defer></script>
+<script src="admin-cms.js" defer></script>
+<script src="admin.js" defer></script>
 </body>
 </html>

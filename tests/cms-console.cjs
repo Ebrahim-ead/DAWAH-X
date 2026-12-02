@@ -1,6 +1,7 @@
 'use strict';
-// cms.html is the management half of the owner's console, next to admin.html's
-// review half. This test holds three promises in place:
+// admin.html is the owner's console. It used to be two pages (a review half and
+// a management half); they are one page now, and this test holds the same three
+// promises in place for the merged page:
 //
 //   1. every figure on the page comes from a real file (content-index.json /
 //      content-history.json) or a real Worker answer — no typed-in numbers;
@@ -15,7 +16,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
-const html = read('cms.html');
+const html = read('admin.html');
 const js = read('admin-cms.js');
 const index = JSON.parse(read('content-index.json'));
 const history = JSON.parse(read('content-history.json'));
@@ -38,13 +39,16 @@ for (const [, href] of html.matchAll(/<link[^>]+href="([^"?#]+)"/g)) {
   assert(fs.existsSync(path.join(root, href)), 'cms.html loads an existing file: ' + href);
 }
 
-// The console's own stylesheet is shared, so both pages look like one product.
+// The console's own stylesheets, in the order the page declares them.
 assert(/<style id="ad-cms">/.test(html), 'the page carries the management styles');
 const cmsStart = html.indexOf('<style id="ad-cms">');
 const base = html.slice(html.indexOf('<style>'), cmsStart);
 const cmsStyle = html.slice(cmsStart, html.indexOf('</style>', cmsStart));
+const mergeStart = html.indexOf('<style id="ad-merge">');
+const mergeStyle = mergeStart > 0 ? html.slice(mergeStart, html.indexOf('</style>', mergeStart)) : '';
 assert(base.includes('--ad-bg'), 'the shared console tokens are present');
 assert.equal(cmsStyle.split('{').length, cmsStyle.split('}').length, 'the management stylesheet is balanced');
+assert.equal(mergeStyle.split('{').length, mergeStyle.split('}').length, 'the merge-fix stylesheet is balanced');
 
 // --- 2. the script and the page are wired together ---------------------------
 for (const [, id] of js.matchAll(/getElementById\('([^']+)'\)/g)) {
@@ -60,12 +64,18 @@ for (const [, selector] of js.matchAll(/\$\('(\[[^']+\])'\)/g)) {
 for (const [hook] of html.matchAll(/data-(cms-[a-z-]+|cm-[a-z-]+)/g)) {
   assert(js.includes(hook), 'admin-cms.js uses ' + hook);
 }
-// The three things the console must be able to do from here.
-assert(/'set'/.test(js) && /'delete'/.test(js), 'rows can be approved, rejected, published or removed');
-assert(/action: 'list'/.test(js), 'rows are listed through the guarded routes');
-assert(/\/admin\/comments/.test(js) && /\/admin\/questions/.test(js) && /\/admin\/writings/.test(js) && /\/admin\/own/.test(js), 'it talks to the real admin routes');
-assert(/401/.test(js), 'a rejected password sends the owner back to the gate');
-assert(/DawahxAdminSession/.test(js), 'signing in once covers both console pages');
+// The three things the console must be able to do from here. The review list
+// itself lives in admin.js (it owned it before the merge), so the actions are
+// checked there; this script keeps the content, video and pending-count duties.
+const review = read('admin.js');
+assert(/'set'/.test(review) && /'delete'/.test(review), 'rows can be approved, rejected, published or removed');
+assert(/action: 'list'/.test(review) && /action: 'list'/.test(js), 'rows are listed through the guarded routes');
+for (const route of ['/admin/comments', '/admin/questions', '/admin/writings', '/admin/own']) {
+  assert(review.includes(route) || js.includes(route), 'the console talks to ' + route);
+}
+assert(/401/.test(js) && /401/.test(review), 'a rejected password sends the owner back to the gate');
+assert(/DawahxAdminSession/.test(js), 'signing in once covers the whole console');
+assert(read('admin.js').includes('DawahxAdminSession'), 'both halves share that one session');
 assert(!/localStorage|sessionStorage/.test(js), 'the page logic never stores the password itself');
 assert(/session\?\.clear\(\)/.test(js), 'signing out clears the shared session');
 assert(/data-admin-auth', 'out'/.test(js), 'and marks the document signed out');
@@ -100,7 +110,7 @@ assert.deepEqual(wide, [], 'no rigid wide grid can force a horizontal scroll');
 // hidden. The closed state must be in the markup and in the stylesheet.
 assert(/<html lang="bn" data-admin-auth="out">/.test(html), 'cms.html starts closed, before any script runs');
 assert(html.indexOf('data-admin-auth="out"') < html.indexOf('<style'), 'the closed state is declared before the first style');
-for (const selector of ['.ad-rail', '.ad-top', '.ad-stats', '#cms-app']) {
+for (const selector of ['.ad-rail', '.ad-top', '.ad-stats', '#admin-panel']) {
   const rule = new RegExp('html:not\\(\\[data-admin-auth="in"\\]\\)[^{}]*' + selector.replace('.', '\\.') + '[^{}]*\\{[^}]*display:none');
   assert(rule.test(cmsStyle), 'the closed shell hides ' + selector);
 }
@@ -135,4 +145,4 @@ assert(/ownerVideos/.test(gallery), 'the gallery merges the owner list');
 assert(/DAWAHX_API/.test(read('app.js')), 'the Worker address is declared once for the gallery');
 assert(/CREATE TABLE IF NOT EXISTS videos/.test(read('ai-worker/comments-schema.sql')), 'the table is in the schema the owner already applies');
 
-console.log('cms.html: real figures only, every hook wired, one h1, no fixed widths, motion off, session shared with admin.html');
+console.log('admin.html (one console): real figures only, every hook wired, one h1, no fixed widths, motion off, one shared session, second page removed');

@@ -12,10 +12,13 @@
   const panel = document.getElementById('admin-panel');
   const listEl = document.getElementById('admin-list');
   const filtersEl = document.getElementById('admin-filters');
+  // The console is one page now: the rail and the tab strip switch both the
+  // review section (data-mode) and the whole panel view (data-manage).
   const tabs = [...document.querySelectorAll('[data-mode]')];
+  const viewButtons = [...document.querySelectorAll('[data-manage]')];
   const gateStatus = gate?.querySelector('[data-admin-status]');
   const messageEl = document.querySelector('[data-admin-message]');
-  const modeButtons = [...document.querySelectorAll('.ad-link[data-mode]')];
+  const modeButtons = [...document.querySelectorAll('.ad-link[data-mode], .ad-link[data-manage]')];
   const counts = new Map([...document.querySelectorAll('[data-admin-count]')].map(el => [el.dataset.adminCount, el]));
   const rail = document.getElementById('admin-rail');
   const burger = document.getElementById('admin-burger');
@@ -123,10 +126,24 @@
     if (empty) empty.hidden = newest.length > 0;
   }
 
+  // The two halves of this one page tell each other what happened with a small
+  // custom event. A browser (or a test harness) without CustomEvent simply
+  // skips the notification; nothing breaks.
+  function announce(name, detail) {
+    try {
+      if (typeof CustomEvent !== 'function' || typeof document.dispatchEvent !== 'function') return;
+      document.dispatchEvent(new CustomEvent(name, detail ? { detail } : undefined));
+    } catch (_) {}
+  }
+
   // The rail and the count cards both mirror state that only this script knows:
   // which section is open, and how many rows each pending list returned. They
   // hold the same data-* hooks, so one write updates every copy.
   function setCount(name, value) {
+    // A shortcut row shows the same number twice: a big count and a small badge.
+    for (const el of document.querySelectorAll('[data-count-slot="' + name + '"]')) {
+      el.textContent = Number.isFinite(value) ? new Intl.NumberFormat('bn-BD').format(value) : '—';
+    }
     for (const el of document.querySelectorAll('[data-admin-count="' + name + '"]')) {
       el.textContent = Number.isFinite(value) ? new Intl.NumberFormat('bn-BD').format(value) : '—';
       // The rail badge stays empty until a real number arrives, so it never
@@ -152,8 +169,20 @@
   }
 
   function syncSections() {
-    for (const button of [...modeButtons, ...tabs]) {
-      button.setAttribute('aria-pressed', button.dataset.mode === mode ? 'true' : 'false');
+    // One section at a time. A rail entry and a tab both name it with data-mode
+    // or data-manage, and both are pressed only while that section is open.
+    for (const button of [...modeButtons, ...tabs, ...viewButtons]) {
+      const name = button.dataset.mode || button.dataset.manage;
+      button.setAttribute('aria-pressed', name === mode ? 'true' : 'false');
+    }
+    // With one page there is one rail, so a section that is open must leave
+    // exactly one entry lit: clear the rail links that only point at the site.
+    for (const link of document.querySelectorAll('.ad-link[aria-current="page"]')) {
+      link.removeAttribute('aria-current');
+    }
+    // The shortcut rows borrow the rail's indicator, so they get the same state.
+    for (const button of document.querySelectorAll('.ad-shortcut[data-manage]')) {
+      button.setAttribute('aria-pressed', button.dataset.manage === mode ? 'true' : 'false');
     }
   }
 
@@ -664,6 +693,9 @@
       if (error.code === 'incorrect') {
         panel.hidden = true;
         password = '';
+        document.documentElement?.setAttribute('data-admin-auth', 'out');
+        document.body.classList.remove('admin-unlocked');
+        announce('dawahx:locked');
         shakeGate();
         say(gateStatus, 'পাসওয়ার্ড ঠিক নয়।', 'error');
         return;
@@ -864,6 +896,9 @@
       if (error.code === 'incorrect') {
         panel.hidden = true;
         password = '';
+        document.documentElement?.setAttribute('data-admin-auth', 'out');
+        document.body.classList.remove('admin-unlocked');
+        announce('dawahx:locked');
         shakeGate();
         say(gateStatus, 'পাসওয়ার্ড ঠিক নয়।', 'error');
         return;
@@ -872,26 +907,43 @@
     }
   }
 
-  for (const button of [...tabs, ...modeButtons]) {
-    button.addEventListener('click', () => {
-      mode = button.dataset.mode;
-      // The owner's articles open on what is already public; other sections on
-      // what is still waiting for a decision.
-      status = mode === 'own' ? 'published' : 'pending';
-      syncSections();
-      setRail(false);
-      renderFilters();
-      load();
-    });
+  // One function so a rail button, a tab and the router in admin-cms.js all open
+  // a section the same way.
+  function openSection(next) {
+    mode = next;
+    // The owner's articles open on what is already public; other sections on
+    // what is still waiting for a decision.
+    status = mode === 'own' ? 'published' : 'pending';
+    syncSections();
+    setRail(false);
+    renderFilters();
+    return load();
   }
+
+  for (const button of [...tabs, ...modeButtons, ...viewButtons]) {
+    // A rail entry that also names a panel (data-cms-view) is routed by
+    // admin-cms.js, which then announces the section — one request, not two.
+    if (button.dataset.cmsView) continue;
+    button.addEventListener('click', () => openSection(button.dataset.mode || button.dataset.manage));
+  }
+
+  // admin-cms.js owns the panel router (overview / content / youtube / review)
+  // and tells this script which review section to open.
+  document.addEventListener('dawahx:section', (event) => {
+    const next = event.detail && event.detail.mode;
+    if (!FILTERS[next]) return;
+    if (!password) {
+      mode = next;
+      syncSections();
+      renderFilters();
+      return;
+    }
+    openSection(next);
+  });
 
   burger?.addEventListener('click', () => setRail(!document.body.classList.contains('ad-rail-open')));
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') setRail(false);
-  });
-  document.querySelector('[data-admin-jump="review"]')?.addEventListener('click', () => {
-    setRail(false);
-    document.querySelector('.ad-grid .ad-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
   document.getElementById('admin-bell')?.addEventListener('click', () => {
     setRail(false);
@@ -905,25 +957,36 @@
     box.scrollIntoView({ block: 'center', behavior: 'smooth' });
   });
 
-  gate?.addEventListener('submit', async event => {
-    event.preventDefault();
-    password = passwordEl.value;
+  // One sign-in path for the whole page: the form's own submit, a code call from
+  // admin-cms.js and a resumed session all end here, so the secret is proved by
+  // exactly one request to the route that owns the check.
+  async function signIn(secret) {
+    password = typeof secret === 'string' && secret ? secret : passwordEl.value;
     if (!password) return say(gateStatus, 'পাসওয়ার্ড দিন।', 'error');
     enterBtn.disabled = true;
     enterBtn.dataset.busy = '';
     say(gateStatus, 'যাচাই করা হচ্ছে…', 'info');
     try {
-      await call('/admin/comments', { action: 'list', status: 'pending' });
+      const data = await call('/admin/comments', { action: 'list', status: 'pending' });
       say(gateStatus, '', '');
       passwordEl.value = '';
       // The Worker has just accepted this secret; keep it for this tab only so
-      // cms.html (and a reload here) do not ask for it again.
+      // the rest of the console and a reload do not ask for it again.
       window.DawahxAdminSession?.remember(password);
       document.documentElement?.setAttribute('data-admin-auth', 'in');
       panel.hidden = false;
       document.body.classList.add('admin-unlocked');
+      // The other half of the console lives on this same page and un-hides with
+      // the same attribute; tell it so (it is already on screen in the markup).
+      announce('dawahx:unlocked');
       renderFilters();
-      await load();
+      // The first list is the one this sign-in already fetched; showing it here
+      // keeps unlocking to a single request per route.
+      renderComments(Array.isArray(data.comments) ? data.comments : []);
+      say(messageEl, '');
+      // The rest of the dashboard's numbers, in the background: the lists are
+      // small and this is the only place they are needed.
+      loadCounts();
     } catch (error) {
       password = '';
       if (error.code !== 'rate_limit') shakeGate();
@@ -932,6 +995,11 @@
       enterBtn.disabled = false;
       delete enterBtn.dataset.busy;
     }
+  }
+
+  gate?.addEventListener('submit', event => {
+    event.preventDefault();
+    signIn(passwordEl.value);
   });
 
   signOut?.addEventListener('click', () => {
@@ -964,34 +1032,49 @@
     passwordEl.focus();
   });
 
-  // A session this tab already proved (it may have signed in on cms.html) means
+  // A session this tab already proved means
   // one password per tab, not one per page. The Worker still checks the secret:
   // a stale copy answers 401 and the gate comes back.
   // Coming back to this page in the same tab should not mean typing the secret
   // again. The Worker still decides whether it is valid: if this copy is stale,
   // the first request answers 401 and the gate comes back.
+  // The dashboard's own numbers. Every badge, card and the bell come from these
+  // four lists, counted the moment the owner is in; a failure leaves the badge
+  // empty rather than showing a guess.
+  const pendingKey = { comments: 'comments', questions: 'questions', writings: 'submissions', own: 'articles' };
+  async function loadCounts() {
+    // The pending comments were already fetched by the sign-in and are on screen;
+    // the other three are asked for here, once each.
+    const jobs = [
+      ['questions', '/admin/questions'],
+      ['writings', '/admin/writings'],
+      ['own', '/admin/own'],
+    ];
+    await Promise.all(jobs.map(async ([kind, route]) => {
+      try {
+        const data = await call(route, { action: 'list', status: 'pending' });
+        const rows = data[pendingKey[kind]];
+        setCount(kind, Array.isArray(rows) ? rows.length : NaN);
+      } catch (_) {
+        setCount(kind, NaN);
+      }
+    }));
+  }
+
+  // Both halves load this page. This script proves the secret (one request to the
+  // route that owns the check) and then opens the manager half with the same
+  // secret; the event carries no password, only the fact that the page is open.
+  window.DawahxConsole = { signIn };
+
   async function resume() {
     const remembered = window.DawahxAdminSession?.password;
     // Never take over a session that is already being used on this page.
     if (!remembered || password) return;
-    password = remembered;
-    enterBtn.disabled = true;
     say(gateStatus, 'আবার যাচাই করা হচ্ছে…', 'info');
-    try {
-      await call('/admin/comments', { action: 'list', status: 'pending' });
-      say(gateStatus, '', '');
-      panel.hidden = false;
-      document.body.classList.add('admin-unlocked');
-      document.documentElement?.setAttribute('data-admin-auth', 'in');
-      renderFilters();
-      await load();
-    } catch (error) {
-      password = '';
-      window.DawahxAdminSession?.clear();
-      say(gateStatus, error.code === 'incorrect' ? 'আবার পাসওয়ার্ড দিন।' : 'সংযোগ করা যায়নি; আবার পাসওয়ার্ড দিন।', 'info');
-    } finally {
-      enterBtn.disabled = false;
-    }
+    // The same path as a typed password: one request, and on failure the card
+    // comes back with its own words instead of a flash of an open page.
+    await signIn(remembered);
+    if (!password) say(gateStatus, 'আবার পাসওয়ার্ড দিন।', 'info');
   }
 
   syncSections();

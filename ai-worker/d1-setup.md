@@ -78,7 +78,7 @@ database or for reading exactly what will be created.
 
 ### Videos added from the panel (one extra table)
 
-`cms.html` can turn a pasted YouTube link into a video on `videos.html` with no
+`admin.html` (ইউটিউব → ভিডিও যোগ করুন) can turn a pasted YouTube link into a video on `videos.html` with no
 redeploy. Those rows live in the **comments** database, in a `videos` table that
 the same schema file now creates, so there is no fifth database to bind. If your
 database was created before this change, run the comments schema once more — it

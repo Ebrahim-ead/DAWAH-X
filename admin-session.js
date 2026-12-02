@@ -1,8 +1,7 @@
 /* One in-tab session for the owner's two pages.
  *
- * admin.html (the review console) and cms.html (content management) are one
- * console split over two pages, so signing in on either used to mean typing the
- * password again on the other. This module keeps the secret in this tab's
+ * admin.html is now the owner's single console (review + management), so this
+ * module is what keeps one unlock per tab and page. It keeps the secret in this tab's
  * memory — sessionStorage, never localStorage, never a file, never a cookie —
  * and drops it after 30 idle minutes, when the tab closes, or on sign-out.
  *
