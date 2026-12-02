@@ -1,0 +1,26 @@
+name: tmp-console-check
+on:
+  push:
+    paths: ['.github/workflows/tmp-console-check.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SITE: https://ebrahim-ead.github.io/DAWAH-X
+    steps:
+      - name: The live console is one page
+        run: |
+          set -e
+          curl -fsS -m 30 "$SITE/admin.html" -o /tmp/admin.html
+          echo "admin bytes: $(wc -c < /tmp/admin.html)"
+          grep -q 'id="admin-gate"' /tmp/admin.html
+          grep -q 'id="cms-video-form"' /tmp/admin.html
+          grep -q 'id="own-body"' /tmp/admin.html
+          grep -q 'data-admin-auth="out"' /tmp/admin.html
+          test "$(grep -c 'id="admin-gate"' /tmp/admin.html)" = 1
+          test "$(grep -c '<h1' /tmp/admin.html)" = 1
+          ! grep -q 'id="cms-gate"' /tmp/admin.html
+          ! grep -q 'href="cms.html"' /tmp/admin.html
+          code=$(curl -sS -m 30 -o /dev/null -w '%{http_code}' "$SITE/cms.html")
+          echo "cms.html -> $code"
+          echo "CONSOLE OK: one page, one gate, dashboard + video form + editor present"
