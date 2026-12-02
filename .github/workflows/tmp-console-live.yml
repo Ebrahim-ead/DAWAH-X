@@ -14,7 +14,7 @@ jobs:
           echo "sw: $(curl -sS --max-time 40 "https://ebrahim-ead.github.io/DAWAH-X/sw.js?cb=$GITHUB_RUN_ID" | grep -m1 -o 'v1[0-9][0-9]')"
           gates=$(printf '%s' "$body" | grep -c 'id="admin-gate"')
           echo "gates: $gates"
-          [ "$gates" = "1" ] || echo "::error::expected one gate, got $gates"
+          if [ "$gates" != "1" ]; then echo "::error::expected one gate, got $gates"; exit 1; fi
           for want in 'class="ad-who"' 'data-admin-signout' 'class="ad-rail-foot"' 'adGateIn' 'DawahxRail' 'ad-top-brand'; do
             if printf '%s' "$body" | grep -q "$want"; then echo "have: $want"; else echo "MISSING: $want"; fi
           done
