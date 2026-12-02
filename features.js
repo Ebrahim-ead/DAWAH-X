@@ -44,15 +44,6 @@
   const box=document.getElementById('read-video-links');for(const x of matches){const a=document.createElement('a');a.className='share-btn';a.href='videos.html?v='+encodeURIComponent(x.id);a.textContent=x.title.replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)));box.append(a)}
   document.getElementById('read-videos').hidden=false;
  }).catch(()=>{});
- const findVideos=document.getElementById('read-find-videos'),suggested=document.getElementById('read-suggested-videos');
- findVideos?.addEventListener('click',async()=>{
-  const title=(document.getElementById('read-title')?.textContent||'').trim();if(body.dataset.loaded!=='true'||!title||title.includes('লোড হচ্ছে'))return;
-  findVideos.disabled=true;suggested.textContent='খোঁজা হচ্ছে…';
-  try{const result=await SUGGEST.find(title.slice(0,200));if(!result)throw Error();const videos=await result.videos;suggested.replaceChildren();
-   if(!videos.length)suggested.textContent='শিরোনামের শব্দে কোনো ভিডিও পাওয়া যায়নি।';
-   for(const v of videos){const a=document.createElement('a');a.className='share-btn';a.href='videos.html?v='+encodeURIComponent(v.id);a.textContent=v.title;suggested.append(a)}
-  }catch(_){suggested.textContent='খোঁজা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'}finally{findVideos.disabled=false}
- });
  const report=document.getElementById('read-report');
  if(report){const url=new URL('s/'+key+'.html',location.href).href;report.href='https://wa.me/8801783543026?text='+encodeURIComponent('আসসালামু আলাইকুম। এই লেখায় একটি সংশোধন জানাতে চাই:\n'+url+'\nসংশোধনের বিবরণ: ');report.target='_blank';report.rel='noopener noreferrer'}
  const KEY='dawahx-progress',button=document.getElementById('read-complete'),display=document.getElementById('reading-progress');
