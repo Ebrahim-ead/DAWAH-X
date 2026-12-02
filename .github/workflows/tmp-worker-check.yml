@@ -1,0 +1,18 @@
+name: tmp worker check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: read the public video list
+        run: |
+          url='https://dawahx-assistant.www-mdrazu55555.workers.dev/videos'
+          body=$(curl -sS --max-time 40 "$url?cb=$GITHUB_RUN_ID") || { echo "::error::curl failed"; exit 1; }
+          echo "body: $body"
+          if echo "$body" | grep -q '"channel"'; then
+            echo "::error::the reply still carries a channel field"; exit 1
+          fi
+          echo "$body" | python3 -c "import json,sys; d=json.load(sys.stdin); v=d.get('videos',[]); print('videos:',len(v)); print('keys:', sorted({k for r in v for k in r})); assert all('channel' not in r for r in v)"
