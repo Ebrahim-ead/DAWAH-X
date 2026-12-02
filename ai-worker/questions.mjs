@@ -133,7 +133,7 @@ export async function reviewQuestions(request, env, origin) {
 
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return json({ error: 'unavailable' }, 403, origin);
-  if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit' }, 429, origin);
+  if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit', retry_after: 60 }, 429, origin);
 
   // Answers are long, so this limit is larger than the comment route's.
   const parsed = await readJson(request, ANSWER_MAX * 3 + 4096); // বাংলা ৩ বাইট/অক্ষর

@@ -90,8 +90,12 @@
     passwordEl.removeAttribute('aria-invalid');
   });
 
+  // One lane for the whole console (admin-queue.js): at most four requests in
+  // flight, and a 429 waits out the Worker's window instead of becoming «অনেকবার
+  // চেষ্টা হয়েছে». The message under the list says what is happening meanwhile.
+  const bnDigits = (n) => new Intl.NumberFormat('bn-BD').format(Number(n) || 0);
   async function call(path, payload) {
-    const res = await fetch(BASE + path, {
+    const res = await window.DawahxQueue.send(BASE + path, {
       method: 'POST',
       mode: 'cors',
       credentials: 'omit',
@@ -103,6 +107,8 @@
       // Worker decodes it before comparing digests.
       headers: { 'Content-Type': 'application/json', ...(password ? { 'X-Dawahx-Token': encodeURIComponent(password) } : {}) },
       body: JSON.stringify({ password, ...payload }),
+    }, {
+      onWait: (seconds) => say(messageEl, 'সার্ভার একটু অপেক্ষা করতে বলেছে — ' + bnDigits(seconds) + ' সেকেন্ড পরে আবার চেষ্টা হচ্ছে…', 'info'),
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) throw Object.assign(Error('incorrect'), { code: 'incorrect' });
@@ -110,6 +116,53 @@
     if (!res.ok) throw Object.assign(Error('failed'), { code: data.error || 'failed' });
     window.DawahxAdminSession?.touch();
     return data;
+  }
+
+  // The whole dashboard from one request, with an honest fallback.
+  //
+  // `/owner/dashboard` is the fast path: one password check and one answer for
+  // comments, questions, writings and the owner's articles. A Worker deployed
+  // before that route answers 404 (the origin gate lets it through because the
+  // token header is valid), and then the four older lists are asked instead —
+  // slowly, but never wrong. `single` tells the caller which happened so the
+  // counts are not asked for a second time.
+  async function openDashboard() {
+    try {
+      const data = await call('/owner/dashboard', {});
+      return {
+        single: true,
+        comments: Array.isArray(data.comments) ? data.comments : [],
+        counts: {
+          comments: Array.isArray(data.comments) ? data.comments.length : 0,
+          questions: Number(data.counts && data.counts.questions) || 0,
+          writings: Number(data.counts && data.counts.writings) || 0,
+          drafts: Number(data.counts && data.counts.drafts) || 0,
+        },
+        own: Array.isArray(data.articles)
+          ? { articles: data.articles, events: Array.isArray(data.events) ? data.events : [] }
+          : null,
+      };
+    } catch (error) {
+      // A refused password is the owner's business; everything else (an old
+      // Worker, a route that has not been deployed) falls back to the lists.
+      if (error.code === 'incorrect') throw error;
+      const [comments, questions, writings] = await Promise.all([
+        call('/admin/comments', { action: 'list', status: 'pending' }),
+        call('/admin/questions', { action: 'list', status: 'pending' }),
+        call('/admin/writings', { action: 'list', status: 'pending' }),
+      ]);
+      return {
+        single: false,
+        comments: Array.isArray(comments.comments) ? comments.comments : [],
+        counts: {
+          comments: Array.isArray(comments.comments) ? comments.comments.length : 0,
+          questions: Array.isArray(questions.questions) ? questions.questions.length : 0,
+          writings: Array.isArray(writings.submissions) ? writings.submissions.length : 0,
+          drafts: NaN,
+        },
+        own: null,
+      };
+    }
   }
 
   // Recent activity is the newest rows of whichever lists have been loaded —
@@ -677,9 +730,9 @@
     if (code === 'title_required') return 'শিরোনাম অন্তত তিন অক্ষরের দিন।';
     if (code === 'body_required') return 'লেখার ঘরটি খালি রাখা যাবে না।';
     if (code === 'conflict') return 'অন্য কোথাও থেকে লেখাটি বদলেছে — «সম্পাদনা» চেপে নতুন অবস্থাটি নিন।';
-    if (code === 'rate_limit') return 'অনেকবার চেষ্টা হয়েছে; একটু পরে আবার করুন।';
-    if (code === 'unavailable') return 'সংরক্ষণাগার এখন পাওয়া যাচ্ছে না।';
-    return 'সংরক্ষণ করা যায়নি।';
+    if (code === 'rate_limit') return 'সার্ভার এই মুহূর্তে বেশি অনুরোধ পেয়েছে — কয়েক সেকেন্ড পরে আবার সংরক্ষণ করুন।';
+    if (code === 'unavailable') return 'সংরক্ষণাগার এখন পাওয়া যাচ্ছে না — কিছুক্ষণ পরে আবার চেষ্টা করুন।';
+    return 'সংরক্ষণ করা যায়নি — একবার আবার চেষ্টা করুন।';
   }
 
   async function loadOwn() {
@@ -712,6 +765,18 @@
       }
       sayOwn(ownErrorText(error.code), 'error');
     }
+  }
+
+  // Put one saved article into the editor's own list without a second request.
+  function mergeOwnRow(row) {
+    const id = Number(row && row.id);
+    if (!id) return;
+    const next = Object.assign({}, row, { id });
+    const at = own.articles.findIndex((item) => Number(item.id) === id);
+    if (at >= 0) own.articles[at] = Object.assign({}, own.articles[at], next);
+    else own.articles.unshift(next);
+    own.articles.sort((a, b) => (Number(b.updated_at) || 0) - (Number(a.updated_at) || 0));
+    renderOwnList();
   }
 
   async function saveOwn(status, options) {
@@ -747,9 +812,9 @@
       // A save that publishes is the only save that changes what the site shows,
       // so the confirmation can be exact about it.
       const published = data.status === 'published';
-      const data2 = await call('/admin/own', { action: 'list' });
-      own.articles = Array.isArray(data2.articles) ? data2.articles : own.articles;
-      own.events = Array.isArray(data2.events) ? data2.events : own.events;
+      // The save's own answer is the saved row; the list is patched from it instead
+      // of asking the Worker for the whole collection a second time.
+      mergeOwnRow(data);
       const saved = own.articles.find((item) => item.id === own.selected);
       if (saved) {
         own.selected = saved.id;
@@ -780,10 +845,10 @@
     setOwnButtons(true);
     sayOwn('পরিবর্তন করা হচ্ছে…', 'info');
     try {
+      // The set route answers with the changed row, so the list is patched from it
+      // rather than fetched again — the same reason the save path does.
       await call('/admin/own', { action: 'set', id: article.id, status: next, clear_publish_at: next === 'published' });
-      const data = await call('/admin/own', { action: 'list' });
-      own.articles = Array.isArray(data.articles) ? data.articles : own.articles;
-      own.events = Array.isArray(data.events) ? data.events : own.events;
+      mergeOwnRow(Object.assign({}, article, { status: next }));
       const updated = own.articles.find((item) => item.id === article.id);
       if (updated && own.selected === article.id) {
         own.rev = Number(updated.updated_at) || own.rev;
@@ -904,8 +969,20 @@
         closeOn401();
         return;
       }
-      say(messageEl, error.code === 'rate_limit' ? 'অনেকবার চেষ্টা হয়েছে; একটু পরে আবার করুন।' : 'লোড করা যায়নি।', 'error');
+      say(messageEl, consoleErrorText(error.code), 'error');
     }
+  }
+
+  // One place that turns a refused request into one true sentence. A limit is not
+  // a fault, and a deployment missing a route is not the owner's mistake either —
+  // both say so, and both say what to do next. This is the honest replacement for
+  // the three different «লোড করা যায়নি / চেষ্টা হয়েছে» lines that used to be shown
+  // for the same cause.
+  function consoleErrorText(code) {
+    if (code === 'rate_limit') return 'সার্ভার এই মুহূর্তে বেশি অনুরোধ পেয়েছে — কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।';
+    if (code === 'unavailable') return 'সার্ভারের ডাটাবেস এখন পাওয়া যাচ্ছে না — কিছুক্ষণ পরে আবার চেষ্টা করুন।';
+    if (code === 'failed') return 'এই অংশটি লোড করা যায়নি — একবার আবার চেষ্টা করুন।';
+    return 'লোড করা যায়নি — একবার আবার চেষ্টা করুন।';
   }
 
   // One function so a rail button, a tab and the router in admin-cms.js all open
@@ -971,7 +1048,10 @@
     enterBtn.dataset.busy = '';
     say(gateStatus, 'যাচাই করা হচ্ছে…', 'info');
     try {
-      const data = await call('/admin/comments', { action: 'list', status: 'pending' });
+      // One request answers the whole dashboard (pending comments, questions,
+      // writings, the owner's articles). The individual routes are still asked
+      // when this Worker is too old to know the summary, and never both at once.
+      const dashboard = await openDashboard();
       say(gateStatus, '', '');
       passwordEl.value = '';
       // The Worker has just accepted this secret; keep it for this tab only so
@@ -984,26 +1064,31 @@
       // the same attribute; tell it so (it is already on screen in the markup).
       announce('dawahx:unlocked');
       renderFilters();
-      // The first list is the one this sign-in already fetched; showing it here
-      // keeps unlocking to a single request per route.
-      const pending = Array.isArray(data.comments)
-        ? data.comments
-        : Array.isArray(data.items) ? data.items : [];
-      renderComments(pending);
-      // Note the same answer's pending comment count, so the bell is right
-      // straight away instead of after a second round trip.
-      if (Number.isFinite(data.pendingComments)) {
-        pendingTotals.comments = data.pendingComments;
-        syncPending();
+      // The sign-in request already brought the pending list, so it is shown
+      // here with no further trip: unlocking costs one request in total.
+      renderComments(dashboard.comments);
+      pendingTotals.comments = dashboard.comments.length;
+      syncPending();
+      setCount('comments', dashboard.comments.length);
+      setCount('questions', dashboard.counts.questions);
+      setCount('writings', dashboard.counts.writings);
+      setCount('own', dashboard.counts.drafts);
+      // The fallback path (an older Worker) did not carry the article list, so it
+      // is the one thing still to ask for; the single-call path needs nothing.
+      if (!dashboard.single) loadCounts();
+      if (dashboard.own) {
+        // The editor's own copy of the articles, filled from the same answer so
+        // opening «নিজের লেখা» does not ask again.
+        own.articles = dashboard.own.articles;
+        own.events = dashboard.own.events;
+        own.loaded = true;
+        renderOwnList();
       }
       say(messageEl, '');
-      // The rest of the dashboard's numbers, in the background: the lists are
-      // small and this is the only place they are needed.
-      loadCounts();
     } catch (error) {
       password = '';
       if (error.code !== 'rate_limit') shakeGate();
-      say(gateStatus, error.code === 'incorrect' ? 'পাসওয়ার্ড ঠিক নয়।' : error.code === 'rate_limit' ? 'অনেকবার চেষ্টা হয়েছে; একটু পরে আবার করুন।' : 'সংযোগ করা যায়নি।', 'error');
+      say(gateStatus, error.code === 'incorrect' ? 'পাসওয়ার্ড ঠিক নয়।' : error.code === 'rate_limit' ? 'সার্ভার এই মুহূর্তে বেশি অনুরোধ পেয়েছে — কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।' : 'সার্ভারে পৌঁছানো যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।', 'error');
     } finally {
       enterBtn.disabled = false;
       delete enterBtn.dataset.busy;
@@ -1051,32 +1136,25 @@
   // Coming back to this page in the same tab should not mean typing the secret
   // again. The Worker still decides whether it is valid: if this copy is stale,
   // the first request answers 401 and the gate comes back.
-  // The dashboard's own numbers. Every badge, card and the bell come from these
-  // four lists, counted the moment the owner is in; a failure leaves the badge
-  // empty rather than showing a guess.
-  const pendingKey = { comments: 'comments', questions: 'questions', writings: 'submissions', own: 'articles' };
+  // The editor's own article list, fetched once, from whichever answer arrived.
+  // It is asked for in one of two ways: the sign-in's summary already carried it,
+  // or the fallback path did not and it is fetched here — never twice.
+  async function fillOwn() {
+    try {
+      const data = await call('/admin/own', { action: 'list' });
+      own.articles = Array.isArray(data.articles) ? data.articles : [];
+      own.events = Array.isArray(data.events) ? data.events : [];
+      own.loaded = true;
+      setCount('own', own.articles.filter((row) => row.status === 'draft').length);
+      if (mode === 'own') renderOwnList();
+    } catch (_) {
+      setCount('own', NaN);
+    }
+  }
+
+  // The only counts still missing after a fallback sign-in: the owner's drafts.
   async function loadCounts() {
-    // The pending comments were already fetched by the sign-in and are on screen;
-    // the other three are asked for here, once each, for the status their own
-    // section opens on. «নিজের লেখা» has no "pending": the list route returns
-    // every article when no status is given, and the rail counts the drafts.
-    const jobs = [
-      ['questions', '/admin/questions', 'pending'],
-      ['writings', '/admin/writings', 'pending'],
-      ['own', '/admin/own', ''],
-    ];
-    await Promise.all(jobs.map(async ([kind, route, state]) => {
-      try {
-        const data = await call(route, { action: 'list', ...(state ? { status: state } : {}) });
-        const rows = data[pendingKey[kind]];
-        const count = kind === 'own' && Array.isArray(rows)
-          ? rows.filter((row) => row.status === 'draft').length
-          : Array.isArray(rows) ? rows.length : NaN;
-        setCount(kind, count);
-      } catch (_) {
-        setCount(kind, NaN);
-      }
-    }));
+    await fillOwn();
   }
 
   // Both halves load this page. This script proves the secret (one request to the

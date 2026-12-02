@@ -172,7 +172,7 @@ export async function reviewOwnArticles(request, env, origin) {
 
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return json({ error: 'unavailable' }, 403, origin);
-  if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit' }, 429, origin);
+  if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit', retry_after: 60 }, 429, origin);
 
   // A long article plus its metadata; the body itself is capped at 60k.
   const parsed = await readJson(request, BODY_MAX * 3 + 4096); // বাংলা ৩ বাইট/অক্ষর
