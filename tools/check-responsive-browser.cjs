@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
  fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end();return}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(data)});
 });
 // The header menu, in order: about/contact live only in the footer now.
-const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','questions.html','topics.html','fatwa.html','videos.html','ask.html','answers.html'];
+const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','questions.html','fatwa.html','videos.html','ask.html','answers.html'];
 const checkOverflow=async(page,label)=>{
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  assert(sizes.scroll<=sizes.width+1,`${label}: horizontal overflow ${sizes.scroll-sizes.width}px`);

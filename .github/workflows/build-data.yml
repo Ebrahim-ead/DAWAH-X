@@ -22,7 +22,6 @@ on:
       - 'tools/article-excerpt.cjs'
       - 'tools/build-feed.cjs'
       - 'tools/build-series.cjs'
-      - 'tools/build-topics.cjs'
       - 'tools/page-template.cjs'
       - 'tools/build-sitemaps.cjs'
       - 'tools/build-discovery.cjs'
@@ -55,10 +54,9 @@ jobs:
           SHARE_MAX: ${{ github.event.inputs.share_max }}
           SHARE_EXCERPT: '900'
         run: node tools/build-site-data.cjs share
-      - name: Build series, topics and sitemaps
+      - name: Build series and sitemaps
         run: |
           node tools/build-series.cjs
-          node tools/build-topics.cjs
           node tools/build-discovery.cjs
           node tools/build-faq.cjs
           node tools/build-sitemaps.cjs
@@ -72,7 +70,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- source-data.json source-index.json 'source-??-*.json' recent-data.json sources.html recent.html faq.html s series.json series.html 'series-*.html' 'topic-*.html' topics.html index.html 'sitemap-*.xml' sitemap.xml robots.txt feed.xml content-index.json content-history.json
+          git add -A -- source-data.json source-index.json 'source-??-*.json' recent-data.json sources.html recent.html faq.html s series.json series.html 'series-*.html' index.html 'sitemap-*.xml' sitemap.xml robots.txt feed.xml content-index.json content-history.json
           if git diff --cached --quiet; then
             echo "কিছু বদলায়নি"
             exit 0

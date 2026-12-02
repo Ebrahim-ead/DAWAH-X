@@ -294,7 +294,6 @@
     { key: 'quran', page: 'quran.html', tone: 'green', icon: 'book', name: 'আল-কুরআন', note: 'সূরা ও আয়াত — অডিওসহ পড়ার পাতা' },
     { key: 'hadith', page: 'hadith.html', tone: 'blue', icon: 'list', name: 'হাদিস সংগ্রহ', note: 'كتاب অনুযায়ী সাজানো, মূল সনদসহ' },
     { key: 'fatwa', page: 'fatwa.html', tone: 'purple', icon: 'help', name: 'ইসলামিক ফতোয়া', note: 'প্রশ্নভিত্তিক সংক্ষিপ্ত উত্তর' },
-    { key: 'articles', page: 'topics.html', tone: 'gold', icon: 'doc', name: 'প্রবন্ধ ও গবেষণা', note: 'বিষয়ভিত্তিক দীর্ঘ পাঠ' },
     { key: 'books', page: 'islamic-books.html', tone: 'green', icon: 'book', name: 'বই ও রিডার', note: 'PDF সংগ্রহ, পাতা ধরে পড়া যায়' },
     { key: 'questions', page: 'answers.html', tone: 'blue', icon: 'help', name: 'প্রশ্নোত্তর', note: 'পাঠকের প্রশ্ন ও অনুমোদিত উত্তর' },
     { key: 'videos', page: 'videos.html', tone: 'purple', icon: 'play', name: 'ইউটিউব ভিডিও', note: 'ছয় চ্যানেলের সংকলন, স্বয়ংক্রিয় সিঙ্ক' },
