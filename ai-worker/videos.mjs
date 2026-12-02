@@ -10,18 +10,25 @@
 //                       routes. Actions: list | add | delete.
 //
 // What is stored is deliberately minimal and safe: the eleven-character video
-// id, a plain-text title, a channel name and the published instant. No HTML, no
-// iframe, no embed code — the page builds its own player from the id, so a
+// id, a plain-text title and (when it is known) the published instant. No HTML,
+// no iframe, no embed code — the page builds its own player from the id, so a
 // pasted link can never become a script. The title is read from YouTube's own
 // oEmbed endpoint at add time; if that fails (offline, a private video) the link
-// is still kept, with an honest placeholder title.
+// is still kept, with an honest empty title.
+//
+// The channel name is deliberately NOT stored and NOT shown for these videos
+// (owner's decision, 2026-12): the owner adds the video, the video is what the
+// page shows. oEmbed also returns the channel, so the lookup throws it away here
+// instead of carrying it into the database and the gallery.
 import { json, preflight, readJson, withinLimit, cleanText } from './feedback-common.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 
 const ID = /^[\w-]{11}$/;
 const TITLE_MAX = 300;
-const CHANNEL_MAX = 120;
 const LIST_MAX = 60;
+// The column still exists in the table (older rows carry a name); every row this
+// module writes leaves it empty, and the public shape never returns it.
+const NO_CHANNEL = '';
 // The owner's own picks, newest first. This is not a second copy of the
 // 9,000-video catalogue in youtube-videos.json; it is what was added by hand.
 const OWNER_LIST_MAX = 200;
@@ -43,7 +50,6 @@ function shape(row) {
   return {
     id: String(row.id || ''),
     title: String(row.title || ''),
-    channel: String(row.channel || ''),
     published_at: String(row.published_at || ''),
     added_at: Number(row.added_at) || 0,
   };
@@ -89,17 +95,15 @@ async function samePassword(env, supplied) {
 }
 
 // YouTube's public oEmbed endpoint needs no key and answers with the real title
-// and channel. A failure is not an error: the video is still added.
+// (and a channel name this module ignores). A failure is not an error: the video
+// is still added.
 async function lookUp(id) {
   const endpoint = 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id);
   try {
     const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
     if (!response.ok) return null;
     const data = await response.json();
-    return {
-      title: cleanText(data?.title, TITLE_MAX),
-      channel: cleanText(data?.author_name, CHANNEL_MAX),
-    };
+    return { title: cleanText(data?.title, TITLE_MAX) };
   } catch (_) {
     return null;
   }
@@ -152,15 +156,15 @@ export async function reviewVideos(request, env, origin) {
       const id = videoIdFrom(input.url ?? input.id);
       if (!id) return json({ error: 'invalid_link' }, 400, origin);
       const manualTitle = cleanText(input.title, TITLE_MAX);
-      const manualChannel = cleanText(input.channel, CHANNEL_MAX);
       const found = manualTitle ? null : await lookUp(id);
       const title = manualTitle || found?.title || '';
-      const channel = manualChannel || found?.channel || '';
       const published = cleanText(input.published_at, 40);
       await db.prepare(
+        // The table has a channel column from an earlier version. It is left
+        // empty on every write now: the owner adds a video, not a channel.
         `INSERT INTO videos (id, title, channel, published_at, added_at) VALUES (?, ?, ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET title = excluded.title, channel = excluded.channel`,
-      ).bind(id, title, channel, published, nowSeconds()).run();
+      ).bind(id, title, NO_CHANNEL, published, nowSeconds()).run();
       const { results } = await db.prepare(
         'SELECT id, title, channel, published_at, added_at FROM videos WHERE id = ?',
       ).bind(id).all();

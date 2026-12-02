@@ -111,7 +111,8 @@
     }else{
       topicItems=VIDEO_TOPICS.map(row=>row[0]).filter(label=>topicsPresent.has(label)).map(label=>[label,label]);
     }
-    const names=loaded?[...new Set(videos.map(video=>video.channelTitle).filter(Boolean))]:VIDEO_CHANNELS.map(row=>row[0]);
+    /* প্যানেল থেকে যোগ করা ভিডিওর কোনো চ্যানেল নেই, তাই বাছাইয়ের তালিকায়ও আসে না। */
+    const names=loaded?[...new Set(videos.filter(video=>!video.ownerAdded).map(video=>video.channelTitle).filter(Boolean))]:VIDEO_CHANNELS.map(row=>row[0]);
     /* হেডারের "চারটি YouTube চ্যানেলের ভিডিও" — চ্যানেল যোগ/বাদ হলে সংখ্যাটা নিজেই বদলাবে */
     const headNote=document.querySelector('.channel-left small');
     if(headNote&&names.length)headNote.textContent=names.length+'টি YouTube চ্যানেলের ভিডিও';
@@ -208,15 +209,20 @@
 
     const info=document.createElement('div');
     info.className='video-info';
-    const channel=document.createElement('span');
-    channel.className='video-channel-label';
-    channel.textContent=video.channelTitle||'YouTube';
     const heading=document.createElement('h2');
     heading.textContent=video.title;
     const note=document.createElement('span');
     note.className='video-inline-note';
     note.textContent='ভিডিওটি এই পেজেই চলবে';
-    info.append(channel,heading);
+    /* ক্যাটালগের ভিডিওর চ্যানেলের নাম আগের মতোই থাকে; প্যানেল থেকে যোগ করা
+       ভিডিওর কোনো চ্যানেলই নেই, তাই সেখানে ব্যাজটুকুও তৈরি হয় না। */
+    if(video.channelTitle){
+      const channel=document.createElement('span');
+      channel.className='video-channel-label';
+      channel.textContent=video.channelTitle;
+      info.append(channel);
+    }
+    info.append(heading);
     if(video.publishedAt){
       const time=document.createElement('time');
       time.dateTime=video.publishedAt;
@@ -316,7 +322,8 @@
         .map(entry=>({
           id:entry.id,
           title:String(entry.title||'শিরোনামহীন ভিডিও').slice(0,300),
-          channelTitle:String(entry.channel||'DAWAH X').slice(0,120),
+          /* প্যানেল থেকে যোগ করা ভিডিওর চ্যানেলের নাম দেখানো হয় না — শুধু ভিডিওটাই। */
+          channelTitle:'',
           publishedAt:String(entry.published_at||''),
           ownerAdded:true,
           // নতুন যোগ করা ভিডিও «নতুন» হিসাবে গোনা হয়, তাই ব্যাজটি দেখায়।
