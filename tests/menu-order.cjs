@@ -3,8 +3,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..');
 // «আমাদের সম্পর্কে» stays out of the top navigation, but the owner asked for
 // «যোগাযোগ» to be in the header, so it is the tenth link. প্রশ্ন করুন and
-// প্রশ্নোত্তর keep their order inside the «উত্তর» group; the group's button is
-// not a link, so the link order the test reads is unchanged up to them.
+// প্রশ্নোত্তর used to sit behind the «উত্তর» dropdown; the owner asked for both
+// to stand in the bar, so all ten are plain links in this order.
 const expected=['index.html','quran.html','hadith.html','islamic-books.html','questions.html','fatwa.html','videos.html','ask.html','answers.html','contact.html'];
 let pages=0;
 for(const name of fs.readdirSync(root).filter(f=>f.endsWith('.html'))){
