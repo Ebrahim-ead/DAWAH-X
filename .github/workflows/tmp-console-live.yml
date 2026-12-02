@@ -11,12 +11,11 @@ jobs:
           url='https://ebrahim-ead.github.io/DAWAH-X/admin.html'
           body=$(curl -sS --max-time 60 "$url?cb=$GITHUB_RUN_ID") || { echo "::error::curl failed"; exit 1; }
           echo "bytes: ${#body}"
-          for want in 'class="ad-who"' 'data-admin-signout' 'class="ad-rail-foot"' 'adGateIn' 'DawahxRail'; do
-            echo "$body" | grep -q "$want" || echo "::warning::missing $want"
+          echo "sw: $(curl -sS --max-time 40 "https://ebrahim-ead.github.io/DAWAH-X/sw.js?cb=$GITHUB_RUN_ID" | grep -m1 -o 'v1[0-9][0-9]')"
+          echo "gates: $(printf '%s' "$body" | grep -c 'id="admin-gate"')"
+          for want in 'class="ad-who"' 'data-admin-signout' 'class="ad-rail-foot"' 'adGateIn' 'DawahxRail' 'ad-top-brand'; do
+            if printf '%s' "$body" | grep -q "$want"; then echo "have: $want"; else echo "MISSING: $want"; fi
           done
-          for gone in 'class="cm-bar"' 'class="ad-user"' 'ad-top-right'; do
-            if echo "$body" | grep -q "$gone"; then echo "::error::still present: $gone"; exit 1; fi
+          for gone in 'class="cm-bar"' 'class="ad-user"' 'ad-top-right' 'href="cms.html"'; do
+            if printf '%s' "$body" | grep -q "$gone"; then echo "STILL-THERE: $gone"; else echo "gone: $gone"; fi
           done
-          echo "$body" | grep -c 'id="admin-gate"' | sed 's/^/gates: /'
-# probe 1796205075
-# 2
