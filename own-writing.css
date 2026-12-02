@@ -69,6 +69,13 @@ html[data-theme="light"] .own-writing{--own-ink:#172b28;--own-muted:#4b615b;--ow
 html[data-theme="light"] .own-empty{border-color:rgba(129,94,31,.3)}
 @media(max-width:800px){.own-stage.is-unlocked{grid-template-columns:minmax(0,1fr) minmax(190px,.6fr);gap:22px}}
 @media(max-width:600px){.own-stage.is-unlocked{display:block}.own-content{margin-top:26px}}
+/* One entrance, then nothing moves. Anyone who asks for less motion gets the
+   page already in place: no animation, no transition, no smooth scrolling. */
+@media(prefers-reduced-motion:reduce){
+ .own-main,.own-art,.own-content{animation:none!important}
+ .own-orbit-two,.own-star{animation:none!important}
+ .own-writing button{transition:none}
+}
 @keyframes own-rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
 @keyframes own-float{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(-3deg) translateY(-10px)}}
 @keyframes own-orbit{to{transform:rotate(360deg)}}

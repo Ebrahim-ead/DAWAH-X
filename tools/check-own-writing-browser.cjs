@@ -102,6 +102,11 @@ const json = (route, status, body) => route.fulfill({
         return route.abort();
       });
       const page = await context.newPage();
+      page.setDefaultTimeout(20000);
+      // Report loudly which width and step failed; the CI log is the only view
+      // of this run, so a bare timeout would say nothing.
+      page.on('pageerror', (error) => console.error('page error at ' + width + 'px:', error.message));
+      page.on('console', (message) => { if (message.type() === 'error') console.error('console at ' + width + 'px:', message.text()); });
       await page.goto(base);
 
       // No gate: the collection is on the page from the first paint.
@@ -163,7 +168,14 @@ const json = (route, status, body) => route.fulfill({
         ? route.continue() : json(route, 200, { articles: [] }));
       const page = await context.newPage();
       await page.goto(base);
-      await page.locator('.own-empty').waitFor();
+      await page.locator('.own-empty').waitFor({ timeout: 15000 }).catch(async () => {
+        const state = await page.evaluate(() => ({
+          status: document.getElementById('own-status')?.textContent,
+          cards: document.querySelectorAll('.own-card').length,
+          listHidden: document.getElementById('own-list')?.hidden,
+        }));
+        throw new Error('empty state never appeared: ' + JSON.stringify(state));
+      });
       const text = await page.locator('.own-empty').textContent();
       assert(text.trim().length > 10, 'empty: the list explains itself');
       assert.equal(await page.locator('.own-card').count(), 0);
@@ -175,7 +187,18 @@ const json = (route, status, body) => route.fulfill({
         ? route.continue() : json(route, 503, { error: 'unavailable' }));
       const page = await context.newPage();
       await page.goto(base);
-      await page.locator('#own-status').filter({ hasText: /\S/ }).waitFor();
+      await page.waitForFunction(() => {
+        const node = document.getElementById('own-status');
+        return Boolean(node && node.dataset.tone === 'error' && node.textContent.trim().length > 10);
+      }, null, { timeout: 15000 }).catch(async () => {
+        // A readable failure instead of an opaque timeout.
+        const state = await page.evaluate(() => ({
+          status: document.getElementById('own-status')?.textContent,
+          tone: document.getElementById('own-status')?.dataset.tone,
+          cards: document.querySelectorAll('.own-card').length,
+        }));
+        throw new Error('offline state never appeared: ' + JSON.stringify(state));
+      });
       const text = await page.locator('#own-status').textContent();
       assert(text.trim().length > 10, 'offline: the page explains itself');
       assert.equal(await page.locator('#own-status').getAttribute('data-tone'), 'error');
@@ -209,6 +232,10 @@ const json = (route, status, body) => route.fulfill({
   }
 })().catch((e) => {
   console.error(e);
-  if (process.env.GITHUB_ACTIONS === 'true') console.log('::error::' + String(e.stack || e).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A'));
+  // One annotation per line: GitHub truncates a long single annotation, and the
+  // first lines often say nothing useful on their own.
+  const report = (line) => console.log('::error::' + String(line).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A'));
+  report(String(e && e.message ? e.message : e).slice(0, 900));
+  for (const line of String(e && e.stack ? e.stack : '').split('\n').slice(0, 6)) report(line);
   process.exitCode = 1;
 });
