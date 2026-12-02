@@ -79,7 +79,10 @@ assert(/class="ad-top"/.test(admin), 'the console has a sticky top bar');
 assert(/class="ad-stats"/.test(admin) && (admin.match(/class="ad-stat"/g) || []).length >= 3, 'the desk leads with count cards');
 assert(/class="ad-grid"/.test(admin) && /class="ad-grid-rail"/.test(admin), 'the review list sits beside a right rail');
 assert(/\.ad-shell\{display:grid;grid-template-columns:264px minmax\(0,1fr\)/.test(style), 'the rail and the main column share one grid');
-assert(/@media\(max-width:900px\)\{\s*\.ad-shell\{grid-template-columns:minmax\(0,1fr\)\}/.test(style), 'the rail becomes a drawer on a tablet');
+// The phone rule has to carry the signed-in selector too: `html[data-admin-auth="in"]
+// .ad-shell` is more specific, and while it was left out the whole main column was
+// laid out inside the rail's 264px on a phone.
+assert(/@media\(max-width:900px\)\{\s*\.ad-shell,html\[data-admin-auth="in"\] \.ad-shell\{grid-template-columns:minmax\(0,1fr\)\}/.test(style), 'the rail becomes a drawer on a tablet, signed in too');
 assert(/grid-template-columns:minmax\(0,400px\) minmax\(0,1fr\)/.test(style), 'the desk is two columns on a wide screen');
 assert(/@media\(max-width:820px\)\{\s*\.admin-desk\{grid-template-columns:minmax\(0,1fr\)\}/.test(style), 'and one column on a phone');
 // A <section> is padded 56px by style.css; the console panels must reset that
@@ -109,6 +112,11 @@ assert(/data-admin-count="visible"/.test(admin) && /setCount\('visible'/.test(ad
 // it through window.DawahxRail). Two copies meant two listeners on one button.
 assert(/ad-rail-open/.test(cmsJs) && /window\.DawahxRail/.test(cmsJs) && /id="admin-burger"/.test(admin),
   'the drawer opens and closes');
+// `body.admin-unlocked .ad-rail{animation:adRailIn}` ends on transform:none, which
+// beats the drawer's translateX(-104%) — so it may only exist above 900px.
+assert(/@media\(min-width:901px\)\{body\.admin-unlocked \.ad-rail\{animation:adRailIn/.test(style),
+  'the rail entrance animation is kept off the drawer breakpoint');
+assert(!/^body\.admin-unlocked \.ad-rail\{animation/m.test(style), 'no unguarded rail animation');
 assert(/DawahxRail/.test(adminJs) && !/body\.classList\.toggle\('ad-rail-open'/.test(adminJs),
   'the review half reuses it instead of keeping a second copy');
 // The reference layout also has a working top bar: a notification bell that

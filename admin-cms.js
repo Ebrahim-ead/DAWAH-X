@@ -92,7 +92,13 @@
       railScrim = document.createElement('div');
       railScrim.className = 'ad-scrim';
       railScrim.addEventListener('click', () => setRail(false));
-      document.body.appendChild(railScrim);
+      // The scrim belongs in the console's own stacking context, not the body's.
+      // `.ad-shell` is `position:relative;z-index:2`, so the rail's z-index 30 is
+      // trapped inside it; a body-level scrim at 25 therefore sat *over* the
+      // whole drawer and swallowed every tap, which is why nothing in the panel
+      // could be pressed on a phone. Inside the shell the scrim still covers the
+      // page, and the rail (30) stays above it.
+      (document.querySelector('.ad-shell') || document.body).appendChild(railScrim);
     } else if (!on && railScrim) {
       railScrim.remove();
       railScrim = null;
