@@ -17,6 +17,8 @@ jobs:
           grep -q 'id="cms-video-form"' /tmp/admin.html
           grep -q 'id="own-body"' /tmp/admin.html
           grep -q 'data-admin-auth="out"' /tmp/admin.html
+          echo "admin-gate=$(grep -c 'id="admin-gate"' /tmp/admin.html) h1=$(grep -c '<h1' /tmp/admin.html) cmsgate=$(grep -c 'id="cms-gate"' /tmp/admin.html) cmslink=$(grep -c 'href="cms.html"' /tmp/admin.html)"
+          grep -o 'id="cms-[a-z-]*"' /tmp/admin.html | sort -u | head
           test "$(grep -c 'id="admin-gate"' /tmp/admin.html)" = 1
           test "$(grep -c '<h1' /tmp/admin.html)" = 1
           ! grep -q 'id="cms-gate"' /tmp/admin.html
