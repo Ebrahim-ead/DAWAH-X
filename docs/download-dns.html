@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dawahx.so — DNS ফাইল ডাউনলোড</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;
+    font-family:"Noto Sans Bengali",system-ui,-apple-system,Segoe UI,sans-serif;
+    background:radial-gradient(circle at 30% 15%,#123528,#07110d 65%);color:#e8f5ef}
+  main{width:min(720px,100%);background:rgba(255,255,255,.045);border:1px solid rgba(34,211,166,.28);
+    border-radius:20px;padding:30px 26px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  h1{margin:0 0 6px;font-size:clamp(20px,4.4vw,27px);line-height:1.4}
+  p.sub{margin:0 0 22px;color:#9fbcb0;font-size:14.5px;line-height:1.85}
+  a.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;
+    background:linear-gradient(135deg,#22d3a6,#14b98d);color:#04241b;font-weight:800;font-size:16.5px;
+    text-decoration:none;border-radius:14px;transition:transform .16s,box-shadow .16s}
+  a.btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(34,211,166,.3)}
+  a.btn:focus-visible{outline:3px solid #f6c453;outline-offset:3px}
+  pre{margin:22px 0 0;padding:16px;background:rgba(0,0,0,.42);border-radius:12px;
+    font-size:12.5px;line-height:1.75;overflow:auto;color:#a8e7d2;border:1px solid rgba(255,255,255,.07)}
+  .note{margin:18px 0 0;padding:14px 16px;border-radius:12px;background:rgba(246,196,83,.1);
+    border:1px solid rgba(246,196,83,.3);font-size:13.5px;line-height:1.85;color:#f6dc9e}
+  .note b{color:#ffe9b3}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>dawahx.so — DNS ফাইল</h1>
+  <p class="sub">নিচের বোতামে চাপলে <b>dawahx.so.zone</b> ফাইলটা নামবে। তারপর Cloudflare-এর
+    <b>DNS → Import</b> বোতামে সেই ফাইলটা দিলেই ৯টি রেকর্ড একসাথে বসে যাবে।</p>
+
+  <a class="btn" id="dl" download="dawahx.so.zone" href="#" role="button">
+    ⬇ &nbsp;dawahx.so.zone ডাউনলোড করুন
+  </a>
+
+  <div class="note">
+    <b>ইম্পোর্টের পর অবশ্যই দেখুন:</b> প্রতিটি রেকর্ডের Proxy status
+    <b>DNS only</b> (ধূসর মেঘ) আছে কি না। কমলা (Proxied) থাকলে GitHub Pages
+    SSL সার্টিফিকেট নিতে পারবে না — সাইট «Not secure» দেখাবে।
+  </div>
+
+  <pre id="peek" aria-label="ফাইলের ভেতরের লেখা"></pre>
+</main>
+<script>
+  var ZONE = [
+    '; DAWAH X — dawahx.so',
+    '; GitHub Pages-এর জন্য DNS রেকর্ড (Cloudflare-এ Import বোতামে ব্যবহার করুন)',
+    '; ইম্পোর্টের পর প্রতিটি রেকর্ডের Proxy status = DNS only (ধূসর মেঘ) রাখুন।',
+    '',
+    '$TTL 1',
+    '',
+    '; রুট ডোমেইন — চারটি A রেকর্ড (GitHub Pages)',
+    'dawahx.so.\t1\tIN\tA\t185.199.108.153',
+    'dawahx.so.\t1\tIN\tA\t185.199.109.153',
+    'dawahx.so.\t1\tIN\tA\t185.199.110.153',
+    'dawahx.so.\t1\tIN\tA\t185.199.111.153',
+    '',
+    '; www — GitHub Pages-এর হোস্টনেমে CNAME (শুধু হোস্ট, কোনো পাথ নয়)',
+    'www.dawahx.so.\t1\tIN\tCNAME\tebrahim-ead.github.io.',
+    '',
+    '; IPv6 (ঐচ্ছিক)',
+    'dawahx.so.\t1\tIN\tAAAA\t2606:50c0:8000::153',
+    'dawahx.so.\t1\tIN\tAAAA\t2606:50c0:8001::153',
+    'dawahx.so.\t1\tIN\tAAAA\t2606:50c0:8002::153',
+    'dawahx.so.\t1\tIN\tAAAA\t2606:50c0:8003::153',
+    ''
+  ].join('\n');
+
+  document.getElementById('peek').textContent = ZONE;
+
+  var blob = new Blob([ZONE], {type: 'text/plain;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+  var link = document.getElementById('dl');
+  link.href = url;
+
+  // iOS/Safari sometimes ignores the download attribute; keep a fallback.
+  link.addEventListener('click', function (event) {
+    if (!('download' in link)) {
+      event.preventDefault();
+      var w = window.open('', '_blank');
+      if (w) { w.document.write('<pre>' + ZONE.replace(/</g, '&lt;') + '</pre>'); }
+    }
+  });
+</script>
+</body>
+</html>
