@@ -17,3 +17,4 @@ jobs:
           fi
           echo "$body" | python3 -c "import json,sys; d=json.load(sys.stdin); v=d.get('videos',[]); print('videos:',len(v)); print('keys:', sorted({k for r in v for k in r})); assert all('channel' not in r for r in v)"
 
+# probe
