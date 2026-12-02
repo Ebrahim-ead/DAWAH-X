@@ -145,4 +145,24 @@ assert(/::notice/.test(deploy), 'it says which deploy is doing the work');
 assert(/Prove the new routes are live/.test(deploy) && !/if:.*Prove the new routes/.test(deploy),
   'the live-route proof always runs, secrets or not');
 
+// --- 8. the tall screen and the lag (2026-12) --------------------------------
+// The owner's screenshot: a whole second screen of empty colour under the card.
+// Three pass-level rules each asked the wrapper for min-height:100vh and they
+// stacked. The fix pins the signed-out console to one screen.
+assert(/html:not\(\[data-admin-auth="in"\]\) \.ad-wrap,[\s\S]{0,200}min-height:0\}/.test(page),
+  'the wrapper is pinned to one screen, so the page has no dead second screen');
+assert(/\.ad-top\{backdrop-filter:none/.test(page), 'the sticky bar keeps no full-screen blur');
+assert(/\.ad-gate-burst\{contain:layout paint\}/.test(page), 'the burst canvas is isolated for paint, not collapsed');
+assert(!/contain:strict/.test(page), 'size containment is never used on an absolutely sized canvas');
+// the fixed page scenery is not painted behind the door any more
+assert(/html:not\(\[data-admin-auth="in"\]\) \.ad-gate-floor,[\s\S]{0,300}display:none!important\}/.test(page),
+  'the page-sized scenery is not drawn behind the sign-in card');
+// the pointer handlers wait for a frame instead of writing on every event
+assert(/requestAnimationFrame\(function \(\) \{\s*parallax\.queued = false;/.test(fx),
+  'the card parallax is frame-throttled');
+assert(/deep\.queued/.test(fx) && /instrument\.queued/.test(fx), 'every pointer handler is frame-throttled');
+// a hidden globe stops its loop
+assert(/globeCanvas\.clientWidth \? window\.requestAnimationFrame\(drawGlobe\) : 0/.test(fx),
+  'a globe with no box does not keep painting');
+
 console.log('admin gate 3-D: layers, keyframes, pointer depth, reduced motion, phone and the secret boundary pass');
