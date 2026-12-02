@@ -1095,12 +1095,14 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 .cm-video-form .cm-video-optional{font-weight:600;color:var(--ad-muted);opacity:.9}
 .cm-video-form .cm-video-date-row input{flex:1 1 190px;max-width:230px}
 /* date fields paint their own glyph differently in each browser; keep it visible in both themes */
-.cm-video-form input[type="date"]{min-height:42px;padding-right:8px;color-scheme:dark}
+.cm-video-form input[type="date"]{min-height:44px;padding-right:8px;color-scheme:dark}
 html[data-theme="light"] .cm-video-form input[type="date"]{color-scheme:light}
 .cm-video-form input[type="date"]::-webkit-calendar-picker-indicator{opacity:.75;cursor:pointer}
 .cm-video-form input[type="date"]:hover::-webkit-calendar-picker-indicator{opacity:1}
-.cm-video-form .cm-video-ghost{min-height:38px;padding:0 13px;border:1px solid var(--ad-line);background:transparent;
- color:var(--ad-muted);font-weight:700;font-size:12px}
+/* A thumb presses these on a phone too (the console check enforces 40px), so the
+   shortcuts are 44px tall like every other control in the panel. */
+.cm-video-form .cm-video-ghost{min-height:44px;padding:0 15px;border:1px solid var(--ad-line);background:transparent;
+ color:var(--ad-muted);font-weight:700;font-size:12.5px}
 .cm-video-form .cm-video-ghost:hover{border-color:rgba(22,201,149,.55);color:var(--ad-text)}
 html[data-theme="light"] .cm-video-form .cm-video-ghost{color:#42586a;background:#fff}
 html[data-theme="light"] .cm-video-form .cm-video-ghost:hover{border-color:rgba(15,127,112,.5);color:#123}
@@ -1116,6 +1118,8 @@ html[data-theme="light"] .cm-video-form .cm-video-ghost:hover{border-color:rgba(
 .cm-owner-video button{min-height:34px;padding:0 12px;border:1px solid var(--ad-line);border-radius:9px;background:transparent;
  color:#f3a1a1;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 @media(max-width:820px){.cm-owner-video{grid-template-columns:76px minmax(0,1fr)}.cm-owner-video img{width:76px;height:43px}
+ .cm-video-form .cm-video-date-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+ .cm-video-form .cm-video-date-row input{max-width:none}
  .cm-owner-video button{grid-column:1/-1;justify-self:start;margin-top:2px}
  .cm-video-form button{width:100%}}
 
