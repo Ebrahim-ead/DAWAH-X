@@ -580,7 +580,7 @@
 
     const total = series.reduce((sum, point) => sum + point.count, 0);
     document.querySelector('[data-cms-chart-total]').textContent = bn(total);
-    document.querySelector('[data-cms-chart-avg]').textContent = (total / series.length).toFixed(1);
+    document.querySelector('[data-cms-chart-avg]').textContent = bn(Number((total / series.length).toFixed(1)));
     document.querySelector('[data-cms-chart-max]').textContent = bn(max);
   }
 
