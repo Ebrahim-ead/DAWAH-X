@@ -175,7 +175,7 @@ export async function reviewOwnArticles(request, env, origin) {
   if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit' }, 429, origin);
 
   // A long article plus its metadata; the body itself is capped at 60k.
-  const parsed = await readJson(request, 120000);
+  const parsed = await readJson(request, BODY_MAX * 3 + 4096); // বাংলা ৩ বাইট/অক্ষর
   if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
   const input = parsed.value;
   if (!(await samePassword(env, input.password))) return json({ error: 'incorrect' }, 401, origin);

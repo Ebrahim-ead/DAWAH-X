@@ -19,12 +19,13 @@
   const countEl = form.querySelector('[data-submit-count]');
   const progressEl = form.querySelector('[data-submit-progress]');
   const MIN = 500, MAX = 20000;
+  const bn = new Intl.NumberFormat('bn-BD'); // সব সংখ্যা বাংলা অঙ্কে, এক জায়গায়
 
   const TEXTS = {
     name: 'আপনার নাম লিখুন।',
     title: 'লেখার একটি শিরোনাম দিন।',
-    short: `লেখাটি কমপক্ষে ${MIN} অক্ষরের হতে হবে।`,
-    long: `লেখাটি সর্বোচ্চ ${MAX} অক্ষরের হতে পারে।`,
+    short: `লেখাটি কমপক্ষে ${bn.format(MIN)} অক্ষরের হতে হবে।`,
+    long: `লেখাটি সর্বোচ্চ ${bn.format(MAX)} অক্ষরের হতে পারে।`,
     consent: 'লেখাটি নিজের—এই নিশ্চয়নটি টিক দিন।',
     email: 'ইমেইলের ঠিকানাটি ঠিক আছে কিনা দেখুন।',
     sending: 'পাঠানো হচ্ছে…',
@@ -32,6 +33,7 @@
     limited: 'একটু পরেই আবার চেষ্টা করুন—এই মিনিটে ইতিমধ্যে একটি লেখা জমা পড়েছে।',
     offline: 'ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। লেখাটি কপি করে রাখুন, তারপর আবার চেষ্টা করুন।',
     failed: 'লেখাটি জমা নেওয়া যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।',
+    tooLarge: 'লেখাটি সার্ভারের সীমার চেয়ে বড় হয়ে গেছে। লেখাটি ছোট করে বা দুই ভাগে পাঠান।',
   };
 
   function say(text, tone) {
@@ -55,22 +57,25 @@
   // The counter and the little progress bar both glide to their new value
   // instead of jumping, so the reader sees how close the text is to the
   // minimum length. Numbers are still plain text (toLocaleString only).
-  const bn = new Intl.NumberFormat('bn-BD');
   let shownChars = 0;
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   const easeOut = t => 1 - Math.pow(1 - t, 3);
 
   function updateCount() {
     if (!countEl || !bodyEl) return;
-    const used = bodyEl.value.length;
-    countEl.dataset.tone = used > 0 && used < MIN ? 'low' : used >= MIN ? 'ok' : '';
+    const used = [...bodyEl.value].length; // অক্ষর গুনি, UTF-16 ইউনিট নয় (ইমোজি/যুক্তাক্ষর এক হিসেবে)
+    /* over: সীমার বেশি — লাল। near: সীমার ৯০% ছুঁয়ে গেছে — হলুদ, যাতে লেখা কাটার আগেই বোঝা যায়। */
+    countEl.dataset.tone = used > MAX ? 'over' : used > 0 && used < MIN ? 'low' : used > MAX * 0.9 ? 'near' : used >= MIN ? 'ok' : '';
     const paint = value => {
       countEl.textContent = `${bn.format(Math.round(value))} / ${bn.format(MAX)} অক্ষর`;
     };
+    const over = used > MAX;
+    countEl.setAttribute('aria-label', over
+      ? `${bn.format(used)} অক্ষর — সর্বোচ্চ ${bn.format(MAX)} অক্ষরের চেয়ে ${bn.format(used - MAX)} বেশি`
+      : `${bn.format(used)} অক্ষর লেখা হয়েছে, সর্বনিম্ন ${bn.format(MIN)}, সর্বোচ্চ ${bn.format(MAX)}`);
     const from = shownChars;
     shownChars = used;
-    if (!progressEl) progressEl.style.setProperty('--read-progress', Math.min(1, used / MIN).toFixed(3));
-    countEl.setAttribute('aria-label', `${bn.format(used)} অক্ষর লেখা হয়েছে, সর্বনিম্ন ${bn.format(MIN)}, সর্বোচ্চ ${bn.format(MAX)}`);
+    if (progressEl) progressEl.style.setProperty('--read-progress', Math.min(1, used / MIN).toFixed(3));
     if (reduceMotion || from === used) return paint(used);
     const started = performance.now();
     const run = now => {
@@ -89,11 +94,13 @@
     const email = emailEl?.value.trim() || '';
     const title = titleEl?.value.trim() || '';
     const body = bodyEl?.value.trim() || '';
+    const chars = [...body].length; // অক্ষর (সার্ভারও অক্ষরেই গুনে)
     if (name.length < 2) return say(TEXTS.name, 'error');
     if (title.length < 4) return say(TEXTS.title, 'error');
     if (email && !/^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) return say(TEXTS.email, 'error');
-    if (body.length < MIN) return say(TEXTS.short, 'error');
-    if (body.length > MAX) return say(TEXTS.long, 'error');
+    if (chars < MIN) return say(TEXTS.short, 'error');
+    /* সীমার বেশি হলে বলি কত অক্ষর আছে — জেনেরিক "জমা নেওয়া যায়নি" বললে কারণই অজানা থাকে */
+    if (chars > MAX) return say(`লেখাটি সর্বোচ্চ ${bn.format(MAX)} অক্ষরের হতে পারে — আপনার লেখায় ${bn.format(chars)} অক্ষর আছে, ${bn.format(chars - MAX)} বেশি।`, 'error');
     if (!ownEl?.checked) return say(TEXTS.consent, 'error');
 
     if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.busy = ''; }
@@ -115,11 +122,13 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (data.error === 'body_too_short') return say(TEXTS.short, 'error');
+        if (data.error === 'body_too_long' || data.error === 'too_large') return say(TEXTS.tooLarge, 'error');
         if (data.error === 'invalid_email') return say(TEXTS.email, 'error');
         if (data.error === 'consent_required') return say(TEXTS.consent, 'error');
         return say(TEXTS.failed, 'error');
       }
-      form.reset();
+      if (typeof form.reset === 'function') form.reset();
+      else { if (nameEl) nameEl.value = ''; if (emailEl) emailEl.value = ''; if (titleEl) titleEl.value = ''; if (bodyEl) bodyEl.value = ''; if (ownEl) ownEl.checked = false; if (honeyEl) honeyEl.value = ''; }
       updateCount();
       say(TEXTS.saved, 'ok');
       statusEl?.scrollIntoView({ block: 'center', behavior: 'smooth' });

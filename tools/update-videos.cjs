@@ -8,6 +8,9 @@
    - চ্যানেলের channelId ফাঁকা থাকলে চ্যানেলের পাতা (ও তালিকার একটি পুরনো ভিডিওর পাতা) থেকে বের করে
      video-channels.json-এ লিখে রাখে; পরের বার আর খুঁজতে হয় না।
    - addSince-এর আগের ভিডিও যোগ হয় না (স্থির সংগ্রহে ইচ্ছা করে বাদ রাখা পুরনো ভিডিও যেন ঢুকে না পড়ে)।
+   - ফিডের ১৫-এন্ট্রির জানালা সরে গেলে ভিডিও হারায় না: প্রতিটি চ্যানেলের তালিকায় ইতিমধ্যে থাকা
+     সর্বশেষ ভিডিও ফিডের চেয়ে পুরোনো হলে tools/video-catchup.cjs দিয়ে পুরো "/videos" তালিকা
+     পেছনে হেঁটে হারানো ভিডিওগুলোও আনা হয় (CATCHUP_PER_CHANNEL-সীমা পর্যন্ত)।
    - সরাসরি ভিডিও মুছে ফেলে না; আলাদা audit-videos.cjs অনুপলভ্যতা যাচাই করে। কোনো চ্যানেলের ফিড না পেলে সেটি বাদ দিয়ে বাকিগুলো দেখে;
      ব্যর্থতায় রান "failed" হয় না (প্রতি আধা ঘণ্টায় ইমেইল না আসার জন্য), লগে ::warning:: থাকে।
 
@@ -17,6 +20,7 @@
 'use strict';
 const fs=require('fs'),path=require('path');
 const {manualBlocked}=require('./video-blocklist.cjs');
+const {catchUp}=require('./video-catchup.cjs');
 const ROOT=path.join(__dirname,'..');
 const LIST=path.join(ROOT,'youtube-videos.json');
 const CONFIG=path.join(__dirname,'video-channels.json');
@@ -24,6 +28,9 @@ const STATS=path.join(ROOT,'stats.json'); // হোমপেজের পরি�
 const DRY=process.argv.includes('--dry');
 const FIXTURES=process.env.VIDEO_FIXTURES||'';
 const MAX_NEW=80; // এক রানে এর বেশি নতুন ভিডিও এলে কিছু একটা ভুল — কিছুই যোগ হয় না
+const CATCHUP_PER_CHANNEL=Math.max(0,+(process.env.CATCHUP_PER_CHANNEL||60))||60; // প্রতি চ্যানেলে catch-up-এ সর্বোচ্চ নতুন
+const CATCHUP_MAX_PAGES=Math.max(1,+(process.env.CATCHUP_MAX_PAGES||8))||8;
+const STALE_MS=+(process.env.STALE_HOURS||24)*3600000; // এত পুরোনো "সর্বশেষ" মানে ফিডের জানালা সরে গেছে
 const HEADERS={
   'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
   'Accept-Language':'en-US,en;q=0.9',
@@ -123,6 +130,16 @@ async function fetchFeed(channelId){
   const known=new Set([...videos.map(v=>v.id),...Object.keys(blocked),...manualBlocked()]);
   const byId=new Map(videos.map(v=>[v.id,v]));
   const fresh=[];let configChanged=false,okChannels=0,patched=0;
+  const warnings=[]; // চ্যানেলভিত্তিক সমস্যা — শেষে ::warning:: হিসেবে ছাপা হয়
+  const live=[]; // চ্যানেলপ্রতি ফিডের সর্বশেষ ভিডিওর সময় — রান শেষে পিছিয়ে থাকা ধরার জন্য
+  /* চ্যানেলপ্রতি "নতুনের সীমা" — ফিডের জানালা সরে গেছে কি না বোঝার জন্য দরকার */
+  const byChannel=new Map();
+  for(const v of videos){
+    const t=Date.parse(v.publishedAt||'')||0;
+    const row=byChannel.get(v.channelTitle);
+    if(!row)byChannel.set(v.channelTitle,{newest:t,count:1});
+    else{row.count++;if(t>row.newest)row.newest=t;}
+  }
 
   for(const channel of config.channels){
     if(!channel.title){
@@ -140,8 +157,10 @@ async function fetchFeed(channelId){
       const entries=await fetchFeed(channel.channelId);
       okChannels++;
       let added=0,old=0;
+      let newestFeed=0;
       for(const e of entries){
         if(e.channelId&&e.channelId!==channel.channelId)continue; // অন্য চ্যানেলের সারি (হওয়ার কথা নয়)
+        if(e.time&&e.time>newestFeed)newestFeed=e.time;
         if(known.has(e.id)){
           /* তালিকায় আছে কিন্তু তারিখ ফাঁকা — ফিডের নির্ভুল তারিখ বসিয়ে দেওয়া */
           const row=byId.get(e.id);
@@ -153,16 +172,77 @@ async function fetchFeed(channelId){
         fresh.push({id:e.id,title:e.title,channelTitle:channel.title,publishedAt:e.publishedAt,time:e.time});
       }
       console.log('  ফিডে '+entries.length+'টি · নতুন '+added+'টি'+(old?' · পুরনো বলে বাদ '+old+'টি':''));
-    }catch(e){warn(channel.title+': '+e.message);}
+      /* ফিডের নিজের নতুনতম/পুরোনোতম সময় (এই রানে যোগ হওয়া ধরার আগেই) */
+      let feedNewest=0;
+      for(const e of entries)if(e.time&&(!e.channelId||e.channelId===channel.channelId)&&e.time>feedNewest)feedNewest=e.time;
+      live.push({title:channel.title,newestFeed:feedNewest||newestFeed,stored:byChannel.get(channel.title)||{newest:0,count:0}});
+
+      const stored=byChannel.get(channel.title)||{newest:0,count:0};
+      /* ফিডের সর্বশেষ এন্ট্রির সাথে তালিকার সর্বশেষের ফাঁক বড় হলে কয়েকটি রান বাদ পড়েছে —
+         ওই ফাঁকে যেগুলো ফিডের ১৫-এন্ট্রির বাইরে চলে গেছে সেগুলো catch-up-এ খোঁজা হয়।
+         ফাঁকটা ফিডের এন্ট্রি ধরে মাপা হয় (এই রানে যোগ হওয়া নয়), নইলে প্রথম রানেই হারানো ভিডিও
+         নতুন করে "জানা" হয়ে যায় আর খোঁজা হয় না। */
+      const gap=stored.newest&&feedNewest?feedNewest-stored.newest:0;
+      const stale=gap>STALE_MS;
+      const behind=stored.newest?Math.round((Date.now()-stored.newest)/3600000):null;
+      if(stale&&CATCHUP_PER_CHANNEL>0){
+        console.log('  ফাঁক '+Math.round(gap/3600000)+' ঘণ্টা (তালিকার সর্বশেষ '+(behind===null?'?':behind+' ঘণ্টা আগের')+
+          ', ফিডে নতুন '+new Date(feedNewest).toISOString()+') — catch-up চলছে');
+        try{
+          const res=await catchUp(channel.channelId,known,CATCHUP_PER_CHANNEL,CATCHUP_MAX_PAGES);
+          let got=0;
+          for(const it of res.items){
+            if(it.time&&it.time<since)continue;       // স্থির সংগ্রহের সীমা মানা
+            known.add(it.id);got++;
+            /* tালিকায় নতুন সারি ঢুকল, তাই ওই চ্যানেলের "সর্বশেষ" এখন এটিই */
+            if(it.time>(stored.newest||0)){stored.newest=it.time;stored.count++;}
+            fresh.push({id:it.id,title:it.title||'(শিরোনাম পরে পূরণ হবে)',channelTitle:channel.title,publishedAt:it.publishedAt,time:it.time});
+          }
+          console.log('  catch-up: '+got+'টি ভিডিও পাওয়া গেল'+(res.truncated?' (সীমা ছোঁয়া — পরের রানে বাকি)':'')+
+            ' · '+res.pages+' ধাপ');
+          if(!got)console.log('  catch-up: নতুন কিছু নেই — তালিকা হালনাগাদ');
+        }catch(e){warnings.push(channel.title+': catch-up ব্যর্থ — '+e.message);}
+      }else if(stale){
+        warnings.push(channel.title+': ফিডের জানালা সরে গেছে, catch-up বন্ধ (CATCHUP_PER_CHANNEL=0)');
+      }
+    }catch(e){
+      warn(channel.title+': '+e.message);
+      live.push({title:channel.title,newestFeed:0,stored:byChannel.get(channel.title)||{newest:0,count:0},error:e.message});
+    }
   }
+  for(const m of warnings)warn(m);
 
   if(!okChannels)warn('কোনো চ্যানেলের ফিড পাওয়া যায়নি — এবার কিছু বদলায়নি।');
+
+  /* চ্যানেলপ্রতি "সর্বশেষ সংরক্ষিত" — video-channels.json-এ সংরক্ষিত হয়, আর এখানেই দেখা যায়
+     কোন চ্যানেল পিছিয়ে আছে (dry run-এও ছাপা হয়, যাতে আগেই ধরা পড়ে)। */
+  const stale=[];
+  for(const row of live){
+    const stored=row.stored.newest||0,feedNewest=row.newestFeed||0;
+    if(row.error)console.log('  '+row.title+': ফিড পাওয়া যায়নি ('+row.error+') — পিছিয়ে আছে কি না বলা যাচ্ছে না');
+    if(!stored)continue;
+    console.log('  '+row.title+': তালিকায় সর্বশেষ '+new Date(stored).toISOString()+' · '+(row.stored.count||0)+'টি');
+    if(row.error)continue;
+    /* ফিডে এর চেয়ে নতুন কিছু আছে, কিন্তু তালিকা STALE_MS-এর বেশি পুরোনো — পাইপলাইন পিছিয়ে। */
+    if(feedNewest>stored&&Date.now()-stored>STALE_MS){
+      stale.push(row.title+' — ফিডে '+new Date(feedNewest).toISOString()+' পর্যন্ত, তালিকায় '+
+        new Date(stored).toISOString()+' (ফাইলে '+(row.stored.count||0)+'টি)');
+    }
+  }
+  /* পিছিয়ে থাকা চ্যানেল থাকলে রান সবুজ দেখিয়ে চুপ করে থাকে না — ::error:: হিসেবে জানায়। */
+  const report=list=>{
+    if(list.length)console.log('::error::ভিডিও পাইপলাইন পিছিয়ে আছে: '+list.join(' · '));
+    else if(okChannels)console.log('  সব চ্যানেলের তালিকা হালনাগাদ');
+  };
   if(fresh.length>MAX_NEW){warn('এক রানে '+fresh.length+'টি নতুন ভিডিও — অস্বাভাবিক, তাই কিছু যোগ করা হয়নি।');fresh.length=0;}
   fresh.sort((a,b)=>b.time-a.time);
   for(const v of fresh)console.log('  + '+v.publishedAt+'  '+v.channelTitle.slice(0,24)+'  '+v.id+'  '+v.title.slice(0,70));
   console.log('\nনতুন ভিডিও: '+fresh.length+'টি · মোট হবে '+(videos.length+fresh.length)+'টি'+
     (patched?' · পুরোনো '+patched+'টির ফাঁকা তারিখ পূরণ হলো':'')+(DRY?' (dry run — কিছু লেখা হয়নি)':''));
-  if(DRY)return;
+  if(DRY){
+    report(stale);
+    return;
+  }
   if(fresh.length||patched){
     /* নতুনগুলো তালিকার শুরুতে, তারিখ অনুযায়ী পুরনো সারিগুলোর মাঝে ঠিক জায়গায় (তালিকার শুরুটা নতুন-থেকে-পুরনো সাজানো) */
     for(const v of fresh.reverse()){
@@ -178,6 +258,19 @@ async function fetchFeed(channelId){
   /* হোমপেজের পরিসংখ্যান: ভিডিওর সংখ্যা বদলালে stats.json-এ লেখা হয় (বাকি সংখ্যা tools/build-stats.cjs-এর) */
   let stats=null;try{stats=JSON.parse(fs.readFileSync(STATS,'utf8'))}catch(e){}
   if(!stats||stats.videos!==videos.length){stats=Object.assign({},stats,{videos:videos.length});fs.writeFileSync(STATS,JSON.stringify(stats)+'\n');}
-  if(configChanged)fs.writeFileSync(CONFIG,JSON.stringify(config,null,2)+'\n');
+
+  /* চ্যানেলপ্রতি সর্বশেষ ভিডিও ও সংখ্যা video-channels.json-এ লিখে রাখা হয় — পরের রান এটাই দেখে
+     বোঝে পাইপলাইন পিছিয়ে পড়েছে কি না (নিরব ব্যর্থতা ধরার উপায়)। */
+  let bookChanged=configChanged;
+  for(const row of live){
+    const channel=config.channels.find(c=>c.title===row.title);
+    if(!channel||!row.stored.newest)continue;
+    const iso=new Date(row.stored.newest).toISOString();
+    if(channel.lastLatest!==iso||channel.lastCount!==row.stored.count){
+      channel.lastLatest=iso;channel.lastCount=row.stored.count;bookChanged=true;
+    }
+  }
+  if(bookChanged)fs.writeFileSync(CONFIG,JSON.stringify(config,null,2)+'\n');
   if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'added='+fresh.length+'\n');
+  report(stale);
 })().catch(e=>{console.error(e);process.exit(1);});

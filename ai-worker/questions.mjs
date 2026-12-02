@@ -59,7 +59,7 @@ async function publicList(db, origin) {
 }
 
 async function addQuestion(db, env, request, origin) {
-  const parsed = await readJson(request, 12000);
+  const parsed = await readJson(request, QUESTION_MAX * 3 + 2048); // বাংলা ৩ বাইট/অক্ষর
   if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
   const input = parsed.value;
 
@@ -136,7 +136,7 @@ export async function reviewQuestions(request, env, origin) {
   if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit' }, 429, origin);
 
   // Answers are long, so this limit is larger than the comment route's.
-  const parsed = await readJson(request, 20000);
+  const parsed = await readJson(request, ANSWER_MAX * 3 + 4096); // বাংলা ৩ বাইট/অক্ষর
   if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
   const input = parsed.value;
   if (typeof input.password !== 'string' || !input.password || input.password.length > 200) return json({ error: 'invalid' }, 400, origin);

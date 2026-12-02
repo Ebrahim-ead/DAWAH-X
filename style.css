@@ -1581,6 +1581,14 @@ html[data-theme="light"] .submit-intro h1{-webkit-text-fill-color:transparent}
 .submit-count[data-tone="low"]{color:#ffb3a1}
 .submit-count[data-tone="ok"]{color:#7fe0a2;transform:translateY(-1px)}
 .submit-count[data-tone="ok"]::before{content:"✓ ";font-weight:800}
+/* সীমার ৯০% ছুঁলে হলুদ সতর্কতা, সীমা পেরোলে লাল — টিক তখন আর দেখায় না */
+.submit-count[data-tone="near"]{color:#ffd67a}
+.submit-count[data-tone="near"]::before{content:"≈ ";font-weight:800}
+.submit-count[data-tone="over"]{color:#ff9c8a;font-weight:700}
+.submit-count[data-tone="over"]::before{content:"! ";font-weight:800}
+html[data-theme="light"] .submit-count[data-tone="low"]{color:#b4472f}
+html[data-theme="light"] .submit-count[data-tone="near"]{color:#8a6100}
+html[data-theme="light"] .submit-count[data-tone="over"]{color:#b3261e}
 /* অক্ষর গণনার পাশে সরু অগ্রগতির রেখা: প্রথম ৫০০ অক্ষর পর্যন্ত ভরে ওঠে */
 .submit-progress{position:relative;height:4px;margin:2px 0 0;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.07)}
 .submit-progress::before{content:"";position:absolute;inset:0;border-radius:inherit;
@@ -1645,7 +1653,7 @@ html[data-theme="light"] .submit-consent:has(input:checked) span{color:#125f36}
  .submit-row,.submit-consent,.submit-row input,.submit-row textarea,.submit-row select,.submit-count,.submit-progress,
  .submit-actions button,.submit-actions button::before,.submit-rules,.submit-row label,.submit-row>small{transition:none!important}
  .submit-actions button:hover:not(:disabled),.submit-actions button:hover:not(:disabled)::before,
- .submit-count[data-tone="ok"],
+ .submit-count[data-tone="ok"],.submit-count[data-tone="near"],.submit-count[data-tone="over"],
  .submit-consent input:checked,.submit-row:focus-within>small{transform:none!important}
  .submit-actions button[data-busy]::after,.submit-progress::after{animation:none!important}
  .submit-progress::before{transition:none!important}
