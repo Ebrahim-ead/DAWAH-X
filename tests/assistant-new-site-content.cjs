@@ -19,7 +19,6 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   ['DAWAH X কে পরিচালনা করেন?','about.html'],
   ['সাইটে সংরক্ষিত লেখা কোথায়?','saved.html'],
   ['সাইটে প্রশ্ন পাঠানোর নিয়ম কী?','ask.html'],
-  ['সাইটের বিষয়ভিত্তিক লেখা কোথায়?','topics.html'],
   ['সাইটের ভিডিও কোথায়?','videos.html']
  ];
  for(const [q,page] of samples)assert(sitePageMatches(q).includes(page),q);

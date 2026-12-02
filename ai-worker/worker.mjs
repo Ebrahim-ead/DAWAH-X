@@ -24,7 +24,7 @@ const SYSTEM = `You are DAWAH X's Bengali assistant. Answer the latest user ques
 const GROUNDED_SAFETY=SYSTEM+' Article titles may be questions: use them only as context, never as evidence that their assumptions are true. Do not generalize an answer about a specific group or situation to all cases. Attribute a source’s preference or claim of being the most accepted view to that source, not to a scholarly consensus. Do not invent an exhaustive list of categories from a verse that discusses another subject, or confuse a metaphor with a named category. Preserve who did what, to whom, in front of whom, and any conditions; never change these details while summarizing. If quoting a Quran translation verbatim, copy the exact words of the cited verse; otherwise paraphrase without quotation marks, and do not imply an unsupported quote is scripture. Treat medical claims in article excerpts as unverified, not established medical fact. Never advise drinking animal urine or consuming unpasteurized milk as a remedy, even if a source recommends it. A historical narration can be explained as a report without recommending the practice. Where health is relevant, advise consulting a qualified healthcare professional.';
 const CAMEL_URINE_WARNING='স্বাস্থ্য সতর্কতা: প্রাণীর মূত্র পান বা এভাবে নিজে চিকিৎসা করার চেষ্টা করবেন না; স্বাস্থ্য সমস্যায় নিবন্ধিত চিকিৎসকের পরামর্শ নিন।';
 function camelUrine(text){const s=fold(text);return /উট/u.test(s)&&/(?:মুত্র|প্রস্রাব|পেসাব)/u.test(s)}
-const SITE_PAGES = {'index.html':'DAWAH X হোম','questions.html':'নাস্তিকতা বিষয়ক প্রশ্নোত্তর','fatwa.html':'ইসলামিক প্রশ্নোত্তর','about.html':'আমাদের সম্পর্কে','services.html':'আমাদের সেবাসমূহ','contact.html':'যোগাযোগ','policy.html':'উৎস ও সংশোধন নীতি','islamic-books.html':'ইসলামিক বইয়ের তালিকা','topics.html':'বিষয়সূচি','series.html':'লেখার সিরিজ','sources.html':'প্রকাশনা','recent.html':'সাম্প্রতিক লেখা ও ভিডিও','faq.html':'সাধারণ প্রশ্ন','ask.html':'প্রশ্ন পাঠান','saved.html':'সংরক্ষিত লেখা','videos.html':'ভিডিও','search-all.html':'সমন্বিত অনুসন্ধান'};
+const SITE_PAGES = {'index.html':'DAWAH X হোম','questions.html':'নাস্তিকতা বিষয়ক প্রশ্নোত্তর','fatwa.html':'ইসলামিক প্রশ্নোত্তর','about.html':'আমাদের সম্পর্কে','services.html':'আমাদের সেবাসমূহ','contact.html':'যোগাযোগ','policy.html':'উৎস ও সংশোধন নীতি','islamic-books.html':'ইসলামিক বইয়ের তালিকা','series.html':'লেখার সিরিজ','sources.html':'প্রকাশনা','recent.html':'সাম্প্রতিক লেখা ও ভিডিও','faq.html':'সাধারণ প্রশ্ন','ask.html':'প্রশ্ন পাঠান','saved.html':'সংরক্ষিত লেখা','videos.html':'ভিডিও','search-all.html':'সমন্বিত অনুসন্ধান'};
 // Site-navigation questions need actual current page content, not model memory
 // or labels supplied by the client. Only fixed paths may ever be fetched.
 export function sitePageMatches(question){
@@ -34,7 +34,6 @@ export function sitePageMatches(question){
  const pages=[];
  if(/সংরক্ষিত|বুকমার্ক|bookmark|saved/iu.test(q))pages.push('saved.html');
  if(/প্রশ্ন পাঠা|প্রশ্ন কর|প্রশ্ন জমা|জিজ্ঞাসা/iu.test(q))pages.push('ask.html');
- if(/বিষয়সূচি|বিষয়সূচি|বিষয়ভিত্তিক|বিষয়ভিত্তিক|topic/iu.test(q))pages.push('topics.html');
  if(/সিরিজ|ধারাবাহিক|series/iu.test(q))pages.push('series.html');
  if(/প্রকাশনা|প্রকাশক|publisher/iu.test(q))pages.push('sources.html');
  if(/সাম্প্রতিক|recent/iu.test(q))pages.push('recent.html');

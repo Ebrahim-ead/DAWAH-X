@@ -28,10 +28,8 @@ const questions=count(loadCatalog('questions','DAWAH_QUESTIONS_PARTS'));
 const meta=parse('search/meta.json')||{};
 const texts=Number(meta.n)||0;
 const videos=Number((parse('youtube-videos.json')||[]).length)||0;
-const topicList=parse('tools/topics.json')||{};
-const topics=Array.isArray(topicList.topics)?topicList.topics.length:0;
 
-const stats={texts,fatwas,articles,questions,videos,topics,updated:new Date().toISOString().slice(0,10)};
+const stats={texts,fatwas,articles,questions,videos,updated:new Date().toISOString().slice(0,10)};
 const out=path.join(ROOT,'stats.json'),next=JSON.stringify(stats)+'\n';
 let old='';try{old=fs.readFileSync(out,'utf8')}catch(e){}
 if(old===next)console.log('stats.json অপরিবর্তিত');else{fs.writeFileSync(out,next);console.log('stats.json লেখা হয়েছে: '+next.trim())}

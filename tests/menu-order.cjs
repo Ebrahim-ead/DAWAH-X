@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..');
 // «আমাদের সম্পর্কে» and «যোগাযোগ» were removed from the top navigation on the
 // owner's request; both pages stay in the footer quick links.
-const expected=['index.html','quran.html','hadith.html','islamic-books.html','questions.html','topics.html','fatwa.html','videos.html','ask.html','answers.html'];
+const expected=['index.html','quran.html','hadith.html','islamic-books.html','questions.html','fatwa.html','videos.html','ask.html','answers.html'];
 let pages=0;
 for(const name of fs.readdirSync(root).filter(f=>f.endsWith('.html'))){
  const html=fs.readFileSync(path.join(root,name),'utf8'),nav=html.match(/<nav\b[^>]*\bid="menu"[^>]*>([\s\S]*?)<\/nav>/);

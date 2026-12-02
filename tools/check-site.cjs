@@ -88,7 +88,7 @@ for(const m of robots.matchAll(/^Sitemap:\s*(\S+)$/gm)){
 }
 
 /* ---------- ৪) JSON ফাইল ---------- */
-for(const f of ['manifest.webmanifest','stats.json','live.json','youtube-videos.json','tools/site.json','tools/video-channels.json','tools/topics.json']){
+for(const f of ['manifest.webmanifest','stats.json','live.json','youtube-videos.json','tools/site.json','tools/video-channels.json']){
  try{JSON.parse(read(f))}catch(e){fail(`${f}: JSON ভাঙা — ${e.message}`)}
 }
 const man=JSON.parse(read('manifest.webmanifest'));
@@ -173,7 +173,6 @@ try{
   });
  });
  if(Object.keys(series.m).length!==seen.size)fail('series.json: অচেনা পর্ব-সূচি আছে');
- const topics=JSON.parse(read('tools/topics.json'));for(const t of topics.topics)if(!exists('topic-'+t.id+'.html'))fail(`বিষয়ের পাতা নেই ${t.id}`);
  const faq=read('faq.html'),faqScript=(faq.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)||[])[1];
  const faqData=JSON.parse(faqScript||'null');if(!faqData||faqData['@type']!=='FAQPage'||faqData.mainEntity.length!==(faq.match(/class="faq-item"/g)||[]).length)fail('faq.html: দৃশ্যমান প্রশ্নোত্তর ও structured data মেলে না');
  const sources=JSON.parse(read('source-data.json')),recent=JSON.parse(read('recent-data.json'));
