@@ -16,7 +16,7 @@ const adminJs = read('admin.js');
 
 // 1. The motion layer exists and every custom animation is declared.
 assert(/\/\* ===== .*অ্যানিমেশন স্তর/.test(css), 'the motion layer is a named block in style.css');
-for (const name of ['peIn', 'pePop', 'peCard', 'pePanel', 'peSheen', 'peRule', 'peBeat', 'peFloat', 'peSpin', 'peShake', 'peSweep', 'peAurora']) {
+for (const name of ['peIn', 'pePop', 'peSheen', 'peRule', 'peBeat', 'peSpin', 'peShake', 'peSweep', 'peAurora', 'peLine']) {
   assert(new RegExp(`@keyframes ${name}\\{`).test(css), `@keyframes ${name} is declared`);
 }
 // Every animation the file uses must resolve to a declared keyframe.
@@ -29,9 +29,13 @@ assert.deepEqual(missing, [], 'no animation refers to a missing keyframe: ' + mi
 //    falls back to a solid colour so the text can never disappear.
 const reduced = css.slice(css.lastIndexOf('@media(prefers-reduced-motion:reduce){'));
 assert(/\.submit-row,/.test(reduced), 'the reduced-motion block covers the form rows');
-assert(/\.admin-card\.is-fresh/.test(reduced), 'the reduced-motion block covers the review cards');
 assert(/\.submit-actions button\[data-busy\]::after/.test(reduced), 'the busy spinner is switched off');
-assert(/\.admin h1\{-webkit-text-fill-color:currentColor;background:none\}/.test(reduced), 'the gradient headline becomes solid text');
+assert(/\.submit-intro h1\{-webkit-text-fill-color:currentColor;background:none\}/.test(reduced), 'the gradient headline becomes solid text');
+// The console has its own scoped sheet now; its motion must honour the same
+// preference there, or the review page would be the one page that ignores it.
+const consoleReduced = adminHtml.slice(adminHtml.indexOf('@media(prefers-reduced-motion:reduce)'));
+assert(/\.admin-card\.is-fresh/.test(consoleReduced), 'the console switches off its review-card entrance');
+assert(/\.admin-head/.test(consoleReduced) && /animation:none!important/.test(consoleReduced), 'the console switches off its own entrance');
 assert(!/animation:[^!]*!important/.test(reduced.replace(/animation:none!important/g, '')), 'reduced motion only ever sets animation:none');
 
 // 3. The submission form keeps every field the Worker validates, plus the new
@@ -67,7 +71,8 @@ for (const id of new Set(ids)) assert(adminHtml.includes(`id="${id}"`), `admin.h
 
 // 6. The pages keep the theme hooks the motion layer styles against.
 for (const page of [submitHtml, adminHtml]) assert(/data-theme/.test(page), 'theme is set before paint');
-assert(/html\[data-theme="light"\] \.submit-writing/.test(css) && /html\[data-theme="light"\] \.admin/.test(css), 'the layer has light-theme colours');
+assert(/html\[data-theme="light"\] \.submit-writing/.test(css), 'the layer has light-theme colours');
+assert(/html\[data-theme="light"\] \.ad-page\{/.test(adminHtml), 'the console has its own light theme too');
 assert(/color-mix\(in srgb/.test(css) || /--pe:/.test(css), 'the layer borrows the page palette');
 
 // 7. The service worker cache version was bumped, so returning readers get the

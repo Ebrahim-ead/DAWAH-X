@@ -15,6 +15,12 @@
   const tabs = [...document.querySelectorAll('[data-mode]')];
   const gateStatus = gate?.querySelector('[data-admin-status]');
   const messageEl = document.querySelector('[data-admin-message]');
+  const modeButtons = [...document.querySelectorAll('.ad-link[data-mode]')];
+  const counts = new Map([...document.querySelectorAll('[data-admin-count]')].map(el => [el.dataset.adminCount, el]));
+  const rail = document.getElementById('admin-rail');
+  const burger = document.getElementById('admin-burger');
+  const signOut = document.getElementById('admin-signout');
+  const jump = document.querySelector('[data-admin-jump="diagnostics"]');
 
   let password = '';
   let mode = 'comments';
@@ -72,6 +78,35 @@
     if (res.status === 429) throw Object.assign(Error('rate_limit'), { code: 'rate_limit' });
     if (!res.ok) throw Object.assign(Error('failed'), { code: data.error || 'failed' });
     return data;
+  }
+
+  // The rail and the count cards both mirror state that only this script knows:
+  // which section is open, and how many rows each pending list returned. They
+  // hold the same data-* hooks, so one write updates every copy.
+  function setCount(name, value) {
+    for (const el of document.querySelectorAll('[data-admin-count="' + name + '"]')) {
+      el.textContent = Number.isFinite(value) ? new Intl.NumberFormat('bn-BD').format(value) : '—';
+    }
+  }
+
+  function syncSections() {
+    for (const button of [...modeButtons, ...tabs]) {
+      button.setAttribute('aria-pressed', button.dataset.mode === mode ? 'true' : 'false');
+    }
+  }
+
+  function setRail(open) {
+    document.body.classList.toggle('ad-rail-open', open);
+    burger?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    let scrim = document.querySelector('.ad-scrim');
+    if (open && !scrim) {
+      scrim = document.createElement('div');
+      scrim.className = 'ad-scrim';
+      scrim.addEventListener('click', () => setRail(false));
+      document.body.appendChild(scrim);
+    } else if (!open && scrim) {
+      scrim.remove();
+    }
   }
 
   function renderFilters() {
@@ -155,6 +190,8 @@
 
   function renderComments(comments) {
     listEl.replaceChildren();
+    setCount('visible', comments.length);
+    setCount('comments', comments.length);
     if (!comments.length) {
       const empty = document.createElement('p');
       empty.className = 'admin-empty';
@@ -174,6 +211,8 @@
 
   function renderWritings(items) {
     listEl.replaceChildren();
+    setCount('visible', items.length);
+    setCount('writings', items.length);
     if (!items.length) {
       const empty = document.createElement('p');
       empty.className = 'admin-empty';
@@ -277,6 +316,8 @@
 
   function renderQuestions(items) {
     listEl.replaceChildren();
+    setCount('visible', items.length);
+    setCount('questions', items.length);
     if (!items.length) {
       const empty = document.createElement('p');
       empty.className = 'admin-empty';
@@ -341,13 +382,28 @@
     }
   }
 
-  tabs.forEach(tab => tab.addEventListener('click', () => {
-    mode = tab.dataset.mode;
-    status = 'pending';
-    tabs.forEach(other => other.setAttribute('aria-pressed', other === tab ? 'true' : 'false'));
-    renderFilters();
-    load();
-  }));
+  for (const button of [...tabs, ...modeButtons]) {
+    button.addEventListener('click', () => {
+      mode = button.dataset.mode;
+      status = 'pending';
+      syncSections();
+      setRail(false);
+      renderFilters();
+      load();
+    });
+  }
+
+  burger?.addEventListener('click', () => setRail(!document.body.classList.contains('ad-rail-open')));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') setRail(false);
+  });
+  jump?.addEventListener('click', () => {
+    setRail(false);
+    const box = document.getElementById('admin-diagnostics');
+    if (!box || box.hidden) return say(gateStatus, 'আগে পাসওয়ার্ড দিয়ে ঢুকুন।', 'info');
+    box.open = true;
+    box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
 
   gate?.addEventListener('submit', async event => {
     event.preventDefault();
@@ -361,6 +417,7 @@
       say(gateStatus, '', '');
       passwordEl.value = '';
       panel.hidden = false;
+      document.body.classList.add('admin-unlocked');
       renderFilters();
       await load();
     } catch (error) {
@@ -373,5 +430,19 @@
     }
   });
 
+  signOut?.addEventListener('click', () => {
+    password = '';
+    passwordEl.value = '';
+    panel.hidden = true;
+    document.body.classList.remove('admin-unlocked');
+    setCount('visible', NaN);
+    setCount('comments', NaN);
+    setCount('questions', NaN);
+    setCount('writings', NaN);
+    say(gateStatus, 'বেরিয়ে গেছেন। আবার ঢুকতে পাসওয়ার্ড দিন।', 'info');
+    passwordEl.focus();
+  });
+
+  syncSections();
   renderFilters();
 })();
