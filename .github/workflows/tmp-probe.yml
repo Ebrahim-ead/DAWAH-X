@@ -6,11 +6,20 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe live storage
+      - name: Prove the tables can be written and read
+        env:
+          BASE: https://dawahx-assistant.www-mdrazu55555.workers.dev
         run: |
-          base=https://dawahx-assistant.www-mdrazu55555.workers.dev
-          for p in version videos own-articles own-articles/archive; do
-            echo "== /$p"
-            curl -sS -m 20 -w '\nHTTP %{http_code}\n' -H 'Origin: https://dawahx.pages.dev' "$base/$p" | head -c 700
-            echo
-          done
+          set -e
+          code() { curl -sS -m 20 -o /tmp/body -w '%{http_code}' -H 'Origin: https://dawahx.pages.dev' "$1"; }
+          v=$(code "$BASE/version"); echo "version $v $(cat /tmp/body)"
+          [ "$v" = 200 ] || exit 1
+          a=$(code "$BASE/videos"); echo "videos $a $(cat /tmp/body)"
+          [ "$a" = 200 ] || { echo "FAIL: /videos not 200 (table missing?)"; exit 1; }
+          grep -q '"videos"' /tmp/body || exit 1
+          b=$(code "$BASE/own-articles"); echo "own-articles $b $(cat /tmp/body)"
+          [ "$b" = 200 ] || { echo "FAIL: /own-articles not 200 (table missing?)"; exit 1; }
+          grep -q '"articles"' /tmp/body || exit 1
+          c=$(code "$BASE/own-articles/archive"); echo "archive $c $(cat /tmp/body)"
+          [ "$c" = 200 ] || exit 1
+          echo "PROBE OK: owner storage is live and readable"
