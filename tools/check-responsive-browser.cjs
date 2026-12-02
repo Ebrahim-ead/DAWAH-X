@@ -44,14 +44,19 @@ const checkOverflow=async(page,label)=>{
     if(url.hostname==='dawahx-assistant.www-mdrazu55555.workers.dev'){
      const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-     const payload=route.request().postDataJSON();assistantRequests.push(payload);
+     // postDataJSON() returns null for a body that is not JSON (a CORS probe,
+     // or an aborted request), which used to crash the whole run.
+     let payload=null;try{payload=route.request().postDataJSON()}catch{}
+     payload=payload&&typeof payload==='object'?payload:{};
+     assistantRequests.push(payload);
      const result=payload.lookupComplete===false?{needs_sources:true,all_sources:true}:payload.message==='তাওহীদ'?{answer:'লেখার তথ্য [1]',sources:[{number:1,title:'লেখা',key:'0c11409ae22b68'}],grounded:true,source_coverage:{quran:'no_match',hadith:'no_match'}}:{answer:'উৎস অনুসন্ধান অসম্পূর্ণ।',sources:[],grounded:false,partial:true,search_failures:['hadith','site_search']};
      return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify(result)});
     }
     if(url.hostname==='formsubmit.co'){
      const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Accept'};
      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-     submissions.push(route.request().postDataJSON());return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({success:response})});
+     let body=null;try{body=route.request().postDataJSON()}catch{}
+     submissions.push(body&&typeof body==='object'?body:{});return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({success:response})});
     }
     return route.abort();
    });
@@ -206,7 +211,9 @@ const checkOverflow=async(page,label)=>{
     await page.selectOption('#ar',{label:'মুসলিম'});await page.click('#askbtn');assert.equal(await page.getAttribute('#aq','aria-invalid'),'true');assert.equal(submissions.length,0);
     await page.fill('#aq','এটি পরীক্ষার একটি প্রশ্ন।');
     // The remote endpoint is intercepted; quick legitimate submissions are accepted.
-    await page.click('#askbtn');await page.waitForFunction(()=>document.querySelector('#askm').textContent.includes('ইনবক্সে পৌঁছানো নিশ্চিত নয়')); assert.equal(submissions.length,1);assert.equal(submissions[0].email,'test@example.com');assert.equal(await page.inputValue('#aq'),'');
+    await page.click('#askbtn');// ask.html now confirms the question is stored for review; keep the check on the
+    // one sentence the page must show, whichever delivery path succeeded.
+    await page.waitForFunction(()=>document.querySelector('#askm').textContent.includes('প্রশ্নটি জমা হয়েছে')); assert.equal(submissions.length,1);assert.equal(submissions[0].email,'test@example.com');assert.equal(await page.inputValue('#aq'),'');
     response='false';await page.fill('#aq','আরেকটি পরীক্ষার প্রশ্ন।');await page.click('#askbtn');await page.waitForSelector('#askm .ask-whatsapp');assert.equal(submissions.length,2);assert(await page.locator('#askm .ask-messenger').count());assert.equal(await page.inputValue('#aq'),'আরেকটি পরীক্ষার প্রশ্ন।');
    }
    assert.deepEqual(errors,[],`${theme} ${width}: page errors`);
