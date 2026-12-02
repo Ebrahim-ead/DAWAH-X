@@ -107,7 +107,23 @@ const visible = () => [...document.querySelectorAll('.cm-view')].filter((node) =
   check(document.documentElement.getAttribute('data-admin-auth') === 'out', 'the page starts closed');
   check($('#admin-panel').hidden === true, 'the panels are hidden before the password');
   check(window.getComputedStyle($('#admin-rail')).display === 'none', 'the rail stays hidden before the password');
-  check(window.getComputedStyle($('.ad-top')).display === 'none', 'so does the top bar');
+  // The owner asked for one navigation: signed in on a wide screen there is no
+  // top bar at all (it exists only as the phone's drawer button strip), and the
+  // tab strip that repeated the rail is gone.
+  check(!$('.cm-bar'), 'no second tab strip repeats the rail');
+  check($('.ad-top') !== null, 'the phone bar exists for the drawer button');
+  // ... and it behaves: the burger opens the drawer, a rail entry closes it.
+  $('.ad-top').style.display = 'flex';
+  Object.defineProperty(window, 'innerWidth', { value: 480, configurable: true });
+  $('#admin-burger').click();
+  await tick(40);
+  check(document.body.classList.contains('ad-rail-open'), 'the burger opens the rail on a phone');
+  check(document.querySelector('.ad-scrim') !== null, 'and puts a scrim behind it');
+  $('#admin-burger').click();
+  await tick(40);
+  check(!document.body.classList.contains('ad-rail-open'), 'the same button closes it again');
+  check(document.querySelector('.ad-scrim') === null, 'and the scrim goes with it');
+  Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
 
   // --- 2. one unlock opens everything --------------------------------------
   $('#admin-password').value = 'secret';
@@ -171,6 +187,28 @@ const visible = () => [...document.querySelectorAll('.cm-view')].filter((node) =
   await tick(80);
   check($('[data-console-pill]').textContent.trim().length > 0, 'the pill is never empty');
 
+  // --- 8. the quick-action rows open their sections ------------------------
+  // They are plain rows in the overview, not rail entries; before this they did
+  // nothing at all.
+  document.querySelector('.ad-link[data-cms-view="overview"]').click();
+  await tick(120);
+  const quick = document.querySelector('.ad-shortcut[data-manage="questions"]');
+  check(Boolean(quick), 'the overview offers quick rows');
+  quick.click();
+  await tick(160);
+  check(visible()[0] === 'cms-view-manage', 'a quick row opens the review panel');
+  const tab = [...document.querySelectorAll('.admin-tabs [data-mode][aria-pressed="true"]')];
+  check(tab.length === 1 && tab[0].dataset.mode === 'questions', 'and the section it names');
+
+  // «সংযোগ পরীক্ষা» unhides and opens the probe panel.
+  const diag = $('#admin-diagnostics');
+  // admin-diagnostics.js unhides it as soon as the page is unlocked (the probes
+  // run in the background); the row must open it, whatever its state.
+  check(diag.open === false, 'the probe panel starts closed');
+  document.querySelector('[data-admin-jump="diagnostics"]').click();
+  await tick(160);
+  check(diag.hidden === false && diag.open === true, 'the rail entry opens it');
+
   // --- 6. signing out closes the whole page --------------------------------
   $('#admin-signout').click();
   await tick(120);
@@ -178,7 +216,18 @@ const visible = () => [...document.querySelectorAll('.cm-view')].filter((node) =
   check($('#admin-panel').hidden === true, 'and hides every panel again');
   check(window.getComputedStyle($('#admin-rail')).display === 'none', 'the rail goes away too');
 
-  // --- 7. the page stays a clean document ----------------------------------
+  // --- 7. one handler per control -----------------------------------------
+  // The burger, the bell and sign-out each had listeners in both console
+  // scripts, so one press ran two actions. Only one script may write the
+  // shell's state; the other reuses it.
+  const cms = read('admin-cms.js');
+  const review = read('admin.js');
+  check(/window\.DawahxRail/.test(cms) && /window\.DawahxRail/.test(review), 'the drawer has one owner and one shared handle');
+  check(!/classList\.toggle\('ad-rail-open'/.test(review), 'the review half never touches the drawer itself');
+  check(!/admin-bell'\).*addEventListener/.test(review), 'the bell is wired once, in the shell');
+  check(!/panel\.hidden/.test(review.slice(0, review.indexOf('function signIn'))), 'no path hides the panel before it exists');
+
+  // --- 9. the page stays a clean document ----------------------------------
   const ids = [...document.querySelectorAll('[id]')].map((node) => node.id);
   check(new Set(ids).size === ids.length, 'no duplicate ids');
   check(document.querySelectorAll('h1').length === 1, 'exactly one <h1>');
