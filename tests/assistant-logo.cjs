@@ -6,7 +6,7 @@ class Element{
  setAttribute(k,v){this.attrs[k]=v} addEventListener(k,fn){this.listeners[k]=fn} focus(){this.focused=true} querySelectorAll(){return []}
 }
 const body=new Element('body'),head=new Element('head'),panel=new Element('aside'),chat=new Element('div'),form=new Element('form'),input=new Element('textarea'),send=new Element('button'),close=new Element('button');
-panel.querySelector=s=>({'.dxa-chat':chat,form,textarea:input,'.dxa-close':close})[s];form.querySelector=()=>send;
+panel.querySelector=s=>({'.dxa-chat':chat,form,textarea:input,'.dxa-close':close,'.dxa-log-toggle':new Element('input'),'.dxa-log-status':new Element('span')})[s];form.querySelector=()=>send;
 const document={currentScript:{src:'https://example.test/DAWAH-X/assistant.js'},head,body,createElement:tag=>tag==='aside'?panel:new Element(tag)};
 vm.runInNewContext(fs.readFileSync('assistant.js','utf8'),{document,URL});
 const trigger=body.children[0],img=trigger.children[0];

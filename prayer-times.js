@@ -55,7 +55,7 @@
     const url='https://api.aladhan.com/v1/calendar/'+day.year+'/'+day.month+'?latitude=23.7104&longitude=90.40744&method=1&school=0';
     const response=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
     if(!response.ok)throw Object.assign(Error('calendar unavailable'),{reason:response.status===429?'rate': 'service'});
-    let raw,data;try{raw=await response.json();data=parseCalendar(raw,day.year,day.month)}catch(_){throw Object.assign(Error('invalid calendar'),{reason:'invalid'})}
+    let raw,data;try{raw=await response.json();data=parseCalendar(raw,day.year,day.month)}catch(error){if(error?.name==='AbortError')throw error;throw Object.assign(Error('invalid calendar'),{reason:'invalid'})}
     // Only validated calendars are saved; storage can be unavailable or cleared.
     try{
      const store=window.localStorage;store.setItem('dawahx-prayer-'+id,JSON.stringify({saved:Date.now(),raw}));

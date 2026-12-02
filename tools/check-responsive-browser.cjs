@@ -203,8 +203,8 @@ const checkOverflow=async(page,label)=>{
     await page.fill('#ac','test@example.com');await page.click('#askbtn');assert.equal(await page.getAttribute('#ar','aria-invalid'),'true');
     await page.selectOption('#ar',{label:'মুসলিম'});await page.click('#askbtn');assert.equal(await page.getAttribute('#aq','aria-invalid'),'true');assert.equal(submissions.length,0);
     await page.fill('#aq','এটি পরীক্ষার একটি প্রশ্ন।');
-    // Form's anti-bot gate is time based; the remote endpoint is intercepted.
-    await page.waitForTimeout(1600);await page.click('#askbtn');await page.waitForFunction(()=>document.querySelector('#askm').textContent.includes('পৌঁছেছে'));assert.equal(submissions.length,1);assert.equal(submissions[0].email,'test@example.com');assert.equal(await page.inputValue('#aq'),'');
+    // The remote endpoint is intercepted; quick legitimate submissions are accepted.
+    await page.click('#askbtn');await page.waitForFunction(()=>document.querySelector('#askm').textContent.includes('ইনবক্সে পৌঁছানো নিশ্চিত নয়')); assert.equal(submissions.length,1);assert.equal(submissions[0].email,'test@example.com');assert.equal(await page.inputValue('#aq'),'');
     response='false';await page.fill('#aq','আরেকটি পরীক্ষার প্রশ্ন।');await page.click('#askbtn');await page.waitForSelector('#askm .ask-whatsapp');assert.equal(submissions.length,2);assert(await page.locator('#askm .ask-messenger').count());assert.equal(await page.inputValue('#aq'),'আরেকটি পরীক্ষার প্রশ্ন।');
    }
    assert.deepEqual(errors,[],`${theme} ${width}: page errors`);

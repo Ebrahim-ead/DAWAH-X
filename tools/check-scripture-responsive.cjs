@@ -147,4 +147,4 @@ const server=http.createServer((req,res)=>{
   await offlineContext.close();
   console.log('scripture reader: Chromium responsive layouts, themes, navigation and previously read offline chapter pass');
  } finally {if(browser)await browser.close();server.close();}
-})().catch(e=>{console.error(e);process.exitCode=1;});
+})().catch(e=>{console.error(e);if(process.env.GITHUB_ACTIONS)console.log('::error::'+String(e.stack||e).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));process.exitCode=1;});

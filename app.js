@@ -1209,7 +1209,7 @@ setupLibrary({id:"f",deep:PAGE==="fatwa",rows:FT,manifest:PAGE==="fatwa"?FATWA_P
     if(!EMAIL_RE.test(contact)){const ph=phoneOf(contact);if(!ph)return warn(conEl,"ইমেইল ঠিকানা বা ফোন নম্বরটি ঠিক নেই — আবার দেখে লিখুন।");contact=ph}}
    if(rel&&!rel.value)return warn(rel,"অনুগ্রহ করে আপনার ধর্মীয় পরিচয় বেছে নিন।");
    if(q.length<5)return warn(aq,"অনুগ্রহ করে আপনার প্রশ্ন লিখুন।");
-   if(field("abot")){msg.textContent="ধন্যবাদ!";return null} /* honeypot: বট হলে কিছু পাঠানো হয় না */
+   if(field("abot")){msg.textContent="ফর্মটি পাঠানো হয়নি। অনুগ্রহ করে পাতা রিফ্রেশ করে আবার চেষ্টা করুন।";return null} /* honeypot: বট হলে কিছু পাঠানো হয় না */
    const data={name:field("an"),contact,topic:field("at"),religion:field("ar"),question:q};
    const lines=["আসসালামু আলাইকুম। DAWAH X ওয়েবসাইট থেকে একটি প্রশ্ন:","বিষয়: "+data.topic];
    if(data.religion)lines.push("ধর্মীয় পরিচয়: "+data.religion);
@@ -1245,7 +1245,7 @@ setupLibrary({id:"f",deep:PAGE==="fatwa",rows:FT,manifest:PAGE==="fatwa"?FATWA_P
 
   btn.addEventListener("click",async()=>{
    const m=compose();if(!m)return;
-   if(looksAutomated()){const trap=$("ab");if(trap)trap.value="";msg.textContent="ধন্যবাদ! আপনার প্রশ্ন আমাদের কাছে পৌঁছেছে। ইন শা আল্লাহ শীঘ্রই উত্তর দেওয়া হবে।";return}
+   if(looksAutomated()){const trap=$("ab");if(trap)trap.value="";msg.textContent="ফর্মটি পাঠানো হয়নি। অনুগ্রহ করে পাতা রিফ্রেশ করে আবার চেষ্টা করুন।";return}
    const {data,text}=m;
    if(!directPossible){chatOptions(text,"");return}
    btn.disabled=true;msg.textContent="পাঠানো হচ্ছে...";
@@ -1268,7 +1268,7 @@ setupLibrary({id:"f",deep:PAGE==="fatwa",rows:FT,manifest:PAGE==="fatwa"?FATWA_P
      const r=await fetch("__forms.html",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body.toString()});
      ok=r.ok&&/netlify/i.test(r.headers.get("server")||"")} /* Netlify ছাড়া অন্য হোস্টে ফর্ম জমা হয় না */
     if(!ok)throw new Error("not delivered");
-    msg.textContent="ধন্যবাদ! আপনার প্রশ্ন আমাদের কাছে পৌঁছেছে। ইন শা আল্লাহ শীঘ্রই উত্তর দেওয়া হবে।";aq.value="";saveDraft();showSuggestions();
+    msg.textContent="পাঠানোর সেবা বার্তাটি গ্রহণ করেছে; ইনবক্সে পৌঁছানো নিশ্চিত নয়। উত্তর দেওয়ার নির্দিষ্ট সময় বা নিশ্চয়তা নেই।";aq.value="";saveDraft();showSuggestions();
    }catch(e){
     chatOptions(text,"সরাসরি জমা হয়েছে কি না নিশ্চিত করা যায়নি। আবার পাঠালে একই প্রশ্ন দুবার পৌঁছাতে পারে। ");
    }

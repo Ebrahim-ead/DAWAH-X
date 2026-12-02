@@ -10,9 +10,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  navigator:{clipboard:{writeText:async()=>{clipboard++;if(failCopy)throw Error('denied')}}},document:{body:{appendChild(){}},createElement:()=>element('created'),execCommand:()=>false},
  sessionStorage:{getItem:()=>null,setItem(){}},window:{open(){}},fetch:async()=>{requests++;if(failSend)throw Error('offline');return {ok:true,json:async()=>({success:'true'})}},AbortController,URLSearchParams,Promise,setTimeout,clearTimeout,Date};
  vm.runInNewContext(src.slice(start,end),context);
- await nodes.askbtn.events.click();assert.equal(requests,1,'a quick valid submission must be sent');assert.match(nodes.askm.textContent,/পৌঁছেছে/);assert.equal(nodes.aq.value,'');
+ await nodes.askbtn.events.click();assert.equal(requests,1,'a quick valid submission must be sent');assert.match(nodes.askm.textContent,/ইনবক্সে পৌঁছানো নিশ্চিত নয়/);assert.equal(nodes.aq.value,'');
  nodes.aq.value='আবার একটি প্রশ্ন?';failSend=true;await nodes.askbtn.events.click();assert.equal(requests,2);assert.equal(clipboard,0,'do not copy personal data without a click');assert.match(nodes.askm.children[0].textContent,/দুবার/);
  const copy=nodes.askm.children[1].children.find(e=>e.className==='ask-copy');assert(copy);await copy.events.click();assert.equal(copy.textContent,'কপি করা যায়নি');failCopy=false;await copy.events.click();assert.equal(copy.textContent,'কপি হয়েছে ✓');
- nodes.ab.value='spam';await nodes.askbtn.events.click();assert.equal(requests,2,'honeypot should still block automated messages');
+ nodes.ab.value='spam';await nodes.askbtn.events.click();assert.equal(requests,2,'honeypot should still block automated messages');assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);nodes.ab.value='';nodes.abot.value='spam';await nodes.askbtn.events.click();assert.equal(requests,2);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);
  console.log('question form: quick delivery, uncertain failure, explicit copy and honeypot pass');
 })().catch(e=>{console.error(e);process.exitCode=1});
