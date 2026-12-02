@@ -1472,6 +1472,18 @@ html[data-theme="light"] .menu-group-list{background:linear-gradient(160deg,#fff
 /* New book catalogue joins the shared navigation and home reading cards. */
 @media(min-width:800px){.home-scripture-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1100px){#menu a,#menu .menu-group-btn{padding-inline:2px}}
+/* 1100–1279px is the tightest desktop row: the Bengali label text there is
+   rendered with the fallback font when the web font misses, which is wider than
+   the bundled one. The Facebook chip (icon only by now, and still in the footer
+   and the drawer) steps out and the row tightens, so যোগাযোগ never slides under
+   the buttons even without the web font. */
+@media(min-width:1100px) and (max-width:1279px){
+ header.top .bar{gap:8px;padding-inline:14px}
+ #menu{gap:6px}
+ #menu a,#menu .menu-group-btn{padding-inline:0}
+ .fbp{display:none}
+ .bar .word{height:clamp(46px,3.5vw,52px)}
+}
 
 /* Unified site search entry */
 .home-unified-link{margin:12px 0 20px}.home-unified-link a{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:8px 14px;color:var(--gold2);font-weight:700}.home-unified-link a:hover{border-color:var(--gold)}
