@@ -57,12 +57,14 @@ global.MutationObserver = global.window.MutationObserver = class {
   observe(target, options) { this.target = target; this.options = options; }
   disconnect() { this.done = true; }
 };
-global.fetch = async (url, init) => {
+global.fetch = async function (url, init) {
   if (init && init.method === 'POST') {
     posts.push({ url, body: JSON.parse(init.body) });
     return { ok: true, status: 200, json: async () => ({ saved: true, pending: true }) };
   }
-  return { ok: true, status: 200, json: async () => ({ article: 'x', comments: [] }) };
+  const parsed = new URL(String(url || ''), 'https://worker.test');
+  assert.equal(parsed.searchParams.get('article'), '0000150b28862a', 'the list request carries the article key');
+  return { ok: true, status: 200, json: async () => ({ article: 'x', comments: [{ id: 1, name: 'পাঠক', body: 'অনুমোদিত মন্তব্য', created_at: 1 }] }) };
 };
 
 new Function(source)();
@@ -90,6 +92,14 @@ setTimeout(() => {
     assert.equal(posts[0].body.body, 'এই লেখাটি খুব উপকারী হয়েছে।');
     assert(/পর্যালোচনার পর প্রকাশ/.test(statusEl.textContent), 'the reader is told about moderation');
     assert.equal(listEl.children.length, 1, 'the thread was loaded after the key appeared');
+    // The approved row is rendered, not an "empty" placeholder: the old load()
+    // referenced a variable that no longer existed and threw on every page.
+    const card = listEl.children[0];
+    const head = card.children[0];
+    const bodyEl = card.children[1];
+    assert.equal(head.children[0].textContent, 'পাঠক', 'the approved name is shown');
+    assert.equal(bodyEl.textContent, 'অনুমোদিত মন্তব্য', 'the approved text is shown');
+    assert(!listEl.children[0].dataset.empty, 'a real comment is not an empty placeholder');
     assert(!('busy' in button.dataset), 'the busy marker is cleared again');
 
     // 3. The page still only ever builds text, and the admin diagnostics exist.
