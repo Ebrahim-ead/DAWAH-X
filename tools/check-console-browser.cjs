@@ -77,7 +77,11 @@ const shot = async (page, name) => {
       });
       const page = await context.newPage();
       const errors = [];
+      page.on('pageerror', (error) => console.error('   [' + width + 'px] script error: ' + String(error.message).slice(0, 300)));
       page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error') console.error('   [' + width + 'px] console: ' + String(message.text()).slice(0, 300));
+      });
       await page.goto(base + 'admin.html', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#admin-password');
 
@@ -180,7 +184,7 @@ const shot = async (page, name) => {
             const style = getComputedStyle(el);
             const prose = el.tagName === 'A' && style.backgroundColor === 'rgba(0, 0, 0, 0)'
               && style.borderTopWidth === '0px' && style.paddingTop === '0px';
-            if (interactive && !prose && !el.matches('.ad-top-brand') && box.height < floor) out.small.push((el.tagName + '.' + String(el.className)).slice(0, 60) + ' h=' + Math.round(box.height));
+            if (interactive && !prose && !el.matches('.ad-top-brand') && box.height < floor) out.small.push((el.tagName + '.' + String(el.className)).slice(0, 60) + ' h=' + Math.round(box.height) + ' w=' + Math.round(box.width));
           }
           return out;
         });
