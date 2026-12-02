@@ -1,4 +1,4 @@
-/* cms.html — the management half of the console.
+/* admin.html — the manager half of the owner's single console.
  *
  * One page, six views: the dashboard, the content library, the YouTube sync,
  * mমন্তব্য / প্রশ্নোত্তর / জমা পড়া লেখা management. Everything it shows is a real
@@ -20,12 +20,12 @@
   const $ = (key) => (key[0] === '[' || key[0] === '.' ? document.querySelector(key) : document.getElementById(key));
   const $$ = (selector) => [...document.querySelectorAll(selector)];
 
-  const gate = $('cms-gate');
-  const passwordEl = $('cms-password');
-  const enterBtn = $('cms-enter');
-  const signOutBtn = $('cms-signout');
-  const app = $('cms-app');
-  const gateStatus = document.querySelector('[data-cms-status]');
+  const gate = $('admin-gate');
+  const passwordEl = $('admin-password');
+  const enterBtn = $('admin-enter');
+  const signOutBtn = $('admin-signout');
+  const app = $('admin-panel');
+  const gateStatus = document.querySelector('[data-admin-status]');
   const rail = $('admin-rail');
   const burger = $('admin-burger');
   const session = window.DawahxAdminSession;
@@ -65,6 +65,17 @@
     if (!res.ok) throw Object.assign(Error('failed'), { code: data.error || 'failed' });
     session?.touch();
     return data;
+  }
+
+  // The two halves of this one page tell each other what happened with a small
+  // custom event. A browser without CustomEvent simply skips the notification;
+  // nothing breaks. The dispatcher is guarded because a dispatch listener can
+  // throw, and this page must never be left half-switched by that.
+  function announce(name, detail) {
+    try {
+      if (typeof CustomEvent !== 'function' || typeof document.dispatchEvent !== 'function') return;
+      document.dispatchEvent(new CustomEvent(name, detail ? { detail } : undefined));
+    } catch (_) {}
   }
 
   // --- the shell ------------------------------------------------------------
@@ -187,17 +198,40 @@
     }
   }
 
+  // admin.html is one page now, so this script is the single router: it shows
+  // the panel the owner picked and leaves the section to admin.js, which owns the
+  // review lists. The two never write to each other's DOM.
+  const VIEWS = ['overview', 'collection', 'youtube', 'manage'];
+
   function show(next, kind) {
-    view = next;
+    view = VIEWS.includes(next) ? next : 'overview';
     if (kind) manageKind = kind;
     for (const section of $$('.cm-view')) {
-      section.hidden = section.id !== 'cms-view-' + next;
+      section.hidden = section.id !== 'cms-view-' + view;
     }
     syncNav();
     setRail(false);
-    const url = view === 'overview' ? 'cms.html' : 'cms.html#' + view + (view === 'manage' ? '/' + manageKind : '');
+    // The review sections belong to admin.js; this page only tells it which one
+    // the owner picked. A CustomEvent keeps the two scripts from reaching into
+    // each other's nodes.
+    // One rule for every entry: admin.js owns the review sections, so a section
+    // is opened once here and marked as current exactly as admin.js does it.
+    if (view === 'manage') announce('dawahx:section', { mode: manageKind });
+    // Exactly one entry per section is lit: the tab strip and the rail's review
+    // entries say the same thing, and nothing else is pressed while a dashboard
+    // panel (content, youtube) is open.
+    for (const button of [...document.querySelectorAll('[data-mode]'), ...document.querySelectorAll('.ad-link[data-manage]')]) {
+      const name = button.dataset.mode || button.dataset.manage;
+      button.setAttribute('aria-pressed', view === 'manage' && name === manageKind ? 'true' : 'false');
+    }
+    const url = view === 'overview' ? 'admin.html' : 'admin.html#' + view + (view === 'manage' ? '/' + manageKind : '');
     history.replaceState(null, '', url);
-    if (view === 'manage') loadManage();
+    const pill = document.querySelector('[data-console-pill]');
+    if (pill) {
+      pill.textContent = view === 'manage'
+        ? ((MANAGE[manageKind] || {}).title || 'পরিচালনা প্যানেল')
+        : view === 'youtube' ? 'ইউটিউব ও ভিডিও' : view === 'collection' ? 'কনটেন্ট' : 'পরিচালনা প্যানেল';
+    }
     if (view === 'youtube') loadOwnerVideos();
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
@@ -308,8 +342,10 @@
       library.replaceChildren();
       for (const entry of LIBRARY) library.appendChild(libraryRow(entry, sources[entry.key]));
     }
-    const activity = document.querySelector('[data-cms-activity]');
-    const empty = document.querySelector('[data-cms-activity-empty]');
+    // One activity list on the page, written by admin.js from the lists it
+    // loaded; this script only appends what the owner did here.
+    const activity = document.querySelector('[data-admin-activity]');
+    const empty = document.querySelector('[data-admin-activity-empty]');
     const feed = (window.__cmsRecent || []).slice(0, 6);
     if (activity) {
       activity.replaceChildren();
@@ -557,239 +593,20 @@
     if (syncState) syncState.textContent = videos.sync?.state || 'স্বয়ংক্রিয়';
   }
 
-  // --- management views -----------------------------------------------------
+
+  // The review sections themselves are admin.js's: it owns the tabs, the
+  // filters, the list and the actions. This page only needs their names — for
+  // the top-bar pill — and one place to record what the owner did here.
   const MANAGE = {
-    comments: {
-      title: 'মন্তব্য পর্যালোচনা', path: '/admin/comments', key: 'comments',
-      filters: [['pending', 'অনুমোদনের অপেক্ষায়'], ['approved', 'অনুমোদিত'], ['rejected', 'বাতিল']],
-      note: 'অনুমোদনের পরই মন্তব্য সাইটে দেখা যায়। মন্তব্যের পাঠ textContent দিয়ে বসানো হয়, তাই কোনো লিংক বা ট্যাগ চালু হয় না।',
-      titleOf: (row) => row.name || 'নামহীন পাঠক',
-      metaOf: (row) => [row.article ? 'প্রবন্ধ: ' + row.article : '', when(row.created_at)].filter(Boolean).join(' · '),
-      textOf: (row) => row.body || '',
-      actions: [['approved', 'অনুমোদন করুন', 'ok'], ['rejected', 'বাতিল', 'no'], ['delete', 'মুছুন', 'no']],
-      deletable: true,
-    },
-    questions: {
-      title: 'প্রশ্নোত্তর', path: '/admin/questions', key: 'questions',
-      filters: [['pending', 'উত্তরের অপেক্ষায়'], ['approved', 'প্রকাশিত'], ['rejected', 'বাতিল']],
-      note: 'উত্তর ও অনুমোদন এক ধাপে হয় — খালি উত্তর ফাঁকা রাখলে Worker তা প্রকাশ করবে না।',
-      titleOf: (row) => row.question || row.title || 'প্রশ্ন',
-      metaOf: (row) => [row.name ? 'পাঠক: ' + row.name : '', when(row.created_at)].filter(Boolean).join(' · '),
-      textOf: (row) => row.answer || '',
-      actions: [['approved', 'প্রকাশ করুন', 'ok'], ['rejected', 'বাতিল', 'no'], ['delete', 'মুছুন', 'no']],
-      answerable: true,
-    },
-    writings: {
-      title: 'জমা পড়া লেখা', path: '/admin/writings', key: 'submissions',
-      filters: [['pending', 'নতুন জমা'], ['accepted', 'গৃহীত'], ['rejected', 'বাতিল']],
-      note: 'গৃহীত লেখাও নিজে থেকে প্রকাশ পায় না — admin.html-এর «নিজের লেখা» এডিটরে নিয়ে প্রকাশ করতে হয়।',
-      titleOf: (row) => row.title || 'শিরোনামহীন লেখা',
-      metaOf: (row) => [row.name ? 'লেখক: ' + row.name : '', when(row.created_at)].filter(Boolean).join(' · '),
-      textOf: (row) => row.body || row.text || '',
-      actions: [['accepted', 'গ্রহণ করুন', 'ok'], ['rejected', 'বাতিল', 'no']],
-    },
-    own: {
-      title: 'নিজের লেখা', path: '/admin/own', key: 'articles',
-      filters: [['published', 'প্রকাশিত'], ['draft', 'খসড়া'], ['archived', 'সংরক্ষিত']],
-      note: 'লেখা ও সম্পাদনা admin.html-এর এডিটরে, live প্রিভিউসহ। এখানে অবস্থা বদলানো ও মুছে ফেলা যায়।',
-      titleOf: (row) => row.title || 'শিরোনামহীন',
-      metaOf: (row) => [row.kind || '', when(row.updated_at), row.status === 'published' && row.publish_at > Math.floor(Date.now() / 1000) ? 'প্রকাশ হবে ' + when(row.publish_at) : ''].filter(Boolean).join(' · '),
-      textOf: (row) => row.excerpt || '',
-      // «এখনই প্রকাশ» is for a piece whose scheduled time has not come yet: it
-      // clears publish_at and publishes in one request.
-      actions: [['published', 'প্রকাশ করুন', 'ok'], ['publish_now', 'এখনই প্রকাশ', ''], ['draft', 'প্রত্যাহার', ''], ['archived', 'সংরক্ষণ', ''], ['delete', 'মুছুন', 'no']],
-    },
+    comments: { title: 'মন্তব্য পর্যালোচনা' },
+    questions: { title: 'প্রশ্নোত্তর' },
+    writings: { title: 'জমা পড়া লেখা' },
+    own: { title: 'নিজের লেখা' },
   };
 
-  let rows = [];
-  let manageStatus = '';
-  let query = '';
-
-  function manageConfig() { return MANAGE[manageKind]; }
-
-  function renderManage() {
-    const config = manageConfig();
-    const title = document.querySelector('[data-cms-manage-title]');
-    if (title) title.textContent = config.title;
-    const hint = document.querySelector('[data-cms-manage-hint]');
-    if (hint) hint.textContent = config.note;
-    const statusSelect = document.querySelector('[data-cms-status]');
-    if (statusSelect) {
-      const keep = statusSelect.value || config.filters[0][0];
-      statusSelect.replaceChildren();
-      for (const [value, label] of config.filters) {
-        const option = document.createElement('option');
-        option.value = value;
-        option.textContent = label;
-        statusSelect.appendChild(option);
-      }
-      statusSelect.value = config.filters.some(([value]) => value === keep) ? keep : config.filters[0][0];
-    }
-    const list = document.querySelector('[data-cms-manage-list]');
-    if (!list) return;
-    list.replaceChildren();
-    const needle = query.trim().toLowerCase();
-    const filtered = rows.filter((row) => {
-      if (!needle) return true;
-      return [config.titleOf(row), config.metaOf(row), config.textOf(row)]
-        .join(' ').toLowerCase().includes(needle);
-    });
-    const count = document.querySelector('[data-cms-manage-count]');
-    if (count) count.textContent = `${bn(filtered.length)} / ${bn(rows.length)}টি`;
-    const note = document.querySelector('[data-cms-manage-note]');
-    if (note) note.textContent = config.note;
-    if (!filtered.length) {
-      const empty = document.createElement('p');
-      empty.className = 'cm-empty';
-      empty.textContent = rows.length
-        ? 'এই অবস্থায় কোনো সারি নেই।'
-        : (manageStatus || 'এই মুহূর্তে কিছু নেই।');
-      list.appendChild(empty);
-      return;
-    }
-    for (const row of filtered) {
-      const card = document.createElement('article');
-      card.className = 'cm-row';
-      const main = document.createElement('div');
-      const head = document.createElement('h4');
-      head.textContent = config.titleOf(row);
-      const badge = document.createElement('span');
-      badge.className = 'cm-badge';
-      badge.dataset.status = row.status || '';
-      badge.textContent = (config.filters.find(([value]) => value === row.status) || [])[1] || row.status || '';
-      head.appendChild(badge);
-      const meta = document.createElement('p');
-      meta.className = 'cm-row-meta';
-      meta.textContent = config.metaOf(row);
-      main.append(head, meta);
-      const text = config.textOf(row);
-      if (text) {
-        const body = document.createElement('p');
-        body.className = 'cm-row-text';
-        body.textContent = text.length > 600 ? text.slice(0, 600) + '…' : text;
-        main.appendChild(body);
-      }
-      const actions = document.createElement('div');
-      actions.className = 'cm-row-actions';
-      for (const [status, label, tone] of config.actions) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        if (tone) button.className = tone;
-        button.textContent = label;
-        button.addEventListener('click', () => act(row, status, label));
-        actions.appendChild(button);
-      }
-      if (manageKind === 'own' && row.id) {
-        const link = document.createElement('a');
-        link.href = 'own-writing.html#w/' + encodeURIComponent(row.id);
-        link.rel = 'noopener noreferrer';
-        link.target = '_blank';
-        link.textContent = 'সাইটে দেখুন ↗';
-        actions.appendChild(link);
-      }
-      card.append(main, actions);
-      list.appendChild(card);
-    }
-  }
-
-  async function act(row, status, label) {
-    const config = manageConfig();
-    if (status === 'delete' && !window.confirm('«' + config.titleOf(row) + '» মুছে ফেলবেন? এটি ফেরানো যাবে না।')) return;
-    const message = document.querySelector('[data-cms-manage-message]');
-    say(message, label + ' …', 'info');
-    try {
-      const wanted = status === 'publish_now' ? 'published' : status;
-      const payload = { action: wanted === 'delete' ? 'delete' : 'set', id: row.id, status: wanted };
-      if (status === 'publish_now') payload.clear_publish_at = true;
-      if (status === 'delete' && !config.deletable) {
-        // Submissions have no delete route of their own: the Worker decides them,
-        // so «মুছুন» there means «reject», which is what the button says.
-        payload.action = 'set';
-        payload.status = 'rejected';
-      }
-      await call(config.path, payload);
-      say(message, label + ' — হয়েছে', 'ok');
-      await loadManage();
-      loadPending();
-      noteActivity(config.title + ': ' + label, config.titleOf(row), 'purple');
-    } catch (error) {
-      say(message, error.code === 'rate_limit' ? 'অনেকবার চেষ্টা — এক মিনিট পরে।' : 'কাজটি সম্পন্ন হয়নি।', 'error');
-    }
-  }
-
-  async function loadManage() {
-    const config = manageConfig();
-    const statusSelect = document.querySelector('[data-cms-status]');
-    const status = statusSelect?.value || config.filters[0][0];
-    const message = document.querySelector('[data-cms-manage-message]');
-    say(message, 'লোড হচ্ছে…', 'info');
-    try {
-      const data = await call(config.path, { action: 'list', status });
-      rows = Array.isArray(data[config.key]) ? data[config.key] : [];
-      manageStatus = '';
-      say(message, '', '');
-      // Pending totals: real numbers from the list the Worker just returned.
-      const pendingCount = manageKind === 'own'
-        ? rows.filter((row) => row.status === 'draft').length
-        : (status === 'pending' ? rows.length : NaN);
-      if (Number.isFinite(pendingCount)) {
-        for (const node of $$(`[data-cms-pending="${manageKind}"]`)) node.textContent = bn(pendingCount);
-        if (pendingCount) noteActivity(config.title, `${bn(pendingCount)}টি অপেক্ষমাণ`, pendingTone(manageKind));
-      }
-      renderManage();
-    } catch (error) {
-      rows = [];
-      manageStatus = error.code === 'incorrect' ? 'পাসওয়ার্ড মিলছে না — আবার ঢুকুন।' : 'তালিকা আনা যায়নি।';
-      say(message, manageStatus, 'error');
-      renderManage();
-      if (error.code === 'incorrect') lock();
-    }
-  }
-
-  function pendingTone(kind) {
-    return { comments: 'green', questions: 'blue', writings: 'purple', own: 'gold' }[kind] || 'gold';
-  }
-
-  const recentActivity = [];
-  function noteActivity(title, meta, tone) {
-    // A real action in this tab, with the time it happened — nothing invented.
-    recentActivity.push({ title, meta: meta + ' · ' + new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }), tone });
-    window.__cmsRecent = recentActivity;
-    paintOverview();
-  }
-
-  // Pending badges on the rail and the quick-action list, from the lists the
-  // Worker returns. Nothing here is estimated: a failure leaves the badge empty.
-  async function loadPending() {
-    let waiting = 0;
-    const jobs = [
-      ['comments', '/admin/comments', 'comments', 'pending'],
-      ['questions', '/admin/questions', 'questions', 'pending'],
-      ['writings', '/admin/writings', 'submissions', 'pending'],
-      ['own', '/admin/own', 'articles', 'draft'],
-    ];
-    for (const [kind, path, key, status] of jobs) {
-      try {
-        const data = await call(path, { action: 'list', status });
-        const count = Array.isArray(data[key]) ? data[key].length : 0;
-        waiting += count;
-        for (const node of $$(`[data-cms-pending="${kind}"]`)) node.textContent = count ? bn(count) : '';
-      } catch (error) {
-        for (const node of $$(`[data-cms-pending="${kind}"]`)) node.textContent = '';
-        if (error.code === 'incorrect') return lock();
-      }
-    }
-    // The bell keeps one total for everything waiting on the owner.
-    for (const node of $$('[data-admin-count="pending"]')) {
-      node.textContent = waiting ? bn(waiting) : '';
-      node.hidden = !waiting;
-    }
-    const bell = $('admin-bell');
-    if (bell) {
-      bell.setAttribute('aria-label', waiting ? `${bn(waiting)}টি কাজ অপেক্ষায়` : 'অপেক্ষমাণ কাজ নেই');
-      bell.title = bell.getAttribute('aria-label');
-    }
-  }
+  // The bell, the rail badges and the count cards are written by admin.js: it is
+  // the half that loads those four lists. This script only reads the numbers that
+  // are already on the page (below), so one unlock is one set of requests.
 
   // --- health ---------------------------------------------------------------
   async function paintHealth() {
@@ -823,18 +640,22 @@
   }
 
   // --- sign in / out --------------------------------------------------------
+  // One page, one gate: the markup of this script's panels and the review lists
+  // are both behind #admin-panel, so unlocking is the whole page opening. The
+  // sign-in card itself is hidden by CSS once data-admin-auth="in" is set, which
+  // keeps a single source of truth for "is the owner in?".
+  let unlocked = false;
+
   function unlock() {
-    gate.hidden = true;
-    app.hidden = false;
+    unlocked = true;
     document.body.classList.add('admin-unlocked');
     document.documentElement?.setAttribute('data-admin-auth', 'in');
   }
 
   function lock() {
     password = '';
+    unlocked = false;
     session?.clear();
-    gate.hidden = false;
-    app.hidden = true;
     document.body.classList.remove('admin-unlocked');
     document.documentElement?.setAttribute('data-admin-auth', 'out');
     passwordEl.value = '';
@@ -842,6 +663,13 @@
   }
 
   async function enterSecret(secret, quiet) {
+    // admin.js may have unlocked the same page a moment earlier; it already
+    // proved this secret against the Worker, so do not spend a second request.
+    if (unlocked && passwordEl.value === '') {
+      password = secret;
+      await boot();
+      return;
+    }
     password = secret;
     enterBtn.disabled = true;
     say(gateStatus, quiet ? '' : 'যাচাই করা হচ্ছে…', 'info');
@@ -864,11 +692,15 @@
     }
   }
 
+  // One submit handler for one page: the review half owns the route that proves
+  // the secret, so it signs in and then opens this half. Handing the click over
+  // (instead of running both) is what keeps a single unlock to a single request.
   gate?.addEventListener('submit', (event) => {
     event.preventDefault();
     const value = passwordEl.value;
     if (!value) return say(gateStatus, 'পাসওয়ার্ড দিন।', 'error');
-    enterSecret(value);
+    if (!window.DawahxConsole?.signIn) return enterSecret(value);
+    window.DawahxConsole.signIn(value);
   });
 
   signOutBtn?.addEventListener('click', () => {
@@ -880,9 +712,6 @@
   for (const button of $$('[data-cms-view]')) {
     button.addEventListener('click', () => show(button.dataset.cmsView, button.dataset.manage));
   }
-  for (const button of $$('[data-cms-go]')) {
-    button.addEventListener('click', () => show(button.dataset.cmsGo, button.dataset.manage));
-  }
   for (const button of $$('[data-cm-days]')) {
     button.addEventListener('click', () => {
       chartDays = Number(button.dataset.cmDays) || 7;
@@ -890,36 +719,32 @@
       paintChart();
     });
   }
-  document.querySelector('[data-cms-status]')?.addEventListener('change', loadManage);
-  let typing = 0;
-  document.querySelector('[data-cms-filter]')?.addEventListener('input', (event) => {
-    query = event.target.value;
-    window.clearTimeout(typing);
-    typing = window.setTimeout(renderManage, 120);
-  });
+  // The review filters (#admin-filters) are rebuilt by admin.js; nothing here
+  // listens to them.
   $('cms-video-form')?.addEventListener('submit', addVideo);
   burger?.addEventListener('click', () => setRail(!document.body.classList.contains('ad-rail-open')));
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setRail(false); });
   $('cms-reload')?.addEventListener('click', () => window.location.reload());
-  // The bell goes where the work is: the newest waiting list.
+  // The bell goes where the work is: the first section that has anything in it.
+  // The counts are admin.js's (it loaded the lists), so read them from the rail.
   $('admin-bell')?.addEventListener('click', () => {
     for (const kind of ['comments', 'questions', 'writings', 'own']) {
-      const badge = document.querySelector(`[data-cms-pending="${kind}"]`);
+      const badge = document.querySelector(`.ad-badge[data-admin-count="${kind}"]`);
       if (badge && badge.textContent.trim()) return show('manage', kind);
     }
     show('manage', 'comments');
   });
   for (const link of $$('[data-admin-jump]')) {
     link.addEventListener('click', () => {
-      const box = $('cms-diagnostics');
+      const box = $('admin-diagnostics');
       if (!box) return;
       show('overview');
       box.open = true;
       box.scrollIntoView({ block: 'center' });
     });
   }
-  $('cms-diagnose')?.addEventListener('click', async () => {
-    const box = $('cms-diagnostics');
+  $('admin-diagnose')?.addEventListener('click', async () => {
+    const box = $('admin-diagnostics');
     if (box) { box.open = true; box.dataset.ran = ''; box.dispatchEvent(new Event('toggle')); }
     await paintHealth();
   });
@@ -949,6 +774,17 @@
     }
   }
 
+  // The review half proved the same secret on this page: open everything here
+  // too, and skip a redundant request in enterSecret().
+  document.addEventListener('dawahx:unlocked', () => {
+    if (!unlocked) { unlock(); enterSecret(session?.password || password, true); }
+  });
+
+  document.addEventListener('dawahx:locked', () => {
+    // admin.js saw a 401: the same secret is wrong for this half too.
+    if (unlocked) { lock(); say(gateStatus, 'আবার পাসওয়ার্ড দিন।', 'info'); }
+  });
+
   async function boot() {
     paintCommon();
     paintOverview();
@@ -956,7 +792,6 @@
     paintChart();
     paintYoutube();
     paintHealth();
-    await loadPending();
     await loadOwnerVideos();
     const hash = location.hash.replace(/^#/, '');
     const [name, kind] = hash.split('/');
@@ -964,16 +799,23 @@
     else show('overview');
   }
 
+  // Two things must happen before the owner types anything: the sign-in card has
+  // to be centred (the page's own CSS decides that) and the dashboard counts
+  // have to exist as soon as the index file arrives. The counts are the only
+  // thing this script starts before the password; nothing here spends a request
+  // or needs the secret.
   async function start() {
-    document.querySelector('[data-cms-today]').textContent = today.format(new Date());
-    await loadIndex();
+    const stampNode = document.querySelector('[data-cms-today]');
+    if (stampNode) stampNode.textContent = today.format(new Date());
+    paintCommon();
+    try {
+      await loadIndex();
+    } catch (_) {}
     paintCommon();
     paintOverview();
     paintCollection();
     paintChart();
     paintYoutube();
-    const remembered = session?.password;
-    if (remembered) await enterSecret(remembered, true);
   }
 
   start();

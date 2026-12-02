@@ -14,10 +14,9 @@
  */
 (() => {
   'use strict';
-  // admin.html's gate is #admin-gate; cms.html's is #cms-gate. Either page can
-  // load this file, so both are accepted and the password is read from whichever
-  // field that page has.
-  const gate = document.getElementById('admin-gate') || document.getElementById('cms-gate');
+  // The console has exactly one gate and one password field: both halves of the
+  // page live behind it, so this file only has to look in one place.
+  const gate = document.getElementById('admin-gate');
   const box = document.getElementById('admin-diagnostics');
   const bodyEl = document.querySelector('[data-admin-diag-body]');
   const runBtn = document.getElementById('admin-diagnose');
@@ -58,7 +57,7 @@
   };
 
   const password = () => {
-    const field = document.getElementById('admin-password') || document.getElementById('cms-password');
+    const field = document.getElementById('admin-password');
     // An empty field still means "the session may know it": the shared session
     // hands over a secret this tab already proved to the Worker.
     return (field && field.value) || window.DawahxAdminSession?.password || '';

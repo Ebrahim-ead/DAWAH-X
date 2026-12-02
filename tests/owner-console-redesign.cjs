@@ -32,14 +32,13 @@ for (const hook of ['[name="name"]', '[name="body"]', '[name="website"]', 'data-
 const admin = read('admin.html');
 const adminJs = read('admin.js');
 const diag = read('admin-diagnostics.js');
-// Every id either script asks for still exists in a page that loads it. The
-// console is split in two (review + management), and both pages share the
-// diagnostics script, so an id may live in either one.
-const cms = read('cms.html');
-for (const source of [adminJs, diag]) {
+// Every id either script asks for still exists in the page that loads it. The
+// console used to be two pages; it is one now, so this is a single check.
+const cmsJs = read('admin-cms.js');
+for (const source of [adminJs, cmsJs, diag]) {
   const ids = [...new Set([...source.matchAll(/getElementById\('([^']+)'\)/g)].map(m => m[1]))];
   for (const id of ids) {
-    assert(admin.includes(`id="${id}"`) || cms.includes(`id="${id}"`), 'the console still has #' + id);
+    assert(admin.includes(`id="${id}"`), 'the console still has #' + id);
   }
 }
 assert(/noindex,nofollow/.test(admin), 'the console stays out of search engines');
@@ -95,8 +94,9 @@ for (const hook of ['class="admin-gate-wrap"', 'id="admin-gate-3d"', 'class="adm
   assert(admin.includes(bare), 'admin.html has ' + bare);
 }
 // The rail mirrors the same sections as the tabs, so both carry data-mode.
-assert((admin.match(/class="ad-link" data-mode=/g) || []).length === 4, 'the rail has one entry per review section, including the owner\'s own writing');
-assert((admin.match(/data-mode="(comments|questions|writings|own)"/g) || []).length >= 8, 'the rail and the tabs name the same four sections');
+assert((admin.match(/class="ad-link" data-cms-view="manage" data-manage=/g) || []).length === 4, 'the rail has one entry per review section, including the owner\'s own writing');
+assert((admin.match(/data-mode="(comments|questions|writings|own)"/g) || []).length >= 4, 'the tab strip names the same four sections');
+assert(/data-manage="(comments|questions|writings|own)"/.test(admin), 'the rail now speaks to the section code in admin.js');
 // Counts are written by admin.js into every node that carries the hook.
 assert(/setCount\('comments'/.test(adminJs) && /setCount\('questions'/.test(adminJs) && /setCount\('writings'/.test(adminJs), 'each section reports its own count');
 // The editor lives in the console and can write, publish and remove articles.
