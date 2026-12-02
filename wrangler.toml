@@ -48,12 +48,12 @@ simple = { limit = 10, period = 60 }
 [[d1_databases]]
 binding = "COMMENTS"
 database_name = "dawahx_comments"
-database_id = "REPLACE_WITH_DAWAHX_COMMENTS_ID"
+database_id = "170adf69-aa21-4af6-96b6-73864a4fa15a"
 
 [[d1_databases]]
 binding = "WRITINGS"
 database_name = "dawahx_writings"
-database_id = "REPLACE_WITH_DAWAHX_WRITINGS_ID"
+database_id = "7a7fc8c9-4f84-40ec-b93c-155fd9e7ec93"
 
 # Dedicated production namespace; previews remain unbound.
 # See ai-worker/unanswered-setup.md for privacy and operational controls.
