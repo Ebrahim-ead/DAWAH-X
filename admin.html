@@ -459,6 +459,12 @@ html[data-theme="light"] .ad-gate-dust i:nth-child(even){background:rgba(15,127,
  75%{opacity:.9}
  100%{transform:rotateX(62deg) rotateZ(360deg) translateX(112px) translateZ(0) scale(.7);opacity:.25}}
 
+/* the instrument follows the pointer: near moons swing, monoliths answer back */
+.admin-gate .ad-gate-orrery{transform:translate3d(var(--ad-ory-x,0px),var(--ad-ory-y,0px),0)
+ rotateZ(var(--ad-ory-tilt,0deg));transition:transform .2s linear}
+.admin-gate .ad-gate-monoliths{transform:translate3d(var(--ad-ory-x,0px),var(--ad-ory-y,0px),0);transition:transform .16s linear}
+.admin-gate .ad-gate-shell{transform:translate3d(var(--ad-ory-x,0px),var(--ad-ory-y,0px),0);transition:transform .24s linear}
+
 /* the new layers follow the pointer a little further out than the rings */
 .admin-gate .ad-gate-vault{transform:translate3d(var(--ad-vault-x,0px),var(--ad-vault-y,0px),0);transition:transform .18s linear}
 .admin-gate .ad-gate-nodes{transform:translate3d(var(--ad-vault-x,0px),var(--ad-vault-y,0px),0);transition:transform .15s linear}
@@ -487,6 +493,110 @@ html[data-theme="light"] .ad-gate-dust i:nth-child(even){background:rgba(15,127,
  .ad-gate-sweep{opacity:0!important}
  .ad-gate-nodes b{opacity:.85;transform:translate3d(var(--x,0),var(--y,0),var(--z,0)) scale(.85)}
  .ad-gate-vault i:nth-child(1){transform:rotateX(18deg) rotateY(-24deg) translateZ(98px)}
+}
+
+/* ── the orrery, the monoliths, the beacon and the scan shell (2026-12, third) ─
+   The room already has walls, a lattice and stars. This pass gives it a thing
+   to look AT: a gold-and-teal orrery standing under the lock, three thin
+   monoliths turning on their own axes, a beacon that pulses along the card's
+   edge, and a bright scan shell that wraps the whole volume. Still pure CSS on
+   the card's own tree — no canvas, no image, no new file — and every layer
+   falls still, keeping its shape, under reduced motion. */
+.ad-gate-orrery{position:absolute;left:50%;top:104px;width:0;height:0;z-index:0;
+ transform-style:preserve-3d;perspective:760px;pointer-events:none;
+ transform:rotateX(64deg);animation:adOrreryPitch 22s ease-in-out infinite alternate}
+.ad-gate-orrery i{position:absolute;left:50%;top:0;border-radius:50%;transform-style:preserve-3d;
+ border:1px solid rgba(246,196,83,.4);box-shadow:0 0 16px rgba(246,196,83,.14),inset 0 0 14px rgba(246,196,83,.08)}
+/* three orbits, each carrying its own moon */
+.ad-gate-orrery i:nth-child(1){width:150px;height:150px;margin:-75px 0 0 -75px;
+ animation:adOrbitA 12s linear infinite}
+.ad-gate-orrery i:nth-child(2){width:206px;height:206px;margin:-103px 0 0 -103px;
+ border-color:rgba(34,211,166,.34);animation:adOrbitB 18s linear infinite reverse}
+.ad-gate-orrery i:nth-child(3){width:262px;height:262px;margin:-131px 0 0 -131px;
+ border-color:rgba(255,213,106,.22);animation:adOrbitC 27s linear infinite}
+/* the moons: one bright dot pinned to each orbit's edge */
+.ad-gate-orrery i::after{content:"";position:absolute;right:-4px;top:calc(50% - 4px);
+ width:8px;height:8px;border-radius:50%;background:radial-gradient(circle,#fff4cc 0 40%,rgba(246,196,83,.75) 62%,transparent 74%);
+ box-shadow:0 0 14px rgba(255,228,150,.9)}
+.ad-gate-orrery i:nth-child(2)::after{background:radial-gradient(circle,#d6fff2 0 40%,rgba(34,211,166,.8) 62%,transparent 74%);
+ box-shadow:0 0 14px rgba(34,211,166,.85);width:7px;height:7px}
+.ad-gate-orrery i:nth-child(3)::after{width:6px;height:6px;opacity:.8}
+@keyframes adOrreryPitch{from{transform:rotateX(58deg) rotateZ(-6deg)}to{transform:rotateX(72deg) rotateZ(6deg)}}
+@keyframes adOrbitA{from{transform:rotateZ(0)}to{transform:rotateZ(360deg)}}
+@keyframes adOrbitB{from{transform:rotateZ(0)}to{transform:rotateZ(360deg)}}
+@keyframes adOrbitC{from{transform:rotateZ(0)}to{transform:rotateZ(360deg)}}
+
+/* three thin monoliths standing around the card, each turning on its own axis.
+   They are nearly flat boxes, so from the front they read as shards of glass. */
+.ad-gate-monoliths{position:absolute;inset:0;z-index:0;transform-style:preserve-3d;perspective:700px;pointer-events:none}
+.ad-gate-monoliths i{position:absolute;transform-style:preserve-3d;opacity:.55}
+.ad-gate-monoliths i b{position:absolute;inset:0;backface-visibility:hidden;
+ border:1px solid rgba(246,196,83,.5);background:linear-gradient(180deg,rgba(246,196,83,.14),rgba(34,211,166,.05))}
+.ad-gate-monoliths i b:nth-child(2){transform:rotateY(180deg)}
+.ad-gate-monoliths i:nth-child(1){left:8%;top:18%;width:34px;height:96px;animation:adMonoA 23s ease-in-out infinite}
+.ad-gate-monoliths i:nth-child(2){right:7%;top:30%;width:26px;height:132px;
+ animation:adMonoB 31s ease-in-out infinite;opacity:.42}
+.ad-gate-monoliths i:nth-child(3){left:16%;bottom:12%;width:20px;height:74px;
+ animation:adMonoC 27s ease-in-out infinite;opacity:.35}
+.ad-gate-monoliths i:nth-child(2) b{border-color:rgba(34,211,166,.45);background:linear-gradient(180deg,rgba(34,211,166,.13),rgba(246,196,83,.04))}
+@keyframes adMonoA{0%,100%{transform:translate3d(0,0,-40px) rotateY(-22deg) rotateX(4deg)}
+ 50%{transform:translate3d(14px,-18px,36px) rotateY(38deg) rotateX(-6deg)}}
+@keyframes adMonoB{0%,100%{transform:translate3d(0,0,20px) rotateY(26deg)}
+ 50%{transform:translate3d(-16px,22px,-30px) rotateY(-44deg)}}
+@keyframes adMonoC{0%,100%{transform:translate3d(0,0,0) rotateY(0) rotateZ(0)}
+ 50%{transform:translate3d(10px,-12px,44px) rotateY(64deg) rotateZ(8deg)}}
+
+/* the beacon that runs along the card's own edge, once every few seconds */
+.ad-gate-beacon{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;overflow:hidden}
+.ad-gate-beacon::before{content:"";position:absolute;inset:-2px;border-radius:inherit;
+ background:conic-gradient(from 0deg,transparent 0 62%,rgba(246,196,83,.85) 74%,rgba(34,211,166,.9) 82%,transparent 92%);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
+ animation:adBeacon 6.5s linear infinite;opacity:.9}
+@keyframes adBeacon{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+/* the scan shell: a bright ring that leaves the lock and swells out past the
+   card's walls, like a sonar ping through the volume */
+.ad-gate-shell{position:absolute;left:50%;top:112px;width:0;height:0;z-index:0;pointer-events:none;
+ transform-style:preserve-3d;perspective:800px}
+.ad-gate-shell i{position:absolute;left:50%;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
+ border:1px solid rgba(34,211,166,.75);opacity:0;animation:adShell 5.2s cubic-bezier(.2,.7,.3,1) infinite}
+.ad-gate-shell i:nth-child(2){animation-delay:1.75s;border-color:rgba(246,196,83,.7)}
+.ad-gate-shell i:nth-child(3){animation-delay:3.5s}
+@keyframes adShell{0%{transform:rotateX(72deg) scale(.34);opacity:.9}
+ 70%{opacity:.35}100%{transform:rotateX(72deg) scale(2.5);opacity:0}}
+
+/* the brief beside the card gets the same quiet depth: a drifting grid and a
+   slow gold line that sweeps it, so the two columns belong to one scene */
+.admin-brief{position:relative;overflow:hidden;isolation:isolate}
+.admin-brief::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+ background-image:linear-gradient(rgba(34,211,166,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,166,.10) 1px,transparent 1px);
+ background-size:28px 28px;
+ -webkit-mask-image:radial-gradient(ellipse at 80% 10%,#000 6%,transparent 72%);
+ mask-image:radial-gradient(ellipse at 80% 10%,#000 6%,transparent 72%);
+ animation:adBriefDrift 26s linear infinite}
+.admin-brief::after{content:"";position:absolute;inset:-30% -10%;z-index:-1;pointer-events:none;opacity:0;
+ background:linear-gradient(74deg,transparent 42%,rgba(246,196,83,.14) 50%,transparent 58%);
+ animation:adBriefSweep 11s ease-in-out 4s infinite}
+@keyframes adBriefDrift{to{background-position:28px 28px}}
+@keyframes adBriefSweep{0%,72%{opacity:0;transform:translate3d(-30%,0,0)}
+ 84%{opacity:1}96%{opacity:1;transform:translate3d(30%,0,0)}100%{opacity:0}}
+
+/* a phone keeps the orrery's nearest orbit and drops the rest */
+@media(max-width:520px){
+ .ad-gate-orrery i:nth-child(3){display:none}
+ .ad-gate-orrery i:nth-child(1){width:118px;height:118px;margin:-59px 0 0 -59px}
+ .ad-gate-orrery i:nth-child(2){width:164px;height:164px;margin:-82px 0 0 -82px}
+ .ad-gate-monoliths i:nth-child(2),.ad-gate-monoliths i:nth-child(3){display:none}
+ .ad-gate-shell i{width:96px;height:96px;margin:-48px 0 0 -48px}
+}
+@media(prefers-reduced-motion:reduce){
+ .ad-gate-orrery,.ad-gate-orrery i,.ad-gate-monoliths i,
+ .ad-gate-beacon::before,.ad-gate-shell i,.admin-brief::before,.admin-brief::after{animation:none!important}
+ .ad-gate-shell i{opacity:.28;transform:rotateX(72deg) scale(1.5)}
+ .ad-gate-orrery{transform:rotateX(64deg)}
+ .admin-brief::after{opacity:0!important}
+ .ad-gate-beacon::before{opacity:.35}
 }
 
 /* the pointer drives the scene: three layers, three amounts of movement */
@@ -1640,6 +1750,12 @@ html,body{max-width:100%;overflow-x:hidden}
 <i></i>
 <i></i>
 </div>
+<!-- The orrery: three orbits under the lock, each carrying its own moon. -->
+<div class="ad-gate-orrery"><i></i><i></i><i></i></div>
+<!-- Three thin monoliths standing around the card, turning on their own axes. -->
+<div class="ad-gate-monoliths"><i><b></b><b></b></i><i><b></b><b></b></i><i><b></b><b></b></i></div>
+<!-- A sonar ping that leaves the lock and swells past the walls. -->
+<div class="ad-gate-shell"><i></i><i></i><i></i></div>
 <!-- A lamp that passes the desk every few seconds, once, and is gone. -->
 <div class="ad-gate-sweep"></div>
 <!-- a lattice of thin 3-D boxes drifting through the card's space -->
@@ -1665,6 +1781,7 @@ html,body{max-width:100%;overflow-x:hidden}
 </div>
 </div>
 
+<div aria-hidden="true" class="ad-gate-beacon"></div>
 <span aria-hidden="true" class="ad-gate-badge">নিরাপদ</span>
 <span aria-hidden="true" class="ad-gate-tag">সুরক্ষিত<br>প্রবেশপথ<br>শুধু পরিচালক</span>
 <p class="ad-gate-kicker">DAWAH X · CONTROL CENTER</p>

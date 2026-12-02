@@ -59,6 +59,29 @@ assert(/ad-vault-x/.test(fx) && /vault\.style\.setProperty/.test(fx), 'the room 
 assert(/nodes\.style\.setProperty/.test(fx) && /stars\.style\.setProperty/.test(fx),
   'the lattice and the stars lean too, by different amounts');
 
+// --- 1c. the third pass: an orrery, monoliths, a beacon and a scan shell ------
+for (const layer of ['ad-gate-orrery', 'ad-gate-monoliths', 'ad-gate-beacon', 'ad-gate-shell']) {
+  assert(page.includes(layer), 'the card has the ' + layer + ' layer');
+  assert(css.includes('.' + layer), 'the ' + layer + ' layer has its own styles');
+}
+assert.equal((page.match(/<div class="ad-gate-orrery"><i><\/i><i><\/i><i><\/i><\/div>/g) || []).length, 1,
+  'the orrery is three orbits, each carrying its own moon');
+assert.equal((page.match(/<div class="ad-gate-monoliths">/g) || []).length, 1,
+  'three monoliths stand around the card');
+assert.equal((page.match(/<div class="ad-gate-shell"><i><\/i><i><\/i><i><\/i><\/div>/g) || []).length, 1,
+  'the scan shell sends three pings out of the lock');
+for (const name of ['adOrreryPitch', 'adOrbitA', 'adOrbitB', 'adOrbitC', 'adMonoA', 'adMonoB', 'adMonoC', 'adBeacon', 'adShell', 'adBriefDrift', 'adBriefSweep']) {
+  assert(css.includes('@keyframes ' + name), 'the ' + name + ' motion is defined');
+}
+// the beacon rides the card's own edge, so it needs the conic sweep to be masked
+assert(/\.ad-gate-beacon::before\{[^}]*conic-gradient/.test(css), 'the beacon is a conic sweep along the edge');
+assert(/mask:radial-gradient\(farthest-side,transparent calc\(100% - 2px\)/.test(css), 'the beacon is clipped to a rim, not a wash');
+// the instrument answers the pointer, and reduced motion keeps its geometry
+assert(/--ad-ory-x/.test(fx) && /orrery\.style\.setProperty/.test(fx), 'the orrery leans with the pointer');
+assert(/monoliths\.style\.setProperty/.test(fx), 'the monoliths answer the pointer too');
+assert(/\.ad-gate-orrery,\.ad-gate-orrery i,\.ad-gate-monoliths i,\s*\n?\s*\.ad-gate-beacon::before,\.ad-gate-shell i/.test(css),
+  'the whole instrument stops under reduced motion');
+
 // --- 2. the pointer drives it ------------------------------------------------
 assert(/gate\.addEventListener\('pointermove', parallax\)/.test(fx), 'the card listens for the pointer');
 assert(/--ad-depth-rx/.test(fx) && /--ad-depth-ry/.test(fx), 'the scene is turned by the pointer');

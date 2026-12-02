@@ -133,6 +133,44 @@
     gate.addEventListener('pointerup', deepReset);
   }
 
+  /* --- the orrery leans with the pointer too -------------------------------- */
+  /* The orbits turn on their own; this only shifts the whole instrument, so the
+     near moons and the far ones separate as the hand moves. Decoration only. */
+  var orrery = gate.querySelector('.ad-gate-orrery');
+  var monoliths = gate.querySelector('.ad-gate-monoliths');
+  var shell = gate.querySelector('.ad-gate-shell');
+  if (orrery && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+    var instrument = function (event) {
+      if (reduce()) return;
+      var box = gate.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      var px = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) - 0.5;
+      var py = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height)) - 0.5;
+      orrery.style.setProperty('--ad-ory-x', (px * 16).toFixed(2) + 'px');
+      orrery.style.setProperty('--ad-ory-y', (py * 12).toFixed(2) + 'px');
+      orrery.style.setProperty('--ad-ory-tilt', (px * 10).toFixed(2) + 'deg');
+      if (monoliths) {
+        monoliths.style.setProperty('--ad-ory-x', (px * -24).toFixed(2) + 'px');
+        monoliths.style.setProperty('--ad-ory-y', (py * -18).toFixed(2) + 'px');
+      }
+      if (shell) {
+        shell.style.setProperty('--ad-ory-x', (px * 8).toFixed(2) + 'px');
+        shell.style.setProperty('--ad-ory-y', (py * 6).toFixed(2) + 'px');
+      }
+    };
+    var instrumentReset = function () {
+      for (var el of [orrery, monoliths, shell]) {
+        if (!el) continue;
+        el.style.setProperty('--ad-ory-x', '0px');
+        el.style.setProperty('--ad-ory-y', '0px');
+      }
+      orrery.style.setProperty('--ad-ory-tilt', '0deg');
+    };
+    gate.addEventListener('pointermove', instrument);
+    gate.addEventListener('pointerleave', instrumentReset);
+    gate.addEventListener('pointerup', instrumentReset);
+  }
+
   /* --- the dotted globe on the left of the screen -------------------------- */
   var globeCanvas = document.querySelector('[data-ad-gate-globe]');
   var globe = globeCanvas && globeCanvas.getContext ? globeCanvas.getContext('2d') : null;
