@@ -264,10 +264,18 @@ async function fetchFeed(channelId){
   let bookChanged=configChanged;
   for(const row of live){
     const channel=config.channels.find(c=>c.title===row.title);
-    if(!channel||!row.stored.newest)continue;
-    const iso=new Date(row.stored.newest).toISOString();
-    if(channel.lastLatest!==iso||channel.lastCount!==row.stored.count){
-      channel.lastLatest=iso;channel.lastCount=row.stored.count;bookChanged=true;
+    if(!channel)continue;
+    /* শেষ অবস্থা থেকেই লেখা হয় — এই রানে যোগ হওয়া ভিডিওগুলোও হিসাবে ধরা পড়ে,
+       নইলে bookkeeping এক রান পিছিয়ে থাকে আর পরের রান নিজের কাজকেই "পিছিয়ে" ভাবে। */
+    let newest=row.stored.newest||0,count=row.stored.count||0;
+    for(const v of fresh)if(v.channelTitle===row.title){
+      if(v.time>newest)newest=v.time;
+      count++;
+    }
+    if(!newest)continue;
+    const iso=new Date(newest).toISOString();
+    if(channel.lastLatest!==iso||channel.lastCount!==count){
+      channel.lastLatest=iso;channel.lastCount=count;bookChanged=true;
     }
   }
   if(bookChanged)fs.writeFileSync(CONFIG,JSON.stringify(config,null,2)+'\n');
