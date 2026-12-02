@@ -18,13 +18,33 @@
    Every id, name and hook the three console scripts look for is unchanged.
    ============================================================================ */
 .ad-page{
+ /* The console keeps its navy depth; the tone line (green → gold) and the
+    green-tinted rail follow cms.html so the two pages read as one dashboard. */
  --ad-bg:#04101a;--ad-rail:#051018;--ad-rail2:#07161f;--ad-panel:#0a1a24;--ad-panel2:#07131b;
  --ad-line:rgba(255,255,255,.075);--ad-line2:rgba(255,255,255,.05);--ad-text:#eef2f8;--ad-muted:#93a4b8;
  --ad-gold:#f5b81c;--ad-gold2:#ffd56a;--ad-green:#12b886;--ad-green2:#0e9f6e;--ad-blue:#3b7ef2;--ad-purple:#8b5cf6;
  --pe:#f5b81c;--pe-2:#2fd3b6;--pe-soft:rgba(245,184,28,.16);--pe-soft2:rgba(47,211,182,.14);
  --ad-ink:#06121a;--ad-radius:16px;
+ --ad-teal:#2fd3b6;--ad-glow:rgba(47,211,182,.16);
  margin:0;padding:0;min-height:100vh;background:var(--ad-bg);color:var(--ad-text);
 }
+/* cms.html runs the deeper green surface from the reference dashboard; the same
+   frame, a darker ground. Everything else is shared, so a fix on one page is a
+   fix on both. */
+.ad-page[data-surface="green"]{
+ --ad-bg:#07110f;--ad-rail:#061512;--ad-rail2:#08201b;--ad-panel:#0c1e19;--ad-panel2:#0a1a16;
+ --ad-line:rgba(163,214,196,.14);--ad-line2:rgba(163,214,196,.08);
+ --ad-muted:#9bb4a9;--ad-teal:#16c995;--ad-glow:rgba(22,201,149,.18);--ad-ink:#04140f;
+ background:radial-gradient(ellipse at 72% -12%,rgba(13,80,59,.34),transparent 44%),var(--ad-bg);
+}
+/* A faint crescent watermark, as on the reference greeting card. */
+.ad-page[data-surface="green"] .admin-head::before{
+ content:"☾";position:absolute;right:34%;top:-46px;font-size:150px;line-height:1;color:rgba(237,198,108,.10);pointer-events:none
+}
+/* THE ONE-LINE RAIL SWITCH: the sidebar's second line, as in the reference. */
+.ad-welcome-kicker{display:flex;align-items:center;gap:8px;margin:0;font-size:11px;font-weight:700;
+ letter-spacing:.16em;text-transform:uppercase;color:var(--ad-teal)}
+.ad-welcome-kicker::before{content:"";width:26px;height:1px;background:currentColor;opacity:.7}
 /* The whole console is one grid: rail + main column. */
 /* style.css pads every <section> by 56px for the reader pages; the console is
    built out of panels, not page sections, so that padding is cancelled here. */
@@ -463,6 +483,166 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
  .admin-card,.admin-actions button,.admin-answer-bar button,.admin-status,.ad-link,.ad-shortcut,.ad-rail{transition:none!important}
  .admin-gate:hover,.admin-card:hover,.ad-link:hover,.ad-shortcut:hover{transform:none!important}
 }
+<style id="ad-cms">
+/* ============================================================================
+   cms.html — the management half of the console. The shell, rail, top bar,
+   cards, panels and buttons are admin.html's own rules; this block adds only
+   what a management page needs (section bar, tables, sync block, chart) and is
+   inert on admin.html. Nothing here loads from a CDN: no fonts, no chart
+   library, no third-party request of any kind.
+   ============================================================================ */
+.ad-body{min-width:0}
+.cm-bar{position:sticky;top:62px;z-index:15;display:flex;align-items:center;gap:6px;padding:8px 20px;
+ border-bottom:1px solid var(--ad-line);background:rgba(7,17,15,.92);backdrop-filter:blur(12px);overflow-x:auto;
+ scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cm-bar::-webkit-scrollbar{display:none}
+.cm-bar button{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 13px;border:1px solid transparent;
+ border-radius:999px;background:transparent;color:var(--ad-muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+ white-space:nowrap;transition:color .18s ease,background-color .18s ease,border-color .18s ease}
+.cm-bar button:hover{color:var(--ad-text);background:rgba(255,255,255,.05)}
+.cm-bar button[aria-pressed="true"]{color:var(--ad-ink);background:linear-gradient(180deg,var(--ad-teal),#0e9f6e);
+ border-color:rgba(22,201,149,.55);font-weight:700}
+.cm-bar button svg{width:15px;height:15px}
+.cm-bar .cm-bar-count{margin-left:auto;flex:none;font-size:11.5px;color:var(--ad-muted);white-space:nowrap}
+
+.cm-view{display:grid;gap:16px;padding:16px 20px 40px;max-width:1240px;width:100%;margin:0 auto;align-content:start;min-width:0}
+.cm-view[hidden]{display:none}
+.cm-view>*{animation:admRise .34s cubic-bezier(.22,.8,.26,1) both}
+
+/* the greeting: the reference card, in the console's own frame */
+.ad-welcome{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:16px;
+ padding:18px 22px;border:1px solid rgba(22,201,149,.32);border-radius:var(--ad-radius);
+ background:radial-gradient(circle at 10% 130%,rgba(8,122,89,.42),transparent 42%),linear-gradient(110deg,#0b2a22,#081a16 62%,#0a2419)}
+.ad-welcome h1,.ad-welcome h2{margin:6px 0 4px;font-size:clamp(19px,2.4vw,24px);line-height:1.4;font-weight:800}
+.ad-welcome h1 span,.ad-welcome h2 span{color:var(--ad-teal)}
+.ad-welcome p{margin:0;max-width:52ch;color:var(--ad-muted);font-size:13px;line-height:1.8}
+.ad-welcome .ad-welcome-date{margin-left:auto;text-align:right;padding-left:18px;border-left:1px solid rgba(163,214,196,.22);font-size:12.5px}
+.ad-welcome .ad-welcome-date small{display:block;color:var(--ad-muted);font-size:11px;margin-top:2px}
+
+/* content library: one row per source, real counts only */
+.cm-lib{display:grid;gap:9px}
+.cm-lib-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 13px;
+ border:1px solid var(--ad-line2);border-radius:12px;background:rgba(255,255,255,.022);text-decoration:none;color:var(--ad-text);
+ transition:border-color .18s ease,background-color .18s ease}
+.cm-lib-row:hover{border-color:var(--ad-line);background:rgba(255,255,255,.04)}
+.cm-lib-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;border:1px solid color-mix(in srgb,var(--cm-tone,var(--ad-teal)) 34%,transparent);
+ background:color-mix(in srgb,var(--cm-tone,var(--ad-teal)) 16%,transparent);color:var(--cm-tone,var(--ad-teal))}
+.cm-lib-ic svg{width:18px;height:18px}
+.cm-lib-name{margin:0;font-size:13.5px;font-weight:650}
+.cm-lib-note{margin:1px 0 0;font-size:11.5px;color:var(--ad-muted);overflow-wrap:anywhere}
+.cm-lib-total{font-size:19px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.cm-lib-go{font-size:11.5px;color:var(--ad-muted);white-space:nowrap}
+.cm-lib-row[data-tone="blue"]{--cm-tone:var(--ad-blue)}
+.cm-lib-row[data-tone="purple"]{--cm-tone:var(--ad-purple)}
+.cm-lib-row[data-tone="gold"]{--cm-tone:var(--ad-gold)}
+.cm-lib-row[data-tone="green"]{--cm-tone:var(--ad-teal)}
+
+/* the chart: an inline SVG drawn from content-history.json */
+.cm-chart{position:relative;width:100%;min-width:0}
+.cm-chart svg{display:block;width:100%;height:190px;overflow:visible}
+.cm-chart .cm-chart-line{fill:none;stroke:var(--ad-teal);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.cm-chart .cm-chart-fill{fill:url(#cm-fill);stroke:none}
+.cm-chart .cm-chart-grid{stroke:rgba(163,214,196,.14);stroke-width:1;stroke-dasharray:3 5}
+.cm-chart .cm-chart-dot{fill:var(--ad-teal)}
+.cm-chart .cm-chart-label{fill:var(--ad-muted);font-size:10px;font-family:inherit}
+.cm-chart-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;font-size:11.5px;color:var(--ad-muted)}
+.cm-chart-legend b{color:var(--ad-text);font-weight:700}
+.cm-chart-period{display:flex;gap:4px}
+.cm-chart-period button{flex:none;min-height:26px;padding:3px 9px;border:1px solid var(--ad-line2);border-radius:7px;
+ background:transparent;color:var(--ad-muted);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.cm-chart-period button[aria-pressed="true"]{background:rgba(22,201,149,.16);border-color:rgba(22,201,149,.45);color:#8ff0cd}
+.cm-empty{margin:0;padding:22px 16px;border:1px dashed var(--ad-line);border-radius:12px;color:var(--ad-muted);
+ font-size:12.5px;line-height:1.8;text-align:center}
+
+/* channel list */
+.cm-channels{display:grid;gap:8px}
+.cm-channel{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);gap:10px;align-items:center;padding:10px 12px;
+ border:1px solid var(--ad-line2);border-radius:11px;background:rgba(255,255,255,.02)}
+.cm-channel b{font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.cm-channel small{display:block;color:var(--ad-muted);font-size:11px;margin-top:1px}
+.cm-channel-num{text-align:right;font-variant-numeric:tabular-nums}
+.cm-channel-num span{display:block;font-size:14px;font-weight:700}
+.cm-channel-num small{margin:0;font-size:10px}
+.cm-channel-num[data-tone="green"] span{color:#7ff0c4}
+.cm-channel-num[data-tone="blue"] span{color:#8fc6ff}
+
+/* the newest videos */
+.cm-videos{display:grid;gap:8px}
+.cm-video{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center}
+.cm-video-thumb{width:56px;height:32px;border-radius:6px;object-fit:cover;background:rgba(255,255,255,.06)}
+.cm-video p{margin:0;font-size:12.5px;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cm-video small{display:block;color:var(--ad-muted);font-size:11px}
+.cm-video a{font-size:11.5px;color:var(--ad-teal);white-space:nowrap}
+
+/* management tables: comments, questions, writings, own articles */
+.cm-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cm-search{flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid var(--ad-line);
+ border-radius:10px;background:rgba(0,0,0,.22)}
+.cm-search svg{flex:none;width:15px;height:15px;color:var(--ad-muted)}
+.cm-search input{flex:1;min-width:0;min-height:36px;border:0;background:transparent;color:var(--ad-text);font:inherit;font-size:13px}
+.cm-search input:focus{outline:0}
+.cm-select{min-height:36px;padding:6px 10px;border:1px solid var(--ad-line);border-radius:10px;background:rgba(0,0,0,.22);
+ color:var(--ad-text);font:inherit;font-size:12.5px}
+.cm-count{font-size:11.5px;color:var(--ad-muted);margin-left:auto}
+.cm-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:start;padding:13px 14px;
+ border:1px solid var(--ad-line2);border-radius:12px;background:rgba(255,255,255,.022)}
+.cm-row+.cm-row{margin-top:8px}
+.cm-row h4{margin:0;font-size:13.5px;font-weight:650;line-height:1.6;overflow-wrap:anywhere}
+.cm-row-meta{margin:2px 0 0;font-size:11.5px;color:var(--ad-muted);overflow-wrap:anywhere}
+.cm-row-text{margin:6px 0 0;font-size:13px;line-height:1.8;color:var(--ad-text);white-space:pre-wrap;overflow-wrap:anywhere}
+.cm-row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.cm-row-actions button,.cm-row-actions a{min-height:31px;padding:5px 11px;border:1px solid var(--ad-line);border-radius:8px;
+ background:transparent;color:var(--ad-text);font:inherit;font-size:11.5px;font-weight:600;text-decoration:none;cursor:pointer;
+ display:inline-flex;align-items:center}
+.cm-row-actions button:hover,.cm-row-actions a:hover{background:rgba(255,255,255,.06)}
+.cm-row-actions .ok{border-color:rgba(127,224,162,.35);color:#9fe9bb}
+.cm-row-actions .no{border-color:rgba(255,156,138,.3);color:#ffb3a3}
+.cm-badge{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:10.5px;font-weight:800}
+.cm-badge[data-status="pending"],.cm-badge[data-status="draft"]{background:rgba(245,184,28,.16);color:#f6d489}
+.cm-badge[data-status="approved"],.cm-badge[data-status="published"],.cm-badge[data-status="accepted"]{background:rgba(22,201,149,.18);color:#8ff0cd}
+.cm-badge[data-status="rejected"],.cm-badge[data-status="archived"]{background:rgba(255,156,138,.14);color:#ffb3a3}
+.cm-note{margin:0;font-size:11.5px;color:var(--ad-muted);line-height:1.8}
+.cm-note a{color:var(--ad-teal)}
+
+/* youtube sync */
+.cm-sync{display:grid;gap:12px;border:1px solid rgba(22,201,149,.28);border-radius:13px;
+ background:linear-gradient(140deg,rgba(22,201,149,.1),rgba(22,201,149,.02));padding:14px}
+.cm-sync-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.cm-sync-head b{font-size:13.5px}
+.cm-sync-head .cm-sync-state{margin-left:auto;font-size:11.5px;color:#8ff0cd;font-weight:700}
+.cm-sync ol{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:12.5px;line-height:1.7}
+.cm-sync ol li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px}
+.cm-sync ol li::before{content:"✓";color:var(--ad-teal);font-weight:800}
+.cm-sync-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cm-sync-actions a,.cm-sync-actions button{min-height:33px;padding:6px 13px;border:1px solid var(--ad-line);border-radius:9px;
+ background:rgba(255,255,255,.04);color:var(--ad-text);font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer;
+ display:inline-flex;align-items:center;gap:7px}
+.cm-sync-actions a:hover,.cm-sync-actions button:hover{border-color:rgba(22,201,149,.45);color:#8ff0cd}
+.cm-kv{display:grid;gap:0}
+.cm-kv div{display:flex;gap:10px;justify-content:space-between;padding:7px 0;border-top:1px solid var(--ad-line2);font-size:12.5px}
+.cm-kv div:first-child{border-top:0}
+.cm-kv span{color:var(--ad-muted)}
+.cm-kv b{text-align:right;overflow-wrap:anywhere}
+
+/* the sign-in card reuses admin.html's gate; only its own line changes */
+.cm-gate-note{margin:0;font-size:12px;line-height:1.8;color:var(--ad-muted)}
+
+@media(max-width:820px){
+ .cm-view{padding:13px 13px 34px}
+ .cm-bar{top:56px;padding:7px 12px}
+ .cm-bar .cm-bar-count{display:none}
+ .ad-welcome{padding:15px 16px}
+ .ad-welcome .ad-welcome-date{width:100%;margin-left:0;padding-left:0;border-left:0;border-top:1px solid rgba(163,214,196,.22);
+  padding-top:8px;text-align:left}
+ .cm-lib-row{grid-template-columns:34px minmax(0,1fr) auto}
+ .cm-lib-go{display:none}
+ .cm-row{grid-template-columns:minmax(0,1fr)}
+ .cm-row-actions{justify-content:flex-start}
+ .cm-channel{grid-template-columns:minmax(0,1fr) auto auto}
+ .cm-channel-num:nth-of-type(4){display:none}
+ .cm-chart svg{height:160px}
+}
+</style>
 </style>
 </head>
 <body class="ad-page" data-page="admin">
@@ -476,6 +656,12 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 </a>
 
 <div class="ad-rail-nav">
+<p class="ad-rail-title">ব্যবস্থাপনা</p>
+<a class="ad-link" href="cms.html">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect height="7" rx="1.5" width="7" x="3.5" y="3.5"/><rect height="7" rx="1.5" width="7" x="13.5" y="3.5"/><rect height="7" rx="1.5" width="7" x="3.5" y="13.5"/><rect height="7" rx="1.5" width="7" x="13.5" y="13.5"/></svg>
+কনটেন্ট ব্যবস্থাপনা <span class="ad-badge">→</span>
+</a>
+
 <p class="ad-rail-title">পর্যালোচনার বিভাগ</p>
 <button class="ad-link" data-mode="comments" type="button" aria-pressed="true">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-4.5A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z" stroke-linejoin="round"/></svg>
@@ -515,7 +701,7 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 </button>
 </div>
 
-<p class="ad-rail-foot">পাসওয়ার্ড শুধু এই ট্যাবে, মেমরিতে থাকে — কোথাও সংরক্ষণ হয় না। প্রতিবার ঢোকার সময় আবার লিখতে হয়।</p>
+<p class="ad-rail-foot">একবার ঢুকলে এই ট্যাবের দুই প্যানেলেই কাজ করে; ৩০ মিনিট নিষ্ক্রিয় থাকলে বা ট্যাব বন্ধ করলে নিজে থেকে বন্ধ হয়। পাসওয়ার্ড কোনো ফাইলে বা localStorage-এ যায় না।</p>
 </aside>
 
 <div class="ad-main">
@@ -531,6 +717,7 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 <span class="ad-bell-count" data-admin-count="pending" hidden></span>
 </button>
 <span class="ad-user"><span class="ad-user-avatar" aria-hidden="true">প</span>পরিচালক</span>
+<a href="cms.html">ম্যানেজার</a>
 <a href="index.html">সাইট দেখুন</a>
 </div>
 </header>
@@ -741,6 +928,7 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 </main>
 </div>
 </section>
+<script src="admin-session.js" defer></script>
 <script src="admin-gate-3d.js" defer></script>
 <script src="admin-diagnostics.js" defer></script>
 <script src="writing-markdown.js" defer></script><script src="admin.js" defer></script>

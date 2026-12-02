@@ -32,14 +32,25 @@ for (const hook of ['[name="name"]', '[name="body"]', '[name="website"]', 'data-
 const admin = read('admin.html');
 const adminJs = read('admin.js');
 const diag = read('admin-diagnostics.js');
-// Every id either script asks for still exists in the page.
+// Every id either script asks for still exists in a page that loads it. The
+// console is split in two (review + management), and both pages share the
+// diagnostics script, so an id may live in either one.
+const cms = read('cms.html');
 for (const source of [adminJs, diag]) {
   const ids = [...new Set([...source.matchAll(/getElementById\('([^']+)'\)/g)].map(m => m[1]))];
-  for (const id of ids) assert(admin.includes(`id="${id}"`), 'admin.html still has #' + id);
+  for (const id of ids) {
+    assert(admin.includes(`id="${id}"`) || cms.includes(`id="${id}"`), 'the console still has #' + id);
+  }
 }
 assert(/noindex,nofollow/.test(admin), 'the console stays out of search engines');
 assert(/id="admin-password"/.test(admin) && /type="password"/.test(admin), 'the gate still uses a password field');
+// Neither page logic nor diagnostics touches web storage. The shared session
+// module is the one place that may use sessionStorage (never localStorage), and
+// it only keeps the tab's own copy; the Worker still verifies every request.
 assert(!/localStorage|sessionStorage/.test(adminJs) && !/localStorage|sessionStorage/.test(diag), 'no script stores the password');
+const session = read('admin-session.js');
+assert(!/localStorage\.(get|set|remove)Item/.test(session), 'the session never reads or writes localStorage');
+assert(/sessionStorage/.test(session), 'the session keeps its copy in this tab only');
 
 // The new stylesheet is scoped to the console and honours reduced motion.
 const style = admin.slice(admin.indexOf('<style>'), admin.indexOf('</style>'));

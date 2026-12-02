@@ -14,7 +14,10 @@
  */
 (() => {
   'use strict';
-  const gate = document.getElementById('admin-gate');
+  // admin.html's gate is #admin-gate; cms.html's is #cms-gate. Either page can
+  // load this file, so both are accepted and the password is read from whichever
+  // field that page has.
+  const gate = document.getElementById('admin-gate') || document.getElementById('cms-gate');
   const box = document.getElementById('admin-diagnostics');
   const bodyEl = document.querySelector('[data-admin-diag-body]');
   const runBtn = document.getElementById('admin-diagnose');
@@ -54,7 +57,12 @@
     return row;
   };
 
-  const password = () => (document.getElementById('admin-password') || {}).value || '';
+  const password = () => {
+    const field = document.getElementById('admin-password') || document.getElementById('cms-password');
+    // An empty field still means "the session may know it": the shared session
+    // hands over a secret this tab already proved to the Worker.
+    return (field && field.value) || window.DawahxAdminSession?.password || '';
+  };
 
   async function call(path, init) {
     try {
