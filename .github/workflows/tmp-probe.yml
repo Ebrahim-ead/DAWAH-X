@@ -1,0 +1,16 @@
+name: tmp-probe
+on:
+  push:
+    paths: ['.github/workflows/tmp-probe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe live storage
+        run: |
+          base=https://dawahx-assistant.www-mdrazu55555.workers.dev
+          for p in version videos own-articles own-articles/archive; do
+            echo "== /$p"
+            curl -sS -m 20 -w '\nHTTP %{http_code}\n' -H 'Origin: https://dawahx.pages.dev' "$base/$p" | head -c 700
+            echo
+          done
