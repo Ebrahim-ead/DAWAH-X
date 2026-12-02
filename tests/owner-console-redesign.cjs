@@ -19,6 +19,10 @@ assert(area && /min-height:7[0-9]px/.test(area[1]), 'the textarea is shorter tha
 const panel = css.match(/\.comments\{([^}]*)\}/);
 assert(panel && /padding:1[6-9]px/.test(panel[1]), 'the comment panel is tighter than the old 22px');
 assert(/@media\(max-width:620px\)\{\.comments-form\{grid-template-columns:minmax\(0,1fr\)\}/.test(css), 'the form falls back to one column on a phone');
+// A grid child defaults to min-content; without these the 320px article column
+// can be pushed wider than the screen by an unbreakable word.
+assert(/min-width:0/.test(panel[1]) && /max-width:100%/.test(panel[1]), 'the comment panel may shrink inside a narrow column');
+assert(/min-width:0/.test(form[1]) && /width:100%/.test(form[1]), 'the form may shrink inside its panel');
 // The fields and hooks the script needs are untouched.
 for (const hook of ['[name="name"]', '[name="body"]', '[name="website"]', 'data-comments-list', 'data-comments-status']) {
   assert(read('comments.js').includes(hook), 'comments.js still uses ' + hook);
