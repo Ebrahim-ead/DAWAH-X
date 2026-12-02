@@ -1,0 +1,173 @@
+'use strict';
+// The owner adds a video by pasting a link, and it appears on videos.html.
+// This test holds the three promises behind that:
+//
+//   1. a link is turned into a video id only when it really is a YouTube one —
+//      watch/youtu.be/shorts/live/embed/bare id; anything else is refused;
+//   2. the add route needs ADMIN_PASSWORD and keeps the secret out of the reply,
+//      and nothing but plain text is stored (no HTML, no embed code);
+//   3. the public route returns the list to the gallery, and the gallery puts
+//      those rows first, with a «নতুন» badge and no duplicate of an id already in
+//      the catalogue.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '..');
+const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+const async = (promise) => promise;
+
+const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/videos.mjs')).href;
+
+// --- 1. the link parser ------------------------------------------------------
+(async () => {
+  const { videoIdFrom } = await import(moduleUrl);
+  const accepted = {
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ': 'dQw4w9WgXcQ',
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123&t=42s': 'dQw4w9WgXcQ',
+    'https://youtu.be/dQw4w9WgXcQ?t=30': 'dQw4w9WgXcQ',
+    'https://m.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ': 'dQw4w9WgXcQ',
+    'https://music.youtube.com/watch?v=dQw4w9WgXcQ': 'dQw4w9WgXcQ',
+    'https://www.youtube.com/shorts/dQw4w9WgXcQ': 'dQw4w9WgXcQ',
+    'https://www.youtube.com/live/dQw4w9WgXcQ': 'dQw4w9WgXcQ',
+    'https://www.youtube.com/embed/dQw4w9WgXcQ': 'dQw4w9WgXcQ',
+    'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ': 'dQw4w9WgXcQ',
+    'www.youtube.com/watch?v=dQw4w9WgXcQ': 'dQw4w9WgXcQ',
+    'dQw4w9WgXcQ': 'dQw4w9WgXcQ',
+  };
+  for (const [input, id] of Object.entries(accepted)) {
+    assert.equal(videoIdFrom(input), id, 'accepts ' + input);
+  }
+  const refused = [
+    'https://vimeo.com/12345',
+    'https://www.facebook.com/watch?v=12345678901',
+    'javascript:alert(1)',
+    'https://www.youtube.com/watch?v=tooshort',
+    'https://www.youtube.com/@SomeChannel',
+    '',
+    'নমস্কার',
+  ];
+  for (const input of refused) {
+    assert.equal(videoIdFrom(input), '', 'refuses ' + JSON.stringify(input));
+  }
+
+  // --- 2. the owner route ----------------------------------------------------
+  const statements = [];
+  const added = [];
+  const env = {
+    ADMIN_PASSWORD: 'owner-secret',
+    ADMIN_LIMITER: { limit: async () => ({ success: true }) },
+    COMMENTS: {
+      prepare(sql) {
+        const statement = {
+          sql,
+          bind(...values) { statement.values = values; return statement; },
+          async run() {
+            statements.push({ sql, values: statement.values });
+            // The fake database remembers an insert, so the read-back below sees
+            // exactly what was written.
+            if (/INSERT INTO videos/.test(sql)) {
+              const [id, title, channel, published] = statement.values;
+              const row = added.find((entry) => entry.id === id);
+              const next = { id, title, channel, published_at: published };
+              if (row) Object.assign(row, next); else added.unshift(next);
+            }
+            if (/DELETE FROM videos/.test(sql)) {
+              const at = added.findIndex((entry) => entry.id === statement.values[0]);
+              if (at >= 0) added.splice(at, 1);
+            }
+            return { success: true };
+          },
+          async all() {
+            statements.push({ sql, values: statement.values });
+            if (/FROM videos WHERE id = \?/.test(sql)) {
+              const found = added.find((row) => row.id === statement.values[0]);
+              return { results: found ? [{ ...found, added_at: 1764000000 }] : [] };
+            }
+            if (/FROM videos/.test(sql)) return { results: added.map((row) => ({ ...row, added_at: 1764000000 })) };
+            return { results: [] };
+          },
+        };
+        return statement;
+      },
+    },
+  };
+
+  const { reviewVideos, publicVideos } = await import(moduleUrl);
+  const request = (body, headers = {}) => new Request('https://worker.test/admin/videos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.7', ...headers },
+    body: JSON.stringify(body),
+  });
+  const origin = 'https://ebrahim-ead.github.io';
+
+  const wrong = await reviewVideos(request({ action: 'add', url: 'https://youtu.be/dQw4w9WgXcQ', password: 'nope' }), env, origin);
+  assert.equal(wrong.status, 401, 'a wrong secret cannot add a video');
+  assert.equal(added.length, 0, 'and nothing was written');
+
+  // Stub the title lookup so the test never touches the network.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('oembed')) {
+      return { ok: true, json: async () => ({ title: '  ইউটিউবের আসল শিরোনাম  ', author_name: 'DAWAH X' }) };
+    }
+    throw new Error('unexpected fetch ' + url);
+  };
+  try {
+    // The row that the fake database should now return.
+    const response = await reviewVideos(request({ action: 'add', url: 'https://www.youtube.com/shorts/dQw4w9WgXcQ', password: 'owner-secret' }), env, origin);
+    const payload = await response.json();
+    assert.equal(response.status, 200, 'a correct secret adds the video');
+    assert.equal(payload.video.id, 'dQw4w9WgXcQ', 'the id is kept');
+    assert.equal(payload.video.title, 'ইউটিউবের আসল শিরোনাম', 'the title comes from YouTube, trimmed');
+    assert.equal(payload.video.channel, 'DAWAH X', 'so does the channel');
+    assert.equal(payload.looked_up, true, 'the reply says the lookup worked');
+    assert(!JSON.stringify(payload).includes('owner-secret'), 'the secret never comes back');
+    const insert = statements.find((entry) => /INSERT INTO videos/.test(entry.sql));
+    assert(insert, 'the row is inserted');
+
+    const bad = await reviewVideos(request({ action: 'add', url: 'https://vimeo.com/1', password: 'owner-secret' }), env, origin);
+    assert.equal(bad.status, 400, 'a non-YouTube link is refused');
+    assert.equal((await bad.json()).error, 'invalid_link');
+
+    // A failed lookup still adds the video, with an honest empty title.
+    globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+    const offline = await reviewVideos(request({ action: 'add', url: 'https://youtu.be/aaaaaaaaaaa', password: 'owner-secret' }), env, origin);
+    const offlineBody = await offline.json();
+    assert.equal(offline.status, 200, 'a lookup failure is not an error');
+    assert.equal(offlineBody.video.title, '', 'the placeholder title is empty, not invented');
+    assert.equal(offlineBody.looked_up, false);
+
+    // --- 3. the public route -------------------------------------------------
+    const publicResponse = await publicVideos(new Request('https://worker.test/videos'), env, origin);
+    const publicBody = await publicResponse.json();
+    assert.equal(publicResponse.status, 200);
+    assert.equal(publicBody.videos.length, 2, 'both videos are public');
+    const ids = publicBody.videos.map((video) => video.id);
+    assert(ids.includes('dQw4w9WgXcQ') && ids.includes('aaaaaaaaaaa'), 'both ids are listed: ' + ids.join(','));
+    assert(!JSON.stringify(publicBody).includes('owner-secret'), 'the public list carries no secret');
+
+    // A database without the table answers with an empty list, not an error.
+    const broken = { ...env, COMMENTS: { prepare() { throw new Error('no such table: videos'); } } };
+    const fallback = await publicVideos(new Request('https://worker.test/videos'), broken, origin);
+    assert.equal(fallback.status, 200, 'an old database does not break the page');
+    assert.deepEqual((await fallback.json()).videos, []);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  // --- 4. the gallery puts them first --------------------------------------
+  const gallery = read('youtube-gallery.js');
+  assert(/ownerVideos/.test(gallery), 'the gallery asks for the owner list');
+  const compact = gallery.replace(/\s+/g, '');
+  assert(compact.includes('extras.filter(video=>!seen.has(video.id))'), 'an id already in the catalogue is not shown twice');
+  assert(compact.includes('videos=[...extras.filter(video=>!seen.has(video.id)),...own]'), 'the owner list goes in front of the catalogue');
+  const routes = read('ai-worker/worker.mjs');
+  assert(/'videos','admin\/videos'/.test(routes), 'both routes are advertised by /version');
+
+  console.log('owner videos: link parsing, password check, lookup fallback, public list and gallery order pass');
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

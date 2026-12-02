@@ -69,6 +69,29 @@ npx wrangler d1 execute dawahx_own_writing --remote --file=ai-worker/own-article
 Run them once. The scripts are idempotent (`CREATE TABLE IF NOT EXISTS`), so
 re-running after a failed first attempt is safe.
 
+### Videos added from the panel (one extra table)
+
+`cms.html` can turn a pasted YouTube link into a video on `videos.html` with no
+redeploy. Those rows live in the **comments** database, in a `videos` table that
+the same schema file now creates, so there is no fifth database to bind. If your
+database was created before this change, run the comments schema once more — it
+is idempotent:
+
+```bash
+npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/comments-schema.sql
+```
+
+Then deploy the Worker, because the two routes are new:
+
+```bash
+npx wrangler deploy
+curl -s https://dawahx-assistant.www-mdrazu55555.workers.dev/version
+```
+
+`/version` must list `videos` and `admin/videos`. Until both steps are done the
+panel says the storage is not attached yet, and `videos.html` simply shows its
+own catalogue as before — nothing breaks, the link list is just not stored.
+
 ## 3. Add the secrets
 
 The review page needs one secret, set once in the Worker dashboard

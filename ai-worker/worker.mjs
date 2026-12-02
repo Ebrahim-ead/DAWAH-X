@@ -5,6 +5,7 @@ import {queueUnanswered} from './unanswered.mjs';
 import {comments,moderateComments} from './comments.mjs';
 import {submitWriting,reviewWritings} from './submit-writing.mjs';
 import {questions,reviewQuestions} from './questions.mjs';
+import {publicVideos,reviewVideos} from './videos.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
 import {searchScripture,articleCandidate,topics,score,near,fold as foldForSearch} from './topic-search.mjs';
@@ -451,8 +452,8 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','questions','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own'];
-const BUILD = '2026-12-05-own-articles';
+const ROUTES = ['comments','submit-writing','questions','videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own'];
+const BUILD = '2026-12-06-owner-videos';
 
 export default {
  async fetch(request, env, ctx) {
@@ -477,6 +478,10 @@ export default {
   // assistant's own configuration checks.
   if(path==='/comments')return comments(request,env,origin);
   if(path==='/questions')return questions(request,env,origin);
+  // Videos the owner adds from the console by pasting a link. The public list
+  // needs no secret; the add/delete route does.
+  if(path==='/videos')return publicVideos(request,env,origin);
+  if(path==='/admin/videos')return reviewVideos(request,env,origin);
   if(path==='/submit-writing')return submitWriting(request,env,origin);
   if(path==='/admin/comments')return moderateComments(request,env,origin);
   if(path==='/admin/writings')return reviewWritings(request,env,origin);
