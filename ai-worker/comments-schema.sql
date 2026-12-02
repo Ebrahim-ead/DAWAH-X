@@ -53,3 +53,39 @@ CREATE TABLE IF NOT EXISTS videos (
 
 CREATE INDEX IF NOT EXISTS videos_added
   ON videos (added_at DESC);
+
+-- The owner's «নিজের লেখা» articles and their small event log live in this same
+-- database (binding OWN_WRITING). They used to point at a database that had to be
+-- created by hand; while its id was still a placeholder, the Workers Build
+-- refused to deploy at all. Keeping them here means one schema run sets
+-- everything up and no deploy is ever blocked by a missing database.
+CREATE TABLE IF NOT EXISTS own_articles (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  title       TEXT    NOT NULL,
+  kind        TEXT    NOT NULL DEFAULT 'নিজস্ব প্রবন্ধ',
+  excerpt     TEXT    NOT NULL DEFAULT '',
+  body        TEXT    NOT NULL,
+  source_url  TEXT    NOT NULL DEFAULT '',
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL,
+  publish_at  INTEGER NOT NULL DEFAULT 0,
+  status      TEXT    NOT NULL DEFAULT 'draft',
+  CHECK (status IN ('draft','published','archived')),
+  CHECK (length(title) BETWEEN 3 AND 200),
+  CHECK (length(kind) BETWEEN 1 AND 80),
+  CHECK (length(excerpt) <= 400),
+  CHECK (length(body) BETWEEN 1 AND 60000),
+  CHECK (length(source_url) <= 400)
+);
+
+CREATE INDEX IF NOT EXISTS own_articles_public
+  ON own_articles (status, publish_at DESC, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS own_events (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  article_id  INTEGER NOT NULL DEFAULT 0,
+  action      TEXT    NOT NULL,
+  created_at  INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS own_events_recent ON own_events (created_at DESC);

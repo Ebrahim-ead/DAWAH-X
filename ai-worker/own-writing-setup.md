@@ -11,7 +11,7 @@ The page asks the Worker for two things and shows whichever is available:
 
 | Route | What it returns | Where it is written |
 | --- | --- | --- |
-| `GET /own-articles` | Articles the owner wrote in `admin.html`. Only rows that are `published` **and** whose publication instant has passed. | D1 database `dawahx_own_writing` (binding `OWN_WRITING`) |
+| `GET /own-articles` | Articles the owner wrote in `admin.html`. Only rows that are `published` **and** whose publication instant has passed. | D1 database `dawahx_comments`, table `own_articles` (binding `OWN_WRITING`) |
 | `GET /own-articles/archive` | The older EAD collection — sixteen long pieces, thirteen bundled as snapshots and three fetched from their fixed source page once their date has passed. | `ai-worker/own-writing-data.mjs` |
 
 If one route fails the other still renders; if both fail the page says so in one
@@ -68,9 +68,8 @@ clause is `status = 'published' AND (publish_at = 0 OR publish_at <= now)`.
 ## One-time setup
 
 ```bash
-# 1. Create the database and paste its id into wrangler.toml (OWN_WRITING).
-wrangler d1 create dawahx_own_writing
-wrangler d1 execute dawahx_own_writing --remote --file ai-worker/own-articles-schema.sql
+# 1. Create the owner's tables in the comments database (already bound).
+wrangler d1 execute dawahx_comments --remote --file ai-worker/own-articles-schema.sql
 
 # 2. Deploy the Worker.
 wrangler deploy

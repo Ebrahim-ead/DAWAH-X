@@ -121,15 +121,24 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
   assert(/admin-diagnostics\.js/.test(adminHtml) && /data-admin-diag-body/.test(adminHtml));
   assert(/\/version/.test(adminHtml), 'the page links the build check');
   const setup = fs.readFileSync(path.join(root, 'ai-worker/d1-setup.md'), 'utf8');
-  // Every database id in the guide must be a real one. The newest binding is the
-  // single declared exception: it is created by the owner after this change, so
-  // the guide names the placeholder, gives the command, and says what happens
-  // before the id is filled in.
+  // Every database id in the guide must be a real one. A placeholder id once
+  // sat in wrangler.toml, and while it did, every Workers Build refused to
+  // deploy — so the guide now has none, and the bindings point at databases
+  // that really exist.
   const placeholders = setup.split('\n').filter((line) => /database_id\s*=\s*"REPLACE_WITH/.test(line));
-  assert.equal(placeholders.length, 1, 'only the not-yet-created database may still be a placeholder');
-  assert(/OWN_WRITING/.test(setup.slice(setup.indexOf('REPLACE_WITH') - 400, setup.indexOf('REPLACE_WITH'))), 'the placeholder belongs to the newest binding');
-  assert(/d1 create dawahx_own_writing/.test(setup), 'the guide says how to create it');
-  assert(/unavailable/.test(setup), 'the guide says what the page does before it exists');
+  assert.equal(placeholders.length, 0, 'the guide names no placeholder id');
+  const tomlFiles = ['wrangler.toml', 'ai-worker/wrangler.toml'].map((name) => fs.readFileSync(path.join(root, name), 'utf8'));
+  for (const toml of tomlFiles) {
+    assert(!/REPLACE_WITH/.test(toml), 'no binding in wrangler.toml is a placeholder');
+    for (const [, id] of toml.matchAll(/database_id\s*=\s*"([^"]+)"/g)) {
+      assert(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id), 'every bound database id is a real one: ' + id);
+    }
+    // The owner's own articles share the comments database on purpose; a fifth
+    // database would be another manual step that can refuse a deploy.
+    const own = toml.split('[[d1_databases]]').find((part) => part.includes('binding = "OWN_WRITING"'));
+    assert(/database_name = "dawahx_comments"/.test(own), 'OWN_WRITING points at the comments database');
+  }
+  assert(/d1 execute dawahx_comments --remote --file=ai-worker\/own-articles-schema\.sql/.test(setup), 'the guide says how to create the tables');
   assert(/\/version/.test(setup), 'the setup guide explains how to prove a deployment');
 
   console.log('deployment visibility: /version answers without Origin, the owner token survives an allow-list mistake without opening anything else, and every failure status maps to one honest sentence pass');

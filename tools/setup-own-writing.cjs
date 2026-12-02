@@ -7,8 +7,10 @@
  * that needs a password, a token or a dashboard:
  *
  *   1. checks that wrangler is available and that you are logged in;
- *   2. creates the `dawahx_own_writing` database if it does not exist yet and
- *      writes its id into both `wrangler.toml` files;
+ *   2. points both `wrangler.toml` files at the comments database — the
+ *      owner's articles keep their tables there, beside the comments and the
+ *      videos added from the panel, so there is no fifth database to create and
+ *      no placeholder id that can refuse a Workers Build;
  *   3. applies `ai-worker/own-articles-schema.sql` to it.
  *
  * It never prints a secret and never touches ADMIN_PASSWORD. Deploying the
@@ -23,10 +25,10 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-const DB = 'dawahx_own_writing';
+const DB = 'dawahx_comments'; // the owner's tables live here (see comments-schema.sql)
 const SCHEMA = path.join('ai-worker', 'own-articles-schema.sql');
 const TOML_FILES = ['wrangler.toml', path.join('ai-worker', 'wrangler.toml')];
-const PLACEHOLDER = 'REPLACE_WITH_DATABASE_ID';
+const PLACEHOLDER = 'REPLACE_WITH_DATABASE_ID'; // no longer used; kept for old checkouts
 
 const args = process.argv.slice(2);
 const checkOnly = args.includes('--check') || args.includes('-n');

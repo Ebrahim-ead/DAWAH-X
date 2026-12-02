@@ -71,10 +71,17 @@ database_id = "01c0ff92-271c-4252-9f7c-d77624e2e116"
 
 # «নিজের লেখা»: articles the owner writes in admin.html. Public by design; only
 # rows with status = 'published' and a past publication instant are served.
+#
+# These rows share the comments database (different tables) on purpose. A fifth
+# database meant a second manual step — create it in the dashboard, paste its id
+# — and while the id was still a placeholder the Workers Build failed, so every
+# deploy after it was refused and the panel's new routes never went live. The
+# tables live in ai-worker/comments-schema.sql; one schema run creates all of
+# them, and nothing has to be created by hand.
 [[d1_databases]]
 binding = "OWN_WRITING"
-database_name = "dawahx_own_writing"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_name = "dawahx_comments"
+database_id = "170adf69-aa21-4af6-96b6-73864a4fa15a"
 
 # Dedicated production namespace; previews remain unbound.
 # See ai-worker/unanswered-setup.md for privacy and operational controls.

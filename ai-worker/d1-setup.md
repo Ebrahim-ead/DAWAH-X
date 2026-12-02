@@ -7,7 +7,7 @@ Two reader-written sections now write into two D1 databases you created:
 | Reader comments under every article | `read.html`, every `s/<key>.html` | `GET/POST /comments` | `dawahx_comments` | `comments` |
 | «নিজের লেখা যুক্তকরণ» submission form | `submit-writing.html` (footer link) | `POST /submit-writing` | `dawahx_writings` | `submissions` |
 | প্রশ্ন করুন + published answers | `ask.html`, `answers.html` | `GET/POST /questions` | `dawahx_questions` | `questions` |
-| Owner's own articles | `own-writing.html` | `GET /own-articles` | `dawahx_own_writing` | `own_articles` |
+| Owner's own articles | `own-writing.html` | `GET /own-articles` | `dawahx_comments` | `own_articles` |
 | Owner review | `admin.html` (noindex, no menu link) | `POST /admin/comments`, `POST /admin/questions`, `POST /admin/writings`, `POST /admin/own` | all four | — |
 
 Nothing a reader writes is published automatically. A comment is inserted with
@@ -41,16 +41,18 @@ database_id = "01c0ff92-271c-4252-9f7c-d77624e2e116"
 
 [[d1_databases]]
 binding = "OWN_WRITING"
-database_name = "dawahx_own_writing"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_name = "dawahx_comments"
+database_id = "170adf69-aa21-4af6-96b6-73864a4fa15a"
 ```
 
-The new database is the one exception: create it once with
-`npx wrangler d1 create dawahx_own_writing` and paste the id it prints into
-both `wrangler.toml` files. Until you do, the editor says the store is
-unavailable and the reader simply shows the older collection.
+There are **three** databases, not four: the owner's own articles and the
+videos added from the panel keep their tables inside `dawahx_comments`, under
+their own bindings. That is deliberate. A fifth database has to be created by
+hand and its id pasted in, and while that id is still a placeholder the Workers
+Build refuses the deploy — which is exactly how the panel's new routes stayed
+dark for a while. Sharing the database removes the manual step entirely.
 
-All three IDs are already filled in, in **both** files. If a database is ever
+All the IDs are already filled in, in **both** files. If a database is ever
 recreated, get the new ID and change it in both places:
 
 ```bash
@@ -61,9 +63,9 @@ npx wrangler d1 list
 
 ```bash
 npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/comments-schema.sql
+npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/own-articles-schema.sql
 npx wrangler d1 execute dawahx_writings --remote --file=ai-worker/submissions-schema.sql
 npx wrangler d1 execute dawahx_questions --remote --file=ai-worker/questions-schema.sql
-npx wrangler d1 execute dawahx_own_writing --remote --file=ai-worker/own-articles-schema.sql
 ```
 
 Run them once. The scripts are idempotent (`CREATE TABLE IF NOT EXISTS`), so
