@@ -70,12 +70,20 @@ async function run() {
       page.on('pageerror', (error) => errors.push(error.message.slice(0, 160)));
       page.on('console', (message) => {
         const text = message.text();
-        if (message.type() !== 'error' || /Failed to load resource|ERR_|net::/.test(text)) return;
+        // Resource failures are reported as errors too; they are not console bugs.
+        if (message.type() !== 'error' || /Failed to load resource|ERR_|net::|https?:\/\//.test(text)) return;
         errors.push(text.slice(0, 160));
       });
       await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
-        if (!url.pathname.startsWith('/admin/')) return route.fallback();
+        // The Worker lives on another origin: its /admin/* routes are stubbed
+        // here, whatever the host. Everything else outside the local server (the
+        // AI gossip, YouTube stills) is aborted, so a half-open outside request
+        // cannot report its own failure as if it were the console's.
+        if (!url.pathname.startsWith('/admin/')) {
+          if (url.origin !== base) return route.abort();
+          return route.continue();
+        }
         const key = url.pathname.split('/').pop();
         const payload = {
           ok: true, pendingComments: 1, pendingQuestions: 1, pendingWritings: 1,
@@ -91,7 +99,8 @@ async function run() {
       await page.goto(base + '/admin.html', { waitUntil: 'networkidle' });
       await page.fill('#admin-password', 'owner-secret');
       await page.click('#admin-enter');
-      await page.waitForTimeout(900);
+      await page.waitForFunction(() => !document.getElementById('admin-panel').hidden, null, { timeout: 8000 })
+        .catch(() => {});
       if (await page.evaluate(() => document.getElementById('admin-panel').hidden)) {
         note(`${tag}/${scheme}: the console did not open with a correct password`);
       }
@@ -156,6 +165,13 @@ async function run() {
 
   await browser.close();
   server.close();
+  if (ARTIFACTS) {
+    try {
+      fs.mkdirSync(ARTIFACTS, { recursive: true });
+      fs.writeFileSync(path.join(ARTIFACTS, 'console-panels-report.txt'),
+        failures.length ? 'problems:\n - ' + failures.join('\n - ') + '\n' : 'no problems found\n');
+    } catch (_) {}
+  }
   if (failures.length) {
     console.error('console panels found problems:\n - ' + failures.join('\n - '));
     process.exit(1);
