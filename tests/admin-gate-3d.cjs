@@ -35,6 +35,30 @@ for (const name of ['adRingA', 'adRingB', 'adRingC', 'adCore', 'adSparkA', 'adSp
   assert(css.includes('@keyframes ' + name), 'the ' + name + ' motion is defined');
 }
 
+// --- 1b. the second pass: a room, a lattice and shadow stars ------------------
+for (const layer of ['ad-gate-vault', 'ad-gate-nodes', 'ad-gate-stars', 'ad-gate-sweep']) {
+  assert(page.includes(layer), 'the card has the new ' + layer + ' layer');
+  assert(css.includes('.' + layer), 'the ' + layer + ' layer has its own styles');
+}
+assert.equal((page.match(/class="ad-gate-vault"><i><\/i><i><\/i><i><\/i><i><\/i><i><\/i><i><\/i><\/div>/g) || []).length, 1,
+  'the room is a six-walled wireframe cube');
+assert.equal((page.match(/<b style="--x:/g) || []).length, 27,
+  'the lattice is a 3x3x3 grid of 27 breathing cells');
+assert.equal((page.match(/<div class="ad-gate-stars">\s*(?:<i><\/i>\s*){8}<\/div>/g) || []).length, 1,
+  'eight shadow stars orbit the lock');
+for (const name of ['adVaultSpin', 'adNodeBreathe', 'adStarOrbit', 'adSweep']) {
+  assert(css.includes('@keyframes ' + name), 'the ' + name + ' motion is defined');
+}
+// the new layers turn on all three axes, not just one
+assert(/rotateX\(90deg\) translateZ/.test(css) && /rotateY\(90deg\) translateZ/.test(css),
+  'the room has floor, ceiling and side walls, not a flat frame');
+// every cell carries its own place in space and its own timing
+assert(/--x:-?\d+px;--y:-?\d+px;--z:-?\d+px;--t:/.test(page), 'each cell is placed in 3-D with its own tempo');
+// the pointer reaches the new layers, furthest first
+assert(/ad-vault-x/.test(fx) && /vault\.style\.setProperty/.test(fx), 'the room leans with the pointer');
+assert(/nodes\.style\.setProperty/.test(fx) && /stars\.style\.setProperty/.test(fx),
+  'the lattice and the stars lean too, by different amounts');
+
 // --- 2. the pointer drives it ------------------------------------------------
 assert(/gate\.addEventListener\('pointermove', parallax\)/.test(fx), 'the card listens for the pointer');
 assert(/--ad-depth-rx/.test(fx) && /--ad-depth-ry/.test(fx), 'the scene is turned by the pointer');

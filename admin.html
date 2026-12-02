@@ -397,6 +397,98 @@ html[data-theme="light"] .ad-gate-dust i:nth-child(even){background:rgba(15,127,
 @keyframes adShardC{0%,100%{transform:translate3d(0,0,0) rotateY(0) rotateZ(0)}
  50%{transform:translate3d(18px,-20px,55px) rotateY(160deg) rotateZ(-30deg)}}
 
+/* ── the vault, the lattice and the shadow stars (2026-12, second pass) ─────
+   A wireframe room stands behind the card and turns in three axes, so the
+   scene now has walls as well as rings. On top of it a 3-D lattice of 27 cells
+   breathes in and out, and eight shadow stars swing on their own orbits. All of
+   it is CSS on the card's own element tree: no canvas, no image, no new file,
+   and every layer stops dead under reduced motion while keeping its shape. */
+.ad-gate-vault{position:absolute;left:50%;top:96px;width:0;height:0;z-index:0;
+ transform-style:preserve-3d;perspective:900px;pointer-events:none}
+.ad-gate-vault i{position:absolute;left:50%;top:0;display:block;transform-style:preserve-3d;
+ border:1px solid rgba(34,211,166,.32);box-shadow:inset 0 0 24px rgba(34,211,166,.09),0 0 14px rgba(34,211,166,.07);
+ background:linear-gradient(180deg,rgba(34,211,166,.045),transparent 60%);
+ animation:adVaultSpin 26s linear infinite;backface-visibility:visible}
+/* six walls of one cube: 196px across, seen from slightly above */
+.ad-gate-vault i:nth-child(1){width:196px;height:196px;margin:-98px 0 0 -98px;
+ transform:translateZ(98px);animation-duration:26s}
+.ad-gate-vault i:nth-child(2){width:196px;height:196px;margin:-98px 0 0 -98px;
+ transform:rotateY(180deg) translateZ(98px);border-color:rgba(246,196,83,.26);animation-duration:31s}
+.ad-gate-vault i:nth-child(3){width:196px;height:196px;margin:-98px 0 0 -98px;
+ transform:rotateY(90deg) translateZ(98px);animation-direction:reverse;animation-duration:24s}
+.ad-gate-vault i:nth-child(4){width:196px;height:196px;margin:-98px 0 0 -98px;
+ transform:rotateY(-90deg) translateZ(98px);animation-direction:reverse;animation-duration:29s;
+ border-color:rgba(246,196,83,.22)}
+.ad-gate-vault i:nth-child(5){width:196px;height:196px;margin:-98px 0 0 -98px;
+ transform:rotateX(90deg) translateZ(98px);border-color:rgba(255,213,106,.24);animation-duration:34s}
+.ad-gate-vault i:nth-child(6){width:196px;height:196px;margin:-98px 0 0 -98px;
+ transform:rotateX(-90deg) translateZ(98px);animation-duration:38s}
+@keyframes adVaultSpin{from{transform:rotateX(0) rotateY(0)}to{transform:rotateX(360deg) rotateY(360deg)}}
+
+/* the lattice: 27 cells of one breathing cube, three planes deep */
+.ad-gate-nodes{position:absolute;left:50%;top:96px;width:0;height:0;z-index:0;
+ transform-style:preserve-3d;perspective:760px;pointer-events:none;opacity:.85}
+.ad-gate-nodes b{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
+ background:rgba(246,196,83,.8);box-shadow:0 0 9px rgba(246,196,83,.7);
+ transform-style:preserve-3d;animation:adNodeBreathe var(--t,9s) ease-in-out infinite;
+ animation-delay:var(--late,0s)}
+.ad-gate-nodes b:nth-child(3n){background:rgba(34,211,166,.85);box-shadow:0 0 9px rgba(34,211,166,.75)}
+@keyframes adNodeBreathe{
+ 0%,100%{transform:translate3d(var(--x,0),var(--y,0),var(--z,0)) scale(.55);opacity:.35}
+ 50%{transform:translate3d(calc(var(--x,0) * 1.28),calc(var(--y,0) * 1.28),calc(var(--z,0) * 1.28)) scale(1);opacity:1}}
+
+/* eight shadow stars: dark points with a lit rim, swinging on their own paths */
+.ad-gate-stars{position:absolute;inset:0;z-index:0;pointer-events:none;transform-style:preserve-3d;perspective:640px}
+.ad-gate-stars i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;
+ background:radial-gradient(circle,#fff0c4 0 38%,rgba(246,196,83,.55) 60%,transparent 72%);
+ box-shadow:0 0 12px rgba(255,224,150,.75);animation:adStarOrbit var(--o,14s) linear infinite;opacity:.75}
+.ad-gate-stars i:nth-child(even){background:radial-gradient(circle,#c8fff0 0 38%,rgba(34,211,166,.55) 60%,transparent 72%);
+ box-shadow:0 0 12px rgba(34,211,166,.7)}
+.ad-gate-stars i:nth-child(1){--o:13s;animation-delay:0s}
+.ad-gate-stars i:nth-child(2){--o:17s;animation-delay:-2s}
+.ad-gate-stars i:nth-child(3){--o:21s;animation-delay:-5s}
+.ad-gate-stars i:nth-child(4){--o:15s;animation-delay:-7s}
+.ad-gate-stars i:nth-child(5){--o:25s;animation-delay:-3s}
+.ad-gate-stars i:nth-child(6){--o:19s;animation-delay:-9s}
+.ad-gate-stars i:nth-child(7){--o:23s;animation-delay:-6s}
+.ad-gate-stars i:nth-child(8){--o:29s;animation-delay:-11s}
+@keyframes adStarOrbit{
+ 0%{transform:rotateX(62deg) rotateZ(0) translateX(112px) translateZ(0) scale(.7);opacity:.25}
+ 25%{opacity:.95}
+ 50%{transform:rotateX(62deg) rotateZ(180deg) translateX(148px) translateZ(54px) scale(1.15);opacity:1}
+ 75%{opacity:.9}
+ 100%{transform:rotateX(62deg) rotateZ(360deg) translateX(112px) translateZ(0) scale(.7);opacity:.25}}
+
+/* the new layers follow the pointer a little further out than the rings */
+.admin-gate .ad-gate-vault{transform:translate3d(var(--ad-vault-x,0px),var(--ad-vault-y,0px),0);transition:transform .18s linear}
+.admin-gate .ad-gate-nodes{transform:translate3d(var(--ad-vault-x,0px),var(--ad-vault-y,0px),0);transition:transform .15s linear}
+.admin-gate .ad-gate-stars{transform:translate3d(var(--ad-vault-x,0px),var(--ad-vault-y,0px),0);transition:transform .12s linear}
+
+/* a slow light that sweeps the card diagonally, as if a lamp passed the desk */
+.ad-gate-sweep{position:absolute;inset:-40%;z-index:0;pointer-events:none;opacity:0;
+ background:linear-gradient(74deg,transparent 40%,rgba(255,233,168,.18) 48%,rgba(34,211,166,.12) 52%,transparent 60%);
+ animation:adSweep 9s ease-in-out 3s infinite}
+@keyframes adSweep{0%,68%{opacity:0;transform:translate3d(-26%,0,0)}
+ 78%{opacity:1}92%{opacity:1;transform:translate3d(26%,0,0)}100%{opacity:0;transform:translate3d(46%,0,0)}}
+
+/* a phone keeps only a piece of the new room: walls get too dense to read */
+@media(max-width:520px){
+ .ad-gate-vault i:nth-child(3),.ad-gate-vault i:nth-child(4),.ad-gate-vault i:nth-child(6){display:none}
+ .ad-gate-vault i:nth-child(1),.ad-gate-vault i:nth-child(2),.ad-gate-vault i:nth-child(5){
+   width:158px;height:158px;margin:-79px 0 0 -79px;opacity:.65}
+ .ad-gate-vault i:nth-child(1){transform:translateZ(79px)}
+ .ad-gate-vault i:nth-child(2){transform:rotateY(180deg) translateZ(79px)}
+ .ad-gate-vault i:nth-child(5){transform:rotateX(90deg) translateZ(79px)}
+ .ad-gate-nodes b:nth-child(n+19){display:none}
+ .ad-gate-stars i:nth-child(n+5){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .ad-gate-vault i,.ad-gate-nodes b,.ad-gate-stars i,.ad-gate-sweep{animation:none!important}
+ .ad-gate-sweep{opacity:0!important}
+ .ad-gate-nodes b{opacity:.85;transform:translate3d(var(--x,0),var(--y,0),var(--z,0)) scale(.85)}
+ .ad-gate-vault i:nth-child(1){transform:rotateX(18deg) rotateY(-24deg) translateZ(98px)}
+}
+
 /* the pointer drives the scene: three layers, three amounts of movement */
 .admin-gate.is-parallax .ad-gate-depth{transform:translate3d(var(--ad-depth-x,0px),var(--ad-depth-y,0px),0)
  rotateX(var(--ad-depth-rx,0deg)) rotateY(var(--ad-depth-ry,0deg));transition:transform .12s linear}
@@ -1504,6 +1596,52 @@ html,body{max-width:100%;overflow-x:hidden}
 <span class="ad-depth-spark ad-depth-spark-2"></span>
 <span class="ad-depth-spark ad-depth-spark-3"></span>
 </div>
+<!-- The room: six wireframe walls that turn in three axes, so the card sits
+     inside a volume rather than in front of a picture. -->
+<div class="ad-gate-vault"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<!-- The lattice: 27 cells of one breathing cube, three planes deep. -->
+<div class="ad-gate-nodes">
+<b style="--x:-44px;--y:-38px;--z:-52px;--t:8.6s;--late:-0.42s"></b>
+<b style="--x:0px;--y:-38px;--z:-52px;--t:10.2s;--late:-0.84s"></b>
+<b style="--x:44px;--y:-38px;--z:-52px;--t:11.8s;--late:-1.26s"></b>
+<b style="--x:-44px;--y:0px;--z:-52px;--t:13.4s;--late:-1.68s"></b>
+<b style="--x:0px;--y:0px;--z:-52px;--t:7.0s;--late:-2.10s"></b>
+<b style="--x:44px;--y:0px;--z:-52px;--t:8.6s;--late:-2.52s"></b>
+<b style="--x:-44px;--y:38px;--z:-52px;--t:10.2s;--late:-2.94s"></b>
+<b style="--x:0px;--y:38px;--z:-52px;--t:11.8s;--late:-3.36s"></b>
+<b style="--x:44px;--y:38px;--z:-52px;--t:13.4s;--late:-3.78s"></b>
+<b style="--x:-44px;--y:-38px;--z:0px;--t:7.0s;--late:-4.20s"></b>
+<b style="--x:0px;--y:-38px;--z:0px;--t:8.6s;--late:-4.62s"></b>
+<b style="--x:44px;--y:-38px;--z:0px;--t:10.2s;--late:-5.04s"></b>
+<b style="--x:-44px;--y:0px;--z:0px;--t:11.8s;--late:-5.46s"></b>
+<b style="--x:0px;--y:0px;--z:0px;--t:13.4s;--late:-5.88s"></b>
+<b style="--x:44px;--y:0px;--z:0px;--t:7.0s;--late:-6.30s"></b>
+<b style="--x:-44px;--y:38px;--z:0px;--t:8.6s;--late:-6.72s"></b>
+<b style="--x:0px;--y:38px;--z:0px;--t:10.2s;--late:-7.14s"></b>
+<b style="--x:44px;--y:38px;--z:0px;--t:11.8s;--late:-7.56s"></b>
+<b style="--x:-44px;--y:-38px;--z:52px;--t:13.4s;--late:-7.98s"></b>
+<b style="--x:0px;--y:-38px;--z:52px;--t:7.0s;--late:-8.40s"></b>
+<b style="--x:44px;--y:-38px;--z:52px;--t:8.6s;--late:-8.82s"></b>
+<b style="--x:-44px;--y:0px;--z:52px;--t:10.2s;--late:-9.24s"></b>
+<b style="--x:0px;--y:0px;--z:52px;--t:11.8s;--late:-9.66s"></b>
+<b style="--x:44px;--y:0px;--z:52px;--t:13.4s;--late:-10.08s"></b>
+<b style="--x:-44px;--y:38px;--z:52px;--t:7.0s;--late:-10.50s"></b>
+<b style="--x:0px;--y:38px;--z:52px;--t:8.6s;--late:-10.92s"></b>
+<b style="--x:44px;--y:38px;--z:52px;--t:10.2s;--late:-11.34s"></b>
+</div>
+<!-- Eight shadow stars, each on its own orbit around the lock. -->
+<div class="ad-gate-stars">
+<i></i>
+<i></i>
+<i></i>
+<i></i>
+<i></i>
+<i></i>
+<i></i>
+<i></i>
+</div>
+<!-- A lamp that passes the desk every few seconds, once, and is gone. -->
+<div class="ad-gate-sweep"></div>
 <!-- a lattice of thin 3-D boxes drifting through the card's space -->
 <div class="ad-gate-shards">
 <i><b></b><b></b><b></b><b></b><b></b><b></b></i>

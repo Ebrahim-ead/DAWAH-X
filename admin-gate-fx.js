@@ -95,6 +95,44 @@
     document.addEventListener('dawahx:locked', recoil);
   }
 
+  /* --- the vault, the lattice and the stars lean too ----------------------- */
+  /* The room already turns on its own; this only makes the pointer shift it a
+     little more than the rings, so the eye reads near, middle and far. It is
+     pointer-only and it never runs under reduced motion. */
+  var vault = gate.querySelector('.ad-gate-vault');
+  var nodes = gate.querySelector('.ad-gate-nodes');
+  var stars = gate.querySelector('.ad-gate-stars');
+  if (vault && gate.classList && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+    var deep = function (event) {
+      if (reduce()) return;
+      var box = gate.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      var px = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) - 0.5;
+      var py = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height)) - 0.5;
+      // the room is the furthest layer: it moves least
+      vault.style.setProperty('--ad-vault-x', (px * 10).toFixed(2) + 'px');
+      vault.style.setProperty('--ad-vault-y', (py * 8).toFixed(2) + 'px');
+      if (nodes) {
+        nodes.style.setProperty('--ad-vault-x', (px * -18).toFixed(2) + 'px');
+        nodes.style.setProperty('--ad-vault-y', (py * -14).toFixed(2) + 'px');
+      }
+      if (stars) {
+        stars.style.setProperty('--ad-vault-x', (px * 30).toFixed(2) + 'px');
+        stars.style.setProperty('--ad-vault-y', (py * 24).toFixed(2) + 'px');
+      }
+    };
+    var deepReset = function () {
+      for (var el of [vault, nodes, stars]) {
+        if (!el) continue;
+        el.style.setProperty('--ad-vault-x', '0px');
+        el.style.setProperty('--ad-vault-y', '0px');
+      }
+    };
+    gate.addEventListener('pointermove', deep);
+    gate.addEventListener('pointerleave', deepReset);
+    gate.addEventListener('pointerup', deepReset);
+  }
+
   /* --- the dotted globe on the left of the screen -------------------------- */
   var globeCanvas = document.querySelector('[data-ad-gate-globe]');
   var globe = globeCanvas && globeCanvas.getContext ? globeCanvas.getContext('2d') : null;
