@@ -145,24 +145,46 @@ assert(/::notice/.test(deploy), 'it says which deploy is doing the work');
 assert(/Prove the new routes are live/.test(deploy) && !/if:.*Prove the new routes/.test(deploy),
   'the live-route proof always runs, secrets or not');
 
-// --- 8. the tall screen and the lag (2026-12) --------------------------------
-// The owner's screenshot: a whole second screen of empty colour under the card.
-// Three pass-level rules each asked the wrapper for min-height:100vh and they
-// stacked. The fix pins the signed-out console to one screen.
-assert(/html:not\(\[data-admin-auth="in"\]\) \.ad-wrap,[\s\S]{0,200}min-height:0\}/.test(page),
-  'the wrapper is pinned to one screen, so the page has no dead second screen');
+// --- 8. one screen, and a scene that stays (2026-12) ------------------------
+// The owner's screenshots: a whole second screen of empty colour under the card,
+// then — after the first fix took the scenery away to win frames — a gate with
+// nothing around it. Both are pinned here.
+//
+// A min-height cannot cancel a min-height on another element, so the page, the
+// shell and the wrapper may only own a screen where they should:
+assert(!/^\.ad-shell\{[^}]*min-height:100vh/m.test(page), 'the shell does not always claim a full screen');
+assert(/\.ad-shell\{min-height:0\}/.test(page), 'the shell claims a screen only when signed in');
+assert(/html\[data-admin-auth="in"\] \.ad-shell\{min-height:100vh/.test(page), 'the signed-in console still fills the screen');
+assert(/html:not\(\[data-admin-auth="in"\]\) \.admin-desk\{min-height:0\}/.test(page),
+  'the desk does not add a second screen of height');
+const oneScreen = /html:not\(\[data-admin-auth="in"\]\) \.ad-main\{[^}]*min-height:100vh;min-height:100dvh\}/.test(page);
+assert(oneScreen, 'the wrapper owns exactly one screen for the sign-in card');
+assert(/html:not\(\[data-admin-auth="in"\]\) \.ad-main,\s*\n?html:not\(\[data-admin-auth="in"\]\) #admin\{min-height:0\}/.test(page),
+  'the sign-in pass no longer stacks a second 100vh on the wrapper chain');
+
+// the scene around the card is back, and cheap:
+for (const layer of ['ad-gate-floor', 'ad-gate-fog', 'ad-gate-globe', 'ad-gate-shield', 'ad-gate-dust']) {
+  assert(page.includes(`html:not([data-admin-auth="in"]) .${layer}`), `the ${layer} is placed behind the card again`);
+  // …and no rule of this pass turns it off again (the phone block may: a
+  // phone has no room for a page-sized scene and says so at its breakpoint)
+  // (the phone block inside the same pass hides three of them on purpose: a
+  // phone has no room for a page-sized scene. Only the desktop rule matters.)
+  const desktop = page.split('@media(max-width:1099px)')[0].slice(page.indexOf('ONE SCREEN, AND A SCENE THAT STAYS'));
+  const hiddenForGate = new RegExp(`html:not\\(\\[data-admin-auth="in"\\]\\) \\.${layer}\\{[^}]*display:none`);
+  assert(!hiddenForGate.test(desktop), `the ${layer} is not hidden behind the door`);
+}
+assert(/\.ad-gate-dust i\{filter:none!important\}/.test(page), 'no per-particle blur filter');
+assert(/html:not\(\[data-admin-auth="in"\]\) \.ad-gate-floor\{animation-duration:3\.6s\}/.test(page),
+  'the widest paint on the page pans at half speed');
+
+// the lag fixes that stay:
 assert(/\.ad-top\{backdrop-filter:none/.test(page), 'the sticky bar keeps no full-screen blur');
 assert(/\.ad-gate-burst\{contain:layout paint\}/.test(page), 'the burst canvas is isolated for paint, not collapsed');
-assert(!/contain:strict/.test(page), 'size containment is never used on an absolutely sized canvas');
-// the fixed page scenery is not painted behind the door any more
-assert(/html:not\(\[data-admin-auth="in"\]\) \.ad-gate-floor,[\s\S]{0,300}display:none!important\}/.test(page),
-  'the page-sized scenery is not drawn behind the sign-in card');
-// the pointer handlers wait for a frame instead of writing on every event
-assert(/requestAnimationFrame\(function \(\) \{\s*parallax\.queued = false;/.test(fx),
-  'the card parallax is frame-throttled');
+assert(!/contain:strict/.test(page.replace(/\/\*[\s\S]*?\*\//g, '')), 'size containment is never used on a sized canvas');
+assert(/requestAnimationFrame\(function \(\) \{\s*parallax\.queued = false;/.test(fx), 'the card parallax is frame-throttled');
 assert(/deep\.queued/.test(fx) && /instrument\.queued/.test(fx), 'every pointer handler is frame-throttled');
-// a hidden globe stops its loop
 assert(/globeCanvas\.clientWidth \? window\.requestAnimationFrame\(drawGlobe\) : 0/.test(fx),
   'a globe with no box does not keep painting');
+assert(/resize', function \(\) \{\s*side = sizeGlobe\(\);/.test(fx), 'the globe is measured again when the window grows');
 
 console.log('admin gate 3-D: layers, keyframes, pointer depth, reduced motion, phone and the secret boundary pass');

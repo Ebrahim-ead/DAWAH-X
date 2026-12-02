@@ -286,8 +286,17 @@
       }
     };
     globeTick();
-    window.addEventListener('resize', function () { side = sizeGlobe(); if (reduce()) drawGlobeStill(); }, { passive: true });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) globeTick(); });
+    /* The globe is only drawn on a wide screen. When the window grows back past
+       that breakpoint the canvas has a box again, so it is measured and the
+       loop restarted instead of staying blank. */
+    window.addEventListener('resize', function () {
+      side = sizeGlobe();
+      if (reduce()) drawGlobeStill();
+      else if (!frames.globe && globeCanvas.clientWidth) globeTick();
+    }, { passive: true });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && !frames.globe && globeCanvas.clientWidth) globeTick();
+    });
     if (motion && motion.addEventListener) motion.addEventListener('change', globeTick);
   }
 
