@@ -91,7 +91,7 @@ assert(/\.ad-panel\{[^}]*padding:0/s.test(style), 'the console panels reset the 
 // Nothing decorative may be permanently animating behind the password field.
 assert(!/admHalo|admEdge/.test(style), 'no endlessly pulsing halo or edge around the form');
 // Markup hooks the motion rules target must exist, or the entrance is dead CSS.
-for (const hook of ['class="admin-gate-wrap"', 'class="admin-gate"', 'class="ad-gate-field"', 'class="ad-gate-crest"', 'id="admin-panel"', 'class="admin-card"', 'class="admin-answer"']) {
+for (const hook of ['class="admin-gate-wrap"', 'class="admin-gate"', 'class="ad-gate-field"', 'class="ad-gate-lock"', 'id="admin-panel"', 'class="admin-card"', 'class="admin-answer"']) {
   const bare = hook.replace(/^(class|id)="|"$/g, '');
   assert(admin.includes(bare), 'admin.html has ' + bare);
 }
@@ -133,28 +133,48 @@ assert((admin.match(/data-tone="(blue|green|purple|gold)"/g) || []).length >= 3,
 assert(/admin-unlocked/.test(adminJs) && /\.ad-unlocked/.test(style), 'signed in, the page makes room for the review desk');
 assert(/id="admin-signout"/.test(admin) && /passwordEl\.value = ''/.test(adminJs), 'signing out forgets the password');
 
-// --- 3. the sign-in card's own backdrop -------------------------------------
-// The 2-D horizon canvas and its script are gone. The card now draws everything
-// in CSS (grid, orbit rings, one scan line, the crest), so the assertions are
-// about that: the layers exist, and nothing loops behind the password field
-// except the slow orbit and scan, all of which stop for reduced motion.
-for (const hook of ['class="ad-gate-fx"', 'class="ad-gate-grid"', 'class="ad-gate-orbit"', 'class="ad-gate-scan"', 'class="ad-gate-crest"', 'class="ad-gate-badge"', 'class="ad-gate-field"']) {
+// --- 3. the sign-in card's motion -------------------------------------------
+// The card now plays the reference login screen's motion (the owner asked for
+// exactly that file's animations): a 3-D lock on orbit rings, a turning conic
+// edge, a scanning line, drifting digits, glass cubes, a pedestal, a card that
+// leans with the pointer and a burst when the password is accepted. All of it
+// is decoration and all of it stops for reduced motion.
+for (const hook of ['class="ad-gate-fx"', 'class="ad-gate-grid"', 'class="ad-gate-scan"', 'class="ad-gate-field"',
+  'class="ad-gate-rain"', 'class="ad-gate-beams"', 'class="ad-cube ad-cube-1"', 'class="ad-gate-pedestal"',
+  'class="ad-gate-lock" data-ad-gate-lock', 'class="ad-lock-ring"', 'class="ad-gate-tag"',
+  'class="ad-gate-show" data-ad-gate-show', 'class="ad-gate-burst" data-ad-gate-burst']) {
   assert(admin.includes(hook), 'the card carries ' + hook);
 }
-assert(!/admin-gate-3d/.test(admin), 'the canvas scene is gone from the page');
-assert(!fs.existsSync(path.join(root, 'admin-gate-3d.js')), 'and its script is gone too');
+for (const name of ['adLockTurn', 'adLockOrbit', 'adTumble', 'adBeams', 'adGateConic', 'adGateSheen', 'adPring', 'adRz']) {
+  assert(new RegExp('@keyframes ' + name + '\\{').test(style), '@keyframes ' + name + ' is declared');
+}
+assert(/@property --ad-gate-a\{syntax:"<angle>"/.test(style), 'the conic edge animates a registered angle');
+assert(/\.admin-gate\.is-granted\{/.test(style) && /adGateSheen/.test(style), 'accepting the password lights the card');
+assert(!/adGateFlip\{/.test(style), 'the card never turns edge-on and hides its own text');
 assert(/\.ad-gate-field:focus-within\{[^}]*border-color:var\(--ad-gold\)/s.test(style), 'the field lights up gold on focus');
 assert(/\.admin-gate button\[type="submit"\]\{[^}]*linear-gradient\(95deg,var\(--ad-gold\)/s.test(style), 'the button is the site gold, not a borrowed gradient');
-assert(!/conic-gradient|@property --a/.test(style), 'no endlessly spinning conic border');
 // Every decorative loop that does exist is cancelled for reduced motion.
+// The sheet has several reduced-motion blocks (one per era of the console); a
+// rule only has to appear in one of them. Take everything from the first block.
 const reducedLayer = style.slice(style.indexOf('@media(prefers-reduced-motion:reduce)'));
-for (const hook of ['.ad-gate-orbit i', '.ad-gate-scan', '.ad-gate-dot']) {
+for (const hook of ['.ad-gate-scan', '.ad-gate-dot', '.ad-gate-beams', '.ad-cube', '.ad-lock-ring',
+  '.ad-lock-body', '.ad-gate-pedestal i:nth-child(2)', '.admin-gate-wrap.is-tilting']) {
   assert(reducedLayer.includes(hook), 'reduced motion also stops ' + hook);
 }
+// The motion script: decoration only, network-free, storage-free, and it reads
+// no secret — admin.js still owns the password.
+const fx = read('admin-gate-fx.js');
+assert(/dawahx:unlocked/.test(fx) && /dawahx:locked/.test(fx), 'the lock opens on the console\'s own signal');
+assert(!/localStorage|sessionStorage/.test(fx), 'the motion layer stores nothing');
+assert(!/fetch\(|XMLHttpRequest|import\s/.test(fx), 'the motion layer loads nothing from the network');
+assert(!/password\.value/.test(fx), 'the motion layer never reads the password');
+assert(/prefers-reduced-motion: reduce/.test(fx), 'the script reads the motion preference');
+assert(/clientWidth/.test(fx) && !/getBoundingClientRect\(\)\s*;\s*var width =/.test(fx), 'the canvases measure layout, not a transformed box');
+assert(admin.lastIndexOf('<script src="admin-gate-fx.js"') > admin.lastIndexOf('<script src="admin.js"'), 'the motion script runs after the console');
 
 // --- 4. the service worker reaches returning readers ------------------------
 const sw = read('sw.js');
 assert(/const VERSION='v\d+'/.test(sw));
-assert(sw.includes("'admin-cms.js'"), 'the console scripts are precached');
+assert(sw.includes("'admin-cms.js'") && sw.includes("'admin-gate-fx.js'"), 'the console scripts and the motion layer are precached');
 
-console.log('owner console: compact comment form, a laid-out review page (head + desk + brief), a CSS-only sign-in card in the site gold where every animation has a keyframe and reduced motion wins');
+console.log('owner console: compact comment form, a laid-out review page (head + desk + brief), and a sign-in card that plays the reference motion in the site gold — every animation declared, reduced motion wins');
