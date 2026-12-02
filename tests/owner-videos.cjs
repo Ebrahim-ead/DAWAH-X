@@ -8,7 +8,9 @@
 //      and nothing but plain text is stored (no HTML, no embed code);
 //   3. the public route returns the list to the gallery, and the gallery puts
 //      those rows first, with a «নতুন» badge and no duplicate of an id already in
-//      the catalogue.
+//      the catalogue;
+//   4. no channel name is stored, returned or drawn — the owner adds a video,
+//      not a channel (2026-12).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -108,9 +110,11 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/v
 
   // Stub the title lookup so the test never touches the network.
   const realFetch = globalThis.fetch;
+  // oEmbed also answers with the channel; the owner does not want it shown, so
+  // the response deliberately carries one and the module must drop it.
   globalThis.fetch = async (url) => {
     if (String(url).includes('oembed')) {
-      return { ok: true, json: async () => ({ title: '  ইউটিউবের আসল শিরোনাম  ', author_name: 'DAWAH X' }) };
+      return { ok: true, json: async () => ({ title: '  ইউটিউবের আসল শিরোনাম  ', author_name: 'কোনো চ্যানেলের নাম' }) };
     }
     throw new Error('unexpected fetch ' + url);
   };
@@ -121,11 +125,21 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/v
     assert.equal(response.status, 200, 'a correct secret adds the video');
     assert.equal(payload.video.id, 'dQw4w9WgXcQ', 'the id is kept');
     assert.equal(payload.video.title, 'ইউটিউবের আসল শিরোনাম', 'the title comes from YouTube, trimmed');
-    assert.equal(payload.video.channel, 'DAWAH X', 'so does the channel');
+    // The channel name is never stored, never returned and never shown: the owner
+    // adds a video, not a channel (2026-12).
+    assert.equal('channel' in payload.video, false, 'the reply carries no channel field');
+    assert(!JSON.stringify(payload).includes('কোনো চ্যানেলের নাম'), 'the channel name does not reach the panel');
     assert.equal(payload.looked_up, true, 'the reply says the lookup worked');
     assert(!JSON.stringify(payload).includes('owner-secret'), 'the secret never comes back');
     const insert = statements.find((entry) => /INSERT INTO videos/.test(entry.sql));
     assert(insert, 'the row is inserted');
+    assert.equal(insert.values[2], '', 'the channel column is written empty, not with a name');
+    const readBack = await (await publicVideos(new Request('https://worker.test/videos'), env, origin)).json();
+    assert(Array.isArray(readBack.videos) && readBack.videos.length > 0, 'the public list returns the video');
+    for (const row of readBack.videos) {
+      assert.equal('channel' in row, false, 'the public list carries no channel field');
+      assert.equal(row.title.length > 0 || row.title === '', true, 'and still carries the title');
+    }
 
     const bad = await reviewVideos(request({ action: 'add', url: 'https://vimeo.com/1', password: 'owner-secret' }), env, origin);
     assert.equal(bad.status, 400, 'a non-YouTube link is refused');
@@ -165,6 +179,21 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/v
   assert(compact.includes('videos=[...extras.filter(video=>!seen.has(video.id)),...own]'), 'the owner list goes in front of the catalogue');
   const routes = read('ai-worker/worker.mjs');
   assert(/'videos','admin\/videos'/.test(routes), 'both routes are advertised by /version');
+
+  // --- 4. no channel name reaches the page --------------------------------
+  // The owner adds videos, not channels (2026-12). This pins the whole path:
+  // the Worker does not keep the name, and the gallery does not print one.
+  const videosModule = fs.readFileSync(path.join(root, 'ai-worker/videos.mjs'), 'utf8');
+  assert(!/author_name/.test(videosModule), 'the Worker ignores the channel oEmbed returns');
+  assert(!/channel:\s*String\(row\.channel/.test(videosModule), 'the public shape has no channel field');
+  const gallerySource = fs.readFileSync(path.join(root, 'youtube-gallery.js'), 'utf8');
+  assert(/channelTitle:''/.test(gallerySource), 'a video added from the panel carries no channel in the gallery');
+  assert(!/video\.channelTitle\|\|'YouTube'/.test(gallerySource), 'the card never prints a placeholder channel');
+  assert(/if\(video\.channelTitle\)\{/.test(gallerySource), 'the badge is built only when a channel really exists');
+  assert(/channel\.textContent=video\.channelTitle;/.test(gallerySource), 'and it prints the real name, never a placeholder');
+  assert(/\.video-channel-label\{/.test(read('style.css')), 'the catalogue badge keeps its style');
+  const panel = fs.readFileSync(path.join(root, 'admin-cms.js'), 'utf8');
+  assert(!/\[video\.channel/.test(panel), 'the panel list does not print the channel either');
 
   console.log('owner videos: link parsing, password check, lookup fallback, public list and gallery order pass');
 })().catch((error) => {

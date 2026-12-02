@@ -108,7 +108,8 @@
     const title = document.createElement('b');
     title.textContent = video.title || 'শিরোনামহীন ভিডিও';
     const meta = document.createElement('small');
-    meta.textContent = [video.channel, video.added_at ? when(video.added_at) + ' যোগ হয়েছে' : ''].filter(Boolean).join(' · ');
+    // শুধু কখন যোগ হয়েছে — প্যানেল থেকে যোগ করা ভিডিওর চ্যানেলের নাম রাখা হয় না।
+    meta.textContent = video.added_at ? when(video.added_at) + ' যোগ হয়েছে' : '';
     copy.append(title, meta);
     const remove = document.createElement('button');
     remove.type = 'button';
