@@ -91,6 +91,19 @@ assert(/\.ad-panel\{[^}]*padding:0/s.test(style), 'the console panels reset the 
 // Nothing decorative may be permanently animating behind the password field.
 assert(!/admHalo|admEdge/.test(style), 'no endlessly pulsing halo or edge around the form');
 // Markup hooks the motion rules target must exist, or the entrance is dead CSS.
+// The wide scene the owner asked to be restored: floor, fog, globe, shield,
+// dust and the brand line on the card's edge.
+for (const hook of ['class="ad-gate-floor"', 'class="ad-gate-fog"', 'class="ad-gate-globe"', 'class="ad-gate-shield"', 'class="ad-gate-dust"', 'class="ad-gate-brand"']) {
+  assert(admin.includes(hook), 'admin.html has the restored scene layer ' + hook);
+}
+for (const key of ['adFloor', 'adFloat', 'adRise']) {
+  assert(style.includes('@keyframes ' + key + '{'), 'the restored scene declares @keyframes ' + key);
+}
+// Every layer that keeps moving has to be named in a reduced-motion block.
+const stillLayer = style.slice(style.indexOf('@media(prefers-reduced-motion:reduce)'));
+for (const key of ['ad-gate-floor', 'ad-gate-shield', 'ad-gate-dust']) {
+  assert(stillLayer.includes(key), 'reduced motion stops ' + key);
+}
 for (const hook of ['class="admin-gate-wrap"', 'class="admin-gate"', 'class="ad-gate-field"', 'class="ad-gate-lock"', 'id="admin-panel"', 'class="admin-card"', 'class="admin-answer"']) {
   const bare = hook.replace(/^(class|id)="|"$/g, '');
   assert(admin.includes(bare), 'admin.html has ' + bare);

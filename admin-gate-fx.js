@@ -20,7 +20,7 @@
   var rainCanvas = gate.querySelector('.ad-gate-rain');
   var motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var reduce = function () { return Boolean(motion && motion.matches); };
-  var frames = { rain: 0, burst: 0 };
+  var frames = { rain: 0, burst: 0, globe: 0 };
 
   /* --- show / hide the password ------------------------------------------- */
   if (showButton && password) {
@@ -53,6 +53,98 @@
     wrap.addEventListener('pointermove', lean);
     wrap.addEventListener('pointerleave', settle);
     wrap.addEventListener('pointerup', settle);
+  }
+
+  /* --- the dotted globe on the left of the screen -------------------------- */
+  var globeCanvas = document.querySelector('[data-ad-gate-globe]');
+  var globe = globeCanvas && globeCanvas.getContext ? globeCanvas.getContext('2d') : null;
+  if (globe) {
+    var POINTS = 720;
+    var points = [];
+    var sizeGlobe = function () {
+      var ratio = Math.min(2, window.devicePixelRatio || 1);
+      var side = Math.max(1, Math.round(globeCanvas.clientWidth || 240));
+      globeCanvas.width = Math.round(side * ratio);
+      globeCanvas.height = Math.round(side * ratio);
+      globe.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return side;
+    };
+    var side = sizeGlobe();
+    for (var p = 0; p < POINTS; p += 1) {
+      var y = 1 - 2 * (p + 0.5) / POINTS;
+      var r = Math.sqrt(Math.max(0, 1 - y * y));
+      var t = p * 2.399963;
+      points.push([Math.cos(t) * r, y, Math.sin(t) * r]);
+    }
+    var spin = 0;
+    var drawGlobe = function () {
+      var mid = side / 2;
+      var radius = side * 0.38;
+      globe.clearRect(0, 0, side, side);
+      var wash = globe.createRadialGradient(mid, mid, radius * 0.12, mid, mid, radius);
+      wash.addColorStop(0, 'rgba(34,211,166,.26)');
+      wash.addColorStop(1, 'rgba(34,211,166,.02)');
+      globe.fillStyle = wash;
+      globe.beginPath(); globe.arc(mid, mid, radius, 0, Math.PI * 2); globe.fill();
+      globe.strokeStyle = 'rgba(246,196,83,.34)'; globe.lineWidth = 1.4;
+      globe.beginPath(); globe.arc(mid, mid, radius, 0, Math.PI * 2); globe.stroke();
+      var cos = Math.cos(spin);
+      var sin = Math.sin(spin);
+      for (var i = 0; i < points.length; i += 1) {
+        var point = points[i];
+        var px = point[0] * cos + point[2] * sin;
+        var pz = -point[0] * sin + point[2] * cos;
+        var depth = (pz + 1) / 2;
+        globe.fillStyle = depth > 0.5
+          ? 'rgba(255,213,106,' + (0.12 + depth * 0.8).toFixed(2) + ')'
+          : 'rgba(34,211,166,' + (0.1 + depth * 0.75).toFixed(2) + ')';
+        var dot = 0.9 + depth * 1.5;
+        globe.fillRect(mid + px * radius, mid + point[1] * radius, dot, dot);
+      }
+      // the tilted orbit the reference draws across the globe
+      globe.strokeStyle = 'rgba(246,196,83,.65)'; globe.lineWidth = 1.6;
+      globe.beginPath(); globe.ellipse(mid, mid + side * 0.04, radius * 1.16, radius * 0.28, -0.18, 0, Math.PI * 2); globe.stroke();
+      spin += 0.006;
+      frames.globe = window.requestAnimationFrame(drawGlobe);
+    };
+    var globeTick = function () {
+      if (frames.globe) { window.cancelAnimationFrame(frames.globe); frames.globe = 0; }
+      if (reduce() || document.hidden) { drawGlobeStill(); return; }
+      drawGlobe();
+    };
+    var drawGlobeStill = function () {
+      // one still frame, so the globe is present under reduced motion too
+      var mid = side / 2;
+      var radius = side * 0.38;
+      globe.clearRect(0, 0, side, side);
+      globe.strokeStyle = 'rgba(246,196,83,.34)'; globe.lineWidth = 1.4;
+      globe.beginPath(); globe.arc(mid, mid, radius, 0, Math.PI * 2); globe.stroke();
+      for (var i = 0; i < points.length; i += 1) {
+        var point = points[i];
+        var depth = (point[2] + 1) / 2;
+        globe.fillStyle = 'rgba(34,211,166,' + (0.12 + depth * 0.6).toFixed(2) + ')';
+        globe.fillRect(mid + point[0] * radius, mid + point[1] * radius, 1.2, 1.2);
+      }
+    };
+    globeTick();
+    window.addEventListener('resize', function () { side = sizeGlobe(); if (reduce()) drawGlobeStill(); }, { passive: true });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) globeTick(); });
+    if (motion && motion.addEventListener) motion.addEventListener('change', globeTick);
+  }
+
+  /* --- dust rising through the scene --------------------------------------- */
+  var dust = document.querySelectorAll('.ad-gate-dust i');
+  for (var d = 0; d < dust.length; d += 1) {
+    var grain = dust[d];
+    var size = 1 + Math.random() * 3;
+    grain.style.left = (Math.random() * 100).toFixed(2) + '%';
+    grain.style.width = size.toFixed(1) + 'px';
+    grain.style.height = size.toFixed(1) + 'px';
+    grain.style.opacity = (0.25 + size / 6).toFixed(2);
+    grain.style.filter = size > 3 ? 'blur(1.4px)' : 'none';
+    grain.style.animationDuration = (9 + Math.random() * 13).toFixed(1) + 's';
+    grain.style.animationDelay = '-' + (Math.random() * 20).toFixed(1) + 's';
+    grain.style.setProperty('--dx', ((Math.random() - 0.5) * 150).toFixed(0) + 'px');
   }
 
   /* --- the card of drifting digits ---------------------------------------- */
@@ -122,16 +214,19 @@
     var centreY = 70;
     var colours = ['#f5b81c', '#ffd56a', '#22d3a6', '#ffe9a8'];
     var pieces = [];
-    for (var i = 0; i < 90; i += 1) {
-      var angle = Math.random() * Math.PI * 2;
-      var speed = 1.6 + Math.random() * 4.4;
+    // 150 pieces on a sphere, each with real depth — the reference's burst.
+    for (var i = 0; i < 150; i += 1) {
+      var azimuth = Math.random() * Math.PI * 2;
+      var polar = Math.acos(2 * Math.random() - 1);
+      var speed = 1.8 + Math.random() * 5.2;
       pieces.push({
-        x: 0, y: 0,
-        vx: Math.cos(angle) * speed * 1.6,
-        vy: Math.sin(angle) * speed,
+        x: 0, y: 0, z: 0,
+        vx: Math.sin(polar) * Math.cos(azimuth) * speed,
+        vy: Math.sin(polar) * Math.sin(azimuth) * speed,
+        vz: Math.cos(polar) * speed,
         life: 1,
         colour: colours[i % colours.length],
-        radius: 1 + Math.random() * 2,
+        radius: 1 + Math.random() * 1.8,
       });
     }
     var tick = function () {
@@ -142,16 +237,23 @@
         if (piece.life <= 0) continue;
         piece.x += piece.vx;
         piece.y += piece.vy;
-        piece.vy += 0.09;
+        piece.z += piece.vz;
+        piece.vy += 0.1;
         piece.vx *= 0.985;
-        piece.life -= 0.014;
+        piece.vz *= 0.985;
+        piece.life -= 0.011;
         if (piece.life <= 0) continue;
         alive += 1;
+        // nearer pieces are bigger, so the burst reads as a sphere, not a disc
+        var scale = 600 / Math.max(120, 600 - piece.z);
         context.globalAlpha = Math.max(0, piece.life);
         context.fillStyle = piece.colour;
+        context.shadowColor = piece.colour;
+        context.shadowBlur = 8;
         context.beginPath();
-        context.arc(centreX + piece.x, centreY + piece.y, piece.radius, 0, Math.PI * 2);
+        context.arc(centreX + piece.x * scale, centreY + piece.y * scale, piece.radius * scale, 0, Math.PI * 2);
         context.fill();
+        context.shadowBlur = 0;
       }
       context.globalAlpha = 1;
       if (alive) frames.burst = window.requestAnimationFrame(tick);

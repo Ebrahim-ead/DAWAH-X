@@ -17,8 +17,8 @@ const server=http.createServer((req,res)=>{
  fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end();return}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(data)});
 });
 // The header menu, in order: about/contact live only in the footer now.
-// The header carries যোগাযোগ at the end on the owner's request; প্রশ্ন করুন and
-// প্রশ্নোত্তর keep their order inside the «উত্তর» group (a button, not a link).
+// The header carries যোগাযোগ at the end on the owner's request, and প্রশ্ন করুন
+// ও প্রশ্নোত্তর are ordinary links beside it — the «উত্তর» dropdown was removed.
 const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','questions.html','fatwa.html','videos.html','ask.html','answers.html','contact.html'];
 const checkOverflow=async(page,label)=>{
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
@@ -226,32 +226,32 @@ const checkOverflow=async(page,label)=>{
    const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
    if(fallback)await context.route('**/fonts/**',route=>route.abort());
    page=await context.newPage();await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);
-   // The «উত্তর» group's button is part of the row even though it is not a link:
-   // measure the whole row of top-level items so a gap or a wrap is still caught.
-   const bounds=await page.locator('#menu > a, #menu > .menu-group > .menu-group-btn').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
+   // The row is ten plain links now, so every one of them is measured.
+   const bounds=await page.locator('#menu > a').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
    const navStyle=await page.locator('#menu').evaluate(menu=>({justify:getComputedStyle(menu).justifyContent,gap:parseFloat(getComputedStyle(menu).columnGap),font:parseFloat(getComputedStyle(menu.querySelector('a')).fontSize)}));
    assert.equal(navStyle.justify,'space-evenly');assert(navStyle.gap>=6,`${width}px: navigation items too close`);
-   // Same floor as before (17px on the widest screens), but the row now has one
-   // more item, so the middle sizes settle on 15px instead of shrinking to 14.
-   // The row is one size now, so the floor is simply 15px everywhere on a
-   // laptop — and the widest screens get 17–18px from the clamp.
-   assert(navStyle.font>=15,`${width}px: navigation text is below the 15px floor`);
-   if(width>=1920)assert(navStyle.font>=17,`${width}px: navigation text should reach 17px`);
-   // The top-level row holds the seven section links, the উত্তর button and
-   // যোগাযোগ — the two links inside the group are not in the row itself.
-   assert.equal(bounds.length,expectedMenu.length-1,'seven section links, the উত্তর button and যোগাযোগ make up the row');for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
+   // Ten labels on one line are the hard constraint now. Where the bundled font
+   // is present the row keeps 15px (17–18px on the widest screens); without it
+   // the labels are about a third wider, and app.js steps the type down so the
+   // row still fits instead of sliding under the buttons.
+   assert(navStyle.font>=12.5,`${width}px: navigation text is below the 12.5px floor`);
+   if(!fallback){
+    assert(navStyle.font>=15,`${width}px: navigation text is below the 15px floor with the web font`);
+    if(width>=1920)assert(navStyle.font>=17,`${width}px: navigation text should reach 17px`);
+   }
+   // The row holds every entry: the seven sections, প্রশ্ন করুন, প্রশ্নোত্তর and যোগাযোগ.
+   assert.equal(bounds.length,expectedMenu.length,'all ten entries stand in the row');for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
    const acts=await page.locator('.acts').boundingBox();assert(bounds.at(-1).right<=acts.x+1,`${width}px: navigation overlaps actions`);
-   // The group opens as a panel under its button on a laptop.
-   await page.click('#menu .menu-group-btn');await page.waitForTimeout(120);
-   const group=await page.evaluate(()=>{const list=document.querySelector('#menu .menu-group-list'),box=list.getBoundingClientRect();return {display:getComputedStyle(list).display,right:box.right,left:box.left,items:[...list.querySelectorAll('a')].map(a=>a.textContent.trim())}});
-   assert.equal(group.display,'flex',`${width}px: the উত্তর group did not open`);
-   assert.equal(group.items.length,2,`${width}px: the উত্তর group lists প্রশ্ন করুন and প্রশ্নোত্তর`);
-   assert(group.left>=0&&group.right<=width+1,`${width}px: the উত্তর panel is off-screen`);
-   await page.keyboard.press('Escape');
-   assert.equal(await page.getAttribute('#menu .menu-group-btn','aria-expanded'),'false',`${width}px: Escape closes the উত্তর group`);
+   // No dropdown is left in the bar: both questions links are visible links.
+   assert.equal(await page.locator('#menu .menu-group-btn').count(),0,`${width}px: the উত্তর dropdown is gone`);
+   for(const href of ['ask.html','answers.html']){
+    const link=page.locator(`#menu > a[href="${href}"]`);
+    assert.equal(await link.count(),1,`${width}px: ${href} stands in the bar`);
+    assert(await link.isVisible(),`${width}px: ${href} is visible`);
+   }
    await checkOverflow(page,`${width}px desktop navigation`);await context.close();page=null;
   }
-  console.log('desktop 1100–1920px: one-line navigation with and without the web font, the উত্তর group opens inside the viewport, যোগাযোগ stays clear of the buttons');
+  console.log('desktop 1100–1920px: one-line navigation with and without the web font, প্রশ্ন করুন ও প্রশ্নোত্তর in the row, যোগাযোগ stays clear of the buttons');
  }catch(error){
   if(page&&process.env.TEST_ARTIFACT_DIR){try{fs.mkdirSync(process.env.TEST_ARTIFACT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.TEST_ARTIFACT_DIR,'responsive-failure.png'),fullPage:true})}catch{}}
   throw error;

@@ -38,20 +38,26 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
 /* ---- মোবাইল মেনু ---- */
 {const menu=$("menu"),burger=$("burger");
  if(menu&&burger){burger.addEventListener("click",()=>menu.classList.toggle("open"));menu.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu.classList.remove("open")))}
- /* «উত্তর» group: click or hover on a laptop, tap-through on a phone where the
-    three links are laid out flat. Escape closes it and focus goes back to the
-    button, so it never traps a keyboard. */
- if(menu)menu.querySelectorAll("[data-dawahx-menu-group]").forEach(group=>{
-  const btn=group.querySelector(".menu-group-btn");
-  if(!btn)return;
-  const set=open=>{group.dataset.open=open?"true":"false";btn.setAttribute("aria-expanded",open?"true":"false")};
-  set(false);
-  btn.addEventListener("click",()=>set(group.dataset.open!=="true"));
-  group.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")set(true)});
-  group.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")set(false)});
-  group.addEventListener("keydown",e=>{if(e.key==="Escape"){set(false);btn.focus()}});
-  group.addEventListener("focusout",e=>{if(!group.contains(e.relatedTarget))set(false)});
- })}
+ /* The old «উত্তর» dropdown is gone on the owner's request: প্রশ্ন করুন and
+    প্রশ্নোত্তর now sit in the bar like every other link, so no panel has to be
+    opened, hovered or closed and the drawer needs nothing special. */}
+ /* Ten labels on one line. The bundled Bengali font is narrower than the
+    system fallback, so the row is measured and the type steps down (never
+    below 12.5px) until it clears the actions. Re-run after the web font
+    arrives and on resize; the drawer simply ignores --menu-fit. */
+ {const nav=$("menu");
+  if(nav){
+   const fit=()=>{
+    nav.style.removeProperty("--menu-fit");
+    if(innerWidth<1100)return;
+    const link=nav.querySelector("a");if(!link)return;
+    const base=parseFloat(getComputedStyle(link).fontSize)||15;
+    let size=base;
+    for(let step=0;step<14&&nav.scrollWidth>nav.clientWidth+1;step+=1){size-=0.5;if(size<12.5)break;nav.style.setProperty("--menu-fit",size+"px")}
+   };
+   fit();addEventListener("resize",fit,{passive:true});
+   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+  }}
 
 /* ---- লেখার লিংক কপি (উত্তরের পেজে) ---- */
 document.querySelectorAll("[data-copy-link]").forEach(b=>b.addEventListener("click",async()=>{

@@ -196,7 +196,7 @@ html[data-admin-auth="in"] .ad-shell{grid-template-columns:264px minmax(0,1fr)}
 html[data-theme="light"] .admin-gate h2{color:#122530}
 html[data-theme="light"] .ad-gate-sub{color:#4b5c68}
 .ad-gate-sub{position:relative;z-index:1;margin:-4px 0 2px;font-size:12.5px;line-height:1.8;color:var(--ad-muted)}
-.admin-gate>*:not(.ad-gate-badge):not(.ad-gate-burst):not(.ad-gate-pedestal):not(.ad-gate-fx):not(.ad-gate-tag){position:relative;z-index:1}
+.admin-gate>*:not(.ad-gate-badge):not(.ad-gate-brand):not(.ad-gate-burst):not(.ad-gate-pedestal):not(.ad-gate-fx):not(.ad-gate-tag){position:relative;z-index:1}
 .admin-gate>label{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:12.5px;font-weight:700;color:var(--ad-gold2)}
 .admin-gate>label svg{width:17px;height:19px;flex:none}
 .ad-gate-field{display:flex;align-items:center;gap:10px;min-width:0;padding:0 14px;min-height:54px;
@@ -227,6 +227,8 @@ html[data-theme="light"] .ad-gate-sub{color:#4b5c68}
 .ad-gate-meta{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;
  font-size:11px;letter-spacing:.1em;color:var(--ad-muted)}
 .ad-gate-meta b{color:#7ff0c4;letter-spacing:.14em;font-size:10.5px}
+html[data-theme="light"] .ad-gate-meta b{color:#0b6b54}
+html[data-theme="light"] .ad-gate-badge{color:#0b6b54;border-color:rgba(15,127,112,.4);background:rgba(15,127,112,.1)}
 .ad-gate-dot{width:7px;height:7px;border-radius:50%;background:#22d3a6;box-shadow:0 0 10px #22d3a6;animation:admPulse 2.4s ease-in-out infinite}
 @keyframes admPulse{50%{opacity:.35}}
 
@@ -277,6 +279,64 @@ html[data-theme="light"] .ad-gate-sub{color:#4b5c68}
 .ad-gate-pedestal i:nth-child(4){inset:0;border:2px solid rgba(255,255,255,.75);opacity:0;animation:adPring 3.6s ease-out infinite}
 @keyframes adRz{to{transform:rotate(360deg)}}
 @keyframes adPring{0%{transform:scale(.35);opacity:.85}100%{transform:scale(1.18);opacity:0}}
+
+/* the tiled floor that runs away from the card, exactly as on the reference
+   screen: a perspective plane with a grid scrolling towards the reader. It
+   lives on the page, not inside the card, so it needs no room in the layout. */
+.ad-gate-floor{position:fixed;left:-60%;right:-60%;bottom:-6%;height:46%;z-index:0;pointer-events:none;
+ transform:perspective(420px) rotateX(64deg);
+ background-image:linear-gradient(rgba(246,196,83,.30) 1px,transparent 1px),linear-gradient(90deg,rgba(246,196,83,.18) 1px,transparent 1px);
+ background-size:64px 64px;
+ -webkit-mask-image:linear-gradient(to bottom,transparent,#000 72%);mask-image:linear-gradient(to bottom,transparent,#000 72%);
+ animation:adFloor 1.8s linear infinite}
+@keyframes adFloor{to{background-position:0 64px}}
+html[data-theme="light"] .ad-gate-floor{opacity:.5;
+ background-image:linear-gradient(rgba(162,112,10,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(15,127,112,.2) 1px,transparent 1px)}
+
+/* the fog bank at the foot of the screen */
+.ad-gate-fog{position:fixed;left:0;right:0;bottom:0;height:38%;z-index:0;pointer-events:none;
+ background:radial-gradient(ellipse at 22% 100%,rgba(34,211,166,.22),transparent 62%),
+            radial-gradient(ellipse at 78% 100%,rgba(246,196,83,.18),transparent 62%)}
+html[data-theme="light"] .ad-gate-fog{opacity:.55;
+ background:radial-gradient(ellipse at 22% 100%,rgba(15,127,112,.16),transparent 64%),
+            radial-gradient(ellipse at 78% 100%,rgba(162,112,10,.14),transparent 64%)}
+
+/* the dotted globe, turning slowly on the left of the screen */
+.ad-gate-globe{position:fixed;left:2%;bottom:8%;width:min(23vw,300px);aspect-ratio:1;z-index:0;pointer-events:none;
+ opacity:.9;filter:drop-shadow(0 0 22px rgba(34,211,166,.45))}
+.ad-gate-globe canvas{display:block;width:100%;height:100%}
+html[data-theme="light"] .ad-gate-globe{filter:drop-shadow(0 0 16px rgba(15,127,112,.3));opacity:.8}
+
+/* the shield that breathes on the right of the screen */
+.ad-gate-shield{position:fixed;right:3%;bottom:10%;width:min(17vw,220px);z-index:0;pointer-events:none;
+ animation:adFloat 6s ease-in-out infinite;
+ filter:drop-shadow(0 0 20px rgba(246,196,83,.4))}
+@keyframes adFloat{0%,100%{transform:perspective(560px) translateY(0) rotateY(-24deg)}
+ 50%{transform:perspective(560px) translateY(-14px) rotateY(24deg)}}
+html[data-theme="light"] .ad-gate-shield{filter:drop-shadow(0 0 14px rgba(162,112,10,.28))}
+
+/* dust rising through the scene, as in the reference */
+.ad-gate-dust{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.ad-gate-dust i{position:absolute;bottom:-14px;width:2px;height:2px;border-radius:50%;
+ background:rgba(246,196,83,.85);box-shadow:0 0 8px rgba(246,196,83,.6);
+ animation:adRise linear infinite}
+.ad-gate-dust i:nth-child(even){background:rgba(34,211,166,.8);box-shadow:0 0 8px rgba(34,211,166,.6)}
+@keyframes adRise{to{transform:translate(var(--dx,0px),-108vh);opacity:0}}
+html[data-theme="light"] .ad-gate-dust i{background:rgba(162,112,10,.6);box-shadow:0 0 6px rgba(162,112,10,.4)}
+html[data-theme="light"] .ad-gate-dust i:nth-child(even){background:rgba(15,127,112,.6);box-shadow:0 0 6px rgba(15,127,112,.4)}
+
+/* the brand line that rides on the top edge of the card */
+.ad-gate-brand{position:absolute;top:-11px;left:50%;z-index:3;transform:translateX(-50%);
+ padding:0 12px;background:var(--ad-bg);line-height:1.5;color:var(--ad-gold2);font-size:13px;font-weight:800;
+ letter-spacing:.42em;white-space:nowrap;pointer-events:none}
+
+/* the lock, lifted off the card in depth like the reference's lockwrap */
+.admin-gate .ad-gate-lock{transform:translateZ(40px)}
+
+/* error: the card shakes and glows red, the lock shuts */
+.admin-gate.is-error{box-shadow:0 0 60px -16px rgba(255,120,100,.5),inset 0 0 34px rgba(255,120,100,.1)}
+@keyframes admNudge{20%{transform:translate(-10px) rotate(-1.2deg)}40%{transform:translate(9px) rotate(1deg)}
+ 60%{transform:translate(-5px) rotate(-.6deg)}80%{transform:translate(3px) rotate(.3deg)}100%{transform:none}}
 
 /* the 3-D lock: stacked SVG layers turning in depth */
 .ad-gate-lock{position:relative;z-index:1;display:block;width:100%;height:132px;margin:6px 0 0;
@@ -356,14 +416,21 @@ html[data-theme="light"] .ad-gate-tag{color:#5b6b77}
 
 /* a phone has no room for the wide scene: keep the lock, the rings, the scan
    and the conic edge, drop the cubes and the rain */
+/* The wide scene needs a laptop's width; a phone keeps the card's own layers. */
+@media(max-width:1099px){
+ .ad-gate-globe,.ad-gate-shield,.ad-gate-dust,.ad-gate-floor{display:none}
+ .ad-gate-fog{height:26%;opacity:.5}
+}
 @media(max-width:520px){
- .ad-cube,.ad-gate-rain{display:none}
+ .ad-cube,.ad-gate-rain,.ad-gate-tag{display:none}
  .ad-gate-lock{height:112px;margin-top:22px}
  .ad-gate-pedestal{top:70px;height:56px;width:min(72%,250px);margin-left:calc(min(72%,250px)/-2)}
 }
 
 /* reduced motion: everything above falls still, nothing disappears */
 @media(prefers-reduced-motion:reduce){
+ .ad-gate-floor,.ad-gate-shield,.ad-gate-dust i{animation:none!important}
+ .ad-gate-dust{display:none}
  .ad-gate-beams,.ad-cube,.ad-lock-ring,.ad-lock-body,.ad-gate-sub i,
  .ad-gate-pedestal i:nth-child(2),.ad-gate-pedestal i:nth-child(3),.ad-gate-pedestal i:nth-child(4),
  html:not([data-admin-auth="in"]) .admin-gate-wrap::before{animation:none!important}
@@ -405,7 +472,17 @@ body.admin-unlocked .admin-head,body.admin-unlocked .admin-desk{display:none}
    the desk as soon as the panel opens, so the card is kept for the length of
    that moment — the lock opening, the green edge, the burst — and then it goes.
    No delay at all for reduced motion. */
-body.admin-unlocked[data-ad-gate-closing] .admin-desk{display:flex!important;position:fixed;inset:0;z-index:60;padding:16px;
+body.admin-unlocked[data-ad-gate-closing] .ad-gate-floor,
+body.admin-unlocked[data-ad-gate-closing] .ad-gate-fog,
+body.admin-unlocked[data-ad-gate-closing] .ad-gate-globe,
+body.admin-unlocked[data-ad-gate-closing] .ad-gate-shield,
+body.admin-unlocked[data-ad-gate-closing] .ad-gate-dust{display:none!important}
+/* `inset:0` would stretch to the shell's full height here (a transformed
+   ancestor makes it the containing block), which pushed the card off a phone
+   screen — pin it to the top and size it to the viewport instead. */
+body.admin-unlocked[data-ad-gate-closing]{overflow:hidden}
+body.admin-unlocked[data-ad-gate-closing] .admin-desk{display:flex!important;position:fixed;top:0;left:0;right:0;
+ height:100vh;height:100dvh;z-index:60;padding:16px;
  align-items:center;justify-content:center;background:var(--ad-bg);animation:adGateCurtain 1.5s ease forwards}
 /* the desk is a two-column grid once the console exists; during the curtain it
    holds the card alone, so no stray box appears beside it */
@@ -957,13 +1034,27 @@ html:not([data-admin-auth="in"]) #admin,
 html:not([data-admin-auth="in"]) .ad-main{min-height:100vh}
 html:not([data-admin-auth="in"]) .ad-main{display:block}
 html:not([data-admin-auth="in"]) .ad-body{display:block;padding-top:0}
+/* the scene behind the card is laid over the page, not placed in the grid */
+html:not([data-admin-auth="in"]) .ad-gate-floor,
+html:not([data-admin-auth="in"]) .ad-gate-fog,
+html:not([data-admin-auth="in"]) .ad-gate-globe,
+html:not([data-admin-auth="in"]) .ad-gate-shield,
+html:not([data-admin-auth="in"]) .ad-gate-dust{position:fixed;pointer-events:none}
+/* once the door is open the scene has no card to sit behind */
+body.admin-unlocked .ad-gate-floor,body.admin-unlocked .ad-gate-fog,
+body.admin-unlocked .ad-gate-globe,body.admin-unlocked .ad-gate-shield,
+body.admin-unlocked .ad-gate-dust{display:none!important}
 html:not([data-admin-auth="in"]) .ad-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;
  min-height:100vh;min-height:100dvh;padding:clamp(18px,5vh,48px) 16px;max-width:100%}
 html:not([data-admin-auth="in"]) .admin-gate-wrap{width:100%;max-width:420px}
 html:not([data-admin-auth="in"]) .admin-gate{width:100%;max-width:420px}
+/* the scene sits at the back: the card column is lifted above it */
+html:not([data-admin-auth="in"]) .admin-desk{position:relative;z-index:2}
 /* the horizon canvas is an absolutely placed strip: clipping its wrapper keeps
    it inside the card instead of showing a stray band above it */
-html:not([data-admin-auth="in"]) .admin-gate-wrap{overflow:hidden;border-radius:calc(var(--ad-radius) + 2px)}
+/* the card's layers are clipped by the card itself; the wrapper stays open so
+   the brand line can ride on its top edge, as on the reference screen */
+html:not([data-admin-auth="in"]) .admin-gate-wrap{border-radius:calc(var(--ad-radius) + 2px)}
 
 /* --- দিনের আলো: the site's own light tokens, not the console's navy --------
    style.css already paints a warm paper ground (#f6f5ef) with dark ink; the
@@ -1223,6 +1314,25 @@ html,body{max-width:100%;overflow-x:hidden}
 
 <main class="ad-wrap" id="main-content">
 
+<!-- the reference screen's scene, on the page behind the card: a scrolling
+     tiled floor, banks of fog, a turning dotted globe, a breathing shield and
+     dust rising through all of it. Decoration only — a pointer never lands on
+     it, and every loop stops for reduced motion. -->
+<div aria-hidden="true" class="ad-gate-floor"></div>
+<div aria-hidden="true" class="ad-gate-fog"></div>
+<div aria-hidden="true" class="ad-gate-globe"><canvas data-ad-gate-globe></canvas></div>
+<div aria-hidden="true" class="ad-gate-shield">
+<svg fill="none" viewBox="0 0 200 240">
+<defs><linearGradient id="adShieldG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffd56a"></stop><stop offset="1" stop-color="#2fd3b6"></stop></linearGradient></defs>
+<path d="M100 12 178 44v72c0 54-38 92-78 112-40-20-78-58-78-112V44Z" fill="rgba(34,211,166,.12)" stroke="url(#adShieldG)" stroke-width="5"></path>
+<path d="M100 30 162 55v61c0 44-30 76-62 94-32-18-62-50-62-94V55Z" stroke="rgba(246,196,83,.45)" stroke-width="2"></path>
+<rect fill="rgba(255,236,190,.9)" height="48" rx="8" width="56" x="72" y="104"></rect>
+<path d="M82 104V90a18 18 0 0 1 36 0v14" stroke="rgba(255,236,190,.95)" stroke-width="8"></path>
+<circle cx="100" cy="124" fill="#0b2118" r="6"></circle><rect fill="#0b2118" height="14" rx="2" width="6" x="97" y="126"></rect>
+</svg>
+</div>
+<div aria-hidden="true" class="ad-gate-dust"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
 <!-- ── the one sign-in card ─────────────────────────────────────────────── -->
 <header class="admin-head">
 <svg aria-hidden="true" class="admin-sky" preserveAspectRatio="xMaxYMax meet" viewBox="0 0 600 220">
@@ -1259,6 +1369,7 @@ html,body{max-width:100%;overflow-x:hidden}
 
 <div class="admin-desk">
 <div class="admin-gate-wrap">
+<span aria-hidden="true" class="ad-gate-brand">DAWAH X</span>
 <form class="admin-gate" id="admin-gate" novalidate>
 <!-- The sign-in card is built the way the owner's reference login screen is
      built: a 3-D lock on orbit rings, a turning conic border, a scanning line,
