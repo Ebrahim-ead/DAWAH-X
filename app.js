@@ -88,7 +88,7 @@ if(readTitle){
  let backTo=backHref;try{const s=sessionStorage.getItem("dawahx-list-"+from);if(s)backTo+="?"+s}catch(e){}
  if(back){back.href=backTo;back.textContent=backLabel}
  if(nav&&from==="f"){nav.classList.remove("on");const f=document.querySelector('#menu a[href="fatwa.html"]');if(f)f.classList.add("on")}
- const fail=msg=>{delete body.dataset.loaded;for(const id of ["read-save","quote-open","read-complete","read-find-videos"]){const control=$(id);if(control)control.disabled=true}readTitle.textContent="লেখাটি পাওয়া যায়নি";body.innerHTML=`<p>${msg}</p><p><a class="askbtn" href="${backHref}">${backLabel} তালিকায় ফিরে যান</a></p>`};
+ const fail=msg=>{delete body.dataset.loaded;const box=$("comments");if(box){box.hidden=true;delete box.dataset.article}for(const id of ["read-save","quote-open","read-complete","read-find-videos"]){const control=$(id);if(control)control.disabled=true}readTitle.textContent="লেখাটি পাওয়া যায়নি";body.innerHTML=`<p>${msg}</p><p><a class="askbtn" href="${backHref}">${backLabel} তালিকায় ফিরে যান</a></p>`};
  /* লেখার শেয়ার-লিংক s/<চাবি>.html — সেখানে লেখার নিজের শিরোনাম থাকে (Facebook/WhatsApp-এর প্রিভিউয়ের জন্য), খুললে এই পাতাতেই আসে */
  const shareLinks=(t,k,source)=>{const url=k?new URL("s/"+k+".html",location.href).href:location.href.split("#")[0];
   const excerpt=k?(body.textContent||"").replace(/\s+/g," ").trim():"";
@@ -152,6 +152,11 @@ if(readTitle){
   body.textContent="";body.appendChild(safeArticle(x.h,/^https?:\/\//i.test(x.u||"")?x.u:"",x.s));
   $("read-credit").innerHTML=`এই লেখাটি <b>${escHTML(srcName)}</b>-এর (${escHTML(hostOf(x.u))})। প্রকাশকের অনুমতিক্রমে এখানে হুবহু তুলে ধরা হয়েছে; লেখার স্বত্ব মূল প্রকাশকের।`+(/^\d{8}/.test(x.w||"")?` এই কপিটি Internet Archive-এ সংরক্ষিত ${x.w.slice(0,4)}-${x.w.slice(4,6)}-${x.w.slice(6,8)} তারিখের সংস্করণ থেকে নেওয়া; মূল পেজে এরপর পরিবর্তন হয়ে থাকতে পারে।`:"");
   $("read-original").href=x.u;$("read-source").hidden=false;
+  /* The comment section belongs to one article key; a new article must
+     never inherit the previous article's thread. comments.js reads this
+     attribute when the section is built. */
+  const commentsBox=$("comments");if(commentsBox){commentsBox.dataset.article=key;commentsBox.hidden=false}
+  /* A missing article has no thread either: never show the previous one. */
   shareLinks(x.t,key,srcName);
   markHits(body,P.get("q")||"");
   showRelated(key);

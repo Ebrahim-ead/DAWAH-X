@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>কর্তৃপক্ষের পর্যালোচনা — DAWAH X</title>
+<meta content="noindex,nofollow" name="robots"/>
+<meta content="DAWAH X সাইট পরিচালকের জন্য পাঠকের মন্তব্য অনুমোদন ও জমা পড়া লেখা পর্যালোচনার পাতা।" name="description"/>
+<link href="favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="style.css" rel="stylesheet"/>
+<style>
+.admin-wrap{max-width:1000px;margin:28px auto 60px;padding:0 16px}
+.admin-gate{display:grid;gap:10px;max-width:420px;margin:40px 0}
+.admin-gate label{font-weight:700}
+.admin-gate input{min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.25);color:var(--text);font:inherit}
+.admin-gate button,.admin-tabs button,.admin-card button{min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.admin-gate button{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#08131a;font-weight:800;border:0}
+.admin-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.admin-tabs button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold2)}
+.admin-status{min-height:24px;margin:8px 0;font-size:14px;color:var(--muted)}
+.admin-status[data-tone="error"]{color:#ff9c8a}
+.admin-status[data-tone="ok"]{color:#7fe0a2}
+.admin-card{margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.admin-card h3{margin:0 0 6px;font-size:17px;color:var(--gold2)}
+.admin-meta{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.admin-text{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.85;max-height:340px;overflow:auto}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin-actions .ok{border-color:#3f9a63;color:#8ee9b0}
+.admin-actions .no{border-color:#a1543f;color:#ffb3a1}
+.admin-empty{color:var(--muted)}
+@media(prefers-color-scheme:light){html[data-theme="light"] .admin-card h3{color:#0b2130}}
+</style>
+</head>
+<body data-page="admin"><div aria-hidden="true" class="ambient-motion"><i></i><i></i></div>
+<a class="skip-link" href="#main-content">মূল কনটেন্টে যান</a>
+<section id="admin" class="admin"><main class="admin-wrap" id="main-content">
+<h1>কর্তৃপক্ষের পর্যালোচনা</h1>
+<p class="submit-intro">এই পাতাটি কেবল সাইট পরিচালকের জন্য। পাসওয়ার্ড দিয়ে ঢুকে পাঠকের মন্তব্য অনুমোদন করুন এবং জমা পড়া লেখা পড়ে সিদ্ধান্ত নিন। পাসওয়ার্ড ব্রাউজারে সংরক্ষণ হয় না।</p>
+
+<form class="admin-gate" id="admin-gate" novalidate>
+<label for="admin-password">পরিচালকের পাসওয়ার্ড</label>
+<input autocomplete="current-password" id="admin-password" maxlength="200" required type="password"/>
+<button id="admin-enter" type="submit">দেখুন</button>
+<p class="admin-status" data-admin-status role="status" aria-live="polite"></p>
+</form>
+
+<div hidden id="admin-panel">
+<div class="admin-tabs" role="group" aria-label="বিভাগ">
+<button aria-pressed="true" data-mode="comments" type="button">মন্তব্য</button>
+<button aria-pressed="false" data-mode="writings" type="button">জমা পড়া লেখা</button>
+</div>
+<div class="admin-tabs" id="admin-filters" role="group" aria-label="অবস্থা"></div>
+<p class="admin-status" data-admin-message role="status" aria-live="polite"></p>
+<div id="admin-list"></div>
+</div>
+</main></section>
+<script src="admin.js" defer></script>
+</body>
+</html>

@@ -23,6 +23,38 @@ name = "OWN_WRITING_LIMITER"
 namespace_id = "1005"
 simple = { limit = 3, period = 60 }
 
+# Reader comments: a person may post a few comments a minute, not dozens.
+[[ratelimits]]
+name = "COMMENT_LIMITER"
+namespace_id = "1007"
+simple = { limit = 3, period = 60 }
+
+# Submitted articles are long and slow to write; two attempts a minute is plenty
+# and still stops a scripted flood.
+[[ratelimits]]
+name = "SUBMIT_WRITING_LIMITER"
+namespace_id = "1008"
+simple = { limit = 2, period = 60 }
+
+# Owner-only review endpoints; this slows password guessing per location.
+[[ratelimits]]
+name = "ADMIN_LIMITER"
+namespace_id = "1009"
+simple = { limit = 10, period = 60 }
+
+# Two D1 databases hold reader-written text. comments -> reader comments on an
+# article; writings -> submitted articles awaiting review. See
+# ai-worker/d1-setup.md and the schema files next to it.
+[[d1_databases]]
+binding = "COMMENTS"
+database_name = "dawahx_comments"
+database_id = "170adf69-aa21-4af6-96b6-73864a4fa15a"
+
+[[d1_databases]]
+binding = "WRITINGS"
+database_name = "dawahx_writings"
+database_id = "7a7fc8c9-4f84-40ec-b93c-155fd9e7ec93"
+
 # Dedicated production namespace; previews remain unbound.
 # See ai-worker/unanswered-setup.md for privacy and operational controls.
 [[kv_namespaces]]
@@ -53,6 +85,23 @@ simple = { limit = 1, period = 60 }
 name = "OWN_WRITING_LIMITER"
 namespace_id = "1006"
 simple = { limit = 3, period = 60 }
+
+# Previews get isolated limiter namespaces and no D1 binding, so a preview can
+# never write into the production comment or submission tables.
+[[previews.ratelimits]]
+name = "COMMENT_LIMITER"
+namespace_id = "1010"
+simple = { limit = 3, period = 60 }
+
+[[previews.ratelimits]]
+name = "SUBMIT_WRITING_LIMITER"
+namespace_id = "1011"
+simple = { limit = 2, period = 60 }
+
+[[previews.ratelimits]]
+name = "ADMIN_LIMITER"
+namespace_id = "1012"
+simple = { limit = 10, period = 60 }
 
 [previews.vars]
 ALLOWED_ORIGINS = "https://ebrahim-ead.github.io"

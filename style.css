@@ -1476,3 +1476,60 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
 .read-line-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.read-line-label select{min-height:38px;cursor:pointer}.read-line-label select option{background:var(--bg);color:var(--text)}.read-copy-status{font-size:13px;color:var(--muted)}
 body.read-focus header.top,body.read-focus .site-clockbar,body.read-focus footer,body.read-focus .ambient-motion,body.read-focus .cursor-light,body.read-focus #scroll-progress,body.read-focus .crumbs,body.read-focus #video-search-suggestions,body.read-focus #read-videos,body.read-focus #read-series,body.read-focus #read-more,body.read-focus .article-cta{display:none!important}
 #read-focus[aria-pressed="true"]{border-color:var(--gold);color:var(--gold2)}
+
+/* ===== পাঠকের মন্তব্য (comments.js) ===== */
+.comments{margin:34px 0 10px;padding:22px 20px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.comments h2{margin:0 0 6px;color:#fff;font-size:clamp(18px,2.4vw,22px)}
+.comments-count{color:var(--gold2);font-size:.85em}
+.comments-note,.comments-small{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.75}
+.comments-list{display:grid;gap:12px;margin:0 0 16px}
+.comment{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03)}
+.comment-head{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.comment-head b{color:var(--gold2);font-weight:700}
+.comment-body{margin:0;font-size:15px;line-height:1.85;color:var(--text);overflow-wrap:anywhere}
+.comment-empty{margin:0;color:var(--muted);font-size:14px}
+.comments-status{margin:0 0 10px;font-size:14px;line-height:1.7;color:var(--muted)}
+.comments-status[data-tone="ok"]{color:#7fe0a2}
+.comments-status[data-tone="error"]{color:#ff9c8a}
+.comments-form{display:grid;gap:8px;max-width:640px}
+.comments-form label{font-size:14px;color:var(--text);font-weight:600}
+.comments-optional{font-weight:400;color:var(--muted)}
+.comments-form input[type="text"],.comments-form textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.25);color:var(--text);font:inherit;font-size:15px}
+.comments-form textarea{min-height:110px;resize:vertical;line-height:1.8}
+.comments-form input:focus-visible,.comments-form textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-color:var(--gold)}
+.comments-form button[type="submit"]{justify-self:start;min-height:44px;padding:10px 20px;border:0;border-radius:9px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#08131a;font:inherit;font-weight:800;cursor:pointer}
+.comments-form button[type="submit"]:disabled{opacity:.6;cursor:default}
+/* The honeypot stays out of sight for people and out of the tab order for
+   keyboards; bots that fill every field are rejected on the server. */
+.comments-honey{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+html[data-theme="light"] .comments h2{color:#0b2130}
+html[data-theme="light"] .comment{background:rgba(9,40,58,.03)}
+
+/* ===== নিজের লেখা জমা দেওয়ার ফর্ম ===== */
+.submit-writing{margin:26px 0 40px}
+.submit-intro{margin:0 0 18px}
+.submit-intro h1{margin:6px 0 10px;color:#fff;font-size:clamp(24px,4vw,34px);line-height:1.35}
+.submit-kicker{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);font-weight:700}
+.submit-intro p{margin:0 0 8px;color:var(--muted);font-size:15px;line-height:1.85;max-width:70ch}
+.submit-form{display:grid;gap:14px;max-width:760px;margin:0}
+.submit-row{display:grid;gap:6px}
+.submit-row label{font-size:14px;font-weight:700;color:var(--text)}
+.submit-row small{color:var(--muted);font-size:12.5px;line-height:1.6}
+.submit-row input,.submit-row textarea,.submit-row select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(0,0,0,.25);color:var(--text);font:inherit;font-size:15px}
+.submit-row textarea{min-height:260px;resize:vertical;line-height:1.85}
+.submit-row select option{background:var(--bg);color:var(--text)}
+.submit-row input:focus-visible,.submit-row textarea:focus-visible,.submit-row select:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-color:var(--gold)}
+.submit-consent{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.7;color:var(--text)}
+.submit-consent input{width:20px;height:20px;min-height:0;margin-top:2px;flex:0 0 auto}
+.submit-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.submit-actions button{min-height:44px;padding:11px 22px;border:0;border-radius:9px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#08131a;font:inherit;font-weight:800;cursor:pointer}
+.submit-actions button:disabled{opacity:.6;cursor:default}
+.submit-status{margin:0;font-size:14.5px;line-height:1.75;color:var(--muted)}
+.submit-status[data-tone="ok"]{color:#7fe0a2}
+.submit-status[data-tone="error"]{color:#ff9c8a}
+.submit-count{margin:0;font-size:12.5px;color:var(--muted);text-align:right}
+.submit-honey{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.submit-rules{margin:18px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.submit-rules h2{margin:0 0 8px;font-size:16px;color:var(--gold2)}
+.submit-rules ul{margin:0;padding-inline-start:20px;color:var(--muted);font-size:13.5px;line-height:1.9}
+html[data-theme="light"] .submit-intro h1{color:#0b2130}

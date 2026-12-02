@@ -1,0 +1,134 @@
+# Comments and reader submissions (D1)
+
+Two reader-written sections now write into two D1 databases you created:
+
+| Section | Page | Worker route | Database | Table |
+| --- | --- | --- | --- | --- |
+| Reader comments under every article | `read.html`, every `s/<key>.html` | `GET/POST /comments` | `dawahx_comments` | `comments` |
+| «নিজের লেখা যুক্তকরণ» submission form | `submit-writing.html` (footer link) | `POST /submit-writing` | `dawahx_writings` | `submissions` |
+| Owner review | `admin.html` (noindex, no menu link) | `POST /admin/comments`, `POST /admin/writings` | both | — |
+
+Nothing a reader writes is published automatically. A comment is inserted with
+`status = 'pending'` and is returned by the public list only after you approve
+it. A submitted article never leaves the database through a public route; when
+you accept one you copy it into `tools/manual/` and run the normal reviewed
+import, so publishing always stays a human decision.
+
+## 1. Fill in the database IDs
+
+`wrangler.toml` (and its copy `ai-worker/wrangler.toml`, which must stay
+byte-identical apart from `main`) already declares both bindings:
+
+```toml
+[[d1_databases]]
+binding = "COMMENTS"
+database_name = "dawahx_comments"
+database_id = "REPLACE_WITH_DAWAHX_COMMENTS_ID"
+
+[[d1_databases]]
+binding = "WRITINGS"
+database_name = "dawahx_writings"
+database_id = "REPLACE_WITH_DAWAHX_WRITINGS_ID"
+```
+
+Get the two IDs and put them in **both** files:
+
+```bash
+npx wrangler d1 list
+```
+
+## 2. Create the tables
+
+```bash
+npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/comments-schema.sql
+npx wrangler d1 execute dawahx_writings --remote --file=ai-worker/submissions-schema.sql
+```
+
+Run them once. The scripts are idempotent (`CREATE TABLE IF NOT EXISTS`), so
+re-running after a failed first attempt is safe.
+
+## 3. Add the secrets
+
+The review page needs one secret, set once in the Worker dashboard
+(Settings → Variables and Secrets → `dawahx-assistant`), never in the repository:
+
+| Secret | Used by |
+| --- | --- |
+| `ADMIN_PASSWORD` | `/admin/comments`, `/admin/writings` |
+
+`OWN_WRITING_PASSWORD` is the separate password for the existing
+`own-writing.html` gate; the review page uses its own secret so the two can be
+rotated independently. With no `ADMIN_PASSWORD` the review routes answer `503`
+and nobody can list, approve or delete anything.
+
+## 4. Deploy and bind
+
+```bash
+npx wrangler deploy
+```
+
+If the dashboard does not pick the D1 bindings up from `wrangler.toml`, add them
+by hand: Worker → Settings → Bindings → D1 database, variable name `COMMENTS`
+and `WRITINGS`. A preview deployment has **no** D1 binding on purpose: the
+preview limiter namespaces are separate, and a preview must never be able to
+write into the production comment or submission tables.
+
+## What is stored, and what is not
+
+- Comment: article key, optional display name, the text, the server time, the
+  review status, and a **salted hash** of the caller's IP. No raw IP address.
+- Submission: name, optional email, title, section, the text, the server time,
+  status, your private note, and the same salted hash. The email is used only to
+  reply and is returned **only** to the password-protected review page.
+- The hash salt rotates every hour, so it cannot be used to follow a reader over
+  time; it exists to stop one reader from posting the same text repeatedly.
+
+## Limits and moderation
+
+- `COMMENT_LIMITER`: 3 comments a minute per location; the same text from the
+  same reader within ten minutes is silently ignored (`duplicate: true`).
+- `SUBMIT_WRITING_LIMITER`: 2 attempts a minute, and one stored submission per
+  reader per ten minutes.
+- `ADMIN_LIMITER`: 10 review requests a minute, which also slows password
+  guessing. Cloudflare limits are per location, not global.
+- A hidden `website` field (honeypot) gets a success answer but stores nothing.
+  Text with more than two links, one character repeated more than twelve times,
+  or almost no spaces in a long body is refused as spam.
+- Comments are max 1200 characters, submissions 500–20 000 characters. Both are
+  stored as **plain text**: the browser inserts them with `textContent`, so a
+  comment or name can never become markup or run script.
+
+## Using the review page
+
+Open `/admin.html` on the site (not linked in the menu), enter the password and:
+
+- **মন্তব্য** tab: filter by pending / approved / rejected, approve, reject
+  (rejecting hides an already published comment again) or delete.
+- **জমা পড়া লেখা** tab: read each submission with the writer's name and email,
+  mark accepted or rejected, and keep a private note.
+
+Publishing an accepted submission:
+
+1. Save the text as `tools/manual/<slug>.txt` in the format used by the other
+   manual texts (title line, source line, then the body).
+2. `node tools/add-texts.cjs` to import it.
+3. `node tools/build-site-data.cjs` and `node tools/build-sitemaps.cjs`, then
+   review the diff before committing.
+
+Crediting the writer is your decision; if you publish under the site's name,
+tell the writer when you reply.
+
+## Cautions
+
+- This is moderation-assisted publishing, not automated publication. Two
+  submissions from a stranger can still be wrong, copied, or sectarian; read the
+  whole text before accepting it.
+- Do not describe the review page as confidential storage: the Worker logs, D1
+  dashboard, and your own machine all see the text. Delete submissions you will
+  not use, and do not keep emails longer than you need them.
+- A public form will receive spam. If it becomes a problem, raise the limits in
+  `wrangler.toml` rather than adding a CAPTCHA, which would exclude some readers.
+- `tests/reader-comments-and-submissions.cjs` checks the contract above with an
+  in-memory database double. It does not prove the real D1 tables exist or that
+  the bindings resolve; verify both by posting one comment and checking the
+  dashboard after deployment.
