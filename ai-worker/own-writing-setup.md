@@ -1,13 +1,103 @@
-# Own writing entry gate and source copies
+# «নিজের লেখা» — how the section works now
 
-This gates the DAWAH X interface, not the underlying content. The Ebrahim Ead source site is public. The DAWAH X repository and the copied source module are also public, so the password gate must not be described as article confidentiality. Readers can copy or share unlocked content.
+The section is **open**. There is no password, no gate and no unlock step: every
+reader loads `own-writing.html` and sees the collection. The owner writes new
+articles from the admin panel, and a new article appears on the public page the
+moment it is published — no code change, no deploy.
 
-After password validation, the Worker returns a list and article bodies; the DAWAH X reader renders these directly, without an iframe. Thirteen already-available article bodies are copied exactly from the pinned EAD source snapshot recorded in `own-writing-data.mjs`; each reader view identifies the original. Images remain hosted on EAD. The browser removes executable content and unsafe links before display. References in the original article are retained. This is a snapshot, not automatic synchronization: subsequent source edits or new articles require a reviewed re-import.
+## Two sources, one list
 
-Three cards have future publication timestamps. Their bodies are deliberately **not** included in the copy: before the source's publication time the Worker returns only the card metadata, and after that time it fetches the fixed source page on demand. If the source is unavailable or its markup changes, the card reports that the article is unavailable; it does not unlock early or pretend to have a copy. Thus those three are not independent offline snapshots. To include them as snapshots later, rerun `tools/import-own-writing.py` with a reviewed EAD commit and a cutoff no later than the actual current time; verify each body and publish date, then deploy. Snapshot generation is deterministic, takes no secret, and must never be run against a future cutoff.
+The page asks the Worker for two things and shows whichever is available:
 
-The production Worker must have a secret named `OWN_WRITING_PASSWORD`. An authorized Cloudflare administrator sets it under the `dawahx-assistant` Worker Secrets, without pasting it into code, GitHub Actions, screenshots or chat. The password is never included in the repository or browser assets. No secret means fail closed. Deploying code does not prove that the secret or limiter is active; verify the production version in the Cloudflare dashboard.
+| Route | What it returns | Where it is written |
+| --- | --- | --- |
+| `GET /own-articles` | Articles the owner wrote in `admin.html`. Only rows that are `published` **and** whose publication instant has passed. | D1 database `dawahx_own_writing` (binding `OWN_WRITING`) |
+| `GET /own-articles/archive` | The older EAD collection — sixteen long pieces, thirteen bundled as snapshots and three fetched from their fixed source page once their date has passed. | `ai-worker/own-writing-data.mjs` |
 
-A short shared password can be guessed and shared; a longer, randomly generated password is recommended. The Cloudflare limiter is per IP and per Cloudflare location, not a global limit; it does not prevent distributed guessing, and IPs can be shared. If content confidentiality, revocation, or per-account auditing is required, use dedicated identity-aware authentication and move the source and copies out of public hosting.
+If one route fails the other still renders; if both fail the page says so in one
+plain sentence. Nothing on this page needs a credential.
 
-After deployment: test wrong and correct passwords, reading, references, images, closing and reloading, and scheduled articles using a fixed test clock. Check the secret and limiter in the real Worker. Do not disclose the password, log requests, or publish session data. Preview has its own limiter and no production secret; configure an isolated temporary test secret if testing preview.
+## Writing an article (owner)
+
+1. Open `admin.html`, sign in with the admin password, then choose **নিজের লেখা**
+   in the sidebar (or the tab of the same name).
+2. Fill in the title, an optional section name, an optional excerpt, an optional
+   original source link, and the text.
+3. **খসড়া সংরক্ষণ** keeps it private. **প্রকাশ করুন** puts it on the site at once.
+   Filling *প্রকাশের সময়* publishes it automatically at that time instead.
+
+The list under the editor shows every article with its state, and each row can be
+edited, published, withdrawn, archived or deleted. Editing a published article
+changes the public page immediately.
+
+The text uses a deliberately small set of formatting marks:
+
+```
+# উপশিরোনাম
+## ছোট উপশিরোনাম
+**গাঢ়**   *হালকা*   `কোড`
+- তালিকা
+1. সংখ্যাযুক্ত তালিকা
+> উদ্ধৃতি
+---
+[লেখা](https://example.com)
+```
+
+Anything else — including raw HTML — is shown as plain text. The renderer
+(`writing-markdown.js`) builds DOM nodes with `textContent` and never assigns
+`innerHTML`, so a text written in the editor cannot become a script, an image or
+an iframe on a public page. The older archive's stored HTML is filtered through
+an allow-list in `own-writing.js` before display.
+
+## What the Worker checks
+
+`POST /admin/own` (`ai-worker/own-articles.mjs`) accepts actions
+`list | save | set | delete`, and:
+
+- requires the `ADMIN_PASSWORD` secret — no secret, no editor (503);
+- requires the `ADMIN_LIMITER` binding and the `CF-Connecting-IP` header;
+- compares SHA-256 digests without an early exit, so a wrong password is a 401;
+- refuses a save when the revision the editor loaded is stale (409), so two open
+  tabs cannot silently overwrite each other;
+- caps the body at 60 000 characters and drops any source link that is not
+  `http(s)://`.
+
+The public routes never receive a password and never see a draft: the `WHERE`
+clause is `status = 'published' AND (publish_at = 0 OR publish_at <= now)`.
+
+## One-time setup
+
+```bash
+# 1. Create the database and paste its id into wrangler.toml (OWN_WRITING).
+wrangler d1 create dawahx_own_writing
+wrangler d1 execute dawahx_own_writing --remote --file ai-worker/own-articles-schema.sql
+
+# 2. Deploy the Worker.
+wrangler deploy
+
+# 3. Open admin.html and write the first article.
+```
+
+Previews stay D1-free: without the binding the public route answers 503 and the
+editor stays shut. That is intended — a preview must never be able to publish.
+
+## What this is not
+
+The section holds the owner's own writing, visible to everyone. It is not a
+private vault, and nothing here should be treated as confidential: a published
+article is a public document that any reader can copy or share.
+
+The three late-dated cards of the older collection are still not offline
+snapshots; their bodies are fetched from the fixed source page after their date.
+If that page is unavailable, the card reports itself as unavailable rather than
+unlocking early. To turn them into snapshots, rerun `tools/import-own-writing.py`
+with a reviewed EAD commit and a cutoff no later than the actual current time.
+
+## After a deploy
+
+Check, in this order: the admin password opens the editor; a draft stays off the
+public page; publishing makes it appear; an edit shows up; withdrawing hides it;
+deleting removes it; a scheduled article waits for its time; and the reader page
+still shows the older archive. The regression tests cover the same ground
+(`tests/own-writing.cjs`, `tests/writing-markdown.cjs`) and
+`tools/check-own-writing-browser.cjs` checks the rendering in Chromium.

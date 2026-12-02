@@ -121,7 +121,15 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
   assert(/admin-diagnostics\.js/.test(adminHtml) && /data-admin-diag-body/.test(adminHtml));
   assert(/\/version/.test(adminHtml), 'the page links the build check');
   const setup = fs.readFileSync(path.join(root, 'ai-worker/d1-setup.md'), 'utf8');
-  assert(!/REPLACE_WITH/.test(setup), 'the setup guide has no leftover placeholder');
+  // Every database id in the guide must be a real one. The newest binding is the
+  // single declared exception: it is created by the owner after this change, so
+  // the guide names the placeholder, gives the command, and says what happens
+  // before the id is filled in.
+  const placeholders = setup.split('\n').filter((line) => /database_id\s*=\s*"REPLACE_WITH/.test(line));
+  assert.equal(placeholders.length, 1, 'only the not-yet-created database may still be a placeholder');
+  assert(/OWN_WRITING/.test(setup.slice(setup.indexOf('REPLACE_WITH') - 400, setup.indexOf('REPLACE_WITH'))), 'the placeholder belongs to the newest binding');
+  assert(/d1 create dawahx_own_writing/.test(setup), 'the guide says how to create it');
+  assert(/unavailable/.test(setup), 'the guide says what the page does before it exists');
   assert(/\/version/.test(setup), 'the setup guide explains how to prove a deployment');
 
   console.log('deployment visibility: /version answers without Origin, the owner token survives an allow-list mistake without opening anything else, and every failure status maps to one honest sentence pass');

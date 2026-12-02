@@ -69,6 +69,13 @@ binding = "QUESTIONS"
 database_name = "dawahx_questions"
 database_id = "01c0ff92-271c-4252-9f7c-d77624e2e116"
 
+# «নিজের লেখা»: articles the owner writes in admin.html. Public by design; only
+# rows with status = 'published' and a past publication instant are served.
+[[d1_databases]]
+binding = "OWN_WRITING"
+database_name = "dawahx_own_writing"
+database_id = "REPLACE_WITH_DATABASE_ID"
+
 # Dedicated production namespace; previews remain unbound.
 # See ai-worker/unanswered-setup.md for privacy and operational controls.
 [[kv_namespaces]]
