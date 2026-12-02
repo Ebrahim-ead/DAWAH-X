@@ -5,21 +5,26 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
+    env:
+      BASE: https://dawahx-assistant.www-mdrazu55555.workers.dev
     steps:
-      - name: Prove the tables can be written and read
-        env:
-          BASE: https://dawahx-assistant.www-mdrazu55555.workers.dev
+      - name: probe-version
         run: |
-          set -e
-          code() { curl -sS -m 20 -o /tmp/body -w '%{http_code}' -H 'Origin: https://dawahx.pages.dev' "$1"; }
-          v=$(code "$BASE/version"); echo "version $v $(cat /tmp/body)"
-          [ "$v" = 200 ] || exit 1
-          a=$(code "$BASE/videos"); echo "videos $a $(cat /tmp/body)"
-          [ "$a" = 200 ] || { echo "FAIL: /videos not 200 (table missing?)"; exit 1; }
-          grep -q '"videos"' /tmp/body || exit 1
-          b=$(code "$BASE/own-articles"); echo "own-articles $b $(cat /tmp/body)"
-          [ "$b" = 200 ] || { echo "FAIL: /own-articles not 200 (table missing?)"; exit 1; }
-          grep -q '"articles"' /tmp/body || exit 1
-          c=$(code "$BASE/own-articles/archive"); echo "archive $c $(cat /tmp/body)"
-          [ "$c" = 200 ] || exit 1
-          echo "PROBE OK: owner storage is live and readable"
+          code=$(curl -sS -m 20 -o /tmp/b -w '%{http_code}' "$BASE/version")
+          cat /tmp/b; echo
+          [ "$code" = 200 ]
+      - name: probe-videos
+        run: |
+          code=$(curl -sS -m 20 -o /tmp/b -w '%{http_code}' -H 'Origin: https://dawahx.pages.dev' "$BASE/videos")
+          cat /tmp/b; echo
+          [ "$code" = 200 ] && grep -q '"videos"' /tmp/b
+      - name: probe-own-articles
+        run: |
+          code=$(curl -sS -m 20 -o /tmp/b -w '%{http_code}' -H 'Origin: https://dawahx.pages.dev' "$BASE/own-articles")
+          cat /tmp/b; echo
+          [ "$code" = 200 ] && grep -q '"articles"' /tmp/b
+      - name: probe-archive
+        run: |
+          code=$(curl -sS -m 20 -o /tmp/b -w '%{http_code}' -H 'Origin: https://dawahx.pages.dev' "$BASE/own-articles/archive")
+          cat /tmp/b; echo
+          [ "$code" = 200 ]
