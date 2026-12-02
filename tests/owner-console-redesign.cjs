@@ -47,21 +47,65 @@ const declared = new Set([...style.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => 
 const used = new Set([...style.matchAll(/animation:\s*([\w-]+)/g)].map(m => m[1]).filter(n => n !== 'none'));
 const missing = [...used].filter(n => !declared.has(n));
 assert.deepEqual(missing, [], 'every animation has a keyframe: ' + missing.join(', '));
-assert(/@media\(prefers-reduced-motion:reduce\)\{[\s\S]*?\.admin-gate\.is-error\{animation:none!important\}/.test(style),
+// Every animated selector must be switched off together, not one at a time.
+const reduced = style.slice(style.indexOf('@media(prefers-reduced-motion:reduce)'));
+for (const selector of ['.admin-head', '#admin-panel', '.admin-card.is-fresh', '.admin-gate.is-error', '.admin-status.is-fresh']) {
+  assert(reduced.includes(selector), 'reduced motion also covers ' + selector);
+}
+assert(/animation:none!important/.test(reduced) && /transition:none!important/.test(reduced),
   'reduced motion switches off the whole console layer');
-for (const name of ['admGateIn', 'admCardIn', 'admShake', 'admSpin', 'admRule']) {
+for (const name of ['admRise', 'admCardIn', 'admNudge', 'admSpin', 'admRule']) {
   assert(declared.has(name), 'the console declares @keyframes ' + name);
 }
+// The page is a console, not a poster: a rail, a top bar, a greeting panel, the
+// sign-in card beside a short brief, then the review desk beside a right rail.
+assert(/class="admin-head"/.test(admin), 'the title sits in a laid-out header');
+assert(/class="admin-desk"/.test(admin), 'the sign-in card and the brief share one desk');
+assert(/class="admin-brief"/.test(admin), 'a short brief explains the page beside the card');
+assert(/class="ad-rail" id="admin-rail"/.test(admin), 'the console has a left rail');
+// check-site pairs data-page="admin" with an element of that id.
+assert(/<section id="admin" class="ad-shell">/.test(admin), 'the console page is the #admin section');
+assert(/class="ad-top"/.test(admin), 'the console has a sticky top bar');
+assert(/class="ad-stats"/.test(admin) && (admin.match(/class="ad-stat"/g) || []).length >= 3, 'the desk leads with count cards');
+assert(/class="ad-grid"/.test(admin) && /class="ad-grid-rail"/.test(admin), 'the review list sits beside a right rail');
+assert(/\.ad-shell\{display:grid;grid-template-columns:264px minmax\(0,1fr\)/.test(style), 'the rail and the main column share one grid');
+assert(/@media\(max-width:900px\)\{\s*\.ad-shell\{grid-template-columns:minmax\(0,1fr\)\}/.test(style), 'the rail becomes a drawer on a tablet');
+assert(/grid-template-columns:minmax\(0,400px\) minmax\(0,1fr\)/.test(style), 'the desk is two columns on a wide screen');
+assert(/@media\(max-width:820px\)\{\s*\.admin-desk\{grid-template-columns:minmax\(0,1fr\)\}/.test(style), 'and one column on a phone');
+// A <section> is padded 56px by style.css; the console panels must reset that
+// or every panel head floats in empty space.
+assert(/\.ad-panel\{[^}]*padding:0/s.test(style), 'the console panels reset the page-section padding');
+// Nothing decorative may be permanently animating behind the password field.
+assert(!/admHalo|admEdge/.test(style), 'no endlessly pulsing halo or edge around the form');
+assert(/\.admin-horizon\{[^}]*height:92px/s.test(style), 'the canvas is a thin strip under the card, not a floating box');
 // Markup hooks the motion rules target must exist, or the entrance is dead CSS.
-for (const hook of ['class="admin-gate-wrap"', 'id="admin-gate-3d"', 'class="admin-gate"', 'id="admin-panel"', 'class="admin-tabs"', 'class="admin-card"']) {
+for (const hook of ['class="admin-gate-wrap"', 'id="admin-gate-3d"', 'class="admin-horizon"', 'class="admin-gate"', 'id="admin-panel"', 'class="admin-tabs"', 'class="admin-card"', 'class="admin-answer"']) {
   const bare = hook.replace(/^(class|id)="|"$/g, '');
   assert(admin.includes(bare), 'admin.html has ' + bare);
 }
+// The rail mirrors the same sections as the tabs, so both carry data-mode.
+assert((admin.match(/class="ad-link" data-mode=/g) || []).length === 3, 'the rail has one entry per review section');
+// Counts are written by admin.js into every node that carries the hook.
+assert(/setCount\('comments'/.test(adminJs) && /setCount\('questions'/.test(adminJs) && /setCount\('writings'/.test(adminJs), 'each section reports its own count');
+assert(/data-admin-count="visible"/.test(admin) && /setCount\('visible'/.test(adminJs), 'the list reports how many rows it shows');
+assert(/ad-rail-open/.test(adminJs) && /id="admin-burger"/.test(admin), 'the drawer opens and closes');
+// The reference layout also has a working top bar: a notification bell that
+// counts real pending rows, and an account chip.
+assert(/id="admin-bell"/.test(admin) && /data-admin-count="pending"/.test(admin), 'the top bar has a pending-work bell');
+assert(/function syncPending/.test(adminJs) && /pendingTotals/.test(adminJs), 'the bell counts the rows that loaded');
+assert(/class="ad-user"/.test(admin) && /class="ad-user-avatar"/.test(admin), 'the top bar names the signed-in owner');
+assert(/data-admin-activity/.test(admin) && /function noteRecent/.test(adminJs), 'recent activity lists real submissions');
+assert((admin.match(/data-tone="(blue|green|purple|gold)"/g) || []).length >= 3, 'quick actions are coloured buttons, not plain rows');
+assert(/admin-unlocked/.test(adminJs) && /\.ad-unlocked/.test(style), 'signed in, the page makes room for the review desk');
+assert(/id="admin-signout"/.test(admin) && /passwordEl\.value = ''/.test(adminJs), 'signing out forgets the password');
 
-// --- 3. the three-dimensional gate ------------------------------------------
+// --- 3. the horizon behind the card -----------------------------------------
 const three = read('admin-gate-3d.js');
-assert(admin.indexOf('admin-gate-3d.js') < admin.indexOf('admin-diagnostics.js'), 'the scene loads before the diagnostics');
-assert(/<canvas aria-hidden="true" class="admin-gate-3d" id="admin-gate-3d"><\/canvas>/.test(admin), 'the canvas is decorative and carries the id');
+// Compare the script TAGS, not the first mention: the file name also appears
+assert(admin.lastIndexOf('<script src="admin-gate-3d.js"') > 0 &&
+  admin.lastIndexOf('<script src="admin-gate-3d.js"') < admin.lastIndexOf('<script src="admin-diagnostics.js"'),
+  'the scene loads before the diagnostics');
+assert(/<canvas aria-hidden="true" class="admin-horizon" id="admin-gate-3d"><\/canvas>/.test(admin), 'the canvas is decorative and carries the id');
 assert(/requestAnimationFrame/.test(three) && /cancelAnimationFrame/.test(three), 'the loop can be stopped');
 assert(/prefers-reduced-motion: reduce/.test(three), 'the scene reads the motion preference');
 assert(/matchMedia/.test(three) && /visibilitychange/.test(three), 'the scene pauses for reduced motion and a hidden tab');
@@ -71,11 +115,12 @@ assert(/devicePixelRatio/.test(three), 'the scene scales for high-density screen
 assert(/<canvas/.test(admin) && !/getContext\('webgl'/.test(three), 'the scene uses 2D canvas, so it cannot fail on a GPU-less browser');
 
 // The scene must paint even when the animation loop is throttled or off.
-const fake = { strokes: 0, arcs: 0, clears: 0 };
+const fake = { strokes: 0, arcs: 0, clears: 0, fills: 0, lines: 0 };
 const gradient = { addColorStop() {} };
 const ctx = {
   setTransform() {}, clearRect() { fake.clears++; }, beginPath() {}, moveTo() {}, lineTo() {},
-  stroke() { fake.strokes++; }, fill() {}, arc() { fake.arcs++; },
+  stroke() { fake.strokes++; }, fill() { fake.fills++; }, fillRect() { fake.fills++; },
+  lineTo() { fake.lines++; }, closePath() {}, arc() { fake.arcs++; },
   createRadialGradient: () => gradient, set strokeStyle(v) {}, set fillStyle(v) {}, set lineWidth(v) {},
 };
 const canvas = {
@@ -96,8 +141,9 @@ global.window = {
 };
 global.document = { getElementById: id => (id === 'admin-gate-3d' ? canvas : null), addEventListener() {}, hidden: false };
 new Function(three)();
-assert(fake.strokes > 20, 'the still frame draws the globe');
-assert(fake.arcs > 0, 'the still frame draws the nodes');
+assert(fake.strokes >= 2, 'the still frame draws both ridge lines');
+assert(fake.lines > 50, 'the ridges are smooth curves, not a box');
+assert(fake.fills >= 3, 'the glow and both ridge bodies are filled');
 assert(fake.clears > 0, 'the frame clears the canvas first');
 
 // --- 4. the service worker reaches returning readers ------------------------
@@ -109,4 +155,4 @@ Object.assign(global, { requestAnimationFrame: previous.raf, cancelAnimationFram
 global.window = savedGlobals.window;
 global.document = savedGlobals.document;
 
-console.log('owner console: compact comment form, scoped professional styles where every animation has a keyframe and reduced motion wins, and a network-free 3-D gate that still paints one frame without the loop pass');
+console.log('owner console: compact comment form, a laid-out review page (head + desk + brief) where every animation has a keyframe and reduced motion wins, and a quiet network-free horizon that still paints one frame without the loop');

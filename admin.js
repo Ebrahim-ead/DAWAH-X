@@ -15,8 +15,17 @@
   const tabs = [...document.querySelectorAll('[data-mode]')];
   const gateStatus = gate?.querySelector('[data-admin-status]');
   const messageEl = document.querySelector('[data-admin-message]');
+  const modeButtons = [...document.querySelectorAll('.ad-link[data-mode]')];
+  const counts = new Map([...document.querySelectorAll('[data-admin-count]')].map(el => [el.dataset.adminCount, el]));
+  const rail = document.getElementById('admin-rail');
+  const burger = document.getElementById('admin-burger');
+  const signOut = document.getElementById('admin-signout');
+  const jump = document.querySelector('[data-admin-jump="diagnostics"]');
 
   let password = '';
+  // The header bell adds these three numbers up; keeping them here means the
+  // total never has to be read back out of Bengali-digit text.
+  const pendingTotals = { comments: NaN, questions: NaN, writings: NaN };
   let mode = 'comments';
   let status = 'pending';
 
@@ -72,6 +81,92 @@
     if (res.status === 429) throw Object.assign(Error('rate_limit'), { code: 'rate_limit' });
     if (!res.ok) throw Object.assign(Error('failed'), { code: data.error || 'failed' });
     return data;
+  }
+
+  // Recent activity is the newest rows of whichever lists have been loaded —
+  // real submissions, never a made-up feed. Labels are fixed strings, so the
+  // only reader-written text is plain textContent.
+  const TONE = { comments: 'green', questions: 'blue', writings: 'purple' };
+  const recent = [];
+
+  function noteRecent(mode, items) {
+    for (const item of items.slice(0, 4)) {
+      recent.push({
+        mode,
+        key: mode + ':' + item.id,
+        at: Number(item.created_at) || 0,
+        title: String(item.name || item.title || item.question || '').slice(0, 90) || 'নতুন জমা',
+      });
+    }
+    const seen = new Set();
+    const newest = recent
+      .sort((a, b) => b.at - a.at)
+      .filter(entry => (seen.has(entry.key) ? false : seen.add(entry.key)))
+      .slice(0, 6);
+    const list = document.querySelector('[data-admin-activity]');
+    const empty = document.querySelector('[data-admin-activity-empty]');
+    if (!list) return;
+    list.replaceChildren();
+    for (const entry of newest) {
+      const row = document.createElement('li');
+      if (TONE[entry.mode]) row.dataset.tone = TONE[entry.mode];
+      const body = document.createElement('span');
+      body.textContent = entry.title;
+      const whenText = document.createElement('small');
+      whenText.textContent = (entry.mode === 'comments' ? 'মন্তব্য' : entry.mode === 'questions' ? 'প্রশ্ন' : 'লেখা') + (entry.at ? ' · ' + when(entry.at) : '');
+      body.appendChild(whenText);
+      row.appendChild(body);
+      list.appendChild(row);
+    }
+    if (empty) empty.hidden = newest.length > 0;
+  }
+
+  // The rail and the count cards both mirror state that only this script knows:
+  // which section is open, and how many rows each pending list returned. They
+  // hold the same data-* hooks, so one write updates every copy.
+  function setCount(name, value) {
+    for (const el of document.querySelectorAll('[data-admin-count="' + name + '"]')) {
+      el.textContent = Number.isFinite(value) ? new Intl.NumberFormat('bn-BD').format(value) : '—';
+      // The rail badge stays empty until a real number arrives, so it never
+      // reads as a lone minus sign.
+      if (el.classList.contains('ad-badge') && !Number.isFinite(value)) el.textContent = '';
+    }
+    if (name in pendingTotals) pendingTotals[name] = Number.isFinite(value) ? value : NaN;
+    syncPending();
+  }
+
+  // The bell in the top bar answers "is anything waiting for me?" from the same
+  // three numbers the rail badges show — no extra request.
+  function syncPending() {
+    const bell = document.getElementById('admin-bell');
+    if (!bell) return;
+    const badge = bell.querySelector('[data-admin-count="pending"]');
+    const total = Object.values(pendingTotals).reduce((sum, n) => sum + (Number.isFinite(n) ? n : 0), 0);
+    if (badge) {
+      badge.textContent = total ? new Intl.NumberFormat('bn-BD').format(total) : '';
+      badge.hidden = !total;
+    }
+    bell.setAttribute('aria-label', total ? total + 'টি কাজ অপেক্ষমাণ' : 'অপেক্ষমাণ কাজ নেই');
+  }
+
+  function syncSections() {
+    for (const button of [...modeButtons, ...tabs]) {
+      button.setAttribute('aria-pressed', button.dataset.mode === mode ? 'true' : 'false');
+    }
+  }
+
+  function setRail(open) {
+    document.body.classList.toggle('ad-rail-open', open);
+    burger?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    let scrim = document.querySelector('.ad-scrim');
+    if (open && !scrim) {
+      scrim = document.createElement('div');
+      scrim.className = 'ad-scrim';
+      scrim.addEventListener('click', () => setRail(false));
+      document.body.appendChild(scrim);
+    } else if (!open && scrim) {
+      scrim.remove();
+    }
   }
 
   function renderFilters() {
@@ -155,6 +250,9 @@
 
   function renderComments(comments) {
     listEl.replaceChildren();
+    setCount('visible', comments.length);
+    setCount('comments', comments.length);
+    noteRecent('comments', comments);
     if (!comments.length) {
       const empty = document.createElement('p');
       empty.className = 'admin-empty';
@@ -174,6 +272,9 @@
 
   function renderWritings(items) {
     listEl.replaceChildren();
+    setCount('visible', items.length);
+    setCount('writings', items.length);
+    noteRecent('writings', items);
     if (!items.length) {
       const empty = document.createElement('p');
       empty.className = 'admin-empty';
@@ -277,6 +378,9 @@
 
   function renderQuestions(items) {
     listEl.replaceChildren();
+    setCount('visible', items.length);
+    setCount('questions', items.length);
+    noteRecent('questions', items);
     if (!items.length) {
       const empty = document.createElement('p');
       empty.className = 'admin-empty';
@@ -341,13 +445,36 @@
     }
   }
 
-  tabs.forEach(tab => tab.addEventListener('click', () => {
-    mode = tab.dataset.mode;
-    status = 'pending';
-    tabs.forEach(other => other.setAttribute('aria-pressed', other === tab ? 'true' : 'false'));
-    renderFilters();
-    load();
-  }));
+  for (const button of [...tabs, ...modeButtons]) {
+    button.addEventListener('click', () => {
+      mode = button.dataset.mode;
+      status = 'pending';
+      syncSections();
+      setRail(false);
+      renderFilters();
+      load();
+    });
+  }
+
+  burger?.addEventListener('click', () => setRail(!document.body.classList.contains('ad-rail-open')));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') setRail(false);
+  });
+  document.querySelector('[data-admin-jump="review"]')?.addEventListener('click', () => {
+    setRail(false);
+    document.querySelector('.ad-grid .ad-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+  document.getElementById('admin-bell')?.addEventListener('click', () => {
+    setRail(false);
+    document.querySelector('.ad-grid .ad-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+  jump?.addEventListener('click', () => {
+    setRail(false);
+    const box = document.getElementById('admin-diagnostics');
+    if (!box || box.hidden) return say(gateStatus, 'আগে পাসওয়ার্ড দিয়ে ঢুকুন।', 'info');
+    box.open = true;
+    box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
 
   gate?.addEventListener('submit', async event => {
     event.preventDefault();
@@ -361,6 +488,7 @@
       say(gateStatus, '', '');
       passwordEl.value = '';
       panel.hidden = false;
+      document.body.classList.add('admin-unlocked');
       renderFilters();
       await load();
     } catch (error) {
@@ -373,5 +501,24 @@
     }
   });
 
+  signOut?.addEventListener('click', () => {
+    password = '';
+    passwordEl.value = '';
+    panel.hidden = true;
+    document.body.classList.remove('admin-unlocked');
+    setCount('visible', NaN);
+    setCount('comments', NaN);
+    setCount('questions', NaN);
+    setCount('writings', NaN);
+    const bell = document.getElementById('admin-bell');
+    if (bell) {
+      const badge = bell.querySelector('[data-admin-count="pending"]');
+      if (badge) { badge.hidden = true; badge.textContent = ''; }
+    }
+    say(gateStatus, 'বেরিয়ে গেছেন। আবার ঢুকতে পাসওয়ার্ড দিন।', 'info');
+    passwordEl.focus();
+  });
+
+  syncSections();
   renderFilters();
 })();

@@ -16,6 +16,8 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return}
  fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end();return}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(data)});
 });
+// The header menu, in order: about/contact live only in the footer now.
+const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','questions.html','topics.html','fatwa.html','videos.html','ask.html','answers.html'];
 const checkOverflow=async(page,label)=>{
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  assert(sizes.scroll<=sizes.width+1,`${label}: horizontal overflow ${sizes.scroll-sizes.width}px`);
@@ -42,14 +44,19 @@ const checkOverflow=async(page,label)=>{
     if(url.hostname==='dawahx-assistant.www-mdrazu55555.workers.dev'){
      const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-     const payload=route.request().postDataJSON();assistantRequests.push(payload);
+     // postDataJSON() returns null for a body that is not JSON (a CORS probe,
+     // or an aborted request), which used to crash the whole run.
+     let payload=null;try{payload=route.request().postDataJSON()}catch{}
+     payload=payload&&typeof payload==='object'?payload:{};
+     assistantRequests.push(payload);
      const result=payload.lookupComplete===false?{needs_sources:true,all_sources:true}:payload.message==='তাওহীদ'?{answer:'লেখার তথ্য [1]',sources:[{number:1,title:'লেখা',key:'0c11409ae22b68'}],grounded:true,source_coverage:{quran:'no_match',hadith:'no_match'}}:{answer:'উৎস অনুসন্ধান অসম্পূর্ণ।',sources:[],grounded:false,partial:true,search_failures:['hadith','site_search']};
      return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify(result)});
     }
     if(url.hostname==='formsubmit.co'){
      const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Accept'};
      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-     submissions.push(route.request().postDataJSON());return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({success:response})});
+     let body=null;try{body=route.request().postDataJSON()}catch{}
+     submissions.push(body&&typeof body==='object'?body:{});return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({success:response})});
     }
     return route.abort();
    });
@@ -107,7 +114,7 @@ const checkOverflow=async(page,label)=>{
     await page.locator('.dxa-close').click();
    }
 
-   const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','questions.html','topics.html','fatwa.html','videos.html','ask.html','about.html','contact.html'];
+   // «আমাদের সম্পর্কে» and «যোগাযোগ» stay in the footer, not the header.
    assert.deepEqual(await page.locator('#menu a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expectedMenu);
    assert.equal(await page.locator('footer .qlinks a[href="services.html"]').count(),1);
    await page.click('#theme-toggle');assert.notEqual(await page.getAttribute('html','data-theme'),theme);await page.reload();assert.notEqual(await page.getAttribute('html','data-theme'),theme);await page.click('#theme-toggle');
@@ -204,7 +211,9 @@ const checkOverflow=async(page,label)=>{
     await page.selectOption('#ar',{label:'মুসলিম'});await page.click('#askbtn');assert.equal(await page.getAttribute('#aq','aria-invalid'),'true');assert.equal(submissions.length,0);
     await page.fill('#aq','এটি পরীক্ষার একটি প্রশ্ন।');
     // The remote endpoint is intercepted; quick legitimate submissions are accepted.
-    await page.click('#askbtn');await page.waitForFunction(()=>document.querySelector('#askm').textContent.includes('ইনবক্সে পৌঁছানো নিশ্চিত নয়')); assert.equal(submissions.length,1);assert.equal(submissions[0].email,'test@example.com');assert.equal(await page.inputValue('#aq'),'');
+    await page.click('#askbtn');// ask.html now confirms the question is stored for review; keep the check on the
+    // one sentence the page must show, whichever delivery path succeeded.
+    await page.waitForFunction(()=>document.querySelector('#askm').textContent.includes('প্রশ্নটি জমা হয়েছে')); assert.equal(submissions.length,1);assert.equal(submissions[0].email,'test@example.com');assert.equal(await page.inputValue('#aq'),'');
     response='false';await page.fill('#aq','আরেকটি পরীক্ষার প্রশ্ন।');await page.click('#askbtn');await page.waitForSelector('#askm .ask-whatsapp');assert.equal(submissions.length,2);assert(await page.locator('#askm .ask-messenger').count());assert.equal(await page.inputValue('#aq'),'আরেকটি পরীক্ষার প্রশ্ন।');
    }
    assert.deepEqual(errors,[],`${theme} ${width}: page errors`);
@@ -218,7 +227,9 @@ const checkOverflow=async(page,label)=>{
    const bounds=await page.locator('#menu a').evaluateAll(links=>links.map(link=>{const b=link.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:link.scrollWidth,client:link.clientWidth}}));
    const navStyle=await page.locator('#menu').evaluate(menu=>({justify:getComputedStyle(menu).justifyContent,gap:parseFloat(getComputedStyle(menu).columnGap),font:parseFloat(getComputedStyle(menu.querySelector('a')).fontSize)}));
    assert.equal(navStyle.justify,'space-evenly');assert(navStyle.gap>=6,`${width}px: navigation items too close`);assert(navStyle.font>=(width<1200?14:width<1560?15:17),`${width}px: navigation text too small`);
-   assert.equal(bounds.length,11);for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
+   // The menu holds exactly the ten links checked above; a stale count here
+   // would fail every breakpoint as soon as one link is added or removed.
+   assert.equal(bounds.length,expectedMenu.length);for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
    const acts=await page.locator('.acts').boundingBox();assert(bounds.at(-1).right<=acts.x+1,`${width}px: navigation overlaps actions`);
    await checkOverflow(page,`${width}px desktop navigation`);await context.close();page=null;
   }

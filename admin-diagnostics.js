@@ -101,8 +101,9 @@
 
   async function run() {
     const pw = password();
+    // The panel appears as a summary the owner can open; it stays closed so a
+    // healthy sign-in shows the review list first, not a wall of probe rows.
     box.hidden = false;
-    box.open = true;
     bodyEl.replaceChildren();
     bodyEl.appendChild(line('সার্ভিস', BASE.replace('https://', ''), ''));
     bodyEl.appendChild(line('পরীক্ষা', TEXTS.running, ''));
