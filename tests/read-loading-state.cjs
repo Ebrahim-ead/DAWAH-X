@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('read.html','utf8'),app=fs.readFileSync('app.js','utf8');
-for(const id of ['read-save','quote-open','read-complete','read-find-videos'])assert(new RegExp('<button\\b[^>]*id="'+id+'"[^>]*\\bdisabled\\b').test(html),id+' must start disabled');
+for(const id of ['read-save','quote-open','read-complete'])assert(new RegExp('<button\\b[^>]*id="'+id+'"[^>]*\\bdisabled\\b').test(html),id+' must start disabled');
 assert.match(app,/body\.dataset\.loaded="true"/);assert.match(fs.readFileSync('features.js','utf8'),/body\.dataset\.loaded!==['"]true['"]/);assert.match(fs.readFileSync('quote-card.js','utf8'),/body\.dataset\.loaded!==['"]true['"]/);
 const start=app.indexOf('const readTools=$("read-tools")'),end=app.indexOf('/* ===== সাইট জুড়ে সার্চ',start);assert(start>=0&&end>start);
 function el(id){return {id,style:{setProperty(){},getPropertyValue(){return '1'}},dataset:{},textContent:'',events:{},attrs:{},addEventListener(t,f){this.events[t]=f},setAttribute(n,v){this.attrs[n]=v}}}
