@@ -1,0 +1,80 @@
+'use strict';
+/* অ্যাডমিন গেটের 3-D দৃশ্য (2026-12)।
+   মালিক চেয়েছিলেন পাসওয়ার্ডের জায়গায় আরও অ্যানিমেশন, আরও 3D। এই পরীক্ষা
+   সেই কাজের চুক্তিগুলো ধরে রাখে:
+     1. নতুন স্তরগুলো (তিনটি রিং, কোর, স্পার্ক, শার্ড-ল্যাটিস) পাতায় আছে এবং
+        প্রতিটি animation-এর @keyframes আছে;
+     2. পয়েন্টার কার্ডে এলে দৃশ্যটি গভীরতা নিয়ে নড়ে, সরে গেলে থেমে যায়;
+     3. prefers-reduced-motion-এ গঠন থাকে, নড়াচড়া থাকে না;
+     4. ফোনে দৃশ্য কমে, ইনপুট ঢেকে যায় না;
+     5. অলঙ্করণ কখনো পাসওয়ার্ড পড়ে না, লেখে না, পাঠায় না, লগ করে না।
+   চালানো: node tests/admin-gate-3d.cjs */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+const page = read('admin.html');
+const fx = read('admin-gate-fx.js');
+const css = page.slice(page.indexOf('<style'), page.lastIndexOf('</style>'));
+
+// --- 1. the scene is in the page ---------------------------------------------
+for (const layer of ['ad-gate-depth', 'ad-depth-ring-1', 'ad-depth-ring-2', 'ad-depth-ring-3', 'ad-depth-core', 'ad-depth-spark', 'ad-gate-shards']) {
+  assert(page.includes(layer), 'the card still has its ' + layer + ' layer');
+}
+assert.equal((page.match(/class="ad-depth-ring /g) || []).length, 3, 'three rings on three depth planes');
+assert.equal((page.match(/class="ad-depth-spark /g) || []).length, 3, 'three sparks travel through the scene');
+assert.equal((page.match(/<i><b><\/b><b><\/b><b><\/b><b><\/b><b><\/b><b><\/b><\/i>/g) || []).length, 3,
+  'three six-faced boxes drift through the card');
+// every animation used has a keyframes block
+const used = [...new Set([...css.matchAll(/animation:\s*(?:[^;{}]*?\s)?(ad[A-Za-z]+)\s/g)].map((match) => match[1]))];
+const missing = used.filter((name) => !css.includes('@keyframes ' + name));
+assert.deepEqual(missing, [], 'every animation has @keyframes: ' + missing.join(','));
+for (const name of ['adRingA', 'adRingB', 'adRingC', 'adCore', 'adSparkA', 'adSparkB', 'adSparkC', 'adShardA', 'adShardB', 'adShardC', 'adRecoil']) {
+  assert(css.includes('@keyframes ' + name), 'the ' + name + ' motion is defined');
+}
+
+// --- 2. the pointer drives it ------------------------------------------------
+assert(/gate\.addEventListener\('pointermove', parallax\)/.test(fx), 'the card listens for the pointer');
+assert(/--ad-depth-rx/.test(fx) && /--ad-depth-ry/.test(fx), 'the scene is turned by the pointer');
+assert(/--ad-depth-x/.test(fx) && /--ad-depth-y/.test(fx), 'and moved sideways with it');
+// three layers, three amounts — that is what makes it read as depth
+assert(/is-parallax \.ad-gate-depth\{transform:translate3d\(var\(--ad-depth-x/.test(css), 'the rings move by one amount');
+assert(/\* -1\.4\)/.test(css), 'the shard lattice moves the other way, further');
+assert(/is-parallax \.ad-gate-lock\{transform:translateZ\(40px\) rotateY/.test(css), 'the lock keeps its depth and turns with the pointer');
+
+// --- 3. reduced motion keeps the shape, loses the motion ---------------------
+const reduced = css.slice(css.indexOf('@media(prefers-reduced-motion:reduce)'));
+assert(/\.ad-depth-ring[^{]*\{animation:none!important\}/.test(reduced), 'the rings stop');
+assert(/\.ad-gate-shards i\{animation:none!important\}/.test(reduced), 'the boxes stop');
+assert(/\.admin-gate\.is-parallax[^{]*\{transform:none!important/.test(reduced), 'the pointer no longer moves anything');
+assert(/animation:none!important/.test(reduced) && /\.ad-depth-core\{opacity:\.8\}/.test(reduced),
+  'the core is still drawn, only still');
+assert(!/\.ad-depth-ring\{display:none\}/.test(reduced), 'no layer is removed for reduced motion — only halted');
+
+// --- 4. a phone keeps depth without crowding the field ----------------------
+const phone = css.slice(css.indexOf('@media(max-width:520px)'));
+assert(/\.ad-depth-ring-3[^{]*\{display:none\}/.test(phone), 'the outermost ring is dropped on a phone');
+assert(/\.ad-depth-ring-2\{width:148px/.test(phone), 'the middle ring is kept smaller, not removed');
+assert(/\.ad-gate-shards i:nth-child\(2\)/.test(phone), 'two of the three boxes are dropped');
+assert(!/\.ad-depth-ring-1\{display:none\}/.test(phone), 'the main ring stays on a phone');
+
+// --- 5. light theme is styled too -------------------------------------------
+assert(/html\[data-theme="light"\] \.ad-depth-ring\{/.test(css), 'the rings have light-theme colours');
+assert(/html\[data-theme="light"\] \.ad-depth-core\{/.test(css), 'so does the core');
+
+// --- 6. decoration never touches the secret ---------------------------------
+assert(!/\.value/.test(fx), 'the decoration file never reads a field value');
+assert(!/fetch\(|XMLHttpRequest|sendBeacon/.test(fx), 'it never sends a request');
+assert(!/console\.(log|warn|error|info)/.test(fx), 'it never logs');
+assert(!/localStorage|sessionStorage|document\.cookie/.test(fx), 'it stores nothing');
+assert(!/ADMIN_PASSWORD|password\s*===|password\s*==/.test(fx), 'it never compares a password');
+// and the console contract the rest of the site depends on is still there
+for (const id of ['admin-gate', 'admin-password', 'admin-enter', 'admin-rail', 'admin-burger', 'admin-bell']) {
+  assert(new RegExp('id="' + id + '"').test(page), 'the console contract #' + id + ' is unchanged');
+}
+assert(/class="ad-link/.test(page), 'the rail link contract is unchanged');
+assert(/data-cms-view/.test(page) && /data-manage/.test(page) && /ad-scrim/.test(page), 'the console view contracts are unchanged');
+
+console.log('admin gate 3-D: layers, keyframes, pointer depth, reduced motion, phone and the secret boundary pass');

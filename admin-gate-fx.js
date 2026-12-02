@@ -55,6 +55,46 @@
     wrap.addEventListener('pointerup', settle);
   }
 
+  /* --- the 3-D scene follows the pointer, one layer at a time ---------------
+     The lock, the rings and the shard lattice each move by a different amount,
+     which is what makes the card read as depth rather than as a picture. It is
+     pointer-only decoration: nothing here touches the password or the request. */
+  var depth = gate.querySelector('.ad-gate-depth');
+  var shards = gate.querySelector('.ad-gate-shards');
+  if (depth && shards && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+    var parallax = function (event) {
+      if (reduce()) return;
+      var box = gate.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      var px = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) - 0.5;
+      var py = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height)) - 0.5;
+      gate.classList.add('is-parallax');
+      gate.style.setProperty('--ad-depth-x', (px * 26).toFixed(2) + 'px');
+      gate.style.setProperty('--ad-depth-y', (py * 20).toFixed(2) + 'px');
+      gate.style.setProperty('--ad-depth-rx', (-py * 12).toFixed(2) + 'deg');
+      gate.style.setProperty('--ad-depth-ry', (px * 16).toFixed(2) + 'deg');
+    };
+    var resetParallax = function () {
+      gate.classList.remove('is-parallax');
+      gate.style.setProperty('--ad-depth-x', '0px');
+      gate.style.setProperty('--ad-depth-y', '0px');
+      gate.style.setProperty('--ad-depth-rx', '0deg');
+      gate.style.setProperty('--ad-depth-ry', '0deg');
+    };
+    gate.addEventListener('pointermove', parallax);
+    gate.addEventListener('pointerleave', resetParallax);
+    gate.addEventListener('pointerup', resetParallax);
+    // A failed attempt shakes the card; the scene answers with a short recoil.
+    var recoil = function () {
+      if (reduce()) return;
+      gate.classList.remove('is-recoil');
+      void gate.offsetWidth;
+      gate.classList.add('is-recoil');
+      window.setTimeout(function () { gate.classList.remove('is-recoil'); }, 900);
+    };
+    document.addEventListener('dawahx:locked', recoil);
+  }
+
   /* --- the dotted globe on the left of the screen -------------------------- */
   var globeCanvas = document.querySelector('[data-ad-gate-globe]');
   var globe = globeCanvas && globeCanvas.getContext ? globeCanvas.getContext('2d') : null;
@@ -229,9 +269,23 @@
         radius: 1 + Math.random() * 1.8,
       });
     }
+    var shock = 0;
     var tick = function () {
       context.clearRect(0, 0, width, height);
       var alive = 0;
+      // the shockwave: one ring that outgrows the card and thins out
+      if (shock < 1) {
+        shock += 0.028;
+        var ringRadius = 26 + shock * Math.max(width, height) * 0.75;
+        context.globalAlpha = Math.max(0, 0.55 * (1 - shock));
+        context.strokeStyle = '#ffe9a8';
+        context.lineWidth = Math.max(1, 5 * (1 - shock));
+        context.beginPath();
+        context.arc(centreX, centreY, ringRadius, 0, Math.PI * 2);
+        context.stroke();
+        context.globalAlpha = 1;
+        alive += 1;
+      }
       for (var i = 0; i < pieces.length; i += 1) {
         var piece = pieces[i];
         if (piece.life <= 0) continue;
@@ -289,6 +343,7 @@
   var closeDoor = function () {
     if (lock) lock.classList.remove('is-open');
     gate.classList.remove('is-granted');
+    gate.classList.remove('is-recoil');
     var clearContext = burstCanvas && burstCanvas.getContext ? burstCanvas.getContext('2d') : null;
     if (clearContext) clearContext.clearRect(0, 0, burstCanvas.width, burstCanvas.height);
   };

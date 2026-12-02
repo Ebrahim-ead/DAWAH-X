@@ -452,7 +452,7 @@ async function routeMessage(message,history,ai){
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
 const ROUTES = ['comments','submit-writing','questions','videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own'];
-const BUILD = '2026-12-02-writing-byte-fix';
+const BUILD = '2026-12-02-video-dates';
 
 export default {
  async fetch(request, env, ctx) {

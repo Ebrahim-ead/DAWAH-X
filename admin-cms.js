@@ -130,8 +130,11 @@
     const title = document.createElement('b');
     title.textContent = video.title || 'শিরোনামহীন ভিডিও';
     const meta = document.createElement('small');
-    // শুধু কখন যোগ হয়েছে — প্যানেল থেকে যোগ করা ভিডিওর চ্যানেলের নাম রাখা হয় না।
-    meta.textContent = video.added_at ? when(video.added_at) + ' যোগ হয়েছে' : '';
+    // ভিডিওর নিজের প্রকাশের তারিখ আগে, তারপর কখন যোগ হয়েছে — চ্যানেলের নাম এখনও রাখা হয় না।
+    const parts = [];
+    if (video.published_at) parts.push('প্রকাশ ' + videoDate(video.published_at));
+    if (video.added_at) parts.push(when(video.added_at) + ' যোগ হয়েছে');
+    meta.textContent = parts.join(' · ');
     copy.append(title, meta);
     const remove = document.createElement('button');
     remove.type = 'button';
@@ -172,21 +175,68 @@
     }
   }
 
+  // Published dates are instants; they are shown in Bangladesh time, like every
+  // other date on the site. A field the owner fills by hand is a day, so the
+  // local noon of that day is used — the date never drifts to the day before or
+  // after when it is read back in Dhaka.
+  // একই অঙ্ক-রীতি যেটা সাইটের বাকি সব তারিখে (effects.js, youtube-gallery.js) — বাংলা মাস, ইংরেজি অঙ্ক।
+  const videoDateFmt = new Intl.DateTimeFormat('bn-BD-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
+  function videoDate(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : videoDateFmt.format(date);
+  }
+  function dayToInstant(day) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || '').trim());
+    if (!match) return '';
+    const at = new Date(match[1] + '-' + match[2] + '-' + match[3] + 'T12:00:00+06:00');
+    return Number.isNaN(at.getTime()) ? '' : at.toISOString();
+  }
+  function todayInDhaka() {
+    // en-CA gives YYYY-MM-DD, which is exactly what <input type="date"> wants.
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+  }
+
+  (function wireDateField() {
+    const dateField = $('cms-video-date');
+    if (!dateField) return;
+    $('cms-video-date-today')?.addEventListener('click', () => {
+      dateField.value = todayInDhaka();
+      dateField.focus({ preventScroll: true });
+    });
+    $('cms-video-date-clear')?.addEventListener('click', () => {
+      dateField.value = '';
+      dateField.focus({ preventScroll: true });
+    });
+    // A date cannot be in the future: the site sorts by date, and a video from
+    // tomorrow would sit on top of the list.
+    dateField.max = todayInDhaka();
+  })();
+
   async function addVideo(event) {
     event.preventDefault();
     const field = $('cms-video-url');
+    const dateField = $('cms-video-date');
     const button = $('cms-video-add');
     const message = document.querySelector('[data-cms-video-message]');
     const value = (field?.value || '').trim();
     if (!value) return say(message, 'আগে ইউটিউবের লিংক দিন।', 'error');
+    const typedDay = (dateField?.value || '').trim();
+    const published = dayToInstant(typedDay);
+    if (typedDay && !published) return say(message, 'তারিখটি ঠিক নেই — ক্যালেন্ডার থেকে বেছে নিন।', 'error');
     button.disabled = true;
-    say(message, 'যোগ করা হচ্ছে…', 'info');
+    say(message, published ? 'যোগ করা হচ্ছে…' : 'যোগ করা হচ্ছে… তারিখও খোঁজা হবে।', 'info');
     try {
-      const data = await call('/admin/videos', { action: 'add', url: value });
+      const data = await call('/admin/videos', { action: 'add', url: value, published_at: published });
       field.value = '';
-      say(message, data.looked_up === false
+      if (dateField) dateField.value = '';
+      const stored = data.video?.published_at ? videoDate(data.video.published_at) : '';
+      const titleNote = data.looked_up === false
         ? 'যোগ হয়েছে — শিরোনাম ইউটিউব থেকে আনা যায়নি, ভিডিওটি আইডি দিয়েই দেখাবে।'
-        : 'যোগ হয়েছে — videos.html-এ সবার আগে দেখা যাচ্ছে।', 'ok');
+        : 'যোগ হয়েছে — videos.html-এ সবার আগে দেখা যাচ্ছে।';
+      say(message, titleNote + (stored
+        ? ' প্রকাশের তারিখ: ' + stored + '।'
+        : ' প্রকাশের তারিখ পাওয়া যায়নি — চাইলে উপরের ঘরে তারিখ দিয়ে আবার যোগ করুন, তারিখ বসে যাবে।'), 'ok');
       await loadOwnerVideos();
       noteActivity('ভিডিও যোগ হয়েছে', data.video?.title || value, 'purple');
     } catch (error) {

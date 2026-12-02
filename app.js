@@ -1775,4 +1775,16 @@ if(navigator.serviceWorker&&(location.protocol==="https:"||location.hostname==="
 
 /* এআই সহকারী — অনুসন্ধান সূচি প্রয়োজন হলে তবেই লোড হয়। */
 window.dawahxAssistantSearch=q=>assistantSearch(q);
-{const script=document.createElement('script');script.src=new URL('assistant.js',document.currentScript.src).href;script.defer=true;document.body.appendChild(script)}
+/* The assistant is loaded next to this file. `document.currentScript` is empty
+   when app.js arrives as a module or from a deferred shim, so fall back to this
+   script's own address on the page (script 404s still need no fallback). The URL
+   fallback keeps the widget working instead of throwing silently. */
+{
+  const here=(document.currentScript&&document.currentScript.src)||
+    (document.querySelector('script[src$="app.js"]')||{}).src||
+    new URL('app.js',location.href).href;
+  const script=document.createElement('script');
+  script.src=new URL('assistant.js',here).href;
+  script.defer=true;
+  document.body.appendChild(script);
+}

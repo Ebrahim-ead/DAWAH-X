@@ -227,7 +227,17 @@
       const time=document.createElement('time');
       time.dateTime=video.publishedAt;
       const date=new Date(video.publishedAt);
-      if(!Number.isNaN(date.getTime()))time.textContent=dateFormat.format(date);
+      if(!Number.isNaN(date.getTime())){
+        time.textContent=dateFormat.format(date);
+        time.title=video.publishedAt;
+      }
+      info.append(time);
+    }else if(video.ownerAdded&&video.addedAt){
+      /* প্রকাশের তারিখ অজানা — যোগ করার দিনটাই দেখানো হয়, স্পষ্ট লেবেলসহ। */
+      const time=document.createElement('time');
+      const date=new Date(video.addedAt*1000);
+      time.dateTime=date.toISOString();
+      time.textContent=dateFormat.format(date)+' যোগ হয়েছে';
       info.append(time);
     }
     info.append(note);
@@ -342,7 +352,23 @@
          দ্বিতীয়বার দেখানো হয় না। */
       const extras=await ownerVideos;
       const seen=new Set(own.map(video=>video.id));
-      videos=[...extras.filter(video=>!seen.has(video.id)),...own];
+      /* তালিকা তারিখ অনুযায়ী সাজানো (নতুন আগে), তাই প্যানেল থেকে যোগ করা ভিডিওও
+         শুধু উপরে নয় — তার নিজের প্রকাশের তারিখের জায়গাতেই বসে। তারিখ না থাকলে
+         যোগ করার সময়কেই তার অবস্থান ধরা হয় (কোনো ভুয়া তারিখ লেখা হয় না)। */
+      const instantOf=video=>{
+        const published=Date.parse(video.publishedAt||'');
+        if(!Number.isNaN(published))return published;
+        return video.addedAt?video.addedAt*1000:0;
+      };
+      const merged=own.slice();
+      for(const extra of extras){
+        if(seen.has(extra.id))continue;
+        const at=instantOf(extra);
+        let index=0;
+        while(index<merged.length&&instantOf(merged[index])>=at)index++;
+        merged.splice(index,0,extra);
+      }
+      videos=merged;
       page=1;
       drawFilters();
       render();

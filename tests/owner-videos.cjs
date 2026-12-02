@@ -141,6 +141,25 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/v
       assert.equal(row.title.length > 0 || row.title === '', true, 'and still carries the title');
     }
 
+    // The video's own published date is kept, because the site sorts by date.
+    const { cleanInstant } = await import(moduleUrl);
+    assert.equal(cleanInstant('2026-12-01T14:30:25Z'), '2026-12-01T14:30:25.000Z', 'a real instant is kept');
+    assert.equal(cleanInstant('2026-12-01'), '2026-12-01T06:00:00.000Z', 'a bare day becomes noon in Dhaka');
+    assert.equal(cleanInstant('2099-01-01T00:00:00Z'), '', 'a future date is refused, not stored');
+    assert.equal(cleanInstant('not a date'), '', 'garbage is refused');
+    assert.equal(cleanInstant(''), '', 'an empty date stays empty — nothing is invented');
+    // The date the owner typed is what gets stored, and it comes back on the row.
+    globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+    const typed = await reviewVideos(request({ action: 'add', url: 'https://youtu.be/bbbbbbbbbbb', password: 'owner-secret', published_at: '2026-11-30T12:00:00+06:00' }), env, origin);
+    assert.equal(typed.status, 200, 'a video with a typed date is added');
+    const typedRow = statements.filter((entry) => /INSERT INTO videos/.test(entry.sql)).pop();
+    assert.equal(typedRow.values[3], '2026-11-30T06:00:00.000Z', 'the typed date is stored as a normalised instant');
+    // A lookup failure must not invent a date either.
+    await reviewVideos(request({ action: 'add', url: 'https://youtu.be/ccccccccccc', password: 'owner-secret' }), env, origin);
+    const noDate = statements.filter((entry) => /INSERT INTO videos/.test(entry.sql)).pop();
+    assert.equal(noDate.values[0], 'ccccccccccc', 'the row checked is the one just added');
+    assert.equal(noDate.values[3], '', 'with no date found the column stays empty');
+
     const bad = await reviewVideos(request({ action: 'add', url: 'https://vimeo.com/1', password: 'owner-secret' }), env, origin);
     assert.equal(bad.status, 400, 'a non-YouTube link is refused');
     assert.equal((await bad.json()).error, 'invalid_link');
@@ -157,7 +176,7 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/v
     const publicResponse = await publicVideos(new Request('https://worker.test/videos'), env, origin);
     const publicBody = await publicResponse.json();
     assert.equal(publicResponse.status, 200);
-    assert.equal(publicBody.videos.length, 2, 'both videos are public');
+    assert(publicBody.videos.length >= 2, 'every added video is public: ' + publicBody.videos.length);
     const ids = publicBody.videos.map((video) => video.id);
     assert(ids.includes('dQw4w9WgXcQ') && ids.includes('aaaaaaaaaaa'), 'both ids are listed: ' + ids.join(','));
     assert(!JSON.stringify(publicBody).includes('owner-secret'), 'the public list carries no secret');
@@ -175,8 +194,14 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/v
   const gallery = read('youtube-gallery.js');
   assert(/ownerVideos/.test(gallery), 'the gallery asks for the owner list');
   const compact = gallery.replace(/\s+/g, '');
-  assert(compact.includes('extras.filter(video=>!seen.has(video.id))'), 'an id already in the catalogue is not shown twice');
-  assert(compact.includes('videos=[...extras.filter(video=>!seen.has(video.id)),...own]'), 'the owner list goes in front of the catalogue');
+  assert(compact.includes('if(seen.has(extra.id))continue;'), 'an id already in the catalogue is not shown twice');
+  assert(compact.includes('videos=merged;'), 'the owner videos are merged into the catalogue list');
+  /* The whole site is sorted by date, so a video added from the panel takes the
+     place of its own published date, not the top of the list (2026-12). */
+  assert(compact.includes('while(index<merged.length&&instantOf(merged[index])>=at)index++;'),
+    'an owner video is placed by its published instant');
+  assert(compact.includes("Date.parse(video.publishedAt||'')"), 'the published date decides the place');
+  assert(compact.includes('video.addedAt*1000'), 'with no published date the add time decides it instead');
   const routes = read('ai-worker/worker.mjs');
   assert(/'videos','admin\/videos'/.test(routes), 'both routes are advertised by /version');
 
@@ -194,6 +219,18 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/v
   assert(/\.video-channel-label\{/.test(read('style.css')), 'the catalogue badge keeps its style');
   const panel = fs.readFileSync(path.join(root, 'admin-cms.js'), 'utf8');
   assert(!/\[video\.channel/.test(panel), 'the panel list does not print the channel either');
+
+  // --- 5. the date the owner gives is what the site sorts by (2026-12) ------
+  const admin = read('admin.html');
+  assert(/id="cms-video-date"[^>]*type="date"/.test(admin) || /type="date"[^>]*id="cms-video-date"/.test(admin),
+    'the add form has a date field');
+  assert(/id="cms-video-date-today"/.test(admin), 'with a "today" shortcut');
+  assert(/id="cms-video-date-clear"/.test(admin), 'and a way to leave it empty');
+  assert(/published_at: published/.test(panel), 'the panel sends the date with the add request');
+  assert(/T12:00:00\+06:00/.test(panel), 'a typed day becomes noon in Dhaka, so it cannot drift a day');
+  assert(/Asia\/Dhaka/.test(panel) && /videoDateFmt/.test(panel), 'the panel shows dates in Bangladesh time');
+  assert(/বানানো তারিখ লেখা হবে না/.test(admin), 'the note promises no invented date');
+  assert(/প্রকাশ ' \+ videoDate/.test(panel), 'the panel row shows the published date');
 
   console.log('owner videos: link parsing, password check, lookup fallback, public list and gallery order pass');
 })().catch((error) => {

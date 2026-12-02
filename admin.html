@@ -314,6 +314,14 @@ html[data-theme="light"] .ad-gate-globe{filter:drop-shadow(0 0 16px rgba(15,127,
 @keyframes adFloat{0%,100%{transform:perspective(560px) translateY(0) rotateY(-24deg)}
  50%{transform:perspective(560px) translateY(-14px) rotateY(24deg)}}
 html[data-theme="light"] .ad-gate-shield{filter:drop-shadow(0 0 14px rgba(162,112,10,.28))}
+/* the depth scene on a light page: same shapes, warmer edges, less glow */
+html[data-theme="light"] .ad-depth-ring{border-color:rgba(162,112,10,.3);
+ box-shadow:inset 0 0 22px rgba(162,112,10,.12),0 0 14px rgba(162,112,10,.08)}
+html[data-theme="light"] .ad-depth-ring-2{border-color:rgba(15,127,112,.34);
+ box-shadow:inset 0 0 20px rgba(15,127,112,.12)}
+html[data-theme="light"] .ad-depth-core{background:radial-gradient(circle at 50% 42%,rgba(255,214,122,.55),rgba(162,112,10,.14) 46%,transparent 72%)}
+html[data-theme="light"] .ad-gate-shards i b{border-color:rgba(162,112,10,.45);background:rgba(162,112,10,.05)}
+html[data-theme="light"] .ad-gate-shards i:nth-child(2) b{border-color:rgba(15,127,112,.45);background:rgba(15,127,112,.05)}
 
 /* dust rising through the scene, as in the reference */
 .ad-gate-dust{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
@@ -329,6 +337,86 @@ html[data-theme="light"] .ad-gate-dust i:nth-child(even){background:rgba(15,127,
 .ad-gate-brand{position:absolute;top:-11px;left:50%;z-index:3;transform:translateX(-50%);
  padding:0 12px;background:var(--ad-bg);line-height:1.5;color:var(--ad-gold2);font-size:13px;font-weight:800;
  letter-spacing:.42em;white-space:nowrap;pointer-events:none}
+
+/* ── 3-D depth scene around the lock (2026-12) ───────────────────────────────
+   Three rings on different Z planes and a glowing core turn behind the lock, so
+   the sign-in card reads as a volume instead of a panel. Everything is CSS: no
+   canvas, no image, no new file. Under reduced motion the geometry stays and
+   only the turning stops. */
+.ad-gate-depth{position:absolute;left:50%;top:70px;width:0;height:0;z-index:0;
+ transform-style:preserve-3d;perspective:620px;pointer-events:none}
+.ad-depth-ring{position:absolute;left:50%;top:0;width:212px;height:212px;margin:-106px 0 0 -106px;
+ border-radius:50%;border:1px solid rgba(246,196,83,.34);
+ box-shadow:inset 0 0 26px rgba(246,196,83,.14),0 0 18px rgba(246,196,83,.1);
+ transform-style:preserve-3d;backface-visibility:visible}
+.ad-depth-ring::after{content:"";position:absolute;inset:9%;border-radius:50%;
+ border:1px dashed rgba(34,211,166,.3)}
+.ad-depth-ring-1{transform:rotateX(74deg) rotateZ(0deg);animation:adRingA 11s linear infinite}
+.ad-depth-ring-2{width:172px;height:172px;margin:-86px 0 0 -86px;border-color:rgba(34,211,166,.4);
+ box-shadow:inset 0 0 22px rgba(34,211,166,.16),0 0 16px rgba(34,211,166,.12);
+ transform:rotateY(72deg) rotateZ(18deg);animation:adRingB 14s linear infinite reverse}
+.ad-depth-ring-3{width:248px;height:248px;margin:-124px 0 0 -124px;border-color:rgba(255,213,106,.22);
+ transform:rotateX(28deg) rotateY(34deg);animation:adRingC 19s linear infinite}
+.ad-depth-core{position:absolute;left:50%;top:0;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;
+ background:radial-gradient(circle at 50% 42%,rgba(255,226,150,.5),rgba(246,196,83,.16) 46%,transparent 72%);
+ filter:blur(1px);animation:adCore 4.6s ease-in-out infinite}
+.ad-depth-spark{position:absolute;left:50%;top:0;width:3px;height:3px;border-radius:50%;background:#ffe9a8;
+ box-shadow:0 0 10px rgba(255,233,168,.9)}
+.ad-depth-spark-1{animation:adSparkA 7s linear infinite}
+.ad-depth-spark-2{animation:adSparkB 9.5s linear infinite;background:#7ef0d0;box-shadow:0 0 10px rgba(34,211,166,.9)}
+.ad-depth-spark-3{animation:adSparkC 12s linear infinite;width:2px;height:2px}
+@keyframes adRingA{from{transform:rotateX(74deg) rotateZ(0)}to{transform:rotateX(74deg) rotateZ(360deg)}}
+@keyframes adRingB{from{transform:rotateY(72deg) rotateZ(18deg)}to{transform:rotateY(72deg) rotateZ(378deg)}}
+@keyframes adRingC{from{transform:rotateX(28deg) rotateY(34deg) rotateZ(0)}to{transform:rotateX(28deg) rotateY(34deg) rotateZ(360deg)}}
+@keyframes adCore{0%,100%{transform:scale(.9);opacity:.55}50%{transform:scale(1.12);opacity:.95}}
+@keyframes adSparkA{0%{transform:rotateX(66deg) translateX(106px) translateZ(0) scale(.6);opacity:0}
+ 20%{opacity:1}80%{opacity:1}100%{transform:rotateX(66deg) translateX(106px) translateZ(70px) scale(1);opacity:0}}
+@keyframes adSparkB{0%{transform:rotateY(70deg) translateX(86px) translateZ(-40px);opacity:0}
+ 25%{opacity:.9}75%{opacity:.9}100%{transform:rotateY(70deg) translateX(86px) translateZ(60px);opacity:0}}
+@keyframes adSparkC{0%{transform:rotateX(40deg) rotateY(30deg) translateX(124px);opacity:0}
+ 30%{opacity:.7}70%{opacity:.7}100%{transform:rotateX(40deg) rotateY(30deg) translateX(124px) rotateZ(180deg);opacity:0}}
+
+/* thin 3-D boxes drifting across the card, each one a real six-faced box */
+.ad-gate-shards{position:absolute;inset:0;z-index:0;transform-style:preserve-3d;perspective:520px;pointer-events:none}
+.ad-gate-shards i{position:absolute;width:22px;height:22px;transform-style:preserve-3d;opacity:.5}
+.ad-gate-shards i:nth-child(1){left:12%;top:22%;animation:adShardA 17s ease-in-out infinite}
+.ad-gate-shards i:nth-child(2){right:11%;top:44%;width:15px;height:15px;animation:adShardB 21s ease-in-out infinite}
+.ad-gate-shards i:nth-child(3){left:22%;bottom:16%;width:12px;height:12px;animation:adShardC 25s ease-in-out infinite}
+.ad-gate-shards i b{position:absolute;inset:0;border:1px solid rgba(246,196,83,.5);background:rgba(246,196,83,.06)}
+.ad-gate-shards i b:nth-child(1){transform:translateZ(11px)}
+.ad-gate-shards i b:nth-child(2){transform:rotateY(180deg) translateZ(11px)}
+.ad-gate-shards i b:nth-child(3){transform:rotateY(90deg) translateZ(11px)}
+.ad-gate-shards i b:nth-child(4){transform:rotateY(-90deg) translateZ(11px)}
+.ad-gate-shards i b:nth-child(5){transform:rotateX(90deg) translateZ(11px)}
+.ad-gate-shards i b:nth-child(6){transform:rotateX(-90deg) translateZ(11px)}
+.ad-gate-shards i:nth-child(2) b{border-color:rgba(34,211,166,.5);background:rgba(34,211,166,.06)}
+@keyframes adShardA{0%,100%{transform:translate3d(0,0,-60px) rotateX(18deg) rotateY(0) rotateZ(0)}
+ 50%{transform:translate3d(26px,-34px,40px) rotateX(58deg) rotateY(190deg) rotateZ(24deg)}}
+@keyframes adShardB{0%,100%{transform:translate3d(0,0,30px) rotateX(0) rotateY(0)}
+ 50%{transform:translate3d(-30px,26px,-50px) rotateX(-40deg) rotateY(-220deg)}}
+@keyframes adShardC{0%,100%{transform:translate3d(0,0,0) rotateY(0) rotateZ(0)}
+ 50%{transform:translate3d(18px,-20px,55px) rotateY(160deg) rotateZ(-30deg)}}
+
+/* the pointer drives the scene: three layers, three amounts of movement */
+.admin-gate.is-parallax .ad-gate-depth{transform:translate3d(var(--ad-depth-x,0px),var(--ad-depth-y,0px),0)
+ rotateX(var(--ad-depth-rx,0deg)) rotateY(var(--ad-depth-ry,0deg));transition:transform .12s linear}
+.admin-gate.is-parallax .ad-gate-shards{transform:translate3d(calc(var(--ad-depth-x,0px) * -1.4),calc(var(--ad-depth-y,0px) * -1.2),0)
+ rotateX(calc(var(--ad-depth-rx,0deg) * -1.2)) rotateY(calc(var(--ad-depth-ry,0deg) * -1.3));transition:transform .16s linear}
+.admin-gate.is-parallax .ad-gate-lock{transform:translateZ(40px) rotateY(calc(var(--ad-depth-ry,0deg) * .8)) rotateX(calc(var(--ad-depth-rx,0deg) * .8))}
+/* a wrong password: the rings recoil outward once */
+.admin-gate.is-recoil .ad-depth-ring-1{animation:adRecoil .8s cubic-bezier(.2,.7,.3,1) both}
+.admin-gate.is-recoil .ad-depth-ring-3{animation:adRecoil .9s .06s cubic-bezier(.2,.7,.3,1) both}
+@keyframes adRecoil{0%{transform:none;opacity:1}35%{transform:translateZ(46px) scale(1.14);opacity:.95}
+ 100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .admin-gate.is-parallax .ad-gate-depth,.admin-gate.is-parallax .ad-gate-shards,
+ .admin-gate.is-parallax .ad-gate-lock{transform:none!important;transition:none!important}
+ .admin-gate.is-recoil .ad-depth-ring-1,.admin-gate.is-recoil .ad-depth-ring-3{animation:none!important}
+}
+
+/* the scene eases back when the door is open, so the desk stays readable */
+html[data-admin-auth="in"] .ad-gate-depth,
+html[data-admin-auth="in"] .ad-gate-shards{opacity:0;transition:opacity .5s ease}
 
 /* the lock, lifted off the card in depth like the reference's lockwrap */
 .admin-gate .ad-gate-lock{transform:translateZ(40px)}
@@ -423,6 +511,11 @@ html[data-theme="light"] .ad-gate-tag{color:#5b6b77}
 }
 @media(max-width:520px){
  .ad-cube,.ad-gate-rain,.ad-gate-tag{display:none}
+ /* a phone keeps the core ring and one shard: enough depth, no crowding */
+ .ad-depth-ring-3,.ad-gate-shards i:nth-child(2),.ad-gate-shards i:nth-child(3){display:none}
+ .ad-depth-ring{width:170px;height:170px;margin:-85px 0 0 -85px}
+ .ad-depth-ring-2{width:148px;height:148px;margin:-74px 0 0 -74px}
+ .ad-gate-depth{top:62px}
  .ad-gate-lock{height:112px;margin-top:22px}
  .ad-gate-pedestal{top:70px;height:56px;width:min(72%,250px);margin-left:calc(min(72%,250px)/-2)}
 }
@@ -430,6 +523,9 @@ html[data-theme="light"] .ad-gate-tag{color:#5b6b77}
 /* reduced motion: everything above falls still, nothing disappears */
 @media(prefers-reduced-motion:reduce){
  .ad-gate-floor,.ad-gate-shield,.ad-gate-dust i{animation:none!important}
+ /* the new 3-D scene keeps its geometry and loses only its motion */
+ .ad-depth-ring,.ad-depth-core,.ad-depth-spark,.ad-gate-shards i{animation:none!important}
+ .ad-depth-core{opacity:.8}
  .ad-gate-dust{display:none}
  .ad-gate-beams,.ad-cube,.ad-lock-ring,.ad-lock-body,.ad-gate-sub i,
  .ad-gate-pedestal i:nth-child(2),.ad-gate-pedestal i:nth-child(3),.ad-gate-pedestal i:nth-child(4),
@@ -996,6 +1092,18 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
  background:rgba(255,255,255,.04);color:var(--ad-text);font:inherit;font-size:13.5px}
 .cm-video-form input:focus{outline:2px solid rgba(22,201,149,.45);outline-offset:1px}
 .cm-video-form .cm-video-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cm-video-form .cm-video-optional{font-weight:600;color:var(--ad-muted);opacity:.9}
+.cm-video-form .cm-video-date-row input{flex:1 1 190px;max-width:230px}
+/* date fields paint their own glyph differently in each browser; keep it visible in both themes */
+.cm-video-form input[type="date"]{min-height:42px;padding-right:8px;color-scheme:dark}
+html[data-theme="light"] .cm-video-form input[type="date"]{color-scheme:light}
+.cm-video-form input[type="date"]::-webkit-calendar-picker-indicator{opacity:.75;cursor:pointer}
+.cm-video-form input[type="date"]:hover::-webkit-calendar-picker-indicator{opacity:1}
+.cm-video-form .cm-video-ghost{min-height:38px;padding:0 13px;border:1px solid var(--ad-line);background:transparent;
+ color:var(--ad-muted);font-weight:700;font-size:12px}
+.cm-video-form .cm-video-ghost:hover{border-color:rgba(22,201,149,.55);color:var(--ad-text)}
+html[data-theme="light"] .cm-video-form .cm-video-ghost{color:#42586a;background:#fff}
+html[data-theme="light"] .cm-video-form .cm-video-ghost:hover{border-color:rgba(15,127,112,.5);color:#123}
 .cm-video-form button{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--ad-teal);color:#04140f;
  font:inherit;font-weight:800;font-size:13px;cursor:pointer}
 .cm-video-form button[disabled]{opacity:.6;cursor:progress}
@@ -1381,6 +1489,23 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="ad-gate-grid"></div>
 <canvas class="ad-gate-rain" height="620" width="470"></canvas>
 <div class="ad-gate-beams"><i></i><i></i></div>
+<!-- Depth behind the lock: three rings at different distances, each with its own
+     face, so the turn reads as a sphere and not as a flat disc. -->
+<div class="ad-gate-depth">
+<i class="ad-depth-ring ad-depth-ring-1"></i>
+<i class="ad-depth-ring ad-depth-ring-2"></i>
+<i class="ad-depth-ring ad-depth-ring-3"></i>
+<i class="ad-depth-core"></i>
+<span class="ad-depth-spark ad-depth-spark-1"></span>
+<span class="ad-depth-spark ad-depth-spark-2"></span>
+<span class="ad-depth-spark ad-depth-spark-3"></span>
+</div>
+<!-- a lattice of thin 3-D boxes drifting through the card's space -->
+<div class="ad-gate-shards">
+<i><b></b><b></b><b></b><b></b><b></b><b></b></i>
+<i><b></b><b></b><b></b><b></b><b></b><b></b></i>
+<i><b></b><b></b><b></b><b></b><b></b><b></b></i>
+</div>
 <i class="ad-cube ad-cube-1"><b></b><b></b><b></b><b></b><b></b><b></b></i>
 <i class="ad-cube ad-cube-2"><b></b><b></b><b></b><b></b><b></b><b></b></i>
 <div class="ad-gate-scan"></div>
@@ -1560,9 +1685,15 @@ html,body{max-width:100%;overflow-x:hidden}
 <form class="cm-video-form" id="cms-video-form" novalidate>
 <label for="cms-video-url">ইউটিউবের লিংক</label>
 <input autocomplete="off" id="cms-video-url" inputmode="url" name="video-url" placeholder="https://www.youtube.com/watch?v=… বা https://youtu.be/…" required type="url">
+<label for="cms-video-date">ভিডিওটি প্রকাশের তারিখ <span class="cm-video-optional">(ঐচ্ছিক)</span></label>
+<div class="cm-video-row cm-video-date-row">
+<input aria-label="ভিডিওটি প্রকাশের তারিখ" id="cms-video-date" name="video-date" type="date" inputmode="numeric" autocomplete="off">
+<button id="cms-video-date-today" type="button" class="cm-video-ghost">আজ</button>
+<button id="cms-video-date-clear" type="button" class="cm-video-ghost">খালি করুন</button>
+</div>
 <div class="cm-video-row">
 <button id="cms-video-add" type="submit">যোগ করুন</button>
-<small>watch, youtu.be, shorts, live — যেকোনো রকম লিংক চলবে। যোগ করার পরই videos.html-এ সবার আগে দেখা যাবে; নতুন করে ডিপ্লয় করতে হবে না।</small>
+<small id="cms-video-date-note">খালি রাখলে ইউটিউব থেকে ভিডিওটির নিজের প্রকাশের তারিখ নিজেই নেওয়া হবে — না পাওয়া গেলে তারিখ ছাড়াই যুক্ত হবে, বানানো তারিখ লেখা হবে না। তারিখ সব জায়গায় বাংলাদেশ সময়ে দেখা যায়।</small>
 </div>
 <p class="admin-status" data-cms-video-message role="status" aria-live="polite"></p>
 </form>
@@ -1647,26 +1778,26 @@ html,body{max-width:100%;overflow-x:hidden}
 <form class="ad-editor" id="own-form" novalidate>
 <label class="ad-field">
 <span>শিরোনাম</span>
-<input id="own-title-input" maxlength="200" placeholder="লেখার শিরোনাম" required type="text">
+<input aria-label="শিরোনাম" id="own-title-input" maxlength="200" placeholder="লেখার শিরোনাম" required type="text">
 </label>
 <div class="ad-field-row">
 <label class="ad-field">
 <span>বিভাগ</span>
-<input id="own-kind" maxlength="80" placeholder="যেমন: নিজস্ব প্রবন্ধ · ইতিহাস" type="text">
+<input aria-label="বিভাগ" id="own-kind" maxlength="80" placeholder="যেমন: নিজস্ব প্রবন্ধ · ইতিহাস" type="text">
 </label>
 <label class="ad-field">
 <span>প্রকাশের সময় (ঐচ্ছিক)</span>
-<input id="own-publish-at" type="datetime-local">
+<input aria-label="প্রকাশের সময়" id="own-publish-at" type="datetime-local">
 <small>খালি রাখলে «প্রকাশ করুন» চাপার সাথে সাথেই সাইটে দেখা যাবে।</small>
 </label>
 </div>
 <label class="ad-field">
 <span>সংক্ষিপ্ত পরিচিতি (ঐচ্ছিক)</span>
-<input id="own-excerpt" maxlength="400" placeholder="তালিকায় যে এক-দুই লাইন দেখা যাবে; খালি রাখলে লেখার শুরু থেকে নেওয়া হবে" type="text">
+<input aria-label="সংক্ষিপ্ত পরিচিতি" id="own-excerpt" maxlength="400" placeholder="তালিকায় যে এক-দুই লাইন দেখা যাবে; খালি রাখলে লেখার শুরু থেকে নেওয়া হবে" type="text">
 </label>
 <label class="ad-field">
 <span>মূল উৎসের ঠিকানা (ঐচ্ছিক)</span>
-<input id="own-source" maxlength="400" placeholder="https://… — লেখাটি অন্য কোথাও প্রকাশিত হলে" type="text">
+<input aria-label="মূল উৎসের ঠিকানা" id="own-source" maxlength="400" placeholder="https://… — লেখাটি অন্য কোথাও প্রকাশিত হলে" type="text">
 </label>
 <div class="ad-field">
 <span>লেখা</span>
