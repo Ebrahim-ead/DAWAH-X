@@ -136,6 +136,11 @@ const server=http.createServer((req,res)=>{
   await offlinePage.goto(base+'hadith.html#/hadith2/bukhari/section/1');
   await offlinePage.waitForSelector('.hadith-card');
   await offlinePage.waitForFunction(()=>navigator.serviceWorker.getRegistration().then(r=>!!r?.active),null,{timeout:30000});
+  // An active worker is not yet a *controlling* one: activate() claims the open
+  // pages, and until that promise settles a reload is served by the network and
+  // never cached. Going offline after the claim is what the test means by
+  // "previously read", so wait for the controller, then reload.
+  await offlinePage.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:30000});
   await offlinePage.reload(); await offlinePage.waitForSelector('.hadith-card');
   await offlinePage.waitForFunction(async()=>!!(await caches.match('scripture-hadith-bukhari-1.json.gz')));
   await offlineContext.setOffline(true); await offlinePage.reload(); await offlinePage.waitForSelector('.hadith-card');
