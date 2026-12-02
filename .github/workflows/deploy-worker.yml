@@ -31,15 +31,23 @@ jobs:
         with:
           node-version: 20
       - name: Check the Cloudflare login is configured
+        id: creds
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          # Cloudflare-এর নিজের "Workers Builds" ইন্টিগ্রেশন এই রিপোতে চালু আছে:
+          # ai-worker/ বদলে push হলেই Worker নিজে থেকে ডিপ্লয় হয় (প্রমাণ: /version)।
+          # তাই সিক্রেট না থাকলে এই ওয়ার্কফ্লো লাল হয়ে পড়ে থাকার দরকার নেই — সে
+          # স্পষ্ট করে জানিয়ে দেয় কে ডিপ্লয় করছে, আর নিচের "প্রমাণ" ধাপটি তবু চলে,
+          # কারণ সেটি সিক্রেট ছাড়াই আসল Worker যাচাই করে।
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::দুটি সিক্রেট দরকার: CLOUDFLARE_API_TOKEN ও CLOUDFLARE_ACCOUNT_ID (Settings → Secrets and variables → Actions)।"
-            exit 1
+            echo "has=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=ডিপ্লয় Cloudflare নিজেই করছে::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID সিক্রেট নেই, তাই wrangler দিয়ে ডিপ্লয়ের ধাপগুলো বাদ যাচ্ছে। Cloudflare-এর Workers Builds push-এ নিজেই ডিপ্লয় করে; নিচের ধাপটি /version দেখে প্রমাণ দেবে। Settings → Secrets and variables → Actions-এ দুইটি সিক্রেট যোগ করলে এখান থেকেও ডিপ্লয় করা যাবে।"
+          else
+            echo "has=true" >> "$GITHUB_OUTPUT"
+            echo "সিক্রেট দুটি আছে।"
           fi
-          echo "সিক্রেট দুটি আছে।"
       - name: Show what will be deployed
         run: |
           node --check ai-worker/worker.mjs
@@ -47,7 +55,7 @@ jobs:
           grep -n "^const ROUTES" ai-worker/worker.mjs | cut -c1-200
       - name: Create every table the console needs (videos, own articles)
         # স্বয়ংক্রিয় push-এ কোনো input থাকে না — তখনও টেবিল তৈরি/নিশ্চিত হোক (idempotent)।
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.apply_video_table }}
+        if: ${{ steps.creds.outputs.has == 'true' && (github.event_name != 'workflow_dispatch' || inputs.apply_video_table) }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -55,13 +63,15 @@ jobs:
           # Same schema the console documents; idempotent, so a second run is a no-op.
           npx --yes wrangler@4 d1 execute dawahx_comments --remote --file=ai-worker/comments-schema.sql
       - name: Deploy the Worker
+        if: ${{ steps.creds.outputs.has == 'true' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 deploy
+      # সিক্রেট থাকুক বা না থাকুক — আসল Worker-এ রুটগুলো আছে কি না তা এখানেই দেখা হয়।
       - name: Prove the new routes are live
         run: |
-          sleep 5
+          sleep ${{ steps.creds.outputs.has == 'true' && 5 || 0 }}
           body=$(curl -fsS https://dawahx-assistant.www-mdrazu55555.workers.dev/version)
           echo "$body"
           for r in videos admin/videos own-articles; do

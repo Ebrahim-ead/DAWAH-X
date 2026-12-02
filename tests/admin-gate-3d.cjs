@@ -85,4 +85,17 @@ assert(/input\[type="date"\]\{min-height:44px/.test(page), 'the date field is 44
 assert(/id="cms-video-date-today"/.test(page) && /id="cms-video-date-clear"/.test(page), 'both shortcuts are present');
 assert(/aria-label="ভিডিওটি প্রকাশের তারিখ"/.test(page), 'the date field has a name for a screen reader');
 
+// --- 8. the deploy workflow is honest without the Cloudflare secrets ------
+// The Worker is deployed by Cloudflare's own Workers Builds on push (proved by
+// /version), so the wrangler workflow must not sit red when the secrets are
+// simply absent — it must say who deploys and still verify the live Worker.
+const deploy = read('.github/workflows/deploy-worker.yml');
+assert(/id: creds/.test(deploy), 'the deploy workflow reads its credentials into an output');
+assert(/has=false/.test(deploy), 'a missing secret is reported, not assumed');
+assert((deploy.match(/steps\.creds\.outputs\.has == 'true'/g) || []).length >= 3,
+  'the wrangler steps only run when the secrets exist');
+assert(/::notice/.test(deploy), 'it says which deploy is doing the work');
+assert(/Prove the new routes are live/.test(deploy) && !/if:.*Prove the new routes/.test(deploy),
+  'the live-route proof always runs, secrets or not');
+
 console.log('admin gate 3-D: layers, keyframes, pointer depth, reduced motion, phone and the secret boundary pass');
