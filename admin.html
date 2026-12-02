@@ -1347,8 +1347,6 @@ html:not([data-admin-auth="in"]) .admin-desk{display:flex;flex-direction:column;
 html:not([data-admin-auth="in"]) .admin-brief,
 html:not([data-admin-auth="in"]) .admin-head .admin-quote,
 html:not([data-admin-auth="in"]) .admin-head{display:none}
-html:not([data-admin-auth="in"]) #admin,
-html:not([data-admin-auth="in"]) .ad-main{min-height:100vh}
 html:not([data-admin-auth="in"]) .ad-main{display:block}
 html:not([data-admin-auth="in"]) .ad-body{display:block;padding-top:0}
 /* the scene behind the card is laid over the page, not placed in the grid */
@@ -1361,8 +1359,13 @@ html:not([data-admin-auth="in"]) .ad-gate-dust{position:fixed;pointer-events:non
 body.admin-unlocked .ad-gate-floor,body.admin-unlocked .ad-gate-fog,
 body.admin-unlocked .ad-gate-globe,body.admin-unlocked .ad-gate-shield,
 body.admin-unlocked .ad-gate-dust{display:none!important}
+/* The wrapper holds the card and the gap around it. It must NOT ask for a
+   screen of its own: it did, with `min-height:100dvh` on top of its own 5vh
+   padding, while the main below it asked for a screen too — and the two paddings
+   added up to the dead strip under the card (2026-12). The screen belongs to one
+   element only, `.ad-main`, further down. */
 html:not([data-admin-auth="in"]) .ad-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;
- min-height:100vh;min-height:100dvh;padding:clamp(18px,5vh,48px) 16px;max-width:100%}
+ padding:clamp(18px,5vh,48px) 16px;max-width:100%}
 html:not([data-admin-auth="in"]) .admin-gate-wrap{width:100%;max-width:420px}
 html:not([data-admin-auth="in"]) .admin-gate{width:100%;max-width:420px}
 /* the scene sits at the back: the card column is lifted above it */
@@ -1412,9 +1415,18 @@ html[data-admin-auth="in"] .ad-shell{min-height:100vh;min-height:100dvh}
 html:not([data-admin-auth="in"]) .ad-main,
 html:not([data-admin-auth="in"]) #admin{min-height:0}
 html:not([data-admin-auth="in"]) .ad-shell{align-items:start}
-/* the wrapper owns the screen, and the card is centred in it */
+/* The screen, owned by exactly one element. No vertical padding here: the
+   wrapper already carries the gutter, and a second vertical padding on a
+   `min-height:100dvh` box is how the page grew a dead strip of 8vh + 10vh under
+   the card. `box-sizing:border-box` makes this height exactly one screen. */
 html:not([data-admin-auth="in"]) .ad-main{display:grid;place-items:center;
-  padding:clamp(16px,4vh,40px) 16px;min-height:100vh;min-height:100dvh}
+  padding:0 16px;min-height:100vh;min-height:100dvh}
+/* A window shorter than the card: start at the top instead of centring, so the
+   password field and the button can never be pushed above the fold. */
+@media(max-height:680px){
+  html:not([data-admin-auth="in"]) .ad-main{place-items:start center;padding-block:10px}
+  html:not([data-admin-auth="in"]) .ad-wrap{padding-block:10px}
+}
 html:not([data-admin-auth="in"]) .admin-desk{min-height:0}
 
 /* 2. the scene around the card, back ------------------------------------- */
