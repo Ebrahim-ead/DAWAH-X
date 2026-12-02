@@ -155,19 +155,30 @@ const json = (route, status, body) => route.fulfill({
       await context.close();
     }
 
-    // Nothing published yet, and the Worker being down, both read as a plain
-    // sentence rather than an empty page.
-    for (const [label, handler] of [
-      ['empty', (route) => json(route, 200, { articles: [] })],
-      ['offline', (route) => json(route, 503, { error: 'unavailable' })],
-    ]) {
+    // Nothing published yet reads as one plain sentence in the list; the Worker
+    // being down reads as one plain sentence above it. Neither is a blank page.
+    {
       const context = await browser.newContext({ viewport: { width: 390, height: 850 }, serviceWorkers: 'block' });
-      await context.route('**/*', (route) => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : handler(route));
+      await context.route('**/*', (route) => new URL(route.request().url()).hostname === '127.0.0.1'
+        ? route.continue() : json(route, 200, { articles: [] }));
+      const page = await context.newPage();
+      await page.goto(base);
+      await page.locator('.own-empty').waitFor();
+      const text = await page.locator('.own-empty').textContent();
+      assert(text.trim().length > 10, 'empty: the list explains itself');
+      assert.equal(await page.locator('.own-card').count(), 0);
+      await context.close();
+    }
+    {
+      const context = await browser.newContext({ viewport: { width: 390, height: 850 }, serviceWorkers: 'block' });
+      await context.route('**/*', (route) => new URL(route.request().url()).hostname === '127.0.0.1'
+        ? route.continue() : json(route, 503, { error: 'unavailable' }));
       const page = await context.newPage();
       await page.goto(base);
       await page.locator('#own-status').filter({ hasText: /\S/ }).waitFor();
       const text = await page.locator('#own-status').textContent();
-      assert(text.trim().length > 10, `${label}: the page explains itself`);
+      assert(text.trim().length > 10, 'offline: the page explains itself');
+      assert.equal(await page.locator('#own-status').getAttribute('data-tone'), 'error');
       await context.close();
     }
 
