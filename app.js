@@ -43,20 +43,41 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
     opened, hovered or closed and the drawer needs nothing special. */}
  /* Ten labels on one line. The bundled Bengali font is narrower than the
     system fallback, so the row is measured and the type steps down (never
-    below 12.5px) until it clears the actions. Re-run after the web font
-    arrives and on resize; the drawer simply ignores --menu-fit. */
+    below 12.5px) until the bar's spare room is absorbed. Measuring the row
+    itself is pointless — it overflows while still in its own line box — so the
+    overflow is measured as the last link's edge against the actions, and on
+    the widest screens as the row's own spare width. Re-run on resize, on a
+    late web font, and whenever the bar's size changes; the drawer ignores
+    --menu-fit. */
  {const nav=$("menu");
   if(nav){
    const fit=()=>{
     nav.style.removeProperty("--menu-fit");
     if(innerWidth<1100)return;
     const link=nav.querySelector("a");if(!link)return;
+    const acts=nav.parentElement&&nav.parentElement.querySelector(".acts");
     const base=parseFloat(getComputedStyle(link).fontSize)||15;
     let size=base;
-    for(let step=0;step<14&&nav.scrollWidth>nav.clientWidth+1;step+=1){size-=0.5;if(size<12.5)break;nav.style.setProperty("--menu-fit",size+"px")}
+    for(let step=0;step<16;step+=1){
+     const last=nav.lastElementChild,room=acts?acts.getBoundingClientRect().left-nav.getBoundingClientRect().right:0;
+     const tight=last&&acts?last.getBoundingClientRect().right>acts.getBoundingClientRect().left-4:false;
+     const narrow=innerWidth>=1560&&nav.scrollWidth>nav.clientWidth+1;
+     if(!tight&&!narrow)break;
+     size-=0.5;if(size<12.5){size=12.5;nav.style.setProperty("--menu-fit",size+"px");break}
+     nav.style.setProperty("--menu-fit",size+"px");
+     if(!room&&!narrow)break;
+    }
    };
    fit();addEventListener("resize",fit,{passive:true});
+   // The web font can arrive after the first measurement, and swapping it
+   // changes every label's width. Watch the bar itself so the row is measured
+   // again whenever its content box changes, whatever caused the change.
+   addEventListener("load",fit);
    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+   if(typeof ResizeObserver==="function"){
+    let queued=0;
+    new ResizeObserver(()=>{if(queued)return;queued=requestAnimationFrame(()=>{queued=0;fit()})}).observe(nav.parentElement||nav);
+   }
   }}
 
 /* ---- লেখার লিংক কপি (উত্তরের পেজে) ---- */

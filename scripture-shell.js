@@ -35,4 +35,37 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); burger.focus(); } });
     window.addEventListener('resize', function () { if (window.innerWidth >= 1100 && menu.classList.contains('open')) setMenu(false); });
   }
+  /* Ten labels on one line (the «উত্তর» dropdown is gone). The bundled Bengali
+     font is narrower than the system fallback, so the row is measured and the
+     type steps down — never below 12.5px — until the last link clears the
+     actions. app.js does the same on the other pages; this copy keeps the
+     readers' own shell script-independent of it. */
+  if (menu) {
+    var fit = function () {
+      menu.style.removeProperty('--menu-fit');
+      if (window.innerWidth < 1100) return;
+      var link = menu.querySelector('a'); if (!link) return;
+      var acts = menu.parentElement && menu.parentElement.querySelector('.acts');
+      var size = parseFloat(getComputedStyle(link).fontSize) || 15;
+      for (var step = 0; step < 16; step += 1) {
+        var tight = acts && menu.lastElementChild && menu.lastElementChild.getBoundingClientRect().right > acts.getBoundingClientRect().left - 4;
+        var narrow = window.innerWidth >= 1560 && menu.scrollWidth > menu.clientWidth + 1;
+        if (!tight && !narrow) break;
+        size = Math.max(12.5, size - 0.5);
+        menu.style.setProperty('--menu-fit', size + 'px');
+        if (size === 12.5) break;
+      }
+    };
+    fit();
+    window.addEventListener('resize', fit, { passive: true });
+    window.addEventListener('load', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    if (typeof ResizeObserver === 'function') {
+      var queued = 0;
+      new ResizeObserver(function () {
+        if (queued) return;
+        queued = requestAnimationFrame(function () { queued = 0; fit(); });
+      }).observe(menu.parentElement || menu);
+    }
+  }
 })();
