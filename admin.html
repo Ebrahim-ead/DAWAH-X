@@ -28,6 +28,17 @@
 .admin-actions .ok{border-color:#3f9a63;color:#8ee9b0}
 .admin-actions .no{border-color:#a1543f;color:#ffb3a1}
 .admin-empty{color:var(--muted)}
+.admin-diag{margin:18px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--card);font-size:13.5px;line-height:1.7}
+.admin-diag summary{cursor:pointer;color:var(--gold2);font-weight:700}
+.admin-diag[open] summary{margin-bottom:8px}
+.admin-diag-row{display:flex;gap:10px;flex-wrap:wrap;padding:5px 0;border-top:1px solid rgba(255,255,255,.06)}
+.admin-diag-row:first-of-type{border-top:0}
+.admin-diag-label{flex:0 0 auto;min-width:170px;color:var(--muted)}
+.admin-diag-value{flex:1 1 220px;overflow-wrap:anywhere}
+.admin-diag-value[data-tone="ok"]{color:#7fe0a2}
+.admin-diag-value[data-tone="warn"]{color:#ffd56a}
+.admin-diag-value[data-tone="bad"]{color:#ff9c8a}
+.admin-diag-help{margin:10px 0 0;color:var(--muted);font-size:12.5px}
 @media(prefers-color-scheme:light){html[data-theme="light"] .admin-card h3{color:#0b2130}}
 </style>
 </head>
@@ -44,6 +55,13 @@
 <p class="admin-status" data-admin-status role="status" aria-live="polite"></p>
 </form>
 
+<details class="admin-diag" id="admin-diagnostics" hidden>
+<summary>সংযোগ পরীক্ষা — কিছু কাজ না করলে এখানে দেখুন</summary>
+<div data-admin-diag-body></div>
+<p class="admin-diag-help">এটি আপনার Worker-এ সরাসরি ছোট ছোট অনুরোধ পাঠিয়ে দেখায় কোন ধাপে সমস্যা। কোনো পাঠকের লেখা এখানে আসে না। পাসওয়ার্ড দিয়ে ঢোকার পর স্বয়ংক্রিয়ভাবে চলে; আবার চালাতে চাইলে নিচের বোতাম।</p>
+<button id="admin-diagnose" type="button">আবার পরীক্ষা করুন</button>
+</details>
+
 <div hidden id="admin-panel">
 <div class="admin-tabs" role="group" aria-label="বিভাগ">
 <button aria-pressed="true" data-mode="comments" type="button">মন্তব্য</button>
@@ -54,6 +72,7 @@
 <div id="admin-list"></div>
 </div>
 </main></section>
+<script src="admin-diagnostics.js" defer></script>
 <script src="admin.js" defer></script>
 </body>
 </html>

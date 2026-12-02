@@ -17,6 +17,7 @@
   const submitBtn = document.getElementById('sw-submit');
   const statusEl = form.querySelector('[data-submit-status]');
   const countEl = form.querySelector('[data-submit-count]');
+  const progressEl = form.querySelector('[data-submit-progress]');
   const MIN = 500, MAX = 20000;
 
   const TEXTS = {
@@ -37,13 +38,47 @@
     if (!statusEl) return;
     statusEl.textContent = text || '';
     statusEl.dataset.tone = tone || '';
+    // Re-trigger the small entrance so a repeated message still feels new.
+    if (text && !reduceMotion) {
+      statusEl.classList.remove('is-fresh');
+      void statusEl.offsetWidth;
+      statusEl.classList.add('is-fresh');
+    }
+    if (tone === 'error' && !reduceMotion) {
+      form.classList.remove('is-error');
+      void form.offsetWidth;
+      form.classList.add('is-error');
+      window.setTimeout(() => form.classList.remove('is-error'), 700);
+    }
   }
+
+  // The counter and the little progress bar both glide to their new value
+  // instead of jumping, so the reader sees how close the text is to the
+  // minimum length. Numbers are still plain text (toLocaleString only).
+  const bn = new Intl.NumberFormat('bn-BD');
+  let shownChars = 0;
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
 
   function updateCount() {
     if (!countEl || !bodyEl) return;
     const used = bodyEl.value.length;
-    countEl.textContent = `${used} / ${MAX} অক্ষর`;
     countEl.dataset.tone = used > 0 && used < MIN ? 'low' : used >= MIN ? 'ok' : '';
+    const paint = value => {
+      countEl.textContent = `${bn.format(Math.round(value))} / ${bn.format(MAX)} অক্ষর`;
+    };
+    const from = shownChars;
+    shownChars = used;
+    if (!progressEl) progressEl.style.setProperty('--read-progress', Math.min(1, used / MIN).toFixed(3));
+    countEl.setAttribute('aria-label', `${bn.format(used)} অক্ষর লেখা হয়েছে, সর্বনিম্ন ${bn.format(MIN)}, সর্বোচ্চ ${bn.format(MAX)}`);
+    if (reduceMotion || from === used) return paint(used);
+    const started = performance.now();
+    const run = now => {
+      const t = Math.min(1, (now - started) / 260);
+      paint(from + (used - from) * easeOut(t));
+      if (t < 1 && shownChars === used) requestAnimationFrame(run);
+    };
+    requestAnimationFrame(run);
   }
   bodyEl?.addEventListener('input', updateCount);
   updateCount();
@@ -61,7 +96,8 @@
     if (body.length > MAX) return say(TEXTS.long, 'error');
     if (!ownEl?.checked) return say(TEXTS.consent, 'error');
 
-    if (submitBtn) submitBtn.disabled = true;
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.busy = ''; }
+    form.setAttribute('aria-busy', 'true');
     say(TEXTS.sending, 'info');
     try {
       const res = await fetch(endpoint, {
@@ -90,7 +126,8 @@
     } catch (_) {
       say(navigator.onLine === false ? TEXTS.offline : TEXTS.failed, 'error');
     } finally {
-      if (submitBtn) submitBtn.disabled = false;
+      if (submitBtn) { submitBtn.disabled = false; delete submitBtn.dataset.busy; }
+      form.removeAttribute('aria-busy');
     }
   });
 })();

@@ -1499,6 +1499,14 @@ body.read-focus header.top,body.read-focus .site-clockbar,body.read-focus footer
 .comments-form input:focus-visible,.comments-form textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-color:var(--gold)}
 .comments-form button[type="submit"]{justify-self:start;min-height:44px;padding:10px 20px;border:0;border-radius:9px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#08131a;font:inherit;font-weight:800;cursor:pointer}
 .comments-form button[type="submit"]:disabled{opacity:.6;cursor:default}
+/* পাঠানোর সময় ঘুরানো চাকা, আর নতুন বার্তা এলে হালকা পপ */
+.comments-form button[type="submit"]{position:relative;overflow:hidden;transition:transform .2s ease,box-shadow .3s ease,filter .3s ease}
+.comments-form button[type="submit"]:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 24px rgba(245,184,28,.28)}
+.comments-form button[type="submit"]:active:not(:disabled){transform:translateY(0) scale(.985)}
+.comments-form button[type="submit"][data-busy]{padding-right:34px;filter:saturate(.65)}
+.comments-form button[type="submit"][data-busy]::after{content:"";position:absolute;right:12px;top:50%;width:13px;height:13px;margin-top:-6.5px;border-radius:50%;border:2px solid rgba(8,19,26,.3);border-top-color:#08131a;animation:peSpin .7s linear infinite}
+.comments-status.is-fresh{animation:pePop .42s cubic-bezier(.2,.9,.25,1.1) both}
+@media(prefers-reduced-motion:reduce){.comments-form button[type="submit"]{transition:none}.comments-form button[type="submit"]:hover:not(:disabled){transform:none;box-shadow:none}.comments-form button[type="submit"][data-busy]::after{animation:none}}
 /* The honeypot stays out of sight for people and out of the tab order for
    keyboards; bots that fill every field are rejected on the server. */
 .comments-honey{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -1533,3 +1541,180 @@ html[data-theme="light"] .comment{background:rgba(9,40,58,.03)}
 .submit-rules h2{margin:0 0 8px;font-size:16px;color:var(--gold2)}
 .submit-rules ul{margin:0;padding-inline-start:20px;color:var(--muted);font-size:13.5px;line-height:1.9}
 html[data-theme="light"] .submit-intro h1{color:#0b2130}
+
+/* ===== পাঠকের পাতা: জমা দেওয়ার ফর্ম ও পরিচালনার পাতার অ্যানিমেশন স্তর =====
+   কেবল দৃশ্যমান সাজসজ্জা। কোনো ফর্ম ফিল্ড, নাম বা আইডি বদলায় না; সব অ্যানিমেশন
+   prefers-reduced-motion মেনে চলে এবং রঙ-ভেরিয়েবল দিয়েই থিমের সাথে মেলে। */
+.submit-writing,.submit-form,.admin{--pe:#f5b81c;--pe-2:#28cbb1;--pe-soft:rgba(245,184,28,.16);--pe-soft2:rgba(40,203,177,.14)}
+html[data-theme="light"] .submit-writing,html[data-theme="light"] .submit-form,html[data-theme="light"] .admin{--pe:#a06f06;--pe-2:#0f7f70;--pe-soft:rgba(160,111,6,.1);--pe-soft2:rgba(15,127,112,.1)}
+
+/* --- ভূমিকা: dribbble-ধাঁচের ঢেউ, ঝিলিক ও জ্বলজ্বলে শিরোনাম --- */
+.submit-intro{position:relative;padding:clamp(18px,3vw,30px) 0 4px;isolation:isolate}
+.submit-intro::before{content:"";position:absolute;z-index:-1;left:-6%;right:-6%;top:-40%;height:170%;pointer-events:none;
+  background:radial-gradient(52% 60% at 22% 32%,var(--pe-soft),transparent 70%),radial-gradient(46% 58% at 82% 62%,var(--pe-soft2),transparent 72%);
+  filter:blur(6px);animation:peAurora 24s ease-in-out infinite alternate}
+.submit-intro::after{content:"";position:absolute;z-index:-1;left:-6%;right:-6%;bottom:-10px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--pe),var(--pe-2),transparent);opacity:.45;
+  transform:scaleX(.2);transform-origin:left;animation:peRule 1.1s .1s cubic-bezier(.2,.8,.25,1) both}
+.submit-kicker{position:relative;display:inline-flex;align-items:center;gap:9px;animation:peIn .7s .05s ease both}
+.submit-kicker::before{content:"";width:26px;height:1px;background:linear-gradient(90deg,transparent,var(--pe));animation:peLine 1.1s .2s ease both}
+.submit-kicker::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--pe);box-shadow:0 0 0 0 var(--pe);animation:peBeat 2.6s 1.2s ease-in-out infinite}
+.submit-intro h1{background-image:linear-gradient(96deg,currentColor 42%,var(--pe) 52%,var(--pe-2) 60%,currentColor 70%);
+  background-size:260% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:peIn .8s .12s ease both,peSheen 7s 1.1s ease-in-out infinite}
+html[data-theme="light"] .submit-intro h1{-webkit-text-fill-color:transparent}
+.submit-intro p{animation:peIn .8s ease both}
+.submit-intro p:nth-of-type(1){animation-delay:.2s}
+.submit-intro p:nth-of-type(2){animation-delay:.28s}
+
+/* --- ফর্ম: ফিল্ডে ফিল্ডে নতুন করে ঢোকে, হোভারে হালকা ভেসে ওঠে --- */
+.submit-form{position:relative}
+.submit-row{position:relative;animation:peIn .62s ease both}
+.submit-row:nth-child(1){animation-delay:.16s}.submit-row:nth-child(2){animation-delay:.24s}
+.submit-row:nth-child(3){animation-delay:.32s}.submit-row:nth-child(4){animation-delay:.4s}
+.submit-row:nth-child(5){animation-delay:.48s}
+.submit-row label{transition:color .25s ease}
+.submit-row:focus-within label{color:var(--pe)}
+.submit-row>small{transition:opacity .3s ease,transform .3s ease}
+.submit-row:focus-within>small{opacity:.95;transform:translateX(2px)}
+/* ইনপুটের নিচে বয়ে যাওয়া আলোর রেখা */
+.submit-row input,.submit-row select{background-image:linear-gradient(90deg,var(--pe),var(--pe-2));
+  background-repeat:no-repeat;background-position:left bottom;background-size:0% 2px;
+  transition:border-color .25s ease,box-shadow .3s ease,background-color .3s ease,background-size .5s cubic-bezier(.2,.8,.25,1)}
+.submit-row input:focus,.submit-row select:focus{background-size:100% 2px}
+.submit-row input:hover,.submit-row textarea:hover,.submit-row select:hover{border-color:color-mix(in srgb,var(--pe) 45%,var(--line))}
+.submit-row input:disabled,.submit-row textarea:disabled,.submit-row select:disabled{opacity:.6}
+/* লেখার বাক্সের নিজস্ব আলো, অক্ষর গোনার সাথে সাথে নড়ে যায় */
+.submit-row textarea{background-image:linear-gradient(180deg,rgba(245,184,28,.05),transparent 22%)}
+.submit-row:has(textarea){position:relative}
+.submit-count{transition:color .25s ease,transform .25s ease}
+.submit-count[data-tone="low"]{color:#ffb3a1}
+.submit-count[data-tone="ok"]{color:#7fe0a2;transform:translateY(-1px)}
+.submit-count[data-tone="ok"]::before{content:"✓ ";font-weight:800}
+/* অক্ষর গণনার পাশে সরু অগ্রগতির রেখা: প্রথম ৫০০ অক্ষর পর্যন্ত ভরে ওঠে */
+.submit-progress{position:relative;height:4px;margin:2px 0 0;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.07)}
+.submit-progress::before{content:"";position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(90deg,var(--pe),var(--pe-2));transform-origin:left;transform:scaleX(var(--read-progress,0));
+  transition:transform .4s cubic-bezier(.2,.8,.25,1)}
+.submit-progress::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:peSweep 2.6s 1s ease-in-out infinite}
+.submit-row:has(.submit-count[data-tone="ok"]) .submit-progress::after{opacity:1}
+html[data-theme="light"] .submit-progress{background:rgba(9,40,58,.1)}
+/* ভুল থাকলে ফর্মটি হালকা কেঁপে ওঠে, যাতে চোখ সাথে সাথে সেখানে যায় */
+.submit-form.is-error{animation:peShake .42s cubic-bezier(.36,.07,.19,.97) both}
+/* নিশ্চয়ন ঘর: টিক দিলে হালকা সবুজ আভা */
+.submit-consent{position:relative;padding:10px 12px;border:1px solid transparent;border-radius:11px;transition:border-color .3s ease,background .3s ease,transform .3s ease;animation:peIn .62s .56s ease both}
+.submit-consent:hover{background:rgba(255,255,255,.02)}
+.submit-consent input{accent-color:var(--pe);transition:transform .2s ease}
+.submit-consent input:checked{transform:scale(1.12)}
+.submit-consent:has(input:checked){border-color:rgba(127,224,162,.35);background:rgba(127,224,162,.06)}
+.submit-consent:has(input:checked) span{color:#c8f2d8}
+html[data-theme="light"] .submit-consent:has(input:checked) span{color:#125f36}
+/* বোতাম: ঢেউ খেলানো শাইন, চাপলে টিপে বসা, পাঠানোর সময় ঘুরানো চাকা */
+.submit-actions{align-items:center}
+.submit-actions button{position:relative;overflow:hidden;isolation:isolate;transition:transform .2s ease,box-shadow .3s ease,filter .3s ease;animation:peIn .62s .64s ease both}
+.submit-actions button::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.55) 45%,transparent 62%);
+  transform:translateX(-120%);transition:transform .7s cubic-bezier(.2,.8,.25,1)}
+.submit-actions button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 30px rgba(245,184,28,.3)}
+.submit-actions button:hover:not(:disabled)::before{transform:translateX(120%)}
+.submit-actions button:active:not(:disabled){transform:translateY(0) scale(.985)}
+.submit-actions button:disabled{filter:saturate(.6)}
+.submit-actions button[data-busy]::after{content:"";position:absolute;right:11px;top:50%;width:13px;height:13px;margin-top:-6.5px;border-radius:50%;
+  border:2px solid rgba(8,19,26,.3);border-top-color:#08131a;animation:peSpin .7s linear infinite}
+.submit-actions button[data-busy]{padding-right:32px}
+/* বার্তা: নতুন অবস্থায় একবার ঢুকে আসে */
+.submit-status{min-height:1.6em;transition:color .25s ease}
+.submit-status.is-fresh{animation:pePop .42s cubic-bezier(.2,.9,.25,1.1) both}
+.submit-status[data-tone="ok"]::before{content:"✓ ";font-weight:800}
+.submit-status[data-tone="error"]::before{content:"! ";font-weight:800}
+.submit-rules{animation:peIn .7s .7s ease both;transition:border-color .3s ease,box-shadow .3s ease}
+.submit-rules:hover{border-color:color-mix(in srgb,var(--pe) 40%,var(--line));box-shadow:0 10px 26px rgba(0,0,0,.18)}
+
+/* --- পরিচালনার পাতা: পাসওয়ার্ড গেট, ট্যাব, তালিকা --- */
+.admin-wrap{position:relative}
+.admin h1{background-image:linear-gradient(96deg,currentColor 44%,var(--pe) 54%,var(--pe-2) 62%,currentColor 72%);
+  background-size:260% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:peIn .8s ease both,peSheen 8s 1.2s ease-in-out infinite}
+.admin-wrap>.submit-intro{animation:peIn .8s .1s ease both}
+.admin-gate{position:relative;padding:clamp(16px,2.6vw,22px);border:1px solid var(--line);border-radius:16px;
+  background:linear-gradient(160deg,rgba(255,255,255,.035),rgba(255,255,255,.008));overflow:hidden;
+  animation:peIn .7s .16s ease both;transition:border-color .3s ease,box-shadow .35s ease}
+.admin-gate::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--pe),var(--pe-2),transparent);opacity:.7;
+  transform:scaleX(.3);transform-origin:left;animation:peRule 1.2s .3s cubic-bezier(.2,.8,.25,1) both}
+.admin-gate::after{content:"";position:absolute;width:220px;height:220px;right:-70px;top:-90px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,var(--pe-soft),transparent 70%);animation:peFloat 12s ease-in-out infinite alternate}
+.admin-gate:hover{border-color:color-mix(in srgb,var(--pe) 40%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.2)}
+.admin-gate input{transition:border-color .25s ease,box-shadow .3s ease,background .3s ease}
+.admin-gate input:hover{border-color:color-mix(in srgb,var(--pe) 45%,var(--line))}
+.admin-gate button{position:relative;overflow:hidden;isolation:isolate;transition:transform .2s ease,box-shadow .3s ease,filter .3s ease}
+.admin-gate button::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.55) 46%,transparent 64%);transform:translateX(-120%);transition:transform .7s cubic-bezier(.2,.8,.25,1)}
+.admin-gate button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 12px 30px rgba(245,184,28,.3)}
+.admin-gate button:hover:not(:disabled)::before{transform:translateX(120%)}
+.admin-gate button:active:not(:disabled){transform:translateY(0) scale(.985)}
+.admin-gate button:disabled{filter:saturate(.55)}
+.admin-gate.is-error{animation:peShake .42s cubic-bezier(.36,.07,.19,.97) both;border-color:#a1543f}
+.admin-gate.is-error::before{background:linear-gradient(90deg,transparent,#ff9c8a,transparent)}
+.admin-status.is-fresh{animation:pePop .42s cubic-bezier(.2,.9,.25,1.1) both}
+.admin-status[data-tone="info"]::after{content:"";display:inline-block;width:.62em;height:.62em;margin-left:.45em;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;vertical-align:-.05em;animation:peSpin .8s linear infinite}
+#admin-panel{animation:pePanel .6s cubic-bezier(.2,.8,.25,1) both}
+.admin-tabs{gap:8px}
+.admin-tabs button{position:relative;overflow:hidden;transition:transform .2s ease,border-color .25s ease,color .25s ease,background .25s ease}
+.admin-tabs button::after{content:"";position:absolute;left:50%;right:50%;bottom:0;height:2px;background:linear-gradient(90deg,var(--pe),var(--pe-2));transition:left .35s ease,right .35s ease;border-radius:2px}
+.admin-tabs button:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--pe) 50%,var(--line))}
+.admin-tabs button:hover::after,.admin-tabs button[aria-pressed="true"]::after{left:12px;right:12px}
+.admin-tabs button[aria-pressed="true"]{background:var(--pe-soft)}
+.admin-tabs button:active{transform:scale(.97)}
+.admin-card{position:relative;overflow:hidden;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease}
+.admin-card.is-fresh{animation:peCard .5s cubic-bezier(.2,.8,.25,1) both}
+.admin-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--pe),var(--pe-2));opacity:.55;transform:scaleY(0);transform-origin:top;transition:transform .4s cubic-bezier(.2,.8,.25,1)}
+.admin-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--pe) 40%,var(--line));box-shadow:0 16px 34px rgba(0,0,0,.22)}
+.admin-card:hover::before{transform:scaleY(1)}
+.admin-card h3{transition:color .25s ease}
+.admin-card:hover h3{color:var(--pe)}
+.admin-card:nth-child(1){animation-delay:.02s !important}.admin-card:nth-child(2){animation-delay:.07s !important}.admin-card:nth-child(3){animation-delay:.12s !important}
+.admin-card:nth-child(4){animation-delay:.17s !important}.admin-card:nth-child(5){animation-delay:.22s !important}.admin-card:nth-child(6){animation-delay:.27s !important}
+.admin-card:nth-child(n+7){animation-delay:.3s !important}
+.admin-actions button{position:relative;overflow:hidden;transition:transform .18s ease,border-color .25s ease,background .25s ease,color .25s ease,box-shadow .25s ease}
+.admin-actions button:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,0,0,.22)}
+.admin-actions button:active{transform:scale(.97)}
+.admin-actions button.ok:hover{background:rgba(63,154,99,.16)}
+.admin-actions button.no:hover{background:rgba(161,84,63,.16)}
+.admin-empty{animation:pePop .5s ease both}
+
+/* --- কী-ফ্রেম ও হ্রাসকৃত গতি --- */
+@keyframes peAurora{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(2%,-2%,0) scale(1.06)}100%{transform:translate3d(-2%,2%,0) scale(1.02)}}
+@keyframes peRule{from{transform:scaleX(.2);opacity:.2}to{transform:scaleX(1);opacity:.45}}
+@keyframes peLine{from{width:0;opacity:0}to{width:26px;opacity:1}}
+@keyframes peIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pePop{0%{opacity:0;transform:translateY(6px) scale(.985)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes pePanel{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes peCard{from{opacity:0;transform:translateY(16px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes peSheen{0%,72%{background-position:100% 0}88%,100%{background-position:-40% 0}}
+@keyframes peBeat{0%,100%{box-shadow:0 0 0 0 var(--pe-soft)}45%{box-shadow:0 0 0 7px rgba(245,184,28,0)}}
+@keyframes peFloat{0%{transform:translate3d(0,0,0) scale(.9);opacity:.7}100%{transform:translate3d(-26px,22px,0) scale(1.15);opacity:1}}
+@keyframes peSpin{to{transform:rotate(360deg)}}
+@keyframes peSweep{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
+@keyframes peShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}100%{transform:translateX(0)}}
+/* ছোট পর্দায় আলোর ঢেউ হালকা, ভারী ছায়া বন্ধ */
+@media(max-width:700px){
+ .submit-intro::before{opacity:.7;filter:blur(4px)}
+ .submit-actions button:hover:not(:disabled),.admin-gate button:hover:not(:disabled),.admin-card:hover{transform:none;box-shadow:none}
+ .admin-gate::after{width:150px;height:150px}
+}
+@media(prefers-reduced-motion:reduce){
+ .submit-intro::before,.submit-intro::after,.submit-kicker,.submit-kicker::before,.submit-kicker::after,
+ .submit-intro h1,.submit-intro p,.submit-row,.submit-consent,.submit-actions button,.submit-rules,
+ .admin h1,.admin-wrap>.submit-intro,.admin-gate,.admin-gate::before,.admin-gate::after,#admin-panel,
+ .admin-card,.admin-card.is-fresh,.admin-empty,.submit-status.is-fresh,.admin-status.is-fresh{animation:none!important}
+ .submit-intro h1,.admin h1{-webkit-text-fill-color:currentColor;background:none}
+ .submit-row,.submit-consent,.submit-row input,.submit-row textarea,.submit-row select,.submit-count,.submit-progress,
+ .submit-actions button,.submit-actions button::before,.submit-rules,.submit-row label,.submit-row>small,
+ .admin-gate,.admin-tabs button,.admin-tabs button::after,.admin-card,.admin-card::before,.admin-card h3,
+ .admin-actions button{transition:none!important}
+ .submit-actions button:hover:not(:disabled),.submit-actions button:hover:not(:disabled)::before,
+ .admin-tabs button:hover,.admin-card:hover,.admin-actions button:hover,.submit-count[data-tone="ok"],
+ .submit-consent input:checked,.submit-row:focus-within>small{transform:none!important}
+ .submit-actions button[data-busy]::after,.admin-status[data-tone="info"]::after,.submit-progress::after{animation:none!important}
+ .submit-progress::before{transition:none!important}
+}

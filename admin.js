@@ -35,6 +35,21 @@
     if (!target) return;
     target.textContent = text || '';
     target.dataset.tone = tone || '';
+    // Re-run the entrance animation so a repeated message still reads as new.
+    if (text) {
+      target.classList.remove('is-fresh');
+      void target.offsetWidth;
+      target.classList.add('is-fresh');
+    }
+  }
+
+  // A wrong password shakes the gate once; the motion is purely decorative.
+  function shakeGate() {
+    if (!gate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    gate.classList.remove('is-error');
+    void gate.offsetWidth;
+    gate.classList.add('is-error');
+    window.setTimeout(() => gate.classList.remove('is-error'), 700);
   }
 
   async function call(path, payload) {
@@ -73,6 +88,7 @@
   function card(title, meta, text, actions) {
     const wrap = document.createElement('article');
     wrap.className = 'admin-card';
+    wrap.classList.add('is-fresh');
     const head = document.createElement('h3');
     head.textContent = title;
     const info = document.createElement('p');
@@ -185,6 +201,7 @@
       if (error.code === 'incorrect') {
         panel.hidden = true;
         password = '';
+        shakeGate();
         say(gateStatus, 'পাসওয়ার্ড ঠিক নয়।', 'error');
         return;
       }
@@ -205,6 +222,7 @@
     password = passwordEl.value;
     if (!password) return say(gateStatus, 'পাসওয়ার্ড দিন।', 'error');
     enterBtn.disabled = true;
+    enterBtn.dataset.busy = '';
     say(gateStatus, 'যাচাই করা হচ্ছে…', 'info');
     try {
       await call('/admin/comments', { action: 'list', status: 'pending' });
@@ -215,9 +233,11 @@
       await load();
     } catch (error) {
       password = '';
+      if (error.code !== 'rate_limit') shakeGate();
       say(gateStatus, error.code === 'incorrect' ? 'পাসওয়ার্ড ঠিক নয়।' : error.code === 'rate_limit' ? 'অনেকবার চেষ্টা হয়েছে; একটু পরে আবার করুন।' : 'সংযোগ করা যায়নি।', 'error');
     } finally {
       enterBtn.disabled = false;
+      delete enterBtn.dataset.busy;
     }
   });
 
