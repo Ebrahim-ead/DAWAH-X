@@ -1,0 +1,28 @@
+; ─────────────────────────────────────────────────────────────────────────────
+; DAWAH X — dawahx.so
+; GitHub Pages-এর জন্য DNS রেকর্ড (Cloudflare-এ Import বোতামে ব্যবহার করুন)
+;
+; সাইট: https://ebrahim-ead.github.io/DAWAH-X/  →  https://dawahx.so/
+; হোস্টিং: GitHub Pages। IP চারটি GitHub Pages-এর স্থায়ী ঠিকানা।
+;
+; ⚠️ ইম্পোর্টের পর দেখে নিন: প্রতিটা রেকর্ডের Proxy status = "DNS only"
+;    (ধূসর মেঘ)। কমলা/Proxied হলে GitHub SSL সার্টিফিকেট নিতে পারবে না,
+;    সাইট "Not secure" দেখাবে।
+; ─────────────────────────────────────────────────────────────────────────────
+
+$TTL 1
+
+; রুট ডোমেইন — চারটি A রেকর্ড (GitHub Pages)
+dawahx.so.	1	IN	A	185.199.108.153
+dawahx.so.	1	IN	A	185.199.109.153
+dawahx.so.	1	IN	A	185.199.110.153
+dawahx.so.	1	IN	A	185.199.111.153
+
+; www — GitHub Pages-এর হোস্টনেমে CNAME (কোনো পাথ নয়, শুধু হোস্ট)
+www.dawahx.so.	1	IN	CNAME	ebrahim-ead.github.io.
+
+; IPv6 (ঐচ্ছিক — চাইলে এই চারটি লাইন মুছে দিতে পারেন)
+dawahx.so.	1	IN	AAAA	2606:50c0:8000::153
+dawahx.so.	1	IN	AAAA	2606:50c0:8001::153
+dawahx.so.	1	IN	AAAA	2606:50c0:8002::153
+dawahx.so.	1	IN	AAAA	2606:50c0:8003::153
