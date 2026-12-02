@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   setAttribute(){} focus(){} addEventListener(name,fn){this.listeners[name]=fn} querySelectorAll(){return []}
  }
  const body=new Element('body'),head=new Element('head'),panel=new Element('aside'),chat=new Element('div'),form=new Element('form'),input=new Element('textarea'),send=new Element('button'),close=new Element('button');
- panel.querySelector=s=>({'.dxa-chat':chat,'form':form,'textarea':input,'.dxa-close':close})[s];form.querySelector=()=>send;
+ panel.querySelector=s=>({'.dxa-chat':chat,'form':form,'textarea':input,'.dxa-close':close,'.dxa-log-toggle':new Element('input'),'.dxa-log-status':new Element('span')})[s];form.querySelector=()=>send;
  const document={currentScript:{src:'https://example.test/DAWAH-X/assistant.js'},head,body,createElement:tag=>tag==='aside'?panel:new Element(tag)};
  let calls=0,quota=false,quote=false,abstain=false;const fetch=async(_url,options)=>{calls++;const payload=JSON.parse(options.body);if(!payload.lookupComplete)return Response.json({needs_sources:true,all_sources:true});
   if(abstain)return Response.json({answer:'পর্যাপ্ত তথ্য পাওয়া যায়নি',grounded:false,sources:[],candidates:[{number:1,title:'সম্ভাব্য লেখা',key:'1289166d87d0da'},{number:2,title:'bad link',key:'../../malicious'}]});

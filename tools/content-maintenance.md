@@ -1,0 +1,7 @@
+# Content review and outage snapshots
+
+Run `node tools/audit-duplicate-texts.cjs > duplicate-review.json` to produce a local review list of exact stored HTML matches **within a source**. Each candidate retains all keys, titles, dates and original URLs. A matching body alone does not prove two items are the same publication: question contexts, titles, dates, URL forms or licensing can differ. Do not delete records or redirect their existing share/reader links based solely on this report. Review original pages and rights first; preserve provenance and links when designing any future consolidation. The report may contain titles and URLs; handle it appropriately and do not commit it accidentally. This only finds exact matches, not all near-duplicates.
+
+Worker fallback commits in `ai-worker/source-fetch.mjs` are immutable public snapshots, used only on eligible transient failures and labelled to readers. A maintainer should periodically review the candidate site and Ead commits, verify corpus paths and compatibility against the deployed code, update the pins deliberately, run source/assistant tests, and deploy the Worker. Never replace pins blindly with an unreviewed latest SHA. A passing test does not prove freshness, religious accuracy or copyright permission.
+
+Author/date metadata should be filled only from verifiable sources; an empty value is not evidence of an unknown author or date. The site and its cached snapshots are not a substitute for expert religious, editorial or rights review.

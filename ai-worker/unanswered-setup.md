@@ -4,7 +4,7 @@ The production Wrangler configuration specifies a dedicated Cloudflare KV namesp
 
 ## Privacy and behavior
 
-- The assistant displays a concise notice before submission. New eligible questions can be logged by default; the current interface has no switch. Previous browser opt-outs are still honored and storage access failure defaults collection off. Existing records are not retroactively deleted.
+- The assistant displays a concise notice before submission. Collection defaults off and requires the visitor to enable the visible checkbox; previous browser opt-outs are honored and storage access failure defaults collection off. Existing records are not retroactively deleted.
 - Records can contain sensitive information and **are not anonymous**. Only the current question, a UTC day, an outcome code and a bounded-search marker are saved. Best-effort removal of email addresses, phone-like numbers and links does not remove names or reliably identify all personal data. Do not put sensitive details in the question.
 - Only standalone all-source questions whose bounded search produced no candidates, or where the model explicitly abstained after a completed search, are recorded. A search with partial failure, normal chat, filtered search, follow-up, exact-number lookup, invalid answer, incomplete inference, rate limit, quota or network error does not produce a record. This is not proof a source or answer does not exist.
 - KV records expire after 30 days. Key names contain the UTC day and a random UUID, not IP or user identifiers. The record has no IP, prior conversation, generated answer or source snippets. Cloudflare may independently process service/network information.
