@@ -89,26 +89,12 @@ html[data-admin-auth="in"] .ad-shell{grid-template-columns:264px minmax(0,1fr)}
  font-size:11px;font-weight:700;text-align:center;color:var(--ad-text)}
 .ad-link .ad-badge:empty{display:none}
 .ad-link[aria-pressed="true"] .ad-badge{background:rgba(4,18,12,.22);color:#04120c}
-/* The old note was four lines of prose pressed against the rail's last entry and
-   under the scrollbar (the owner's screenshot). It is a small disclosure now:
-   one row, its own padding, and the text only when opened. */
-.ad-rail-foot{min-width:0;border-top:1px solid var(--ad-line2);font-size:11.5px;line-height:1.7;color:rgba(147,164,184,.85)}
-.ad-rail-foot>summary{display:flex;align-items:center;gap:8px;min-height:34px;padding:8px 11px;border-radius:10px;
- list-style:none;cursor:pointer;font-weight:600;color:var(--ad-muted)}
-.ad-rail-foot>summary::-webkit-details-marker{display:none}
-.ad-rail-foot>summary::after{content:"";margin-left:auto;width:6px;height:6px;border-right:1.6px solid currentColor;
- border-bottom:1.6px solid currentColor;transform:rotate(45deg);transition:transform .2s ease}
-.ad-rail-foot[open]>summary::after{transform:rotate(-135deg)}
-.ad-rail-foot>summary svg{flex:none;width:15px;height:15px;opacity:.8}
-.ad-rail-foot>summary:hover{background:rgba(255,255,255,.05);color:var(--ad-text)}
-.ad-rail-foot>summary:focus-visible{outline:2px solid var(--ad-gold);outline-offset:2px}
-.ad-rail-foot>p{margin:2px 0 0;padding:0 11px 8px;color:var(--ad-muted);overflow-wrap:anywhere}
 
 /* who is signed in, and the way out — inside the rail, where the owner asked
    for the only navigation. */
-.ad-who{display:flex;align-items:center;gap:9px;margin-top:6px;padding:8px 10px;border:1px solid var(--ad-line2);
+.ad-who{display:flex;align-items:center;flex-wrap:nowrap;gap:9px;margin-top:6px;padding:8px 10px;border:1px solid var(--ad-line2);
  border-radius:11px;background:rgba(255,255,255,.03);min-width:0}
-.ad-who>div{min-width:0;line-height:1.35}
+.ad-who>div{flex:1 1 auto;min-width:0;line-height:1.35}
 .ad-who b{display:block;font-size:12.5px;font-weight:700;color:var(--ad-text)}
 .ad-who small{display:block;font-size:10.5px;color:var(--ad-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ad-who .ad-theme{margin-left:auto;width:30px;height:30px;border-radius:9px}
@@ -253,7 +239,7 @@ html:not([data-admin-auth="in"]) .admin-gate{animation:adGateIn .5s cubic-bezier
 /* opening the console: the rail slides in, the panel content rises once */
 @keyframes adRailIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
 @keyframes adPanelIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-body.admin-unlocked .ad-rail{animation:adRailIn .42s cubic-bezier(.22,.8,.26,1) both}
+@media(min-width:901px){body.admin-unlocked .ad-rail{animation:adRailIn .42s cubic-bezier(.22,.8,.26,1) both}}
 body.admin-unlocked .ad-unlocked{animation:adPanelIn .4s cubic-bezier(.22,.8,.26,1) both}
 body.admin-unlocked #admin-panel{animation:adPanelIn .46s .06s cubic-bezier(.22,.8,.26,1) both}
 
@@ -506,9 +492,13 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
  .admin-quote{padding-left:0;border-left:0;border-top:1px solid var(--ad-line);padding-top:12px}
 }
 @media(max-width:900px){
- .ad-shell{grid-template-columns:minmax(0,1fr)}
- .ad-rail{position:fixed;top:0;left:0;width:264px;height:100vh;transform:translateX(-102%);
-  transition:transform .28s cubic-bezier(.22,.8,.26,1);box-shadow:0 0 60px rgba(0,0,0,.6)}
+ .ad-shell,html[data-admin-auth="in"] .ad-shell{grid-template-columns:minmax(0,1fr)}
+ /* The drawer is off-canvas by translateX alone. Nothing in this breakpoint may
+    set the rail's transform to none except `.ad-rail-open`, or the whole rail
+    lands on top of the panel (that was the phone bug). */
+ .ad-rail{position:fixed;top:0;left:0;bottom:0;width:min(296px,80vw);height:100dvh;
+  transform:translateX(-104%);transition:transform .28s cubic-bezier(.22,.8,.26,1);
+  box-shadow:0 0 60px rgba(0,0,0,.6);overscroll-behavior:contain}
  body.ad-rail-open .ad-rail{transform:none}
  .ad-burger{display:grid}
  .ad-scrim{position:fixed;inset:0;z-index:25;background:rgba(2,8,12,.55);backdrop-filter:blur(2px)}
@@ -665,8 +655,14 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 .cm-sync-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .cm-sync-head b{font-size:13.5px}
 .cm-sync-head .cm-sync-state{margin-left:auto;font-size:11.5px;color:#8ff0cd;font-weight:700}
-.cm-sync ol{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:12.5px;line-height:1.7}
-.cm-sync ol li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px}
+.cm-sync ol{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:12.5px;line-height:1.85}
+
+/* A grid here made every inline <code> its own column, so a phone wrapped the
+   sentence one character per line. A plain block with the tick in the margin
+   keeps the sentence one flowing line box. */
+.cm-sync ol li{position:relative;display:block;padding-left:26px;overflow-wrap:break-word}
+.cm-sync ol li::before{position:absolute;left:0;top:0}
+.cm-sync ol li code{font-size:11.5px;color:var(--ad-teal);overflow-wrap:anywhere}
 .cm-sync ol li::before{content:"✓";color:var(--ad-teal);font-weight:800}
 .cm-sync-actions{display:flex;flex-wrap:wrap;gap:8px}
 .cm-sync-actions a,.cm-sync-actions button{min-height:33px;padding:6px 13px;border:1px solid var(--ad-line);border-radius:9px;
@@ -697,7 +693,7 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 }
 @media(prefers-reduced-motion:reduce){
  .cm-view>*,.cm-view{animation:none!important}
- .cm-lib-row,.ad-link,.ad-rail,.cm-sync button,.cm-row-actions button,.ad-rail-foot>summary::after{transition:none!important}
+ .cm-lib-row,.ad-link,.ad-rail,.cm-sync button,.cm-row-actions button{transition:none!important}
  .cm-lib-row:hover{transform:none!important}
 }
 
@@ -773,7 +769,7 @@ html[data-theme="light"] .ad-top-pill,html[data-theme="light"] .cm-sync-state{ba
 html[data-theme="light"] .ad-link,html[data-theme="light"] .ad-top-right a,html[data-theme="light"] .ad-user,html[data-theme="light"] .ad-bell{color:var(--ad-text);background:rgba(23,36,44,.03)}
 html[data-theme="light"] .ad-link[aria-current="page"],html[data-theme="light"] .ad-link[aria-pressed="true"]{
  background:rgba(15,127,112,.14);color:#0b5f4d;border-color:rgba(15,127,112,.3)}
-html[data-theme="light"] .ad-rail-foot>p,html[data-theme="light"] .ad-who small{color:var(--ad-muted)}
+html[data-theme="light"] .ad-who small{color:var(--ad-muted)}
 html[data-theme="light"] .ad-who{background:rgba(23,36,44,.03)}
 html[data-theme="light"] .ad-welcome,
 html[data-theme="light"] .cm-sync{background:linear-gradient(110deg,#eef4f1,#f7f3e6);border-color:rgba(15,127,112,.24);color:var(--ad-text)}
@@ -796,7 +792,7 @@ html[data-theme="light"] .cm-chart svg{color:#0e8a63}
 html[data-theme="light"] .cm-chart-line{stroke:#0e8a63}
 html[data-theme="light"] .cm-chart-grid{stroke:rgba(23,36,44,.14)}
 html[data-theme="light"] .cm-chart-label,html[data-theme="light"] .cm-lib-note,html[data-theme="light"] .cm-row-meta,
-html[data-theme="light"] .cm-empty,html[data-theme="light"] .ad-rail-foot,html[data-theme="light"] .cm-note{color:var(--ad-muted)}
+html[data-theme="light"] .cm-empty,html[data-theme="light"] .cm-note{color:var(--ad-muted)}
 html[data-theme="light"] .cm-badge{background:rgba(23,36,44,.06);color:#3d4a54}
 html[data-theme="light"] .cm-badge[data-status="pending"]{background:rgba(162,112,10,.14);color:#7a5200}
 html[data-theme="light"] .cm-badge[data-status="approved"],html[data-theme="light"] .cm-badge[data-status="published"],
@@ -867,9 +863,16 @@ html,body{max-width:100%;overflow-x:hidden}
    may push the page sideways. Declared last so these win over the desktop
    sizes above. */
 @media(max-width:900px){
+ /* Every control the owner presses is a thumb-sized target on a phone. These
+   were 31–36px tall inside the panels and were easy to miss with a thumb. */
+ .cm-view button,.cm-view .ad-btn,.cm-view a.ad-btn,.ad-top .ad-bell,.ad-top .ad-theme,
+ .admin-tabs button,#admin-filters button,.admin-actions button,.admin-answer-bar button,
+ .cm-row-actions button,.cm-row-actions a,.cm-sync-actions a,.cm-sync-actions button,
+ .ad-editor-tools button,.ad-own-actions button{min-height:42px}
+ .admin-tabs button{min-height:42px}
  .ad-top{min-height:52px;padding:0 10px}
  .ad-burger{width:42px;height:42px;border-radius:12px}
- .ad-rail{width:min(300px,86vw);height:100dvh;padding-top:14px;box-shadow:18px 0 60px rgba(0,0,0,.55)}
+ .ad-rail{padding-top:14px;box-shadow:18px 0 60px rgba(0,0,0,.55)}
  .ad-rail .ad-link{min-height:46px;font-size:14px}
  .ad-rail .ad-link svg{width:19px;height:19px}
  .ad-scrim{touch-action:none}
@@ -887,10 +890,11 @@ html,body{max-width:100%;overflow-x:hidden}
  .ad-panel-head h2{font-size:13px}
  .ad-panel-head .ad-panel-hint{flex-basis:100%;margin-left:0;font-size:11px}
  .ad-panel-body{padding:12px}
- /* the review tabs scroll sideways instead of wrapping into four lines */
- .admin-tabs{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
- .admin-tabs::-webkit-scrollbar{display:none}
- .admin-tabs button{flex:none;min-height:40px;padding:8px 13px}
+ /* four short chips: wrap inside the panel rather than scroll off its edge */
+ .admin-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:100%;
+  box-sizing:border-box;border-radius:16px;overflow:visible}
+ .admin-tabs button{min-width:0;max-width:100%;min-height:42px;padding:8px 10px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .admin-card{padding:12px}
  .admin-actions button,.admin-answer-bar button{min-height:40px;padding:8px 14px}
  .ad-btn,.ad-shortcut,.ad-own-actions button{min-height:42px}
@@ -899,7 +903,6 @@ html,body{max-width:100%;overflow-x:hidden}
  .ad-welcome .ad-welcome-stamp{display:none}
 }
 @media(max-width:400px){
- .ad-rail{width:88vw}
  .cm-view{padding:10px 10px 28px}
  .ad-stats{gap:8px}
  .ad-stat{padding:10px}
@@ -982,10 +985,6 @@ html,body{max-width:100%;overflow-x:hidden}
 
 </div>
 
-<details class="ad-rail-foot">
-<summary><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01" stroke-linecap="round"/></svg>কীভাবে কাজ করে</summary>
-<p>৩০ মিনিট নিষ্ক্রিয় থাকলে বা ট্যাব বন্ধ করলে নিজে থেকে বন্ধ হয়। পাসওয়ার্ড কোনো ফাইলে বা localStorage-এ যায় না।</p>
-</details>
 </aside>
 
 <div class="ad-main">
