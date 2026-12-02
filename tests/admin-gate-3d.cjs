@@ -157,10 +157,22 @@ assert(/\.ad-shell\{min-height:0\}/.test(page), 'the shell claims a screen only 
 assert(/html\[data-admin-auth="in"\] \.ad-shell\{min-height:100vh/.test(page), 'the signed-in console still fills the screen');
 assert(/html:not\(\[data-admin-auth="in"\]\) \.admin-desk\{min-height:0\}/.test(page),
   'the desk does not add a second screen of height');
+// Exactly ONE element may own the screen, and it must not also carry a vertical
+// padding: the round-3 screenshot showed the gap was two paddings of two
+// "screen" boxes added together, not a missing rule.
 const oneScreen = /html:not\(\[data-admin-auth="in"\]\) \.ad-main\{[^}]*min-height:100vh;min-height:100dvh\}/.test(page);
-assert(oneScreen, 'the wrapper owns exactly one screen for the sign-in card');
-assert(/html:not\(\[data-admin-auth="in"\]\) \.ad-main,\s*\n?html:not\(\[data-admin-auth="in"\]\) #admin\{min-height:0\}/.test(page),
-  'the sign-in pass no longer stacks a second 100vh on the wrapper chain');
+assert(oneScreen, 'the main owns exactly one screen for the sign-in card');
+assert(/html:not\(\[data-admin-auth="in"\]\) \.ad-main\{[^}]*padding:0 16px;min-height:100vh/.test(page),
+  'and owns it with no vertical padding of its own');
+assert(/html:not\(\[data-admin-auth="in"\]\) \.ad-wrap\{[^}]*\n? ?padding:clamp\(18px,5vh,48px\) 16px;max-width:100%\}/.test(page),
+  'the wrapper keeps the gutter');
+assert(!/html:not\(\[data-admin-auth="in"\]\) \.ad-wrap\{[^}]*min-height:100v/.test(page),
+  'the wrapper is not a second screen (this was the dead strip)');
+assert(!/html:not\(\[data-admin-auth="in"\]\) #admin,\n?html:not\(\[data-admin-auth="in"\]\) \.ad-main\{min-height:100vh\}/.test(page),
+  'the old sign-in pass no longer stacks a second 100vh on the same chain');
+// a window shorter than the card must start at the top, never hide the field
+assert(/@media\(max-height:680px\)\{\s*html:not\(\[data-admin-auth="in"\]\) \.ad-main\{place-items:start center;padding-block:10px\}/.test(page),
+  'a short window scrolls from the top instead of centring the card off-screen');
 
 // the scene around the card is back, and cheap:
 for (const layer of ['ad-gate-floor', 'ad-gate-fog', 'ad-gate-globe', 'ad-gate-shield', 'ad-gate-dust']) {
