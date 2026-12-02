@@ -138,7 +138,10 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
     const own = toml.split('[[d1_databases]]').find((part) => part.includes('binding = "OWN_WRITING"'));
     assert(/database_name = "dawahx_comments"/.test(own), 'OWN_WRITING points at the comments database');
   }
-  assert(/d1 execute dawahx_comments --remote --file=ai-worker\/own-articles-schema\.sql/.test(setup), 'the guide says how to create the tables');
+  // The owner never opens a terminal, so the guide must say plainly that the
+  // Worker creates its own tables and that a deploy is the only step left.
+  assert(/Worker creates the\s+`videos`, `own_articles` and `own_events` tables itself/.test(setup), 'the guide says the Worker creates its own tables');
+  assert(/d1 execute dawahx_comments --remote --file=ai-worker\/comments-schema\.sql/.test(setup), 'the guide shows the one schema command, for a fresh database');
   assert(/\/version/.test(setup), 'the setup guide explains how to prove a deployment');
 
   console.log('deployment visibility: /version answers without Origin, the owner token survives an allow-list mistake without opening anything else, and every failure status maps to one honest sentence pass');

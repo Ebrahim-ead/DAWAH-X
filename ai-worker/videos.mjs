@@ -16,6 +16,7 @@
 // oEmbed endpoint at add time; if that fails (offline, a private video) the link
 // is still kept, with an honest placeholder title.
 import { json, preflight, readJson, withinLimit, cleanText } from './feedback-common.mjs';
+import { ensureTables } from './ensure-tables.mjs';
 
 const ID = /^[\w-]{11}$/;
 const TITLE_MAX = 300;
@@ -27,9 +28,13 @@ const OWNER_LIST_MAX = 200;
 
 function store(env) {
   // The comments database already exists and is bound; a fifth binding would
-  // mean another manual step, so the table lives beside the comments.
-  const db = env?.COMMENTS;
-  return db && typeof db.prepare === 'function' ? db : null;
+  // mean another manual step, so the table lives beside the comments. OWN_WRITING
+  // is the same database under its own name; either binding will do.
+  for (const name of ['COMMENTS', 'OWN_WRITING']) {
+    const db = env?.[name];
+    if (db && typeof db.prepare === 'function') return db;
+  }
+  return null;
 }
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -105,6 +110,7 @@ export async function publicVideos(request, env, origin) {
   if (request.method !== 'GET') return json({ error: 'method' }, 405, origin);
   const db = store(env);
   if (!db) return json({ error: 'unavailable' }, 503, origin);
+  await ensureTables(db);
   try {
     const { results } = await db.prepare(
       'SELECT id, title, channel, published_at, added_at FROM videos ORDER BY added_at DESC, id DESC LIMIT ?',
@@ -122,6 +128,7 @@ export async function reviewVideos(request, env, origin) {
   if (request.method !== 'POST') return json({ error: 'method' }, 405, origin);
   const db = store(env);
   if (!db) return json({ error: 'unavailable' }, 503, origin);
+  await ensureTables(db);
   if (typeof env.ADMIN_PASSWORD !== 'string' || !env.ADMIN_PASSWORD) return json({ error: 'unavailable' }, 503, origin);
 
   const ip = request.headers.get('CF-Connecting-IP');

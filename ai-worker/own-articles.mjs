@@ -18,6 +18,7 @@
 // markdown subset and never inserts HTML, so a text written in the editor can
 // never become a script on a public page.
 import { json, preflight, readJson, withinLimit, cleanText } from './feedback-common.mjs';
+import { ensureTables } from './ensure-tables.mjs';
 
 const TITLE_MAX = 200;
 const KIND_MAX = 80;
@@ -29,8 +30,13 @@ const EVENT_MAX = 12;
 const STATUSES = new Set(['draft', 'published', 'archived']);
 
 function store(env) {
-  const db = env?.OWN_WRITING;
-  return db && typeof db.prepare === 'function' ? db : null;
+  // OWN_WRITING is the comments database under its own binding; if only
+  // COMMENTS was configured, the same tables are still reachable through it.
+  for (const name of ['OWN_WRITING', 'COMMENTS']) {
+    const db = env?.[name];
+    if (db && typeof db.prepare === 'function') return db;
+  }
+  return null;
 }
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -81,6 +87,7 @@ export async function publicOwnArticles(request, env, origin) {
   // Fail closed but quietly: an unbound preview deployment simply has no
   // articles yet, and the reader page says so in its own words.
   if (!db) return json({ error: 'unavailable' }, 503, origin);
+  await ensureTables(db);
   try {
     const { results } = await db.prepare(
       `SELECT ${PUBLIC_COLUMNS} FROM own_articles
@@ -103,6 +110,7 @@ export async function publicOwnArticle(request, env, origin, id) {
   if (!db) return json({ error: 'unavailable' }, 503, origin);
   const key = Number(id);
   if (!Number.isInteger(key) || key <= 0) return json({ error: 'not_found' }, 404, origin);
+  await ensureTables(db);
   try {
     // Bind in the order the placeholders appear: the id first, then the clock.
     const { results } = await db.prepare(
@@ -171,6 +179,9 @@ export async function reviewOwnArticles(request, env, origin) {
   if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
   const input = parsed.value;
   if (!(await samePassword(env, input.password))) return json({ error: 'incorrect' }, 401, origin);
+  // Only after the password: an anonymous request must not be able to trigger
+  // schema work, however harmless it is.
+  await ensureTables(db);
 
   try {
     if (input.action === 'list') {
