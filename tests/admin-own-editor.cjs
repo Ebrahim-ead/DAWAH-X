@@ -64,6 +64,10 @@ function boot() {
     body: { classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } } },
   };
   const posts = [];
+  const ARTICLE_ROWS = () => [
+    { id: 1, title: 'প্রথম লেখা', kind: 'প্রবন্ধ', excerpt: '', source: '', body: 'পাঠ', status: 'published', created_at: 1764000000, updated_at: 1764000100, publish_at: 0 },
+    { id: 2, title: 'খসড়া লেখা', kind: '', excerpt: '', source: '', body: 'খসড়া', status: 'draft', created_at: 1764000000, updated_at: 1764000100, publish_at: 0 },
+  ];
   let mode = 'comments';
   const sandbox = {
     document,
@@ -93,14 +97,21 @@ function boot() {
       posts.push({ path: new URL(url).pathname, body, headers: options.headers });
       const reply = (payload, status = 200) => ({ ok: status < 400, status, json: async () => payload });
       if (body.password !== 'owner-secret') return reply({ error: 'incorrect' }, 401);
-      if (body.action === 'list') {
+      // The console's fast path: one answer for the whole dashboard.
+      if (new URL(url).pathname === '/owner/dashboard') {
+        const articles = ARTICLE_ROWS();
         return reply({
-          articles: body.__articles || [
-            { id: 1, title: 'প্রথম লেখা', kind: 'প্রবন্ধ', excerpt: '', source: '', body: 'পাঠ', status: 'published', created_at: 1764000000, updated_at: 1764000100, publish_at: 0 },
-            { id: 2, title: 'খসড়া লেখা', kind: '', excerpt: '', source: '', body: 'খসড়া', status: 'draft', created_at: 1764000000, updated_at: 1764000100, publish_at: 0 },
-          ],
+          ok: true,
+          comments: [{ id: 1, name: 'পাঠক', body: 'একটি মন্তব্য', article: 'a', created_at: 1764000000, status: 'pending' }],
+          questions: [],
+          submissions: [],
+          articles,
           events: [],
+          counts: { comments: 1, questions: 0, writings: 0, drafts: articles.filter((row) => row.status === 'draft').length },
         });
+      }
+      if (body.action === 'list') {
+        return reply({ articles: ARTICLE_ROWS(), events: [] });
       }
       if (body.action === 'save') return reply({ ok: true, id: body.id || 3, updated_at: 1764000200, status: body.status });
       return reply({ ok: true });
@@ -109,6 +120,9 @@ function boot() {
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(root, 'writing-markdown.js'), 'utf8'), context);
+  // admin.html loads the request lane before either half of the console; without
+  // it every call would be missing, so it is loaded here in the same order.
+  vm.runInContext(fs.readFileSync(path.join(root, 'admin-queue.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(root, 'admin.js'), 'utf8'), context);
   return { byId, bySelector, posts, document };
 }
@@ -134,6 +148,7 @@ const tick = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
   app.document.getElementById('admin-gate').fire('submit');
   await tick();
   assert(app.posts.length >= 1, 'unlocking asks the Worker once');
+  assert.equal(app.posts[0].path, '/owner/dashboard', 'and that one request is the whole dashboard');
   assert.equal(app.document.getElementById('admin-panel').hidden, false, 'a correct password opens the console');
 
   // --- the section exists in the script and the page ----------------------

@@ -13,6 +13,10 @@ export function json(body, status, origin) {
     'Cache-Control': 'no-store',
     Vary: 'Origin',
   };
+  // A 429 that says how long to wait lets the console try again by itself and
+  // tell the owner the seconds, instead of only «অনেকবার চেষ্টা হয়েছে».
+  const retry = Number(body && body.retry_after);
+  if (status === 429 && Number.isFinite(retry) && retry > 0) headers['Retry-After'] = String(Math.ceil(retry));
   // Echo an allowed origin, and allow the owner's token header through, so the
   // same route works from the site and from the signed-in diagnostics.
   if (origin) headers['Access-Control-Allow-Origin'] = origin;

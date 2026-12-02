@@ -50,13 +50,18 @@
   }
 
   // --- talking to the Worker ------------------------------------------------
-  async function call(path, payload) {
-    const res = await fetch(BASE + path, {
+  // Every request goes through the shared lane (admin-queue.js): four at a time,
+  // and a 429 waits out the window instead of turning into «অনেকবার চেষ্টা
+  // হয়েছে». While it waits, the row the owner is looking at says so.
+  async function call(path, payload, target) {
+    const res = await window.DawahxQueue.send(BASE + path, {
       method: 'POST',
       mode: 'cors',
       credentials: 'omit',
       headers: { 'Content-Type': 'application/json', ...(password ? { 'X-Dawahx-Token': encodeURIComponent(password) } : {}) },
       body: JSON.stringify({ password, ...payload }),
+    }, {
+      onWait: (seconds) => say(target, 'সার্ভার একটু অপেক্ষা করতে বলেছে — ' + bn(seconds) + ' সেকেন্ড পরে আবার চেষ্টা হচ্ছে…', 'info'),
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) throw Object.assign(Error('incorrect'), { code: 'incorrect' });
@@ -212,6 +217,18 @@
     dateField.max = todayInDhaka();
   })();
 
+  // One place that turns a failed video request into one true sentence with the
+  // next step in it. The old wording («যোগ করা যায়নি») was shown for four
+  // different causes, which is why it read as a bug in the panel.
+  function videoErrorText(code, action) {
+    const verb = action === 'delete' ? 'সরানো' : 'যোগ করা';
+    if (code === 'rate_limit') return 'সার্ভার এই মুহূর্তে বেশি অনুরোধ পেয়েছে — এক মিনিট পরে আবার ' + verb + ' করুন।';
+    if (code === 'unavailable') return 'সার্ভারের ডাটাবেস এখন পাওয়া যাচ্ছে না — কিছুক্ষণ পরে আবার চেষ্টা করুন।';
+    if (code === 'incorrect') return 'সেশন শেষ হয়েছে — আবার পাসওয়ার্ড দিয়ে ঢুকুন।';
+    if (code === 'invalid') return 'লিংকটি পড়া যায়নি — পূর্ণ ইউটিউব ঠিকানা দিয়ে আবার চেষ্টা করুন।';
+    return verb + ' করা যায়নি — একবার আবার চেষ্টা করুন।';
+  }
+
   async function addVideo(event) {
     event.preventDefault();
     const field = $('cms-video-url');
@@ -226,7 +243,7 @@
     button.disabled = true;
     say(message, published ? 'যোগ করা হচ্ছে…' : 'যোগ করা হচ্ছে… তারিখও খোঁজা হবে।', 'info');
     try {
-      const data = await call('/admin/videos', { action: 'add', url: value, published_at: published });
+      const data = await call('/admin/videos', { action: 'add', url: value, published_at: published }, message);
       field.value = '';
       if (dateField) dateField.value = '';
       const stored = data.video?.published_at ? videoDate(data.video.published_at) : '';
@@ -239,11 +256,9 @@
       await loadOwnerVideos();
       noteActivity('ভিডিও যোগ হয়েছে', data.video?.title || value, 'purple');
     } catch (error) {
-      say(message,
-        error.code === 'invalid_link' ? 'এটি ইউটিউবের লিংক নয়। watch / youtu.be / shorts / live লিংক দিন।'
-          : error.code === 'rate_limit' ? 'অনেকবার চেষ্টা — এক মিনিট পরে।'
-            : error.code === 'unavailable' ? 'ভিডিও রাখার জায়গা এখনও যুক্ত হয়নি (D1 টেবিল / নতুন Worker)।'
-              : 'যোগ করা যায়নি।', 'error');
+      say(message, error.code === 'invalid_link'
+        ? 'এটি ইউটিউবের লিংক নয়। watch / youtu.be / shorts / live লিংক দিন।'
+        : videoErrorText(error.code), 'error');
     } finally {
       button.disabled = false;
     }
@@ -253,12 +268,12 @@
     if (!window.confirm('«' + (video.title || video.id) + '» সাইটের তালিকা থেকে সরাবেন?')) return;
     button.disabled = true;
     try {
-      await call('/admin/videos', { action: 'delete', id: video.id });
+      await call('/admin/videos', { action: 'delete', id: video.id }, document.querySelector('[data-cms-video-message]'));
       await loadOwnerVideos();
       noteActivity('ভিডিও সরানো হয়েছে', video.title || video.id, 'gold');
-    } catch (_) {
+    } catch (error) {
       button.disabled = false;
-      say(document.querySelector('[data-cms-video-message]'), 'সরানো যায়নি।', 'error');
+      say(document.querySelector('[data-cms-video-message]'), videoErrorText(error.code, 'delete'), 'error');
     }
   }
 
@@ -772,8 +787,8 @@
       document.body.classList.remove('admin-unlocked');
       say(gateStatus,
         error.code === 'incorrect' ? 'পাসওয়ার্ড মিলছে না।'
-          : error.code === 'rate_limit' ? 'অনেকবার চেষ্টা হয়েছে; এক মিনিট পরে আবার।'
-            : 'সংযোগ করা যায়নি।', 'error');
+          : error.code === 'rate_limit' ? 'সার্ভার এই মুহূর্তে বেশি অনুরোধ পেয়েছে — এক মিনিট পরে আবার চেষ্টা করুন।'
+            : 'সার্ভারে পৌঁছানো যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।', 'error');
     } finally {
       enterBtn.disabled = false;
     }
