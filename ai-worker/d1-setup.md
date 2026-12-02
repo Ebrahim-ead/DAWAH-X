@@ -63,13 +63,18 @@ npx wrangler d1 list
 
 ```bash
 npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/comments-schema.sql
-npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/own-articles-schema.sql
 npx wrangler d1 execute dawahx_writings --remote --file=ai-worker/submissions-schema.sql
 npx wrangler d1 execute dawahx_questions --remote --file=ai-worker/questions-schema.sql
 ```
 
 Run them once. The scripts are idempotent (`CREATE TABLE IF NOT EXISTS`), so
 re-running after a failed first attempt is safe.
+
+**None of this is required for the panel to work.** The Worker creates the
+`videos`, `own_articles` and `own_events` tables itself on the first request
+that needs them (`ai-worker/ensure-tables.mjs`), so a deploy alone is enough
+and the site owner never has to run a command. The SQL below is for a fresh
+database or for reading exactly what will be created.
 
 ### Videos added from the panel (one extra table)
 
@@ -83,16 +88,18 @@ is idempotent:
 npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/comments-schema.sql
 ```
 
-Then deploy the Worker, because the two routes are new:
+Then deploy the Worker, because the two routes are new. On a Workers Builds
+project a merge to `main` deploys by itself; otherwise run **Actions → Deploy
+Worker → Run workflow**, or `npx wrangler deploy` from a terminal:
 
 ```bash
-npx wrangler deploy
 curl -s https://dawahx-assistant.www-mdrazu55555.workers.dev/version
 ```
 
-`/version` must list `videos` and `admin/videos`. Until both steps are done the
-panel says the storage is not attached yet, and `videos.html` simply shows its
-own catalogue as before — nothing breaks, the link list is just not stored.
+`/version` must list `videos`, `admin/videos` and `own-articles`. The tables are
+created automatically on the first request; if the panel ever says the storage
+is not attached, the build simply has not gone out yet, and `videos.html` shows
+its own catalogue as before — nothing breaks.
 
 ## 3. Add the secrets
 

@@ -1,0 +1,78 @@
+// Creates the tables the owner's panel needs, from inside the Worker itself.
+//
+// Why this exists: the videos and «নিজের লেখা» tables live in the comments D1
+// database, and until now creating them meant running a wrangler command in a
+// terminal or pressing a workflow button. The site owner does not use a
+// terminal, so a deploy alone has to be enough — the first request that needs a
+// table creates it, once per isolate, and then remembers it did.
+//
+// This is safe to run any number of times: every statement is IF NOT EXISTS.
+// Nothing here touches an existing table, an existing row, or the comments and
+// questions schema; adding a column later stays a deliberate manual change.
+const STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS videos (
+    id           TEXT    PRIMARY KEY,
+    title        TEXT    NOT NULL DEFAULT '',
+    channel      TEXT    NOT NULL DEFAULT '',
+    published_at TEXT    NOT NULL DEFAULT '',
+    added_at     INTEGER NOT NULL,
+    CHECK (length(id) = 11),
+    CHECK (length(title) <= 300),
+    CHECK (length(channel) <= 120)
+  )`,
+  `CREATE INDEX IF NOT EXISTS videos_added ON videos (added_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS own_articles (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT    NOT NULL,
+    kind        TEXT    NOT NULL DEFAULT 'নিজস্ব প্রবন্ধ',
+    excerpt     TEXT    NOT NULL DEFAULT '',
+    body        TEXT    NOT NULL,
+    source_url  TEXT    NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL,
+    publish_at  INTEGER NOT NULL DEFAULT 0,
+    status      TEXT    NOT NULL DEFAULT 'draft',
+    CHECK (status IN ('draft','published','archived')),
+    CHECK (length(title) BETWEEN 3 AND 200),
+    CHECK (length(kind) BETWEEN 1 AND 80),
+    CHECK (length(excerpt) <= 400),
+    CHECK (length(body) BETWEEN 1 AND 60000),
+    CHECK (length(source_url) <= 400)
+  )`,
+  `CREATE INDEX IF NOT EXISTS own_articles_public
+     ON own_articles (status, publish_at DESC, created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS own_events (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    article_id INTEGER NOT NULL DEFAULT 0,
+    action     TEXT    NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS own_events_recent ON own_events (created_at DESC)`,
+];
+
+// Remembered per binding object, not per module: a warm isolate pays nothing
+// because it is handed the same binding again, and a different database is
+// still migrated properly. A failed migration is not remembered, so the next
+// request tries again rather than staying broken until the isolate is recycled.
+const ready = new WeakSet();
+
+// db is the D1 binding that holds the tables (today: dawahx_comments, reached
+// as COMMENTS or OWN_WRITING).
+export async function ensureTables(db) {
+  if (!db || typeof db.batch !== 'function') return false;
+  if (ready.has(db)) return true;
+  try {
+    await db.batch(STATEMENTS.map((sql) => db.prepare(sql)));
+    ready.add(db);
+    return true;
+  } catch (_) {
+    // A read-only or unbound database: the caller decides what to say. The
+    // public routes already degrade to an empty list in that case.
+    return false;
+  }
+}
+
+// Exposed for the deployment-visibility test, which checks that every table the
+// console writes to is created here — the whole point is that there is no
+// terminal step left for the owner.
+export const TABLE_NAMES = ['videos', 'own_articles', 'own_events'];
