@@ -84,7 +84,10 @@
         const n = data && Array.isArray(data.comments) ? data.comments.length : 0;
         return { text: `${TEXTS.healthy} · এই লেখায় ${n}টি অনুমোদিত মন্তব্য`, tone: 'ok' };
       }
-      const n = data && Array.isArray(data.comments) ? data.comments.length : null;
+      const rows = data && (Array.isArray(data.comments) ? data.comments
+        : Array.isArray(data.questions) ? data.questions
+        : Array.isArray(data.submissions) ? data.submissions : null);
+      const n = rows ? rows.length : null;
       return { text: n === 0 ? TEXTS.emptyTable : TEXTS.rows(n), tone: n ? 'ok' : 'warn' };
     }
     if (status === 401) return { text: TEXTS.wrongPassword, tone: 'bad' };
@@ -113,6 +116,15 @@
           body: JSON.stringify({ password: pw, action: 'list', status: 'pending' }),
         })
       : null;
+    // Reader questions live in their own database; a missing binding here is
+    // invisible from the comments route, so it gets its own probe.
+    const questionsReview = pw
+      ? await call('/admin/questions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Dawahx-Token': encodeURIComponent(pw) },
+          body: JSON.stringify({ password: pw, action: 'list', status: 'pending' }),
+        })
+      : null;
 
     bodyEl.replaceChildren();
     bodyEl.appendChild(line('Cloudflare Worker', verdict(service, 'service').text, verdict(service, 'service').tone));
@@ -123,6 +135,12 @@
     } else {
       bodyEl.appendChild(line('পর্যালোচনা রুট (admin)', TEXTS.needPassword + ' — ' + TEXTS.noToken, 'warn'));
     }
+    if (questionsReview) {
+      const v = verdict(questionsReview, 'review');
+      bodyEl.appendChild(line('প্রশ্ন রুট (questions)', v.text, v.tone));
+    } else {
+      bodyEl.appendChild(line('প্রশ্ন রুট (questions)', TEXTS.needPassword + ' — ' + TEXTS.noToken, 'warn'));
+    }
 
     // The one conclusion that saves the most time. Order matters: an HTML
     // answer means the request never reached this Worker, so it must be
@@ -132,8 +150,8 @@
       bodyEl.appendChild(line('মূল সমস্যা', 'এই ঠিকানায় নতুন Worker চলছে না — হয় পুরোনো সংস্করণ ডিপ্লয় হয়ে আছে, নয় ঠিকানাটি ভুল। নতুন ডিপ্লয় না হওয়া পর্যন্ত মন্তব্য জমা হবে না।', 'bad'));
     } else if (service.status === 403 || comments.status === 403) {
       bodyEl.appendChild(line('মূল সমস্যা', 'Worker এই পাতার ঠিকানাকে অনুমোদন করছে না। Cloudflare-এ ALLOWED_ORIGINS-এ সাইটের ঠিকানা যোগ করুন; এটিই মন্তব্য জমা না হওয়ার কারণ।', 'bad'));
-    } else if (comments.status === 503) {
-      bodyEl.appendChild(line('মূল সমস্যা', 'D1 ডাটাবেস যুক্ত নেই, তাই মন্তব্য সংরক্ষণ করা যাচ্ছে না। Settings → Bindings-এ COMMENTS ও WRITINGS যোগ করুন।', 'bad'));
+    } else if (comments.status === 503 || (questionsReview && questionsReview.status === 503)) {
+      bodyEl.appendChild(line('মূল সমস্যা', 'D1 ডাটাবেস যুক্ত নেই, তাই লেখা সংরক্ষণ করা যাচ্ছে না। Settings → Bindings-এ COMMENTS, WRITINGS ও QUESTIONS যোগ করুন।', 'bad'));
     } else if (review && review.status === 401) {
       bodyEl.appendChild(line('মূল সমস্যা', 'সংযোগ ঠিক, কিন্তু পাসওয়ার্ড মিলছে না। ADMIN_PASSWORD সঠিকভাবে সেট হয়েছে কিনা দেখুন।', 'bad'));
     } else if (review && review.status === 200 && review.data && Array.isArray(review.data.comments) && review.data.comments.length === 0) {

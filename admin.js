@@ -22,6 +22,7 @@
 
   const FILTERS = {
     comments: [['pending', 'অনুমোদনের অপেক্ষায়'], ['approved', 'অনুমোদিত'], ['rejected', 'বাতিল']],
+    questions: [['pending', 'উত্তরের অপেক্ষায়'], ['approved', 'প্রকাশিত'], ['rejected', 'বাতিল']],
     writings: [['pending', 'নতুন জমা'], ['accepted', 'গৃহীত'], ['rejected', 'বাতিল']],
   };
 
@@ -192,12 +193,137 @@
     }
   }
 
+  /* প্রশ্নের উত্তর লিখে এক চাপে প্রকাশ: উত্তর ও অনুমোদন একসাথে যায়, তাই
+     «অনুমোদিত কিন্তু উত্তরের ঘর ফাঁকা» অবস্থা তৈরি হতে পারে না। */
+  function answerEditor(item) {
+    const box = document.createElement('div');
+    box.className = 'admin-answer';
+
+    const label = document.createElement('label');
+    label.className = 'admin-answer-label';
+    label.textContent = 'উত্তর (ওয়েবসাইটে প্রকাশিত হবে)';
+    const field = document.createElement('textarea');
+    const fieldId = 'admin-answer-' + item.id;
+    label.setAttribute('for', fieldId);
+    field.id = fieldId;
+    field.className = 'admin-answer-field';
+    field.rows = 3;
+    field.maxLength = 8000;
+    field.placeholder = 'সংক্ষিপ্ত, নির্ভুল উত্তর লিখুন। দুটি ফাঁকা লাইন দিলে নতুন অনুচ্ছেদ হবে।';
+    field.value = item.answer || '';
+
+    const bar = document.createElement('div');
+    bar.className = 'admin-answer-bar';
+    const publish = document.createElement('button');
+    publish.type = 'button';
+    publish.className = 'ok';
+    publish.textContent = item.status === 'approved' ? 'উত্তর সংরক্ষণ করুন' : 'উত্তর দিয়ে অনুমোদন করুন';
+    publish.addEventListener('click', () => {
+      const text = field.value.trim();
+      if (text.length < 2) {
+        say(messageEl, 'প্রকাশের আগে উত্তর লিখুন।', 'error');
+        field.focus();
+        return;
+      }
+      saveAnswer(item.id, text, 'approved', publish);
+    });
+
+    const unpublish = item.status === 'approved'
+      ? Object.assign(document.createElement('button'), { type: 'button', textContent: 'প্রকাশ বন্ধ করুন' })
+      : null;
+    if (unpublish) unpublish.addEventListener('click', () => saveAnswer(item.id, field.value.trim(), 'pending'));
+
+    bar.appendChild(publish);
+    if (unpublish) bar.appendChild(unpublish);
+    box.append(label, field, bar);
+    return box;
+  }
+
+  async function saveAnswer(id, answer, next, button) {
+    if (button) {
+      button.disabled = true;
+      button.dataset.busy = '';
+    }
+    say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
+    try {
+      await call('/admin/questions', { action: 'answer', id, answer, status: next });
+      say(messageEl, next === 'approved'
+        ? 'উত্তর প্রকাশিত হয়েছে — এখনই ওয়েবসাইটে দেখা যাবে।'
+        : 'প্রকাশ বন্ধ হয়েছে; ওয়েবসাইট থেকে প্রশ্নটি সরে গেছে।', 'ok');
+      load();
+    } catch (error) {
+      say(messageEl, error.code === 'answer_required'
+        ? 'প্রকাশের আগে উত্তর লিখুন।'
+        : error.code === 'rate_limit' ? 'একটু পরে আবার চেষ্টা করুন।' : 'সংরক্ষণ করা যায়নি।', 'error');
+    } finally {
+      if (button) {
+        button.disabled = false;
+        delete button.dataset.busy;
+      }
+    }
+  }
+
+  async function deleteQuestion(id) {
+    if (!confirm('এই প্রশ্নটি সম্পূর্ণ মুছে ফেলবেন?')) return;
+    say(messageEl, 'মুছে ফেলা হচ্ছে…', 'info');
+    try {
+      await call('/admin/questions', { action: 'delete', id });
+      say(messageEl, 'মুছে ফেলা হয়েছে।', 'ok');
+      load();
+    } catch (_) {
+      say(messageEl, 'মুছে ফেলা যায়নি।', 'error');
+    }
+  }
+
+  function renderQuestions(items) {
+    listEl.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'admin-empty';
+      empty.textContent = 'এই অবস্থায় কোনো প্রশ্ন নেই। পাঠক ask.html থেকে প্রশ্ন পাঠালে সেটি এখানে আসবে।';
+      listEl.appendChild(empty);
+      return;
+    }
+    for (const item of items) {
+      // The contact address is shown here and nowhere else: it exists only so
+      // the owner can reply, and the public route never returns it.
+      const meta = [item.name || 'নামহীন', item.contact || 'যোগাযোগ দেওয়া হয়নি', item.topic, item.religion,
+        'জমা: ' + when(item.created_at), item.status,
+        item.status === 'approved' ? 'প্রকাশিত: ' + when(item.answered_at) : '']
+        .filter(Boolean).join(' · ');
+      // Named `entry`: `const card = card(...)` would reference the binding
+      // before it is initialised and throw at runtime.
+      const entry = card(item.question, meta, item.answer || 'উত্তর এখনো লেখা হয়নি।', [
+        item.status !== 'rejected' ? { label: 'বাতিল', className: 'no', run: () => setQuestionStatus(item.id, 'rejected') } : null,
+        { label: 'প্রশ্নটি মুছুন', run: () => deleteQuestion(item.id) },
+      ]);
+      entry.appendChild(answerEditor(item));
+      listEl.appendChild(entry);
+    }
+  }
+
+  async function setQuestionStatus(id, next) {
+    say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
+    try {
+      await call('/admin/questions', { action: 'set', id, status: next });
+      say(messageEl, next === 'approved' ? 'প্রকাশিত হয়েছে।' : 'সংরক্ষণ হয়েছে।', 'ok');
+      load();
+    } catch (error) {
+      say(messageEl, error.code === 'answer_required'
+        ? 'প্রকাশের আগে উত্তর লিখুন।'
+        : 'সংরক্ষণ করা যায়নি।', 'error');
+    }
+  }
+
   async function load() {
     say(messageEl, 'লোড হচ্ছে…', 'info');
     try {
       if (mode === 'comments') {
         const data = await call('/admin/comments', { action: 'list', status });
         renderComments(Array.isArray(data.comments) ? data.comments : []);
+      } else if (mode === 'questions') {
+        const data = await call('/admin/questions', { action: 'list', status });
+        renderQuestions(Array.isArray(data.questions) ? data.questions : []);
       } else {
         const data = await call('/admin/writings', { action: 'list', status });
         renderWritings(Array.isArray(data.submissions) ? data.submissions : []);

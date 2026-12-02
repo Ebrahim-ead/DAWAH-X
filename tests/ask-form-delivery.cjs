@@ -5,14 +5,31 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  function element(id,value=''){return {id,value,style:{},dataset:{},children:[],events:{},textContent:'',disabled:false,addEventListener(type,fn){this.events[type]=fn},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items;this.textContent=''},setAttribute(){},removeAttribute(){},focus(){},select(){},setSelectionRange(){},remove(){}}}
  const nodes=Object.fromEntries(['askbtn','aq','askm','an','ac','ar','at','ab','abot'].map(id=>[id,element(id)]));
  Object.assign(nodes.an,{value:'পরীক্ষা'});Object.assign(nodes.ac,{value:'test@example.com'});Object.assign(nodes.ar,{value:'ইসলাম'});Object.assign(nodes.at,{value:'পরীক্ষা'});Object.assign(nodes.aq,{value:'পরীক্ষামূলক প্রশ্ন?'});
- let requests=0,clipboard=0,failSend=false,failCopy=true;
+ let requests=0,dbCalls=0,clipboard=0,failSend=false,failCopy=true,failDb=false;
  const context={$:id=>nodes[id]||null,ASK_ACTION:'https://formsubmit.co/ajax/test',LINKS:{whatsapp:'https://wa.me/1'},MESSENGER:'https://m.me/test',location:{hostname:'example.test'},
  navigator:{clipboard:{writeText:async()=>{clipboard++;if(failCopy)throw Error('denied')}}},document:{body:{appendChild(){}},createElement:()=>element('created'),execCommand:()=>false},
- sessionStorage:{getItem:()=>null,setItem(){}},window:{open(){}},fetch:async()=>{requests++;if(failSend)throw Error('offline');return {ok:true,json:async()=>({success:'true'})}},AbortController,URLSearchParams,Promise,setTimeout,clearTimeout,Date};
+ sessionStorage:{getItem:()=>null,setItem(){}},window:{open(){}},fetch:async(url)=>{
+  // Two delivery paths now run together: the Worker's database and the e-mail.
+  if(String(url).includes('/questions')){dbCalls++;if(failDb)throw Error('offline');return {ok:true,json:async()=>({saved:true,pending:true})}}
+  requests++;if(failSend)throw Error('offline');return {ok:true,json:async()=>({success:'true'})}},AbortController,URLSearchParams,Promise,setTimeout,clearTimeout,Date};
  vm.runInNewContext(src.slice(start,end),context);
- await nodes.askbtn.events.click();assert.equal(requests,1,'a quick valid submission must be sent');assert.match(nodes.askm.textContent,/ইনবক্সে পৌঁছানো নিশ্চিত নয়/);assert.equal(nodes.aq.value,'');
- nodes.aq.value='আবার একটি প্রশ্ন?';failSend=true;await nodes.askbtn.events.click();assert.equal(requests,2);assert.equal(clipboard,0,'do not copy personal data without a click');assert.match(nodes.askm.children[0].textContent,/দুবার/);
+ await nodes.askbtn.events.click();assert.equal(requests,1,'a quick valid submission must be sent');assert.equal(dbCalls,1,'the same question is also stored for the owner to answer');assert.match(nodes.askm.textContent,/অনুমোদন করা হলে/);assert.equal(nodes.aq.value,'');
+
+ // The database alone is enough: the reader is told the question was stored even
+ // when the e-mail copy fails, because the owner can still answer it.
+ requests=0;dbCalls=0;failSend=true;nodes.aq.value='ইমেইল ছাড়াও জমা হবে?';
+ await nodes.askbtn.events.click();assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/প্রশ্নটি জমা হয়েছে/);
+ requests=0;dbCalls=0;failSend=false;
+
+ // Only when BOTH paths fail is the question reported as undelivered.
+ failDb=true;requests=0;dbCalls=0;failSend=true;nodes.aq.value='দুটি পথই ব্যর্থ?';
+ await nodes.askbtn.events.click();assert.equal(dbCalls,1);assert.equal(requests,1);
+ assert.match(nodes.askm.children[0].textContent,/নিশ্চিত করা যায়নি/,'a double failure must offer the chat paths');
+ assert.equal(nodes.aq.value,'দুটি পথই ব্যর্থ?','a question that may be lost stays in the box');
+ failDb=false;failSend=false;requests=0;dbCalls=0;nodes.aq.value='';
+ await nodes.askbtn.events.click();assert.equal(requests,0,'an empty question is never sent');
+ nodes.aq.value='আবার একটি প্রশ্ন?';failSend=true;failDb=true;dbCalls=0;await nodes.askbtn.events.click();assert.equal(requests,1);assert.equal(dbCalls,1,'the database is tried for every question');assert.equal(clipboard,0,'do not copy personal data without a click');assert.match(nodes.askm.children[0].textContent,/দুবার/);
  const copy=nodes.askm.children[1].children.find(e=>e.className==='ask-copy');assert(copy);await copy.events.click();assert.equal(copy.textContent,'কপি করা যায়নি');failCopy=false;await copy.events.click();assert.equal(copy.textContent,'কপি হয়েছে ✓');
- nodes.ab.value='spam';await nodes.askbtn.events.click();assert.equal(requests,2,'honeypot should still block automated messages');assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);nodes.ab.value='';nodes.abot.value='spam';await nodes.askbtn.events.click();assert.equal(requests,2);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);
+ nodes.ab.value='spam';await nodes.askbtn.events.click();assert.equal(requests,1,'honeypot should still block automated messages');assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);nodes.ab.value='';nodes.abot.value='spam';await nodes.askbtn.events.click();assert.equal(requests,1);assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);
  console.log('question form: quick delivery, uncertain failure, explicit copy and honeypot pass');
 })().catch(e=>{console.error(e);process.exitCode=1});

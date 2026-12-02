@@ -1,0 +1,206 @@
+// Reader questions and owner answers, stored in the dawahx_questions database.
+//
+// The reader's own form on ask.html posts here. A row is written with
+// status 'pending' and stays private; the ask page ALSO still tries its e-mail
+// delivery, so a failure on either path cannot silently lose a question.
+//
+// The owner reads the question in admin.html, writes the answer and approves it
+// in one step. Only `status = 'approved'` rows with a non-empty answer are ever
+// returned by the public route, and a question can be moved back to 'pending'
+// or 'rejected' at any time, which removes it from the site immediately.
+//
+// The reader's contact (e-mail or phone) is used only to reply: it is returned
+// to the password-protected review route and never to a public caller.
+import {json, preflight, readJson, withinLimit, hashedIp, cleanText, looksLikeSpam} from './feedback-common.mjs';
+
+const QUESTION_MAX = 4000;
+const ANSWER_MAX = 8000;
+const NAME_MAX = 80;
+const CONTACT_MAX = 160;
+const LIST_MAX = 60;
+const PUBLIC_MIN_ANSWER = 2;
+const CONTACT = /^(?:[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+|\+?[0-9০-৯][0-9০-৯\s\-()]{5,19})$/;
+const DUPLICATE_SECONDS = 30 * 60;
+
+function store(env) {
+  const db = env?.QUESTIONS;
+  return db && typeof db.prepare === 'function' ? db : null;
+}
+
+// Everything a public page may see. Contact and status are deliberately absent.
+function publicShape(row) {
+  return {
+    id: Number(row.id),
+    name: String(row.name || ''),
+    topic: String(row.topic || ''),
+    question: String(row.question || ''),
+    answer: String(row.answer || ''),
+    answered_at: Number(row.answered_at) || 0,
+  };
+}
+
+function ownerShape(row) {
+  return {
+    ...publicShape(row),
+    contact: String(row.contact || ''),
+    religion: String(row.religion || ''),
+    created_at: Number(row.created_at) || 0,
+    status: String(row.status || ''),
+  };
+}
+
+async function publicList(db, origin) {
+  const { results } = await db.prepare(
+    `SELECT id, name, topic, question, answer, answered_at FROM questions
+      WHERE status = 'approved' AND length(answer) >= ?
+      ORDER BY answered_at DESC, id DESC LIMIT ?`,
+  ).bind(PUBLIC_MIN_ANSWER, LIST_MAX).all();
+  return json({ questions: (results || []).map(publicShape) }, 200, origin);
+}
+
+async function addQuestion(db, env, request, origin) {
+  const parsed = await readJson(request, 12000);
+  if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
+  const input = parsed.value;
+
+  // Honeypot: answer as if saved so a bot learns nothing, and store nothing.
+  if (typeof input.website === 'string' && input.website.trim()) return json({ saved: true, pending: true }, 200, origin);
+
+  const name = cleanText(input.name, NAME_MAX);
+  const contact = cleanText(input.contact, CONTACT_MAX);
+  const topic = cleanText(input.topic, 60);
+  const religion = cleanText(input.religion, 40);
+  const question = cleanText(input.question, QUESTION_MAX);
+
+  if (question.length < 2) return json({ error: 'too_short' }, 400, origin);
+  if (contact && !CONTACT.test(contact)) return json({ error: 'invalid_contact' }, 400, origin);
+  if (looksLikeSpam(question)) return json({ error: 'rejected_text' }, 400, origin);
+
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (!ip) return json({ error: 'unavailable' }, 403, origin);
+  if (!(await withinLimit(env, 'QUESTION_LIMITER', ip))) return json({ error: 'rate_limit' }, 429, origin);
+
+  const now = Math.floor(Date.now() / 1000);
+  const { hash, salt } = await hashedIp(ip);
+
+  // The same reader pressing send twice must not create two rows. The first one
+  // is still waiting for the owner, so reporting success is honest.
+  const { results: recent } = await db.prepare(
+    `SELECT id FROM questions WHERE ip_hash = ? AND question = ? AND created_at > ? LIMIT 1`,
+  ).bind(hash, question, now - DUPLICATE_SECONDS).all();
+  if (recent && recent.length) return json({ saved: true, pending: true, duplicate: true }, 200, origin);
+
+  await db.prepare(
+    `INSERT INTO questions (name, contact, topic, religion, question, created_at, status, ip_hash, salt)
+     VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+  ).bind(name, contact, topic, religion, question, now, hash, salt).run();
+
+  return json({ saved: true, pending: true }, 200, origin);
+}
+
+export async function questions(request, env, origin) {
+  if (request.method === 'OPTIONS') return preflight(origin, 'GET, POST, OPTIONS');
+  const db = store(env);
+  if (!db) return json({ error: 'unavailable' }, 503, origin);
+
+  if (request.method === 'GET') {
+    try {
+      return await publicList(db, origin);
+    } catch (_) {
+      return json({ error: 'unavailable' }, 503, origin);
+    }
+  }
+  if (request.method === 'POST') {
+    try {
+      return await addQuestion(db, env, request, origin);
+    } catch (_) {
+      // A missing table and a storage fault both fail closed and look the same.
+      return json({ error: 'unavailable' }, 503, origin);
+    }
+  }
+  return json({ error: 'method' }, 405, origin);
+}
+
+// Owner-only review, used by admin.html. Same password secret and comparison as
+// the comments and writings routes: fixed-length digests, never echoed back.
+export async function reviewQuestions(request, env, origin) {
+  if (request.method === 'OPTIONS') return preflight(origin, 'POST, OPTIONS');
+  if (request.method !== 'POST') return json({ error: 'method' }, 405, origin);
+  const db = store(env);
+  if (!db) return json({ error: 'unavailable' }, 503, origin);
+  if (typeof env.ADMIN_PASSWORD !== 'string' || !env.ADMIN_PASSWORD) return json({ error: 'unavailable' }, 503, origin);
+  if (!(request.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json')) return json({ error: 'invalid' }, 415, origin);
+
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (!ip) return json({ error: 'unavailable' }, 403, origin);
+  if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit' }, 429, origin);
+
+  // Answers are long, so this limit is larger than the comment route's.
+  const parsed = await readJson(request, 20000);
+  if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
+  const input = parsed.value;
+  if (typeof input.password !== 'string' || !input.password || input.password.length > 200) return json({ error: 'invalid' }, 400, origin);
+
+  const encoder = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(input.password)),
+    crypto.subtle.digest('SHA-256', encoder.encode(env.ADMIN_PASSWORD)),
+  ]);
+  let diff = 0;
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  if (diff) return json({ error: 'incorrect' }, 401, origin);
+
+  try {
+    if (input.action === 'list') {
+      const status = ['pending', 'approved', 'rejected'].includes(input.status) ? input.status : 'pending';
+      const { results } = await db.prepare(
+        `SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status
+           FROM questions WHERE status = ? ORDER BY created_at ASC, id ASC LIMIT 200`,
+      ).bind(status).all();
+      return json({ questions: (results || []).map((r) => ({
+        ...ownerShape(r),
+        // Older rows, or a row written before an answer existed, are still
+        // readable: the browser never receives undefined.
+        answer: String(r.answer || ''),
+      })) }, 200, origin);
+    }
+    // One call publishes an answer: the text and the decision travel together so
+    // a half-saved state (approved but empty) cannot happen.
+    if (input.action === 'answer') {
+      const id = Number(input.id);
+      const answer = cleanText(input.answer, ANSWER_MAX);
+      const status = input.status === undefined ? 'approved' : input.status;
+      if (!Number.isInteger(id) || id <= 0) return json({ error: 'invalid' }, 400, origin);
+      if (!['pending', 'approved', 'rejected'].includes(status)) return json({ error: 'invalid' }, 400, origin);
+      if (status === 'approved' && answer.length < PUBLIC_MIN_ANSWER) return json({ error: 'answer_required' }, 400, origin);
+      const now = Math.floor(Date.now() / 1000);
+      await db.prepare(
+        `UPDATE questions SET answer = ?, status = ?, answered_at = ? WHERE id = ?`,
+      ).bind(answer, status, answer ? now : 0, id).run();
+      return json({ ok: true, status }, 200, origin);
+    }
+    if (input.action === 'set') {
+      const id = Number(input.id);
+      const status = input.status;
+      if (!Number.isInteger(id) || id <= 0 || !['pending', 'approved', 'rejected'].includes(status)) return json({ error: 'invalid' }, 400, origin);
+      if (status === 'approved') {
+        // Never publish an answer-less question, even if the row was edited
+        // outside this page.
+        const { results } = await db.prepare(`SELECT length(answer) AS n FROM questions WHERE id = ?`).bind(id).all();
+        if (!results?.length || Number(results[0].n) < PUBLIC_MIN_ANSWER) return json({ error: 'answer_required' }, 400, origin);
+      }
+      await db.prepare(`UPDATE questions SET status = ? WHERE id = ?`).bind(status, id).run();
+      return json({ ok: true }, 200, origin);
+    }
+    if (input.action === 'delete') {
+      const id = Number(input.id);
+      if (!Number.isInteger(id) || id <= 0) return json({ error: 'invalid' }, 400, origin);
+      await db.prepare(`DELETE FROM questions WHERE id = ?`).bind(id).run();
+      return json({ ok: true }, 200, origin);
+    }
+    return json({ error: 'invalid_action' }, 400, origin);
+  } catch (_) {
+    return json({ error: 'unavailable' }, 503, origin);
+  }
+}
