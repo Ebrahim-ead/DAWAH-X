@@ -1,5 +1,5 @@
-// Owner-written articles for «নিজের লেখা», stored in the dawahx_own_writing
-// database.
+// Owner-written articles for «নিজের লেখা», stored in the dawahx_comments
+// database (binding OWN_WRITING), beside the comments and the owner's videos.
 //
 // Two audiences share this module:
 //

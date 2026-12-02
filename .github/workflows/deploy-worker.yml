@@ -1,0 +1,64 @@
+name: Deploy Worker
+# এক ক্লিকে Worker ডিপ্লয়। প্যানেলের নতুন রুট (/videos, /admin/videos) তখনই চালু হয়
+# যখন Worker নতুন কোডে যায় — আর এখানেই সেটি হয়, কোনো টার্মিনাল ছাড়াই।
+#
+# চালাতে: Actions → Deploy Worker → Run workflow।
+# আগে একবার (কেবল প্রথমবার) দুটি সিক্রেট লাগে — Settings → Secrets and variables →
+# Actions → New repository secret:
+#     CLOUDFLARE_API_TOKEN  = Edit Cloudflare Workers টেমপ্লেটের টোকেন
+#     CLOUDFLARE_ACCOUNT_ID = 78b47041fe878258ed14bf88ab1ad8fd  (Cloudflare ড্যাশবোর্ডের ঠিকানায় দেখা যায়)
+on:
+  workflow_dispatch:
+    inputs:
+      apply_video_table:
+        description: 'ভিডিওর টেবিলও তৈরি করবে (videos) — নিরাপদ, আগে তৈরি থাকলে কিছুই বদলাবে না'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the Cloudflare login is configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::দুটি সিক্রেট দরকার: CLOUDFLARE_API_TOKEN ও CLOUDFLARE_ACCOUNT_ID (Settings → Secrets and variables → Actions)।"
+            exit 1
+          fi
+          echo "সিক্রেট দুটি আছে।"
+      - name: Show what will be deployed
+        run: |
+          node --check ai-worker/worker.mjs
+          node --check ai-worker/videos.mjs
+          grep -n "^const ROUTES" ai-worker/worker.mjs | cut -c1-200
+      - name: Create every table the console needs (videos, own articles)
+        if: ${{ inputs.apply_video_table }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Same schema the console documents; idempotent, so a second run is a no-op.
+          npx --yes wrangler@4 d1 execute dawahx_comments --remote --file=ai-worker/comments-schema.sql
+      - name: Deploy the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
+      - name: Prove the new routes are live
+        run: |
+          sleep 5
+          body=$(curl -fsS https://dawahx-assistant.www-mdrazu55555.workers.dev/version)
+          echo "$body"
+          for r in videos admin/videos own-articles; do
+            echo "$body" | grep -q "\"$r\"" || { echo "::error::ডিপ্লয় হয়েছে কিন্তু /version-এ $r রুট নেই — Cloudflare-এর বিল্ড লগ দেখুন।"; exit 1; }
+          done
+          echo "✓ /version-এ videos, admin/videos ও own-articles আছে।"

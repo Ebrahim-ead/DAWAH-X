@@ -1,4 +1,8 @@
--- Owner-written articles for «নিজের লেখা» (Cloudflare D1, database dawahx_own_writing).
+-- Owner-written articles for «নিজের লেখা», in the comments database
+-- (dawahx_comments, binding OWN_WRITING) — the same database the comments and the
+-- owner-added videos use, so one schema file and one command set up everything.
+-- Apply with:
+--   npx wrangler d1 execute dawahx_comments --remote --file=ai-worker/own-articles-schema.sql
 --
 -- Until now the section was a fixed snapshot of the public EAD site plus a
 -- shared password. This table replaces that: the owner writes an article in
