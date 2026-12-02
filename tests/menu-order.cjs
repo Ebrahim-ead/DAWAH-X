@@ -7,9 +7,10 @@ const expected=['index.html','quran.html','hadith.html','islamic-books.html','qu
 let pages=0;
 for(const name of fs.readdirSync(root).filter(f=>f.endsWith('.html'))){
  const html=fs.readFileSync(path.join(root,name),'utf8'),nav=html.match(/<nav\b[^>]*\bid="menu"[^>]*>([\s\S]*?)<\/nav>/);
- // admin.html is the owner's review page: it deliberately has no site menu and
-// is excluded from search engines, so a reader never lands on it by accident.
- if(!nav){assert(['404.html','__forms.html','googleb9626bdb2e3f9082.html','admin.html'].includes(name),`${name}: expected shared navigation`);continue}
+ // admin.html and cms.html are the owner's two console pages: they deliberately
+// have no site menu and are excluded from search engines, so a reader never
+// lands on them by accident.
+ if(!nav){assert(['404.html','__forms.html','googleb9626bdb2e3f9082.html','admin.html','cms.html'].includes(name),`${name}: expected shared navigation`);continue}
  const links=[...nav[1].matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>/g)];
  assert.deepEqual(links.map(m=>m[1]),expected,`${name}: menu order`);
  const footer=html.match(/<footer\b[\s\S]*?<\/footer>/);assert(footer&&/<a\b[^>]*href="services\.html"[^>]*>সেবা সমূহ<\/a>/.test(footer[0]),`${name}: services remains in footer`);

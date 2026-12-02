@@ -81,6 +81,7 @@
     if (res.status === 401) throw Object.assign(Error('incorrect'), { code: 'incorrect' });
     if (res.status === 429) throw Object.assign(Error('rate_limit'), { code: 'rate_limit' });
     if (!res.ok) throw Object.assign(Error('failed'), { code: data.error || 'failed' });
+    window.DawahxAdminSession?.touch();
     return data;
   }
 
@@ -915,6 +916,10 @@
       await call('/admin/comments', { action: 'list', status: 'pending' });
       say(gateStatus, '', '');
       passwordEl.value = '';
+      // The Worker has just accepted this secret; keep it for this tab only so
+      // cms.html (and a reload here) do not ask for it again.
+      window.DawahxAdminSession?.remember(password);
+      document.documentElement?.setAttribute('data-admin-auth', 'in');
       panel.hidden = false;
       document.body.classList.add('admin-unlocked');
       renderFilters();
@@ -930,6 +935,8 @@
   });
 
   signOut?.addEventListener('click', () => {
+    window.DawahxAdminSession?.clear();
+    document.documentElement?.setAttribute('data-admin-auth', 'out');
     password = '';
     passwordEl.value = '';
     panel.hidden = true;
@@ -957,6 +964,34 @@
     passwordEl.focus();
   });
 
+  // Coming back to this page in the same tab should not mean typing the secret
+  // again. The Worker still decides whether it is valid: if this copy is stale,
+  // the first request answers 401 and the gate comes back.
+  async function resume() {
+    const remembered = window.DawahxAdminSession?.password;
+    // Never take over a session that is already being used on this page.
+    if (!remembered || password) return;
+    password = remembered;
+    enterBtn.disabled = true;
+    say(gateStatus, 'আবার যাচাই করা হচ্ছে…', 'info');
+    try {
+      await call('/admin/comments', { action: 'list', status: 'pending' });
+      say(gateStatus, '', '');
+      panel.hidden = false;
+      document.body.classList.add('admin-unlocked');
+      document.documentElement?.setAttribute('data-admin-auth', 'in');
+      renderFilters();
+      await load();
+    } catch (error) {
+      password = '';
+      window.DawahxAdminSession?.clear();
+      say(gateStatus, error.code === 'incorrect' ? 'আবার পাসওয়ার্ড দিন।' : 'সংযোগ করা যায়নি; আবার পাসওয়ার্ড দিন।', 'info');
+    } finally {
+      enterBtn.disabled = false;
+    }
+  }
+
   syncSections();
   renderFilters();
+  resume();
 })();
