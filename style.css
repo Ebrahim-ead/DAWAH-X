@@ -1499,6 +1499,14 @@ body.read-focus header.top,body.read-focus .site-clockbar,body.read-focus footer
 .comments-form input:focus-visible,.comments-form textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-color:var(--gold)}
 .comments-form button[type="submit"]{justify-self:start;min-height:44px;padding:10px 20px;border:0;border-radius:9px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#08131a;font:inherit;font-weight:800;cursor:pointer}
 .comments-form button[type="submit"]:disabled{opacity:.6;cursor:default}
+/* পাঠানোর সময় ঘুরানো চাকা, আর নতুন বার্তা এলে হালকা পপ */
+.comments-form button[type="submit"]{position:relative;overflow:hidden;transition:transform .2s ease,box-shadow .3s ease,filter .3s ease}
+.comments-form button[type="submit"]:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 24px rgba(245,184,28,.28)}
+.comments-form button[type="submit"]:active:not(:disabled){transform:translateY(0) scale(.985)}
+.comments-form button[type="submit"][data-busy]{padding-right:34px;filter:saturate(.65)}
+.comments-form button[type="submit"][data-busy]::after{content:"";position:absolute;right:12px;top:50%;width:13px;height:13px;margin-top:-6.5px;border-radius:50%;border:2px solid rgba(8,19,26,.3);border-top-color:#08131a;animation:peSpin .7s linear infinite}
+.comments-status.is-fresh{animation:pePop .42s cubic-bezier(.2,.9,.25,1.1) both}
+@media(prefers-reduced-motion:reduce){.comments-form button[type="submit"]{transition:none}.comments-form button[type="submit"]:hover:not(:disabled){transform:none;box-shadow:none}.comments-form button[type="submit"][data-busy]::after{animation:none}}
 /* The honeypot stays out of sight for people and out of the tab order for
    keyboards; bots that fill every field are rejected on the server. */
 .comments-honey{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
