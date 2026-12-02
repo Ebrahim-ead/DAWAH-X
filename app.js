@@ -1645,7 +1645,7 @@ if(readBody&&readArticle){
  /* লেখার ভেতরে কতটা পড়া হয়েছে (০–১) */
  const frac=()=>{const r=readArticle.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
   return Math.max(0,Math.min(1,(-r.top)/total))};
- let saved=0,restored=false;
+ let restored=false;
  const paintTime=()=>{
   if(!readMeta||readMeta.querySelector(".read-time"))return;
   const text=(readBody.innerText||"").trim();
@@ -1660,7 +1660,7 @@ if(readBody&&readArticle){
   const m=posMap(),e=m[RK];
   if(!e||typeof e.p!=="number"||e.p<8||Date.now()-(e.t||0)>1000*60*60*24*60)return;
   if(document.querySelector(".resume-bar"))return;
-  restored=true;saved=e.p;
+  restored=true;
   const bar=document.createElement("p");bar.className="resume-bar";
   const go=document.createElement("button");go.type="button";go.className="resume-go";
   go.textContent="আগেরবার যেখানে ছিলেন ("+formatCount(Math.round(e.p))+"%) — সেখানে যান ↓";

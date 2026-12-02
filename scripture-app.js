@@ -34,9 +34,6 @@
   });
   var START = [0];
   for (var si = 0; si < 114; si++) START.push(START[si] + Q.counts[si]);
-  var NOTE_COUNT = (BNT.hasNotes || []).reduce(function (n, arr) {
-    return n + arr.filter(Boolean).length;
-  }, 0);
   var SAJDA = {};
   if (META) META.sajda.forEach(function (id) { SAJDA[id] = true; });
 
@@ -349,7 +346,6 @@
   function juzOf(s, a) { return META ? partOf(META.juz, gid(s, a)) : 0; }
   function pageOf(s, a) { return META ? partOf(META.page, gid(s, a)) : 0; }
   function quarterOf(s, a) { return META ? partOf(META.hizbQuarter, gid(s, a)) : 0; }
-  function rukuOf(s, a) { return META ? partOf(META.ruku, gid(s, a)) : 0; }
   function isSajda(s, a) { return !!SAJDA[gid(s, a)]; }
   function surahInfo(s) { return META ? META.surah[s - 1] : null; }
   function juzStart(j) { return fromGid(META.juz[j - 1]); }
@@ -1143,16 +1139,6 @@
   }
 
   /* ------------------------------ juz / khatma plan ------------------------------ */
-  function renderPlanWidget() {
-    var el = document.getElementById('planWidget');
-    if (!el) return;
-    var done = state.plan.done.length;
-    if (!done) { el.innerHTML = ''; return; }
-    el.innerHTML = '<a class="plan-widget" href="#/plan">' +
-      '<span class="plan-widget-label">খতম পরিকল্পনা</span>' +
-      '<span class="plan-bar"><i style="width:' + Math.round(done / 30 * 100) + '%"></i></span>' +
-      '<span>' + bn(done) + ' / ' + bn(30) + ' পারা সম্পন্ন · চালিয়ে যান →</span></a>';
-  }
   function todayISO() { return new Date().toISOString().slice(0, 10); }
   function suggestedJuz() {
     var start = Date.parse(state.plan.start || todayISO());
@@ -2058,14 +2044,6 @@
         if (fileInput) fileInput.click();
         break;
       }
-      case 'install-app': {
-        if (deferredInstall) {
-          deferredInstall.prompt();
-          deferredInstall.userChoice.then(function () { deferredInstall = null; });
-          var ib = document.getElementById('installBtn'); if (ib) ib.hidden = true;
-        } else toast('এই ব্রাউজারে ইনস্টল প্রম্পট পাওয়া যায়নি');
-        break;
-      }
       case 'offline-all': requestFullOffline(); break;
       case 'close-tafsir-modal': closeTafsirModal(); break;
       case 'close-ayah-bar': {
@@ -2131,7 +2109,6 @@
       go('/hadith2/search?q=' + encodeURIComponent(hv) + '&book=' + encodeURIComponent(hs) + '&grade=' + encodeURIComponent(gv));
     } else if (form.dataset.action === 'hadith-goto') {
       e.preventDefault();
-      var hb2 = hBook(form.dataset.book);
       var hn = form.querySelector('input[name="n"]');
       var hi = parseInt(asciiDigits(hn && hn.value || ''), 10);
       if (Number.isInteger(hi) && hi > 0) go('/hadith2/search?q=' + hi + '&book=' + form.dataset.book);
@@ -2245,7 +2222,6 @@
     input.value = '';
   }
 
-  var deferredInstall = null;
   function requestFullOffline() {
     if (!('serviceWorker' in navigator) || !navigator.serviceWorker || typeof MessageChannel === 'undefined') {
       toast('এই ব্রাউজারে অফলাইন ডাউনলোড পাওয়া যায় না');
@@ -2276,12 +2252,6 @@
       navigator.serviceWorker.register('sw.js').catch(function () {
         /* insecure origin or SW disabled — the static site still works */
       });
-    });
-  }
-  function installPrompt() {
-    window.addEventListener('beforeinstallprompt', function (e) {
-      e.preventDefault(); deferredInstall = e;
-      var b = document.getElementById('installBtn'); if (b) b.hidden = false;
     });
   }
   function swipeNav() {
