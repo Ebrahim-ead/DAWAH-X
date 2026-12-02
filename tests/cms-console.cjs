@@ -114,7 +114,9 @@ for (const selector of ['.ad-rail', '.ad-top', '.ad-stats', '#admin-panel']) {
   const rule = new RegExp('html:not\\(\\[data-admin-auth="in"\\]\\)[^{}]*' + selector.replace('.', '\\.') + '[^{}]*\\{[^}]*display:none');
   assert(rule.test(cmsStyle), 'the closed shell hides ' + selector);
 }
-assert(/html:not\(\[data-admin-auth="in"\]\)[^{]*\.ad-wrap[^{]*\{[^}]*place-items:center/.test(cmsStyle), 'the sign-in card is centred on an otherwise empty page');
+// The card is centred by a flex column: a grid here stretched the card over the
+// whole viewport and its decorative canvas spilled out above it.
+assert(/html:not\(\[data-admin-auth="in"\]\)[^{]*\.ad-wrap[^{]*\{[^}]*justify-content:center/.test(cmsStyle), 'the sign-in card is centred on an otherwise empty page');
 const adminHtml = read('admin.html');
 assert(/<html lang="bn" data-admin-auth="out">/.test(adminHtml), 'admin.html starts closed too');
 assert(/html:not\(\[data-admin-auth="in"\]\)[^{}]*#admin-panel/.test(cmsStyle), 'admin.html structure is covered by the same closed rule');

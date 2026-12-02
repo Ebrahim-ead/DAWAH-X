@@ -20,10 +20,7 @@
   const messageEl = document.querySelector('[data-admin-message]');
   const modeButtons = [...document.querySelectorAll('.ad-link[data-mode], .ad-link[data-manage]')];
   const counts = new Map([...document.querySelectorAll('[data-admin-count]')].map(el => [el.dataset.adminCount, el]));
-  const rail = document.getElementById('admin-rail');
-  const burger = document.getElementById('admin-burger');
   const signOut = document.getElementById('admin-signout');
-  const jump = document.querySelector('[data-admin-jump="diagnostics"]');
 
   let password = '';
   // The header bell adds these three numbers up; keeping them here means the
@@ -55,6 +52,21 @@
       void target.offsetWidth;
       target.classList.add('is-fresh');
     }
+  }
+
+  // The secret the Worker refused is worthless from here on: drop it, close the
+  // page and say so. Every failing request ends here, in one place, so no path
+  // can leave the console half-open.
+  function closeOn401() {
+    password = '';
+    window.DawahxAdminSession?.clear();
+    document.documentElement?.setAttribute('data-admin-auth', 'out');
+    document.body.classList.remove('admin-unlocked');
+    announce('dawahx:locked');
+    shakeGate();
+    say(gateStatus, 'পাসওয়ার্ড ঠিক নয়। আবার দিন।', 'error');
+    if (ownEditor) ownEditor.hidden = true;
+    setOwnButtons(true);
   }
 
   // A wrong password shakes the gate once; the motion is purely decorative.
@@ -186,19 +198,8 @@
     }
   }
 
-  function setRail(open) {
-    document.body.classList.toggle('ad-rail-open', open);
-    burger?.setAttribute('aria-expanded', open ? 'true' : 'false');
-    let scrim = document.querySelector('.ad-scrim');
-    if (open && !scrim) {
-      scrim = document.createElement('div');
-      scrim.className = 'ad-scrim';
-      scrim.addEventListener('click', () => setRail(false));
-      document.body.appendChild(scrim);
-    } else if (!open && scrim) {
-      scrim.remove();
-    }
-  }
+  // The drawer is admin-cms.js's (it also closes it whenever a section opens).
+  const setRail = (open) => window.DawahxRail?.setRail(open);
 
   function renderFilters() {
     if (!filtersEl) return;
@@ -691,13 +692,7 @@
     } catch (error) {
       setOwnButtons(true);
       if (error.code === 'incorrect') {
-        panel.hidden = true;
-        password = '';
-        document.documentElement?.setAttribute('data-admin-auth', 'out');
-        document.body.classList.remove('admin-unlocked');
-        announce('dawahx:locked');
-        shakeGate();
-        say(gateStatus, 'পাসওয়ার্ড ঠিক নয়।', 'error');
+        closeOn401();
         return;
       }
       sayOwn(ownErrorText(error.code), 'error');
@@ -755,10 +750,7 @@
       return data;
     } catch (error) {
       if (error.code === 'incorrect') {
-        panel.hidden = true;
-        password = '';
-        shakeGate();
-        say(gateStatus, 'পাসওয়ার্ড ঠিক নয়।', 'error');
+        closeOn401();
         return null;
       }
       sayOwn(ownErrorText(error.code), 'error');
@@ -894,13 +886,7 @@
       say(messageEl, '', '');
     } catch (error) {
       if (error.code === 'incorrect') {
-        panel.hidden = true;
-        password = '';
-        document.documentElement?.setAttribute('data-admin-auth', 'out');
-        document.body.classList.remove('admin-unlocked');
-        announce('dawahx:locked');
-        shakeGate();
-        say(gateStatus, 'পাসওয়ার্ড ঠিক নয়।', 'error');
+        closeOn401();
         return;
       }
       say(messageEl, error.code === 'rate_limit' ? 'অনেকবার চেষ্টা হয়েছে; একটু পরে আবার করুন।' : 'লোড করা যায়নি।', 'error');
@@ -927,6 +913,21 @@
     button.addEventListener('click', () => openSection(button.dataset.mode || button.dataset.manage));
   }
 
+  // «দ্রুত কাজ» in the overview lists the same four sections as plain rows. They
+  // carry data-manage and nothing else, so nothing opened them before: the rail
+  // skipped them (they are not in it) and the router only knew data-cms-view.
+  for (const row of document.querySelectorAll('.ad-shortcut[data-manage]')) {
+    row.addEventListener('click', (event) => {
+      event.preventDefault();
+      const kind = row.dataset.manage;
+      if (!FILTERS[kind]) return;
+      // Ask the router to show the review panel, then open the section here:
+      // one click, one panel, one request.
+      window.DawahxConsole?.show?.('manage', kind);
+      openSection(kind);
+    });
+  }
+
   // admin-cms.js owns the panel router (overview / content / youtube / review)
   // and tells this script which review section to open.
   document.addEventListener('dawahx:section', (event) => {
@@ -941,21 +942,9 @@
     openSection(next);
   });
 
-  burger?.addEventListener('click', () => setRail(!document.body.classList.contains('ad-rail-open')));
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') setRail(false);
-  });
-  document.getElementById('admin-bell')?.addEventListener('click', () => {
-    setRail(false);
-    document.querySelector('.ad-grid .ad-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  });
-  jump?.addEventListener('click', () => {
-    setRail(false);
-    const box = document.getElementById('admin-diagnostics');
-    if (!box || box.hidden) return say(gateStatus, 'আগে পাসওয়ার্ড দিয়ে ঢুকুন।', 'info');
-    box.open = true;
-    box.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  });
+  // The burger, Escape, the bell and the diagnostics entry are wired once, in
+  // admin-cms.js, which owns the shell. Two listeners on one button ran two
+  // different actions per press; that is gone.
 
   // One sign-in path for the whole page: the form's own submit, a code call from
   // admin-cms.js and a resumed session all end here, so the secret is proved by
@@ -1044,17 +1033,22 @@
   const pendingKey = { comments: 'comments', questions: 'questions', writings: 'submissions', own: 'articles' };
   async function loadCounts() {
     // The pending comments were already fetched by the sign-in and are on screen;
-    // the other three are asked for here, once each.
+    // the other three are asked for here, once each, for the status their own
+    // section opens on. «নিজের লেখা» has no "pending": the list route returns
+    // every article when no status is given, and the rail counts the drafts.
     const jobs = [
-      ['questions', '/admin/questions'],
-      ['writings', '/admin/writings'],
-      ['own', '/admin/own'],
+      ['questions', '/admin/questions', 'pending'],
+      ['writings', '/admin/writings', 'pending'],
+      ['own', '/admin/own', ''],
     ];
-    await Promise.all(jobs.map(async ([kind, route]) => {
+    await Promise.all(jobs.map(async ([kind, route, state]) => {
       try {
-        const data = await call(route, { action: 'list', status: 'pending' });
+        const data = await call(route, { action: 'list', ...(state ? { status: state } : {}) });
         const rows = data[pendingKey[kind]];
-        setCount(kind, Array.isArray(rows) ? rows.length : NaN);
+        const count = kind === 'own' && Array.isArray(rows)
+          ? rows.filter((row) => row.status === 'draft').length
+          : Array.isArray(rows) ? rows.length : NaN;
+        setCount(kind, count);
       } catch (_) {
         setCount(kind, NaN);
       }
@@ -1064,7 +1058,10 @@
   // Both halves load this page. This script proves the secret (one request to the
   // route that owns the check) and then opens the manager half with the same
   // secret; the event carries no password, only the fact that the page is open.
-  window.DawahxConsole = { signIn };
+  // Merged, not replaced: admin-cms.js hangs the panel router (`show`) on the
+  // same object, and this script loads after it. Overwriting here used to drop
+  // the router, which is why the overview's quick rows did nothing.
+  window.DawahxConsole = Object.assign(window.DawahxConsole || {}, { signIn });
 
   async function resume() {
     const remembered = window.DawahxAdminSession?.password;

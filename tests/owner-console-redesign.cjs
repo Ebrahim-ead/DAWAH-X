@@ -105,12 +105,19 @@ assert(/id="own-publish"/.test(admin) && /saveOwn\('published'\)/.test(adminJs),
 assert(/function saveOwn/.test(adminJs) && /action: 'delete'/.test(adminJs), 'the editor saves and deletes through the Worker');
 assert(/writing-markdown\.js/.test(admin), 'the editor previews with the same renderer as the reader');
 assert(/data-admin-count="visible"/.test(admin) && /setCount\('visible'/.test(adminJs), 'the list reports how many rows it shows');
-assert(/ad-rail-open/.test(adminJs) && /id="admin-burger"/.test(admin), 'the drawer opens and closes');
+// One function owns the drawer, in the half that owns the shell (admin.js calls
+// it through window.DawahxRail). Two copies meant two listeners on one button.
+assert(/ad-rail-open/.test(cmsJs) && /window\.DawahxRail/.test(cmsJs) && /id="admin-burger"/.test(admin),
+  'the drawer opens and closes');
+assert(/DawahxRail/.test(adminJs) && !/body\.classList\.toggle\('ad-rail-open'/.test(adminJs),
+  'the review half reuses it instead of keeping a second copy');
 // The reference layout also has a working top bar: a notification bell that
 // counts real pending rows, and an account chip.
 assert(/id="admin-bell"/.test(admin) && /data-admin-count="pending"/.test(admin), 'the top bar has a pending-work bell');
 assert(/function syncPending/.test(adminJs) && /pendingTotals/.test(adminJs), 'the bell counts the rows that loaded');
-assert(/class="ad-user"/.test(admin) && /class="ad-user-avatar"/.test(admin), 'the top bar names the signed-in owner');
+// The signed-in owner is named in the rail now (the header bar the owner asked
+// to remove used to carry it); the same avatar chip marks the account.
+assert(/class="ad-who"/.test(admin) && /class="ad-user-avatar"/.test(admin), 'the rail names the signed-in owner');
 assert(/data-admin-activity/.test(admin) && /function noteRecent/.test(adminJs), 'recent activity lists real submissions');
 assert((admin.match(/data-tone="(blue|green|purple|gold)"/g) || []).length >= 3, 'quick actions are coloured buttons, not plain rows');
 assert(/admin-unlocked/.test(adminJs) && /\.ad-unlocked/.test(style), 'signed in, the page makes room for the review desk');

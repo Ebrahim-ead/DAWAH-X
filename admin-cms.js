@@ -79,19 +79,35 @@
   }
 
   // --- the shell ------------------------------------------------------------
+  // --- the drawer ------------------------------------------------------------
+  // Below 900px the rail is an off-canvas drawer. One function opens and closes
+  // it, and it is the only one that touches the state: admin.js calls it too
+  // (window.DawahxRail) instead of keeping a second copy.
+  let railScrim = null;
   function setRail(open) {
-    document.body.classList.toggle('ad-rail-open', open);
-    burger?.setAttribute('aria-expanded', open ? 'true' : 'false');
-    let scrim = document.querySelector('.ad-scrim');
-    if (open && !scrim) {
-      scrim = document.createElement('div');
-      scrim.className = 'ad-scrim';
-      scrim.addEventListener('click', () => setRail(false));
-      document.body.appendChild(scrim);
-    } else if (!open && scrim) {
-      scrim.remove();
+    const on = Boolean(open) && window.innerWidth <= 900;
+    document.body.classList.toggle('ad-rail-open', on);
+    burger?.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on && !railScrim) {
+      railScrim = document.createElement('div');
+      railScrim.className = 'ad-scrim';
+      railScrim.addEventListener('click', () => setRail(false));
+      document.body.appendChild(railScrim);
+    } else if (!on && railScrim) {
+      railScrim.remove();
+      railScrim = null;
     }
+    // A drawer that is open must not let the page behind it scroll.
+    document.documentElement.classList.toggle('ad-rail-locked', on);
+    if (on) rail?.querySelector('.ad-link, a, button')?.focus({ preventScroll: true });
   }
+  window.DawahxRail = { setRail };
+  // admin.js owns the review lists but not the router, so it asks this handle to
+  // show a panel. Merged, never replaced: admin.js adds `signIn` to the same
+  // object when it loads.
+  window.DawahxConsole = Object.assign(window.DawahxConsole || {}, {
+    show: (next, kind) => show(next, kind, false),
+  });
 
   // --- ভিডিও: a pasted link becomes a video on the site ------------------
   function videoRow(video) {
@@ -141,8 +157,8 @@
       renderOwnerVideos(Array.isArray(data.videos) ? data.videos : []);
     } catch (error) {
       if (error.code === 'incorrect') return lock();
-      // An older deployment without the route: say so instead of pretending.
-      renderOwnerVideos([]);
+      // An older deployment without the route: say so instead of pretending —
+      // but keep whatever rows are already on screen rather than wiping them.
       const count = document.querySelector('[data-cms-owner-videos-count]');
       if (count) count.textContent = error.code === 'unavailable'
         ? 'ডাটাবেস বা নতুন Worker এখনও যুক্ত হয়নি'
@@ -204,9 +220,10 @@
   // review lists. The two never write to each other's DOM.
   const VIEWS = ['overview', 'collection', 'youtube', 'manage'];
 
-  function show(next, kind) {
+  function show(next, kind, announceSection) {
     view = VIEWS.includes(next) ? next : 'overview';
-    if (kind) manageKind = kind;
+    if (kind && MANAGE[kind]) manageKind = kind;
+    const tell = announceSection !== false;
     for (const section of $$('.cm-view')) {
       section.hidden = section.id !== 'cms-view-' + view;
     }
@@ -217,7 +234,7 @@
     // each other's nodes.
     // One rule for every entry: admin.js owns the review sections, so a section
     // is opened once here and marked as current exactly as admin.js does it.
-    if (view === 'manage') announce('dawahx:section', { mode: manageKind });
+    if (view === 'manage' && tell) announce('dawahx:section', { mode: manageKind });
     // Exactly one entry per section is lit: the tab strip and the rail's review
     // entries say the same thing, and nothing else is pressed while a dashboard
     // panel (content, youtube) is open.
@@ -226,15 +243,24 @@
       button.setAttribute('aria-pressed', view === 'manage' && name === manageKind ? 'true' : 'false');
     }
     const url = view === 'overview' ? 'admin.html' : 'admin.html#' + view + (view === 'manage' ? '/' + manageKind : '');
-    history.replaceState(null, '', url);
+    // replaceState keeps the back button useful for the site, not the console;
+    // the hash is still what a reload or a bookmark opens.
+    try { history.replaceState(null, '', url); } catch (_) {}
     const pill = document.querySelector('[data-console-pill]');
     if (pill) {
       pill.textContent = view === 'manage'
         ? ((MANAGE[manageKind] || {}).title || 'পরিচালনা প্যানেল')
-        : view === 'youtube' ? 'ইউটিউব ও ভিডিও' : view === 'collection' ? 'কনটেন্ট' : 'পরিচালনা প্যানেল';
+        : view === 'youtube' ? 'ইউটিউব ও ভিডিও' : view === 'collection' ? 'কনটেন্ট' : 'সারসংক্ষেপ';
+      pill.dataset.state = view;
     }
+    // The rail is the navigation, so it says which entry is open even when the
+    // console was opened from a bookmark.
+    document.title = (pill ? pill.textContent : 'পরিচালনা প্যানেল') + ' — DAWAH X';
     if (view === 'youtube') loadOwnerVideos();
-    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    // A section always opens at its top. `scrollTo` is guarded: a browser that
+    // ignores smooth scrolling must still jump, not stay where the rail was.
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { window.scrollTo({ top: 0, behavior: quiet ? 'auto' : 'smooth' }); } catch (_) { window.scrollTo(0, 0); }
   }
 
   // --- rendering the index --------------------------------------------------
@@ -651,6 +677,8 @@
     unlocked = true;
     document.body.classList.add('admin-unlocked');
     document.documentElement?.setAttribute('data-admin-auth', 'in');
+    // the gate is gone, so a drawer that was left open has nothing to sit over
+    setRail(false);
   }
 
   function lock() {
@@ -684,6 +712,9 @@
     } catch (error) {
       password = '';
       session?.clear();
+      // A refused secret closes the page: no half-opened console.
+      document.documentElement?.setAttribute('data-admin-auth', 'out');
+      document.body.classList.remove('admin-unlocked');
       say(gateStatus,
         error.code === 'incorrect' ? 'পাসওয়ার্ড মিলছে না।'
           : error.code === 'rate_limit' ? 'অনেকবার চেষ্টা হয়েছে; এক মিনিট পরে আবার।'
@@ -704,9 +735,13 @@
     window.DawahxConsole.signIn(value);
   });
 
+  // One sign-out for the whole page: both halves keep their state here, so the
+  // button is read in both. (admin.js already listens to the same node; it drops
+  // the session and the lists, this half closes its own panels.)
   signOutBtn?.addEventListener('click', () => {
     lock();
-    say(gateStatus, 'বেরিয়ে গেছেন।', 'info');
+    setRail(false);
+    say(gateStatus, 'বেরিয়ে গেছেন। আবার ঢুকতে পাসওয়ার্ড দিন।', 'info');
   });
 
   // --- navigation -----------------------------------------------------------
@@ -723,31 +758,62 @@
   // The review filters (#admin-filters) are rebuilt by admin.js; nothing here
   // listens to them.
   $('cms-video-form')?.addEventListener('submit', addVideo);
-  burger?.addEventListener('click', () => setRail(!document.body.classList.contains('ad-rail-open')));
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setRail(false); });
+  document.querySelector('.ad-top-brand')?.addEventListener('click', () => show('overview'));
+  burger?.addEventListener('click', (event) => {
+    event.preventDefault();
+    setRail(!document.body.classList.contains('ad-rail-open'));
+  });
+  // Escape closes the drawer; anything that is not a phone wide enough to show
+  // the rail outright closes it too, so a rotated tablet never keeps a scrim.
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setRail(false);
+  });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 900 && document.body.classList.contains('ad-rail-open')) setRail(false);
+  });
   $('cms-reload')?.addEventListener('click', () => window.location.reload());
   // The bell goes where the work is: the first section that has anything in it.
   // The counts are admin.js's (it loaded the lists), so read them from the rail.
   $('admin-bell')?.addEventListener('click', () => {
     for (const kind of ['comments', 'questions', 'writings', 'own']) {
-      const badge = document.querySelector(`.ad-badge[data-admin-count="${kind}"]`);
-      if (badge && badge.textContent.trim()) return show('manage', kind);
+      for (const node of $$(`[data-admin-count="${kind}"]`)) {
+        if (node.textContent.trim() && node.textContent.trim() !== '—') { show('manage', kind); return; }
+      }
     }
     show('manage', 'comments');
   });
-  for (const link of $$('[data-admin-jump]')) {
-    link.addEventListener('click', () => {
-      const box = $('admin-diagnostics');
-      if (!box) return;
-      show('overview');
-      box.open = true;
-      box.scrollIntoView({ block: 'center' });
-    });
+  // «সংযোগ পরীক্ষা» exists for one purpose: show the probe results. The panel is
+  // `hidden` until a sign-in, so opening it means unhiding it, opening it and
+  // asking for a fresh run — in that order (before this, the row changed the
+  // section and nothing else happened).
+  function openDiagnostics() {
+    const box = $('admin-diagnostics');
+    if (!box) return;
+    if (document.documentElement.getAttribute('data-admin-auth') !== 'in') {
+      return say(document.querySelector('[data-admin-status]'), 'আগে পাসওয়ার্ড দিয়ে ঢুকুন।', 'info');
+    }
+    show('overview', null, false);
+    box.hidden = false;
+    box.open = true;
+    box.dataset.ran = '';
+    box.dispatchEvent(new Event('toggle'));
+    box.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    paintHealth();
   }
+  for (const link of $$('[data-admin-jump]')) link.addEventListener('click', openDiagnostics);
   $('admin-diagnose')?.addEventListener('click', async () => {
     const box = $('admin-diagnostics');
     if (box) { box.open = true; box.dataset.ran = ''; box.dispatchEvent(new Event('toggle')); }
     await paintHealth();
+  });
+
+  // The hash is what a reload, a bookmark or the back button carries, so it is
+  // read again whenever it changes — otherwise "back" did nothing at all.
+  window.addEventListener('hashchange', () => {
+    const [name, kind] = location.hash.replace(/^#/, '').split('/');
+    if (!VIEWS.includes(name)) return;
+    if (VIEWS.includes(view) && name === view && (!kind || kind === manageKind)) return;
+    show(name, kind);
   });
 
   // --- boot -----------------------------------------------------------------
