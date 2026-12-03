@@ -29,7 +29,9 @@ for (const part of ['comments', 'questions', 'submissions', 'articles', 'counts'
   assert(dashboard.includes(part), 'the summary carries ' + part);
 }
 assert(/withinOwnerLimit/.test(dashboard), 'the summary route has its own limiter check');
-assert(!/INSERT|UPDATE|DELETE/i.test(dashboard), 'the summary route never writes');
+// Write *statements* are what is forbidden — a column may well be called
+// `updated_at`, as the notes table's is.
+assert(!/INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM/i.test(dashboard), 'the summary route never writes');
 assert(/samePassword/.test(dashboard), 'the summary route checks the same secret');
 assert(/retry_after/.test(dashboard), 'a limit says how long to wait');
 

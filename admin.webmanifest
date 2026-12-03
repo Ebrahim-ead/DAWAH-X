@@ -1,0 +1,55 @@
+{
+  "name": "DAWAH X — পরিচালনা",
+  "short_name": "পরিচালনা",
+  "description": "সাইটের মন্তব্য, প্রশ্নের উত্তর, লেখা ও ভিডিও — এক জায়গায় দেখা ও সামলানোর প্যানেল।",
+  "lang": "bn",
+  "dir": "ltr",
+  "start_url": "./admin.html",
+  "id": "./admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08151a",
+  "theme_color": "#08151a",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "আজকের অগ্রগতি",
+      "short_name": "অগ্রগতি",
+      "url": "./admin.html#overview",
+      "description": "আজ কী করা হয়েছে, কী বাকি"
+    },
+    {
+      "name": "মন্তব্য দেখুন",
+      "short_name": "মন্তব্য",
+      "url": "./admin.html#comments",
+      "description": "নতুন মন্তব্য দেখা ও অনুমোদন"
+    },
+    {
+      "name": "লেখা সম্পাদনা",
+      "short_name": "লেখা",
+      "url": "./admin.html#own",
+      "description": "নিজের লেখা লেখা ও প্রকাশ"
+    }
+  ]
+}

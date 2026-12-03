@@ -42,3 +42,13 @@ CREATE INDEX IF NOT EXISTS questions_status_answered
   ON questions (status, answered_at DESC);
 CREATE INDEX IF NOT EXISTS questions_ip
   ON questions (ip_hash, created_at DESC);
+
+-- পরিচালকের নিজের নোট: প্রতি প্রশ্নে একটিই, আর তা কেবল পরিচালকের।
+-- আলাদা টেবিল কেন: উপরের সব মাইগ্রেশন IF NOT EXISTS, তাই `questions`-এ নতুন কলাম
+-- যোগ করা যেত না; আর নোট কখনো পাঠকের পথে (replyQuestions) যায় না।
+CREATE TABLE IF NOT EXISTS owner_notes (
+  question_id INTEGER PRIMARY KEY,          -- questions.id, এক প্রশ্নে এক নোট
+  note        TEXT    NOT NULL DEFAULT '',  -- খালি মানে নোট মুছে ফেলা হয়েছে
+  updated_at  INTEGER NOT NULL,             -- epoch seconds, server clock only
+  CHECK (length(note) <= 1000)
+);

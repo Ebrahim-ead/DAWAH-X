@@ -48,6 +48,17 @@ const STATEMENTS = [
     created_at INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS own_events_recent ON own_events (created_at DESC)`,
+  // The owner's own note on a reader's question («উত্তর খুঁজছি», «পাঠককে ফোন
+  // করতে হবে»). It is a second table rather than a new column on `questions`,
+  // because the questions table is the reader's, it already exists, and every
+  // migration in this file is IF NOT EXISTS: a new column could not be added this
+  // way. One note per question, upserted.
+  `CREATE TABLE IF NOT EXISTS owner_notes (
+    question_id INTEGER PRIMARY KEY,
+    note        TEXT    NOT NULL DEFAULT '',
+    updated_at  INTEGER NOT NULL,
+    CHECK (length(note) <= 1000)
+  )`,
 ];
 
 // Remembered per binding object, not per module: a warm isolate pays nothing
@@ -75,4 +86,4 @@ export async function ensureTables(db) {
 // Exposed for the deployment-visibility test, which checks that every table the
 // console writes to is created here — the whole point is that there is no
 // terminal step left for the owner.
-export const TABLE_NAMES = ['videos', 'own_articles', 'own_events'];
+export const TABLE_NAMES = ['videos', 'own_articles', 'own_events', 'owner_notes'];

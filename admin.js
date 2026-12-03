@@ -411,6 +411,106 @@
     }
   }
 
+  // --- the site's own rows, for the search box -------------------------------
+  // A text or a video is something the owner cites in an answer, so the search box
+  // should find it. Both lists are already published files; they are read once, on
+  // the first search, and only their newest hundred rows are kept — an answer is
+  // almost always about something recent, and holding 24,207 rows to find one would
+  // cost more memory than it saves clicks.
+  const siteRows = { texts: [], videos: [], loaded: false, busy: false };
+  const SITE_ROW_MAX = 100;
+
+  async function loadSiteRows() {
+    if (siteRows.loaded || siteRows.busy) return;
+    siteRows.busy = true;
+    try {
+      const res = await fetch('recent-data.json', { cache: 'no-cache' });
+      const data = res.ok ? await res.json().catch(() => null) : null;
+      const texts = Array.isArray(data && data.texts) ? data.texts : [];
+      const videos = Array.isArray(data && data.videos) ? data.videos : [];
+      siteRows.texts = texts.slice(0, SITE_ROW_MAX).map((row) => ({
+        href: 'read.html?k=' + encodeURIComponent(row.k) + '&from=' + encodeURIComponent(row.s || ''),
+        title: String(row.t || ''),
+        kind: row.s === 'fm' ? 'ফতোয়া' : row.s === 'iz' ? 'প্রশ্নোত্তর' : '',
+      }));
+      siteRows.videos = videos.slice(0, SITE_ROW_MAX).map((row) => ({
+        href: 'https://www.youtube.com/watch?v=' + encodeURIComponent(row.id),
+        title: String(row.t || ''),
+        channel: String(row.c || ''),
+      }));
+    } catch (_) {
+      // No file, no site rows: the search still covers everything the Worker sent.
+    } finally {
+      siteRows.loaded = true;
+      siteRows.busy = false;
+      reindex();
+    }
+  }
+
+  // --- is the site up to date ------------------------------------------------
+  // Publishing an article from this panel is instant; the *index* files
+  // (content-index.json, the sitemaps, the feed) are built by a script that runs
+  // after a push. So the panel can honestly compare two instants it already has —
+  // when the index was built, and when anything in the console was last changed —
+  // and say which is newer. It never guesses a build time.
+  const built = { at: 0, loaded: false };
+
+  async function loadBuiltStamp() {
+    if (built.loaded) return built.at;
+    built.loaded = true;
+    try {
+      const res = await fetch('content-index.json', { cache: 'no-cache' });
+      if (!res.ok) return 0;
+      const data = await res.json().catch(() => null);
+      const at = data && data.generated ? Date.parse(data.generated) : 0;
+      built.at = Number.isFinite(at) ? at : 0;
+    } catch (_) {
+      built.at = 0;
+    }
+    paintBuildState();
+    return built.at;
+  }
+
+  // The newest instant the console itself knows about: a question answered, a
+  // comment decided, an article saved. Each is a real timestamp from the Worker.
+  function lastChangeAt() {
+    // Safe on an empty or missing list: a section that has never been opened is
+    // simply not part of «when did anything change».
+    const from = (rows) => (Array.isArray(rows) ? rows : [])
+      .reduce((max, row) => Math.max(max, Number(row.answered_at || row.updated_at || row.created_at) || 0), 0);
+    const newest = Math.max(from(latest.questions), from(latest.comments), from(latest.writings), from(latest.own));
+    const events = Array.isArray(own.events) ? own.events.reduce((max, event) => Math.max(max, Number(event.at) || 0), 0) : 0;
+    return Math.max(newest, events) * 1000;
+  }
+
+  function paintBuildState() {
+    const box = document.querySelector('[data-admin-build]');
+    if (!box) return;
+    const changed = lastChangeAt();
+    box.replaceChildren();
+    const line = document.createElement('span');
+    line.className = 'ad-build-state';
+    if (!built.at) {
+      line.dataset.tone = 'warn';
+      line.textContent = 'সাইটের সূচি কখন বানানো হয়েছে জানা যায়নি (content-index.json আসেনি)।';
+      box.appendChild(line);
+      return;
+    }
+    if (!changed) {
+      line.dataset.tone = 'ok';
+      line.textContent = 'সাইটের সূচি বানানো হয়েছে ' + when(built.at / 1000) + ' — এর পরে কিছু বদলায়নি।';
+      box.appendChild(line);
+      return;
+    }
+    // A minute of slack: the index and a change can land inside the same minute.
+    const stale = changed > built.at + 60000;
+    line.dataset.tone = stale ? 'warn' : 'ok';
+    line.textContent = stale
+      ? 'এর পরে কিছু বদলেছে — সাইট বানাতে হবে (শেষ সূচি ' + when(built.at / 1000) + ')'
+      : 'সাইটের সূচি বানানো হয়েছে ' + when(built.at / 1000) + ' — এখন পর্যন্ত হালনাগাদ।';
+    box.appendChild(line);
+  }
+
   // «৩ দিন অপেক্ষমাণ» — whole days since a question arrived, counted in Bengali.
   // Nothing is shown under a day: an hour old is not «পুরোনো».
   function waitedDays(at) {
@@ -478,6 +578,7 @@
       if (!dashboard || dashboard.single === undefined) return;
       lastCounts = dashboard.counts;
       paintToday(lastCounts);
+      paintProgress();
     } catch (_) {}
   }
 
@@ -611,6 +712,68 @@
 
   /* প্রশ্নের উত্তর লিখে এক চাপে প্রকাশ: উত্তর ও অনুমোদন একসাথে যায়, তাই
      «অনুমোদিত কিন্তু উত্তরের ঘর ফাঁকা» অবস্থা তৈরি হতে পারে না। */
+  // A note is the owner's working memory about a question, so it is deliberately
+  // quiet: one line, opened on press, saved with its own small request.
+  function questionNote(item) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ad-note';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'ad-note-toggle';
+    const has = String(item.note || '').trim().length > 0;
+    open.textContent = has ? 'নিজের নোট — ' + String(item.note).slice(0, 40) : 'নিজের নোট লিখুন';
+    if (has) open.dataset.has = 'yes';
+    const field = document.createElement('textarea');
+    field.className = 'ad-note-field';
+    field.rows = 2;
+    field.maxLength = 1000;
+    field.value = String(item.note || '');
+    field.placeholder = 'শুধু আপনি দেখবেন — যেমন: উত্তর খুঁজছি, সূত্র লাগবে';
+    const box = document.createElement('div');
+    box.className = 'ad-note-box';
+    box.hidden = true;
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'ad-note-save';
+    save.textContent = 'নোট সংরক্ষণ';
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'ad-note-clear';
+    clear.textContent = 'নোট মুছুন';
+    const row = document.createElement('div');
+    row.className = 'ad-note-row';
+    row.append(save, clear);
+    box.append(field, row);
+    open.setAttribute('aria-expanded', 'false');
+    open.addEventListener('click', () => {
+      box.hidden = !box.hidden;
+      open.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+      if (!box.hidden) field.focus();
+    });
+    save.addEventListener('click', async () => {
+      save.disabled = true;
+      try {
+        await call('/admin/questions', { action: 'note', id: item.id, note: field.value.trim() });
+        item.note = field.value.trim();
+        open.textContent = item.note ? 'নিজের নোট — ' + item.note.slice(0, 40) : 'নিজের নোট লিখুন';
+        if (item.note) open.dataset.has = 'yes'; else delete open.dataset.has;
+        box.hidden = true;
+        open.setAttribute('aria-expanded', 'false');
+        say(messageEl, item.note ? 'নোট সংরক্ষিত।' : 'নোট মুছে ফেলা হয়েছে।', 'ok');
+      } catch (error) {
+        say(messageEl, consoleErrorText(error.code), 'error');
+      } finally {
+        save.disabled = false;
+      }
+    });
+    clear.addEventListener('click', () => {
+      field.value = '';
+      save.click();
+    });
+    wrap.append(open, box);
+    return wrap;
+  }
+
   function answerEditor(item) {
     const box = document.createElement('div');
     box.className = 'admin-answer';
@@ -829,6 +992,10 @@
       }
       // The reply address is only useful if it can be used: one press puts it on
       // the clipboard (nothing is written to the site).
+      // The owner's own note: «উত্তর খুঁজছি», «পাঠককে ফোন করতে হবে». It is private
+      // and separate from the answer, and it is saved on its own so a half-written
+      // reply stays untouched.
+      entry.appendChild(questionNote(item));
       if (item.contact) {
         const copy = document.createElement('button');
         copy.type = 'button';
@@ -977,6 +1144,60 @@
     renderOwnList();
   }
 
+  // The Worker records every save, publish and withdrawal in `own_events` and has
+  // been sending them with the article list all along — and the console stored the
+  // array and never showed it. This paints the last few, newest first, with the
+  // article's own title read from the list already in memory (no second request).
+  const EVENT_WORDS = {
+    save: 'সংরক্ষিত', create: 'তৈরি হয়েছে', update: 'সম্পাদিত', publish: 'প্রকাশিত',
+    published: 'প্রকাশিত', unpublish: 'প্রত্যাহার', draft: 'খসড়ায় রাখা',
+    archive: 'সংরক্ষণাগারে', archived: 'সংরক্ষণাগারে', delete: 'মুছে ফেলা',
+  };
+
+  // Closed by default: the editor's job is writing, and a list of the last eight
+  // changes pushed the article list further down the page.
+  const historyToggle = document.querySelector('[data-own-history-toggle]');
+  historyToggle?.addEventListener('click', () => {
+    const box = document.querySelector('[data-own-history]');
+    if (!box) return;
+    const open = box.hidden;
+    box.hidden = !open;
+    historyToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) renderOwnHistory();
+  });
+
+  function renderOwnHistory() {
+    const box = document.querySelector('[data-own-history]');
+    if (!box || box.hidden) return;
+    box.replaceChildren();
+    const events = Array.isArray(own.events) ? own.events.slice(0, 8) : [];
+    if (!events.length) {
+      const empty = document.createElement('p');
+      empty.className = 'ad-history-empty';
+      empty.textContent = 'এই ট্যাবে কিছু করার পর এখানে দেখা যাবে।';
+      box.appendChild(empty);
+      return;
+    }
+    const byId = new Map(own.articles.map((article) => [Number(article.id), article]));
+    for (const event of events) {
+      const row = document.createElement('li');
+      row.className = 'ad-history-row';
+      const article = byId.get(Number(event.id));
+      const what = document.createElement('span');
+      what.className = 'ad-history-what';
+      // The action word comes from a small, closed list: an unknown action is shown
+      // as-is rather than guessed at.
+      const verb = EVENT_WORDS[String(event.action || '')] || String(event.action || 'পরিবর্তন');
+      what.textContent = verb + (article && article.title ? ' — ' + article.title : '');
+      const when0 = document.createElement('time');
+      when0.className = 'ad-history-when';
+      when0.dateTime = event.at ? new Date(event.at * 1000).toISOString() : '';
+      when0.textContent = event.at ? when(event.at) : '';
+      row.append(what, when0);
+      box.appendChild(row);
+    }
+  }
+
   function renderOwnList() {
     if (!ownListEl) return;
     ownListEl.replaceChildren();
@@ -993,7 +1214,9 @@
         ? 'এই অবস্থায় কোনো লেখা নেই।'
         : 'এখনও কোনো লেখা লেখা হয়নি। উপরের ঘরে লিখে «প্রকাশ করুন» চাপুন — তখনই সাইটে যুক্ত হবে।';
       ownListEl.appendChild(empty);
+      renderOwnHistory();
       setCount('own', own.articles.filter((item) => item.status === 'draft').length);
+      renderOwnBulk();
       return;
     }
     for (const item of items) {
@@ -1053,9 +1276,17 @@
       remove.addEventListener('click', () => deleteOwn(item));
       actions.appendChild(remove);
 
-      row.append(main, actions);
+      // The same checkbox the review cards carry: ten drafts published one by one
+      // used to be ten clicks.
+      const pick = document.createElement('input');
+      pick.type = 'checkbox';
+      pick.className = 'admin-pick ad-own-pick';
+      pick.dataset.pickId = String(item.id);
+      pick.setAttribute('aria-label', '«' + item.title + '» বেছে নিন');
+      row.append(pick, main, actions);
       ownListEl.appendChild(row);
     }
+    renderOwnHistory();
     setCount('own', own.articles.filter((item) => item.status === 'draft').length);
   }
 
@@ -1090,7 +1321,10 @@
       } else {
         loadOwnIntoEditor(null);
       }
+      renderOwnHistory();
       setCount('own', own.articles.filter((item) => item.status === 'draft').length);
+      renderOwnBulk();
+      paintProgress();
       if (own.articles.length && mode === 'own') say(messageEl, '', '');
     } catch (error) {
       setOwnButtons(true);
@@ -1163,6 +1397,7 @@
         : status === 'archived' ? 'সংরক্ষণাগারে রাখা হয়েছে' : 'খসড়া সংরক্ষিত হয়েছে', 'ok');
       if (!options || !options.quiet) say(messageEl, '', '');
       // The tab's draft is redundant once the Worker holds the text.
+      paintBuildState();
       announce('dawahx:saved');
       return data;
     } catch (error) {
@@ -1209,7 +1444,8 @@
       own.articles = own.articles.filter((item) => item.id !== article.id);
       if (own.selected === article.id) loadOwnIntoEditor(null);
       else renderOwnList();
-      setCount('own', own.articles.filter((item) => item.status === 'draft').length);
+      renderOwnHistory();
+    setCount('own', own.articles.filter((item) => item.status === 'draft').length);
       sayOwn('লেখাটি মুছে ফেলা হয়েছে', 'ok');
     } catch (error) {
       sayOwn(ownErrorText(error.code), 'error');
@@ -1362,6 +1598,7 @@
       filters[mode] = status;
       const dashboard = await openDashboard(filters);
       if (!dashboard) throw Object.assign(Error('failed'), { code: 'failed' });
+      loadBuiltStamp();
       remember('comments', dashboard.comments);
       remember('questions', dashboard.questions);
       remember('writings', dashboard.writings);
@@ -1371,6 +1608,7 @@
       if (dashboard.counts) {
         lastCounts = dashboard.counts;
         paintToday(lastCounts);
+        paintProgress();
         setCount('questions', dashboard.counts.questions);
         setCount('writings', dashboard.counts.writings);
         setCount('own', dashboard.counts.drafts);
@@ -1419,6 +1657,8 @@
       questions: latest.questions,
       writings: latest.writings,
       own: latest.own,
+      texts: siteRows.texts,
+      videos: siteRows.videos,
     });
   }
 
@@ -1459,7 +1699,12 @@
       row.append(tag, text);
       row.addEventListener('click', () => {
         box.hidden = true;
-        // The result's own section, loaded — not whatever list was on screen.
+        // A site row has its own address (a text, a video): open it. A console row
+        // opens its section — not whatever list happened to be on screen.
+        if (hit.href) {
+          window.open(hit.href, '_blank', 'noopener');
+          return;
+        }
         goToSection(hit.section);
       });
       box.appendChild(row);
@@ -1470,6 +1715,8 @@
   if (findInput) {
     let findTimer;
     findInput.addEventListener('input', () => {
+      // One small file, read on the first search and never again.
+      loadSiteRows();
       window.clearTimeout(findTimer);
       findTimer = window.setTimeout(() => renderFind(findInput.value), 120);
     });
@@ -1503,6 +1750,18 @@
       const rows = latest.questions.map((row) => [row.id, row.name, row.contact, row.topic, row.question, row.answer,
         row.status, row.created_at ? new Date(row.created_at * 1000).toISOString() : '',
         row.answered_at ? new Date(row.answered_at * 1000).toISOString() : '']);
+      return [head, ...rows];
+    }
+    // নিজের লেখা: এখানে «নাম» নেই, লেখক সব সময় আপনি। শরীরের পুরো লেখাও যায়,
+    // যাতে CSV থেকে লেখা ফেরানো যায়।
+    if (section === 'own') {
+      const head = ['id', 'শিরোনাম', 'বিভাগ', 'সংক্ষিপ্ত পরিচিতি', 'অবস্থা', 'তৈরি', 'শেষ সম্পাদনা', 'প্রকাশ', 'লেখা'];
+      const rows = (Array.isArray(own.articles) ? own.articles : []).map((row) => [row.id, row.title, row.kind, row.excerpt,
+        row.status,
+        row.created_at ? new Date(row.created_at * 1000).toISOString() : '',
+        row.updated_at ? new Date(row.updated_at * 1000).toISOString() : '',
+        row.publish_at ? new Date(row.publish_at * 1000).toISOString() : '',
+        row.body]);
       return [head, ...rows];
     }
     const head = ['id', 'নাম', 'শিরোনাম', 'লেখা', 'অবস্থা', 'জমা'];
@@ -1545,7 +1804,7 @@
   }
 
   function currentSection() {
-    return ['comments', 'questions', 'writings'].includes(mode) ? mode : 'comments';
+    return ['comments', 'questions', 'writings', 'own'].includes(mode) ? mode : 'comments';
   }
 
   // --- bulk -----------------------------------------------------------------
@@ -1570,6 +1829,73 @@
       button.hidden = button.dataset.bulkFor !== mode;
     }
   }
+
+  // «own» has its own bulk bar (publish, withdraw, archive) because its rows are
+  // articles, not comments. It uses the one route that owns an article and the same
+  // undo line as everything else.
+  function pickedOwn() {
+    return [...document.querySelectorAll('.ad-own-pick:checked')].map((box) => Number(box.dataset.pickId)).filter(Boolean);
+  }
+
+  function renderOwnBulk() {
+    const bar = document.querySelector('[data-own-bulk]');
+    if (!bar) return;
+    const ids = pickedOwn();
+    bar.hidden = ids.length === 0;
+    const count = bar.querySelector('[data-own-bulk-count]');
+    if (count) count.textContent = ids.length ? ids.length + 'টি লেখা বেছে নেওয়া হয়েছে' : '';
+  }
+
+  document.addEventListener('change', (event) => {
+    if (event.target && event.target.classList && event.target.classList.contains('ad-own-pick')) renderOwnBulk();
+  });
+
+  async function runOwnBulk(next) {
+    const ids = pickedOwn();
+    if (!ids.length) return;
+    const bar = document.querySelector('[data-own-bulk]');
+    const count = bar && bar.querySelector('[data-own-bulk-count]');
+    let done = 0;
+    const before = [];
+    for (const id of ids) {
+      const article = own.articles.find((row) => Number(row.id) === id);
+      if (!article) continue;
+      before.push({ id, status: article.status });
+      setOwnButtons(true);
+      sayOwn('সংরক্ষণ হচ্ছে… (' + bnDigits(done + 1) + ' / ' + bnDigits(ids.length) + ')', 'info');
+      try {
+        // The route that owns an article takes its id and the new status; the body
+        // is untouched because `set` changes only the status.
+        await call('/admin/own', { action: 'set', id, status: next, clear_publish_at: next === 'published' });
+        done += 1;
+        if (count) count.textContent = 'সংরক্ষণ হচ্ছে… ' + bnDigits(done) + ' / ' + bnDigits(ids.length);
+      } catch (error) {
+        if (error.code === 'incorrect') { closeOn401(); return; }
+        break;
+      }
+    }
+    setOwnButtons(false);
+    if (done) {
+      sayOwn(bnDigits(done) + 'টি লেখা হালনাগাদ হয়েছে।', 'ok');
+      offerUndo(bnDigits(done) + 'টি লেখার অবস্থা বদলেছে', async () => {
+        for (const row of before) {
+          try { await call('/admin/own', { action: 'set', id: row.id, status: row.status }); } catch (_) {}
+        }
+        await loadOwn();
+      });
+    }
+    for (const box of document.querySelectorAll('.ad-own-pick:checked')) box.checked = false;
+    renderOwnBulk();
+    await loadOwn();
+  }
+
+  for (const button of document.querySelectorAll('[data-own-bulk-do]')) {
+    button.addEventListener('click', () => runOwnBulk(button.dataset.ownBulkDo));
+  }
+  document.querySelector('[data-own-bulk-clear]')?.addEventListener('click', () => {
+    for (const box of document.querySelectorAll('.ad-own-pick:checked')) box.checked = false;
+    renderOwnBulk();
+  });
 
   async function runBulk(next) {
     const ids = picked();
@@ -1761,6 +2087,13 @@
         own.loaded = true;
         renderOwnList();
       }
+      // The day's progress counts articles as well as the queue, so it is painted
+      // after the articles are in hand — never before, or a published article
+      // would be missing from today's numbers.
+      paintProgress();
+      // Signing in is the first moment the overview is on screen, so the «is the
+      // site built» line is asked for here as well as on every section open.
+      loadBuiltStamp();
       say(messageEl, '');
     } catch (error) {
       password = '';
@@ -1826,6 +2159,69 @@
     status = 'pending';
     syncSections();
     renderFilters();
+  }
+
+  // --- «আজকের অগ্রগতি» ---------------------------------------------------------
+  // Today, counted from stored timestamps only: answers written today (the time
+  // the answer was saved), comments and submissions read today (their own
+  // timestamp), and articles published today. Nothing here is estimated and
+  // nothing is a visitor figure — if a row has no timestamp it is not counted.
+  function dayStart() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 1000;
+  }
+
+  function sinceToday(rows, field) {
+    const start = dayStart();
+    return (Array.isArray(rows) ? rows : []).filter((row) => Number(row[field]) >= start).length;
+  }
+
+  function paintProgress() {
+    const box = document.querySelector('[data-admin-progress]');
+    if (!box) return;
+    const answers = sinceToday(latest.questions, 'answered_at');
+    const comments = sinceToday(latest.comments, 'updated_at');
+    const writings = sinceToday(latest.writings, 'updated_at');
+    // Publishing is recorded in the article log with the moment it happened, so
+    // «published today» is a fact even after the article is edited again later.
+    const start = dayStart();
+    const published = Array.isArray(own.events)
+      ? own.events.filter((event) => event.action === 'publish' && Number(event.at) >= start).length
+      : 0;
+    const edited = Array.isArray(own.events)
+      ? own.events.filter((event) => event.action === 'update' && Number(event.at) >= start).length
+      : 0;
+    const rows = [
+      { key: 'answers', n: answers, text: 'প্রশ্নের উত্তর', quiet: 'আজ কোনো উত্তর লেখা হয়নি' },
+      { key: 'comments', n: comments, text: 'মন্তব্য দেখা হয়েছে', quiet: 'আজ কোনো মন্তব্য দেখা হয়নি' },
+      { key: 'writings', n: writings, text: 'জমা লেখা দেখা হয়েছে', quiet: 'আজ কোনো জমা লেখা দেখা হয়নি' },
+      { key: 'published', n: published, text: 'লেখা প্রকাশ হয়েছে', quiet: 'আজ কোনো লেখা প্রকাশ হয়নি' },
+      { key: 'edited', n: edited, text: 'লেখা সম্পাদনা হয়েছে', quiet: 'আজ কোনো লেখা সম্পাদনা হয়নি' },
+    ];
+    const total = rows.reduce((sum, row) => sum + row.n, 0);
+    box.replaceChildren();
+    const head = document.createElement('p');
+    head.className = 'ad-progress-head';
+    head.textContent = total
+      ? 'আজ এখন পর্যন্ত ' + bnDigits(total) + 'টি কাজ সেরে ফেলেছেন।'
+      : 'আজ এখন পর্যন্ত কিছু করা হয়নি — একটা দিয়ে শুরু করুন।';
+    box.appendChild(head);
+    const list = document.createElement('div');
+    list.className = 'ad-progress-rows';
+    for (const row of rows) {
+      const item = document.createElement('span');
+      item.className = 'ad-progress-item';
+      if (row.n) {
+        item.dataset.has = 'yes';
+        const num = document.createElement('b');
+        num.textContent = new Intl.NumberFormat('bn-BD').format(row.n);
+        item.append(num, document.createTextNode(' ' + row.text));
+      } else {
+        item.textContent = row.quiet;
+      }
+      list.appendChild(item);
+    }
+    box.appendChild(list);
   }
 
   // --- the «today» strip ------------------------------------------------------
@@ -1928,7 +2324,7 @@
   // Merged, not replaced: admin-cms.js hangs the panel router (`show`) on the
   // same object, and this script loads after it. Overwriting here used to drop
   // the router, which is why the overview's quick rows did nothing.
-  window.DawahxConsole = Object.assign(window.DawahxConsole || {}, { signIn });
+  window.DawahxConsole = Object.assign(window.DawahxConsole || {}, { signIn, goToSection });
 
   async function resume() {
     const remembered = window.DawahxAdminSession?.password;
