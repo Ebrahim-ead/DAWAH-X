@@ -1805,6 +1805,17 @@ html,body{max-width:100%;overflow-x:hidden}
  .ad-rail .ad-link svg{width:19px;height:19px}
  .ad-scrim{touch-action:none}
 }
+/* The console's own additions (search, daily strip, bulk bar, undo, draft offer,
+   the answer helper) arrived after this rule was written, so they are named here
+   too: every one of them is a control, and a thumb needs 40px. The checkbox keeps
+   its small square — only its hit area grows, which is what a thumb uses. */
+@media(max-width:900px){
+ .ad-today-item,.ad-bulk button,.admin-undo-btn,.ad-draft button,.ad-find-row,
+ .admin-answer-help-row{min-height:40px}
+ .ad-find input,.admin-answer-help-field{min-height:42px}
+ .admin-pick{width:22px;height:22px;margin:0}
+ .admin-card h3{gap:8px}
+}
 @media(max-width:620px){
  .ad-top{min-height:50px}
  .ad-top-brand b{font-size:12.5px}

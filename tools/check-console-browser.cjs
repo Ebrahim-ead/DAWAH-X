@@ -184,7 +184,12 @@ const shot = async (page, name) => {
             const style = getComputedStyle(el);
             const prose = el.tagName === 'A' && style.backgroundColor === 'rgba(0, 0, 0, 0)'
               && style.borderTopWidth === '0px' && style.paddingTop === '0px';
-            if (interactive && !prose && !el.matches('.ad-top-brand') && box.height < floor) out.small.push((el.tagName + '.' + String(el.className)).slice(0, 60) + ' h=' + Math.round(box.height) + ' w=' + Math.round(box.width));
+            // A checkbox is not pressed with the thumb but ticked with «x» or a
+            // deliberate tap: WCAG's 24px floor applies, not the 40px button one.
+            const tick = el.matches('input[type="checkbox"], input[type="radio"]');
+            const own = tick ? Math.min(box.height, box.width) : box.height;
+            const need = tick ? 24 : floor;
+            if (interactive && !prose && !el.matches('.ad-top-brand') && own < need) out.small.push((el.tagName + '.' + String(el.className)).slice(0, 60) + ' h=' + Math.round(box.height) + ' w=' + Math.round(box.width));
           }
           return out;
         });
