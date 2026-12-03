@@ -1985,6 +1985,7 @@
   // a section the same way.
   function openSection(next) {
     mode = next;
+    if (SECTIONS.includes(next)) rememberSection(next);
     // The owner's articles open on what is already public; other sections on
     // what is still waiting for a decision.
     status = mode === 'own' ? 'published' : 'pending';
@@ -2091,6 +2092,20 @@
       // after the articles are in hand — never before, or a published article
       // would be missing from today's numbers.
       paintProgress();
+      // A shortcut from the home screen (admin.html#own) lands on that section
+      // rather than on the overview, once the password has been accepted.
+      const wanted = sectionFromHash();
+      if (wanted) goToSection(wanted);
+      // A hash typed later (or a shortcut pressed while the tab is open) is
+      // followed too, and never asks for a password it does not have. Registered
+      // once: signing in again must not stack a second listener.
+      if (!hashListener) {
+        hashListener = true;
+        window.addEventListener('hashchange', () => {
+          const next = sectionFromHash();
+          if (next && next !== mode) goToSection(next);
+        });
+      }
       // Signing in is the first moment the overview is on screen, so the «is the
       // site built» line is asked for here as well as on every section open.
       loadBuiltStamp();
@@ -2151,8 +2166,32 @@
   // announce a section, because its other callers have already switched. These two
   // callers have not, so they must switch first or the panel opens on the list that
   // happened to be loaded before, which looks like the click did nothing.
+  // The address carries the section (`admin.html#comments`), so the manifest's
+  // shortcuts — and a bookmark, and the browser's back button — open the same
+  // place. `history.replaceState` keeps one entry per section change, not two.
+  const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own'];
+  let hashListener = false;
+  function rememberSection(kind) {
+    try {
+      const hash = '#' + kind;
+      if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
+    } catch (_) {}
+  }
+
+  function sectionFromHash() {
+    const kind = String(window.location.hash || '').replace(/^#/, '');
+    return SECTIONS.includes(kind) ? kind : '';
+  }
+
   function goToSection(kind) {
+    if (!SECTIONS.includes(kind)) return;
+    if (kind === 'overview') {
+      window.DawahxConsole?.show?.('overview');
+      rememberSection(kind);
+      return;
+    }
     window.DawahxConsole?.show?.('manage', kind);
+    rememberSection(kind);
     if (!FILTERS[kind]) return;
     if (password) { openSection(kind); return; }
     mode = kind;
