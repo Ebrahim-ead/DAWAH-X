@@ -92,5 +92,10 @@ for (const source of scripts) {
   assert(!/\.innerHTML\s*=/.test(source), 'a console script writes text, never markup');
 }
 assert(/prefers-reduced-motion/.test(html), 'the page still honours reduced motion');
+// Nothing new may sit off the edge of a phone screen: the console audit reads a
+// negative offset as an overflowing element, and the search label used to be
+// parked at -9999px. Screen-reader-only means clipped in place, not moved away.
+assert(!/left:-9999px/.test(html), 'no element is parked off the left edge of the page');
+assert(/\.admin-pick\{[^}]*width:24px/.test(html), 'the checkbox is a 24px square, the smallest a thumb should hit');
 
 console.log('daily console: the strip counts real pending rows, a filter is one request, search and answer helper share one index, drafts are offered not forced, undo/bulk/keyboard work, and no shortcut fires while typing pass');
