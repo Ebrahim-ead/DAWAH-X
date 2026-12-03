@@ -60,10 +60,27 @@ function boot() {
     createElement: (tag) => makeElement(tag),
     createTextNode: (text) => Object.assign(makeElement('#text'), { _text: String(text) }),
     createDocumentFragment: () => makeElement('#fragment'),
-    addEventListener() {},
+    // A real target: admin.js now announces a completed save with a CustomEvent
+    // (the tab's draft clears itself on it), so a do-nothing stub would hide the
+    // very path this test drives.
+    addEventListener: (name, run, options) => events.addEventListener(name, run, options),
+    removeEventListener: (name, run, options) => events.removeEventListener(name, run, options),
+    dispatchEvent: (event) => events.dispatchEvent(event),
     body: { classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } } },
   };
   const posts = [];
+  // The document is one event target, shared by every listener the page adds.
+  class Target {
+    constructor() { this.listeners = new Map(); }
+    addEventListener(name, run) { if (!this.listeners.has(name)) this.listeners.set(name, []); this.listeners.get(name).push(run); }
+    removeEventListener(name, run) { const list = this.listeners.get(name) || []; const at = list.indexOf(run); if (at >= 0) list.splice(at, 1); }
+    dispatchEvent(event) {
+      const list = [...(this.listeners.get(event.type) || [])];
+      for (const run of list) run(event);
+      return true;
+    }
+  }
+  const events = new Target();
   const ARTICLE_ROWS = () => [
     { id: 1, title: 'প্রথম লেখা', kind: 'প্রবন্ধ', excerpt: '', source: '', body: 'পাঠ', status: 'published', created_at: 1764000000, updated_at: 1764000100, publish_at: 0 },
     { id: 2, title: 'খসড়া লেখা', kind: '', excerpt: '', source: '', body: 'খসড়া', status: 'draft', created_at: 1764000000, updated_at: 1764000100, publish_at: 0 },
@@ -91,6 +108,8 @@ function boot() {
     location: { hash: '', pathname: '/admin.html' },
     history: { replaceState() {} },
     confirm: () => true,
+    CustomEvent: class CustomEvent { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
+    Event: class Event { constructor(type) { this.type = type; } },
     addEventListener() {},
     fetch: async (url, options) => {
       const body = JSON.parse(options.body);

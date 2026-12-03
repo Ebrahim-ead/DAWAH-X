@@ -599,8 +599,89 @@
     document.querySelector('[data-cms-chart-max]').textContent = bn(max);
   }
 
+  async function paintLiveSync() {
+    const box = document.querySelector('[data-cms-live]');
+    if (!box) return;
+    if (!liveCache || Date.now() - liveCache.at > 4 * 60 * 1000) {
+      if (liveBusy) return;
+      liveBusy = true;
+      try {
+        // The public route, no password: the gallery reads it without one, so this
+        // panel reads exactly what a reader's page reads.
+        const res = await fetch(BASE + '/new-videos', { mode: 'cors', credentials: 'omit' });
+        const data = res.ok ? await res.json().catch(() => null) : null;
+        liveCache = data && Array.isArray(data.videos)
+          ? { at: Date.now(), value: data }
+          : { at: Date.now(), value: { error: true } };
+      } catch (_) {
+        liveCache = { at: Date.now(), value: { error: true } };
+      } finally {
+        liveBusy = false;
+      }
+    }
+    box.replaceChildren();
+    for (const [label, value, tone] of liveRows(liveCache.value)) {
+      const row = document.createElement('div');
+      row.className = 'cm-kv-row';
+      if (tone) row.dataset.tone = tone;
+      const name = document.createElement('span');
+      name.textContent = label;
+      const val = document.createElement('b');
+      val.textContent = value;
+      row.append(name, val);
+      box.appendChild(row);
+    }
+  }
+
   // --- youtube --------------------------------------------------------------
+  // One GET, cached in memory for four minutes: the route's own cache window, so
+  // opening the panel again never adds a request. A failed read says so instead
+  // of showing an old number as if it were new.
+  let liveCache = null; // { at, value } or { at, error }
+  let liveBusy = false;
+
+  function minutesAgo(seconds) {
+    const mins = Math.max(0, Math.round((Date.now() / 1000 - Number(seconds)) / 60));
+    if (mins < 1) return 'এইমাত্র';
+    if (mins < 60) return bn(mins) + ' মিনিট আগে';
+    const hours = Math.round(mins / 60);
+    return bn(hours) + ' ঘণ্টা আগে';
+  }
+
+  function liveRows(value) {
+    const rows = [];
+    if (!value) return rows;
+    if (value.error) {
+      rows.push(['লাইভ ফিড', 'পড়া যায়নি — আবার চেষ্টা হবে', 'warn']);
+      return rows;
+    }
+    const today = new Date();
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    const videos = Array.isArray(value.videos) ? value.videos : [];
+    const addedToday = videos.filter((item) => {
+      const at = Date.parse(item.published_at || item.publishedAt || '');
+      return !Number.isNaN(at) && at >= start;
+    }).length;
+    rows.push(['লাইভ ফিড পড়া হয়েছে', value.fetched_at ? minutesAgo(value.fetched_at) : '—', 'ok']);
+    rows.push(['আজ যোগ হয়েছে', bn(addedToday) + 'টি ভিডিও', addedToday ? 'ok' : '']);
+    // Per channel: the newest upload the feed carried, or a plain «নেই» — the
+    // answer only speaks about the entries it actually received.
+    const byChannel = new Map();
+    for (const item of videos) {
+      const name = item.channelTitle || 'অজানা চ্যানেল';
+      const at = Date.parse(item.published_at || item.publishedAt || '') || 0;
+      if (!byChannel.has(name) || at > byChannel.get(name)) byChannel.set(name, at);
+    }
+    for (const [name, at] of byChannel) {
+      rows.push([name, at ? when(at / 1000) : 'সাম্প্রতিক তালিকায় নেই', at ? 'ok' : 'warn']);
+    }
+    return rows;
+  }
+
   function paintYoutube() {
+    // Independent of the catalogue: this panel works from the live route alone,
+    // so it paints even when youtube-videos.json has not arrived.
+    paintLiveSync();
     if (!index) return;
     const videos = index.videos || {};
     const channels = document.querySelector('[data-cms-channels]');
@@ -642,6 +723,7 @@
       ];
       for (const [label, value] of rows) {
         const row = document.createElement('div');
+        row.className = 'cm-kv-row';
         const name = document.createElement('span');
         name.textContent = label;
         const val = document.createElement('b');
@@ -845,6 +927,18 @@
   // The bell goes where the work is: the first section that has anything in it.
   // The counts are admin.js's (it loaded the lists), so read them from the rail.
   $('admin-bell')?.addEventListener('click', () => {
+    // Opening the bell with nothing waiting should say so, not silently land on
+    // an empty comments list and leave the owner wondering what happened.
+    let any = false;
+    for (const kind of ['comments', 'questions', 'writings', 'own']) {
+      for (const node of $$(`[data-admin-count="${kind}"]`)) {
+        if (node.textContent.trim() && node.textContent.trim() !== '—') any = true;
+      }
+    }
+    if (!any && !$('admin-bell')?.querySelector('[data-admin-count="pending"]')?.textContent?.trim()) {
+      show('overview');
+      return;
+    }
     for (const kind of ['comments', 'questions', 'writings', 'own']) {
       for (const node of $$(`[data-admin-count="${kind}"]`)) {
         if (node.textContent.trim() && node.textContent.trim() !== '—') { show('manage', kind); return; }

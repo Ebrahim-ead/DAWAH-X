@@ -1577,6 +1577,107 @@ html[data-admin-page="scroll"] .ad-main{place-items:start center;padding-block:8
   html:not([data-admin-auth="in"]) .admin-gate{animation:none!important}
 }
 
+/* ── TODAY, FIND, PICK, UNDO, DRAFT (2026-12) ────────────────────────────────
+   Five small additions the owner asked for, all in the console's own colours:
+   one line answering «what needs me now», one box that searches every list, a
+   checkbox on each card, a line that takes the last decision back, and a draft of
+   the editor that survives a closed tab. */
+
+/* 1. today ---------------------------------------------------------------- */
+.ad-today{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+ padding:12px 14px;border:1px solid var(--ad-line);border-radius:14px;
+ background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012))}
+.ad-today-loading{font-size:12.5px;color:var(--ad-muted)}
+.ad-today-item{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+ border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--ad-text);
+ font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+.ad-today-item:hover,.ad-today-item:focus-visible{border-color:var(--ad-gold);background:rgba(245,184,28,.1)}
+.ad-today-item b{font-size:13.5px;color:#ffd56a;font-variant-numeric:tabular-nums}
+.ad-today-item[data-tone="blue"] b{color:#7fc7ff}
+.ad-today-item[data-tone="purple"] b{color:#c7a6ff}
+.ad-today-item[data-tone="green"] b{color:#7ff0c4}
+.ad-today-item.is-done{font-weight:600;color:var(--ad-muted);font-size:12px;padding:6px 4px}
+.ad-today-done{margin:0;font-size:12.5px;font-weight:700;color:#7ff0c4}
+html[data-theme="light"] .ad-today{background:#fbf9f2;border-color:#e4dfd0}
+html[data-theme="light"] .ad-today-item{background:#fff;border-color:#e4dfd0;color:#122530}
+html[data-theme="light"] .ad-today-item b{color:#8a5a06}
+
+/* 2. find ----------------------------------------------------------------- */
+.ad-find{position:relative;margin-bottom:10px}
+.ad-find-label{position:absolute;left:-9999px} /* a label for screen readers only */
+.ad-find input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;
+ border:1px solid var(--ad-line);background:rgba(3,12,11,.55);color:var(--ad-text);
+ font:inherit;font-size:13.5px}
+.ad-find input::placeholder{color:var(--ad-muted)}
+.ad-find input:focus-visible{outline:2px solid var(--ad-gold);outline-offset:1px;border-color:transparent}
+.ad-find-results{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;
+ max-height:min(46vh,340px);overflow:auto;padding:6px;border:1px solid var(--ad-line);border-radius:12px;
+ background:#08161b;box-shadow:0 24px 50px -24px #000}
+.ad-find-row{display:flex;gap:9px;align-items:baseline;width:100%;padding:9px 10px;border:0;border-radius:9px;
+ background:transparent;color:inherit;font:inherit;font-size:12.5px;text-align:right;cursor:pointer}
+.ad-find-row:hover,.ad-find-row:focus-visible{background:rgba(245,184,28,.12)}
+.ad-find-tag{flex:none;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;
+ color:#0b2118;background:rgba(246,196,83,.8)}
+.ad-find-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-find-empty{margin:0;padding:9px 10px;font-size:12.5px;color:var(--ad-muted)}
+html[data-theme="light"] .ad-find input{background:#fff;color:#122530}
+html[data-theme="light"] .ad-find-results{background:#fff;box-shadow:0 24px 50px -30px rgba(0,0,0,.4)}
+html[data-theme="light"] .ad-find-row:hover{background:rgba(162,112,10,.1)}
+
+/* 3. pick + bulk ---------------------------------------------------------- */
+.admin-card h3{display:flex;align-items:center;gap:9px}
+.admin-pick{flex:none;width:16px;height:16px;accent-color:#f5b81c;cursor:pointer}
+.ad-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;
+ padding:9px 12px;border:1px dashed rgba(246,196,83,.45);border-radius:12px;background:rgba(245,184,28,.07)}
+.ad-bulk-count{font-size:12px;font-weight:700;color:#ffd56a}
+.ad-bulk button{padding:6px 11px;border-radius:9px;border:1px solid var(--ad-line);
+ background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.ad-bulk button:hover,.ad-bulk button:focus-visible{border-color:var(--ad-gold)}
+
+/* 4. undo ----------------------------------------------------------------- */
+.ad-undo{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;
+ border:1px solid rgba(34,211,166,.4);border-radius:11px;background:rgba(34,211,166,.09);
+ font-size:12.5px;color:#c8ffee}
+.admin-undo-btn{margin-inline-start:auto;padding:5px 12px;border-radius:8px;border:1px solid rgba(34,211,166,.6);
+ background:transparent;color:#c8ffee;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.admin-undo-btn:hover,.admin-undo-btn:focus-visible{background:rgba(34,211,166,.18)}
+html[data-theme="light"] .ad-undo{background:#f1faf5;border-color:#b8e6d2;color:#12603f}
+
+/* the live feed's rows share the health panel's shape, with a tone dot ------ */
+.cm-kv-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 0;
+ border-bottom:1px solid rgba(255,255,255,.06);font-size:12px;color:var(--ad-muted)}
+.cm-kv-row:last-child{border-bottom:0}
+.cm-kv-row b{font-weight:700;color:var(--ad-text);text-align:left}
+.cm-kv-row[data-tone="ok"] b{color:#7ff0c4}
+.cm-kv-row[data-tone="warn"] b{color:#ffb4a2}
+html[data-theme="light"] .cm-kv-row{border-bottom-color:#eae4d4;color:#4a5a62}
+html[data-theme="light"] .cm-kv-row b{color:#122530}
+
+/* 4b. the answer helper --------------------------------------------------- */
+.admin-answer-help{margin:8px 0 2px}
+.admin-answer-help-label{display:block;margin-bottom:5px;font-size:11.5px;color:var(--ad-muted)}
+.admin-answer-help-field{width:100%;box-sizing:border-box;padding:8px 11px;border-radius:9px;
+ border:1px solid var(--ad-line);background:rgba(3,12,11,.5);color:var(--ad-text);font:inherit;font-size:12.5px}
+.admin-answer-help-field:focus-visible{outline:2px solid var(--ad-gold);outline-offset:1px}
+.admin-answer-help-list{display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:5px;
+ border:1px solid var(--ad-line);border-radius:10px;background:rgba(255,255,255,.03)}
+.admin-answer-help-row{display:flex;gap:8px;align-items:baseline;width:100%;padding:7px 9px;border:0;border-radius:8px;
+ background:transparent;color:inherit;font:inherit;font-size:12px;text-align:right;cursor:pointer}
+.admin-answer-help-row:hover,.admin-answer-help-row:focus-visible{background:rgba(245,184,28,.12)}
+html[data-theme="light"] .admin-answer-help-field{background:#fff;color:#122530}
+
+/* 5. the draft offer ------------------------------------------------------ */
+.ad-draft{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;
+ padding:10px 13px;border:1px solid rgba(246,196,83,.4);border-radius:11px;
+ background:rgba(245,184,28,.08);font-size:12.5px;color:#ffe6ad}
+.ad-draft button{padding:5px 12px;border-radius:8px;border:1px solid rgba(246,196,83,.55);
+ background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.ad-draft button:hover,.ad-draft button:focus-visible{background:rgba(246,196,83,.18)}
+.ad-draft .ad-draft-drop{border-color:rgba(255,255,255,.2);color:var(--ad-muted)}
+html[data-theme="light"] .ad-draft{background:#fdf6e4;border-color:#e8d6a4;color:#6b4a08}
+/* a card that the keyboard can land on */
+.admin-card:focus-visible{outline:2px solid var(--ad-gold);outline-offset:2px}
+
 /* --- দিনের আলো: the site's own light tokens, not the console's navy --------
    style.css already paints a warm paper ground (#f6f5ef) with dark ink; the
    console used to keep its navy in day mode. These rules make the console follow
@@ -2035,6 +2136,12 @@ html,body{max-width:100%;overflow-x:hidden}
 
 <!-- ── overview ─────────────────────────────────────────────────────────── -->
 <section class="cm-view" id="cms-view-overview">
+<!-- «আজ কী করবেন» — one line, counted by the Worker, each row a link into the
+     section it is about; the console paints it after sign-in. -->
+<section class="ad-today" aria-label="আজকের কাজ" data-admin-today>
+<span class="ad-today-loading">আজকের কাজ দেখা হচ্ছে…</span>
+</section>
+
 <section class="ad-welcome" aria-labelledby="console-welcome-title">
 <div>
 <p class="ad-welcome-kicker">DAWAH X · পরিচালক</p>
@@ -2208,6 +2315,10 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="ad-panel-head"><h2>স্বাস্থ্য</h2></div>
 <div class="ad-panel-body"><div class="cm-kv" data-cms-video-health></div></div>
 </section>
+<section class="ad-panel">
+<div class="ad-panel-head"><h2>লাইভ ফিড</h2><span class="ad-panel-hint">গ্যালারি যা পড়ে</span></div>
+<div class="ad-panel-body"><div class="cm-kv" data-cms-live></div></div>
+</section>
 </aside>
 </div>
 </section>
@@ -2220,15 +2331,30 @@ html,body{max-width:100%;overflow-x:hidden}
 <span class="ad-panel-hint" data-admin-message role="status" aria-live="polite"></span>
 </div>
 <div class="ad-panel-body">
+<div class="ad-find">
+<label class="ad-find-label" for="admin-find">সব খুঁজুন</label>
+<input id="admin-find" type="search" autocomplete="off" placeholder="নাম, কথা বা শিরোনাম — সব তালিকায়" data-admin-find>
+<div class="ad-find-results" data-admin-find-results hidden></div>
+</div>
+<div class="ad-bulk" data-admin-bulk hidden>
+<span class="ad-bulk-count" data-bulk-count></span>
+<button type="button" data-bulk-do="approved" data-bulk-for="comments">সব অনুমোদন</button>
+<button type="button" data-bulk-do="rejected" data-bulk-for="comments">সব বাতিল</button>
+<button type="button" data-bulk-clear>বাছাই বাতিল</button>
+</div>
 <div class="admin-tabs" id="admin-filters" role="group" aria-label="অবস্থা"></div>
 <p class="cm-count">এই তালিকায় <b data-admin-count="visible">—</b></p>
 <div id="admin-list"></div>
+<div class="ad-undo" data-admin-undo role="status" hidden></div>
 </div>
 </section>
 
 <section class="ad-panel admin-editor" hidden id="admin-own-editor" aria-labelledby="admin-own-title">
 <div class="ad-panel-head">
 <h2 id="admin-own-title">নিজের লেখা — লেখা ও প্রকাশ</h2>
+<!-- A draft kept in this tab, offered back when the editor opens. Never a
+     silent overwrite: taking it is one click. -->
+<div class="ad-draft" data-admin-draft role="status" hidden></div>
 <span class="ad-panel-hint">লেখাটি সেই মুহূর্তে «নিজের লেখা» বিভাগে যুক্ত হবে</span>
 </div>
 <div class="ad-panel-body">
@@ -2295,10 +2421,10 @@ html,body{max-width:100%;overflow-x:hidden}
 </div>
 </section>
 <script src="console-theme.js" defer></script>
-<script src="admin-session.js" defer></script><script src="admin-queue.js" defer></script>
+<script src="admin-session.js" defer></script><script src="admin-queue.js" defer></script><script src="admin-cms.js" defer></script><script src="admin-find.js" defer></script><script src="admin-draft.js" defer></script>
 <script src="admin-diagnostics.js" defer></script>
 <script src="writing-markdown.js" defer></script>
-<script src="admin-cms.js" defer></script>
+
 <script src="admin.js" defer></script>
 <script src="admin-gate-fx.js" defer></script>
 </body>
