@@ -43,8 +43,22 @@
     return Number.isFinite(at) && at > 0 ? timeFormat.format(new Date(at)) : '';
   };
 
+  // Every status line in the console goes through here, so this is the one place
+  // that can add the truth the browser already knows: with no connection, «আবার
+  // চেষ্টা করুন» is advice that cannot work, and the owner would press it five
+  // times before guessing why. `navigator.onLine` is a hint, not a promise (a
+  // connected machine can still be offline), so it only ever adds a sentence and
+  // never replaces the one the failing request wrote.
+  const OFFLINE = 'ইন্টারনেট সংযোগ নেই বলে মনে হচ্ছে — সংযোগ ফিরলে আবার চেষ্টা করুন।';
+
   function say(target, text, tone) {
     if (!target) return;
+    // `typeof` because the page is not always a browser (a test, an old webview),
+    // and a missing `navigator` must cost the sentence, not the message.
+    if (text && tone === 'error' && typeof navigator !== 'undefined' && navigator.onLine === false) {
+      // `includes` keeps a sentence that already says so from being said twice.
+      if (!text.includes('ইন্টারনেট সংযোগ নেই')) text = text + ' ' + OFFLINE;
+    }
     target.textContent = text || '';
     target.dataset.tone = tone || '';
     // Re-run the entrance animation so a repeated message still reads as new.
@@ -137,6 +151,13 @@
       for (const key of ['comments', 'questions', 'writings']) {
         if (typeof filters[key] === 'string' && filters[key]) ask[key] = filters[key];
       }
+      // `before_<section>` is the cursor of the last row on screen, for the
+      // «আরও দেখুন» page. Only a real timestamp is passed on; zero means the
+      // first page, which is what the route shows when the key is absent.
+      for (const key of ['comments', 'questions', 'writings']) {
+        const cursor = Number(filters['before_' + key]);
+        if (Number.isFinite(cursor) && cursor > 0) ask['before_' + key] = cursor;
+      }
     }
     try {
       const data = await call('/owner/dashboard', ask);
@@ -158,6 +179,9 @@
         own: Array.isArray(data.articles)
           ? { articles: data.articles, events: Array.isArray(data.events) ? data.events : [] }
           : null,
+        // The cursors the «আরও দেখুন» button needs. Passed through untouched:
+        // which lists have another page is the Worker's fact, not a guess here.
+        paging: data.paging && typeof data.paging === 'object' ? data.paging : null,
       };
     } catch (error) {
       // A refused password is the owner's business; everything else (an old
@@ -183,6 +207,8 @@
           drafts: NaN,
         },
         own: null,
+        // An old Worker has no cursor; the button stays hidden.
+        paging: null,
       };
     }
   }
@@ -370,7 +396,13 @@
       button.type = 'button';
       button.textContent = action.label;
       if (action.className) button.className = action.className;
-      button.addEventListener('click', action.run);
+      // `warn` is the second half of a two-step press: the button arms itself
+      // instead of a browser dialog asking the same question every time.
+      if (action.warn) button.dataset.warn = action.warn;
+      button.addEventListener('click', () => {
+        if (action.confirm) confirmOnce(button, action.confirm, action.run);
+        else action.run();
+      });
       row.appendChild(button);
     }
     wrap.append(head, info, body, row);
@@ -410,6 +442,96 @@
       return false;
     }
   }
+
+  // --- «আরও ১০০» -------------------------------------------------------------
+  // One hundred rows used to be the whole console: a three-hundred-question queue
+  // kept its oldest «pending» work out of reach. Each section now remembers the
+  // cursor of the last row on screen and asks for the next page with it. The pages
+  // are appended — a filter, a search and the checkboxes all keep working — and the
+  // button only exists while the Worker says there is more.
+  const pages = {
+    comments: { more: false, before: 0, loading: false },
+    questions: { more: false, before: 0, loading: false },
+    writings: { more: false, before: 0, loading: false },
+  };
+
+  // One button for the list on screen; it names what it will bring from which
+  // section, so a «আরও দেখুন» under the questions is about the questions.
+  const SECTION_WORDS = { comments: 'মন্তব্য', questions: 'প্রশ্ন', writings: 'জমা লেখা' };
+
+  function paintMore(section) {
+    const button = document.querySelector('[data-admin-more]');
+    if (!button) return;
+    const state = pages[section] || {};
+    // The own-article list is not paged (the editor keeps every article in one
+    // answer), so its button never appears.
+    button.hidden = !state.more;
+    button.dataset.adminMore = section || '';
+    button.textContent = state.loading
+      ? 'আনা হচ্ছে…'
+      : 'আরও ' + (SECTION_WORDS[section] || 'লাইন') + ' দেখুন';
+    button.disabled = Boolean(state.loading);
+  }
+
+  function rememberPaging(dashboard) {
+    const paging = dashboard && dashboard.paging;
+    if (!paging) return;
+    for (const key of ['comments', 'questions', 'writings']) {
+      if (!paging[key]) continue;
+      pages[key].more = paging[key].more === true;
+      pages[key].before = Number(paging[key].before) || 0;
+    }
+  }
+
+  async function loadMore(section) {
+    const state = pages[section];
+    if (!state || state.loading || !state.more) return;
+    state.loading = true;
+    paintMore(section);
+    try {
+      const ask = {};
+      ask[section] = status;         // the filter on screen, not «pending»
+      ask['before_' + section] = state.before;
+      const dashboard = await openDashboard(ask);
+      const rows = section === 'comments' ? dashboard.comments
+        : section === 'questions' ? dashboard.questions : dashboard.writings;
+      // Appended, never re-rendered: what is on screen (a ticked checkbox, a
+      // half-typed answer) must survive the press.
+      const list = section === 'comments' ? latest.comments
+        : section === 'questions' ? latest.questions : latest.writings;
+      const seen = new Set(list.map((row) => row.id));
+      for (const row of rows || []) if (!seen.has(row.id)) list.push(row);
+      if (section === 'comments') renderComments(latest.comments);
+      else if (section === 'questions') renderQuestions(latest.questions);
+      else renderWritings(latest.writings);
+      remember('own', latest.own);
+      // Only this section's cursor moves; the others were not asked for.
+      const paging = dashboard.paging && dashboard.paging[section];
+      if (paging) {
+        state.more = paging.more === true;
+        state.before = Number(paging.before) || 0;
+      } else {
+        state.more = false;
+      }
+      if (dashboard.counts) {
+        lastCounts = dashboard.counts;
+        paintToday(lastCounts);
+      }
+      say(messageEl, state.more ? 'আরও ' + bnDigits(rows.length) + 'টি এসেছে।' : 'সব দেখানো হয়েছে।', 'ok');
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      say(messageEl, error.code === 'rate_limit'
+        ? 'সার্ভার একটু অপেক্ষা করতে বলেছে — কয়েক সেকেন্ড পরে আবার চাপুন।'
+        : 'আরও আনা যায়নি — আবার চেষ্টা করুন।', 'error');
+    } finally {
+      state.loading = false;
+      paintMore(section);
+    }
+  }
+
+  document.querySelector('[data-admin-more]')?.addEventListener('click', (event) => {
+    loadMore(event.currentTarget.dataset.adminMore);
+  });
 
   // --- the site's own rows, for the search box -------------------------------
   // A text or a video is something the owner cites in an answer, so the search box
@@ -576,6 +698,22 @@
   // numbers under a locked page.
   document.addEventListener('dawahx:locked', () => { lastCounts = null; });
 
+  // The connection coming back is the moment «আবার চেষ্টা করুন» becomes true, so
+  // the console says so itself and re-reads the list that failed, once.
+  window.addEventListener('online', async () => {
+    if (!password) return;
+    say(messageEl, 'সংযোগ ফিরেছে — তালিকা আবার পড়া হচ্ছে…', 'info');
+    // Said after the reload, because load() clears the line when it succeeds and a
+    // «সংযোগ ফিরেছে» that vanished in the same second reads as if nothing happened.
+    try { await load(); } finally {
+      if (typeof navigator === 'undefined' || navigator.onLine !== false) say(messageEl, 'সংযোগ ফিরেছে — তালিকা আবার পড়া হয়েছে।', 'ok');
+    }
+  });
+  window.addEventListener('offline', () => {
+    if (!password) return;
+    say(messageEl, 'ইন্টারনেট সংযোগ বিচ্ছিন্ন হয়েছে — যা লেখা হয়েছে তা এই ট্যাবে রক্ষিত আছে।', 'info');
+  });
+
   async function refreshToday() {
     try {
       const dashboard = await openDashboard();
@@ -603,8 +741,8 @@
     }
   }
 
+  // The card's own button asked first (two presses), so this runs straight away.
   async function deleteComment(id) {
-    if (!confirm('এই মন্তব্যটি সম্পূর্ণ মুছে ফেলবেন?')) return;
     say(messageEl, 'মুছে ফেলা হচ্ছে…', 'info');
     try {
       await call('/admin/comments', { action: 'delete', id });
@@ -650,7 +788,7 @@
       listEl.appendChild(card(item.name || 'অতিথি', meta, item.body, [
         item.status !== 'approved' ? { label: 'অনুমোদন করুন', className: 'ok', run: () => setComment(item.id, 'approved', item.status) } : null,
         item.status !== 'rejected' ? { label: 'বাতিল করুন', className: 'no', run: () => setComment(item.id, 'rejected', item.status) } : null,
-        { label: 'মুছুন', run: () => deleteComment(item.id) },
+        { label: 'মুছুন', run: () => deleteComment(item.id), confirm: 'নিশ্চিত? আবার চাপুন' },
       ], { id: item.id, pick: true, link: where }));
     }
   }
@@ -1100,7 +1238,6 @@
   }
 
   async function deleteQuestion(id) {
-    if (!confirm('এই প্রশ্নটি সম্পূর্ণ মুছে ফেলবেন?')) return;
     say(messageEl, 'মুছে ফেলা হচ্ছে…', 'info');
     try {
       await call('/admin/questions', { action: 'delete', id });
@@ -1134,7 +1271,7 @@
       // before it is initialised and throw at runtime.
       const entry = card(item.question, meta, item.answer || 'উত্তর এখনো লেখা হয়নি।', [
         item.status !== 'rejected' ? { label: 'বাতিল', className: 'no', run: () => setQuestionStatus(item.id, 'rejected', item.status) } : null,
-        { label: 'প্রশ্নটি মুছুন', run: () => deleteQuestion(item.id) },
+        { label: 'প্রশ্নটি মুছুন', run: () => deleteQuestion(item.id), confirm: 'নিশ্চিত? আবার চাপুন' },
       ], { id: item.id, pick: true });
       // «৩ দিন অপেক্ষমাণ»: a question nobody has answered for a week should look
       // different from one that arrived this morning, without opening it.
@@ -1359,6 +1496,69 @@
     }
   }
 
+  // The versions of one article, opened under its row. Each entry is read-only:
+  // this is a thing to look at and copy from, not a second editor — restoring an
+  // old body is done by taking the text into the editor, which is a save like any
+  // other and so keeps the version it replaces.
+  async function showOwnVersions(article, button, row) {
+    const existing = row.querySelector('.ad-own-versions-panel');
+    if (existing) {
+      existing.remove();
+      button.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    button.setAttribute('aria-expanded', 'true');
+    const panel = document.createElement('div');
+    panel.className = 'ad-own-versions-panel';
+    panel.setAttribute('role', 'status');
+    panel.setAttribute('aria-live', 'polite');
+    panel.textContent = 'পুরোনো সংস্করণ আনা হচ্ছে…';
+    row.appendChild(panel);
+    try {
+      const data = await call('/admin/own', { action: 'versions', id: article.id });
+      const list = Array.isArray(data.versions) ? data.versions : [];
+      panel.replaceChildren();
+      if (!list.length) {
+        panel.textContent = 'এখনও আগের কোনো সংস্করণ নেই — পরের বার সম্পাদনা করলেই আগের লেখাটি এখানে থাকবে।';
+        return;
+      }
+      const head = document.createElement('p');
+      head.className = 'ad-versions-head';
+      head.textContent = 'আগের ' + ownDigits(list.length) + 'টি সংস্করণ (নতুন আগে)';
+      panel.appendChild(head);
+      for (const version of list) {
+        const item = document.createElement('details');
+        item.className = 'ad-version';
+        const summary = document.createElement('summary');
+        const when0 = document.createElement('time');
+        when0.dateTime = version.at ? new Date(version.at * 1000).toISOString() : '';
+        when0.textContent = version.at ? when(version.at) : 'সময় অজানা';
+        summary.append(version.title || '(শিরোনামহীন)', document.createTextNode(' — '), when0);
+        const body = document.createElement('p');
+        body.className = 'ad-version-body';
+        body.textContent = version.body || '(খালি)';
+        const take = document.createElement('button');
+        take.type = 'button';
+        take.textContent = 'এই সংস্করণটি এডিটরে নিন';
+        take.addEventListener('click', () => {
+          const fields = ownFields();
+          const dirty = fields.title.trim() || fields.body.trim();
+          if (dirty && own.selected !== Number(article.id) && !window.confirm('এডিটরে এখন অন্য লেখা আছে — এই সংস্করণটি তার জায়গা নেবে। চালিয়ে যাবেন?')) return;
+          loadOwnIntoEditor(article);
+          if (ownTitleInput) ownTitleInput.value = version.title || '';
+          if (ownBody) ownBody.value = version.body || '';
+          refreshOwnPreview();
+          ownTitleInput?.focus();
+          sayOwn('আগের সংস্করণটি এডিটরে আছে — «প্রকাশ করুন» বা «খসড়া সংরক্ষণ» চাপলে তবেই কিছু বদলাবে।', 'ok');
+        });
+        item.append(summary, body, take);
+        panel.appendChild(item);
+      }
+    } catch (error) {
+      panel.textContent = ownErrorText(error.code);
+    }
+  }
+
   function renderOwnList() {
     if (!ownListEl) return;
     ownListEl.replaceChildren();
@@ -1430,11 +1630,21 @@
         actions.appendChild(archive);
       }
 
+      // «আগের সংস্করণ দেখুন» — what this article said before the last save. The
+      // versions are only fetched when the button is pressed: twenty old bodies
+      // per article would otherwise ride along with every dashboard load.
+      const versions = document.createElement('button');
+      versions.type = 'button';
+      versions.className = 'ad-own-versions';
+      versions.textContent = 'আগের সংস্করণ';
+      versions.addEventListener('click', () => showOwnVersions(item, versions, row));
+      actions.appendChild(versions);
+
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'danger';
       remove.textContent = 'মুছুন';
-      remove.addEventListener('click', () => deleteOwn(item));
+      remove.addEventListener('click', () => confirmOnce(remove, 'নিশ্চিত? আবার চাপুন', () => deleteOwn(item)));
       actions.appendChild(remove);
 
       // The same checkbox the review cards carry: ten drafts published one by one
@@ -1598,7 +1808,8 @@
   }
 
   async function deleteOwn(article) {
-    if (!window.confirm('«' + article.title + '» সম্পূর্ণ মুছে ফেলবেন? এটি ফেরানো যাবে না।')) return;
+    // The button armed itself already; the article's title went by before the
+    // press, so nothing here re-asks in a dialog nobody reads.
     setOwnButtons(true);
     sayOwn('মোছা হচ্ছে…', 'info');
     try {
@@ -1760,6 +1971,8 @@
       filters[mode] = status;
       const dashboard = await openDashboard(filters);
       if (!dashboard) throw Object.assign(Error('failed'), { code: 'failed' });
+      rememberPaging(dashboard);
+      paintMore(mode);
       loadBuiltStamp();
       remember('comments', dashboard.comments);
       remember('questions', dashboard.questions);
@@ -1769,6 +1982,8 @@
       else renderWritings(dashboard.writings);
       if (dashboard.counts) {
         lastCounts = dashboard.counts;
+        rememberPaging(dashboard);
+        paintMore(mode);
         paintDayHead();
         paintToday(lastCounts);
         paintProgress();
@@ -1850,6 +2065,29 @@
     window.setTimeout(() => { field.focus(); field.select?.(); }, 120);
   });
 
+  // The four sections, by the words the owner would type for them. Bengali is
+  // matched folded and by prefix, so «মন্ত» and «মন্তব্য» both reach comments.
+  const SECTION_NAMES = [
+    { key: 'comments', label: 'মন্তব্য', words: ['মন্তব্য', 'মন্ত', 'কমেন্ট'] },
+    { key: 'questions', label: 'প্রশ্ন', words: ['প্রশ্ন', 'সওয়াল', 'প্রশ'] },
+    { key: 'writings', label: 'জমা লেখা', words: ['জমা লেখা', 'জমা', 'লেখা জমা'] },
+    { key: 'own', label: 'নিজের লেখা', words: ['নিজের লেখা', 'নিজের', 'এডিটর', 'editor'] },
+  ];
+
+  function sectionFor(query) {
+    const fold = window.DawahxFind ? window.DawahxFind.fold : (value) => String(value || '').trim().toLowerCase();
+    const typed = fold(query);
+    if (!typed) return null;
+    for (const section of SECTION_NAMES) {
+      if (section.words.some((word) => fold(word) === typed)) return section;
+    }
+    // A prefix of one section only («নিজে») is a jump too; a prefix of two is not.
+    for (const section of SECTION_NAMES) {
+      if (section.words.some((word) => fold(word).startsWith(typed))) return section;
+    }
+    return null;
+  }
+
   function renderFind(query) {
     const box = document.querySelector('[data-admin-find-results]');
     if (!box) return;
@@ -1862,12 +2100,45 @@
     const found = window.DawahxFind ? window.DawahxFind.search(text, 12) : [];
     box.replaceChildren();
     box.hidden = false;
+    // ⌘K should be able to *go* somewhere, not only find a message: a query that
+    // is the name of a section («প্রশ্ন», «মন্তব্য», «নিজের লেখা») offers that
+    // section first, so «প্রশ্ন» + Enter is one press to the queue. It never
+    // replaces the results — the same word can be a reader's name as well.
+    const section = sectionFor(text);
+    if (section) {
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'ad-find-row ad-find-go';
+      const tag = document.createElement('span');
+      tag.className = 'ad-find-tag';
+      tag.textContent = 'অংশ';
+      const label = document.createElement('span');
+      label.className = 'ad-find-text';
+      label.textContent = section.label + ' বিভাগে যান';
+      go.append(tag, label);
+      go.addEventListener('click', () => {
+        box.hidden = true;
+        if (findInput) findInput.value = '';
+        goToSection(section.key);
+        // goToSection asks the router (admin-cms.js) to show the view; if that file
+        // is an older copy on the device, the press would otherwise seem to do
+        // nothing. Revealing the view here costs one line and cannot hide anything.
+        const view = document.getElementById('cms-view-manage');
+        if (view) view.hidden = false;
+        if (section.key === 'own' && listEl) listEl.hidden = true;
+      });
+      box.appendChild(go);
+    }
+    // The section row is a way to go, so «some নেই» is only said about the rows:
+    // typing «প্রশ্ন» with no such question still leaves the jump on screen.
     if (!found.length) {
-      const empty = document.createElement('p');
-      empty.className = 'ad-find-empty';
-      empty.textContent = 'এই তিন অক্ষরে কিছু পাওয়া যায়নি।';
-      box.appendChild(empty);
-      return;
+      if (!section) {
+        const empty = document.createElement('p');
+        empty.className = 'ad-find-empty';
+        empty.textContent = 'এই অক্ষরগুলোতে কিছু পাওয়া যায়নি।';
+        box.appendChild(empty);
+        return;
+      }
     }
     for (const hit of found) {
       const row = document.createElement('button');
@@ -1908,6 +2179,15 @@
         findInput.value = '';
         renderFind('');
         findInput.blur();
+        return;
+      }
+      // Enter takes the first row — which is the section jump when the words are a
+      // section's name, and the newest match otherwise. One press, no mouse.
+      if (event.key === 'Enter') {
+        const first = document.querySelector('[data-admin-find-results] .ad-find-row');
+        if (!first) return;
+        event.preventDefault();
+        first.click();
       }
     });
   }
@@ -1953,6 +2233,60 @@
     return [head, ...rows];
   }
 
+  // --- two-step confirm ------------------------------------------------------
+  // `confirm()` is a browser dialog: easy to dismiss by reflex, impossible to
+  // style, and it asks the same question whether one row or a hundred are ticked.
+  // For the actions that cannot be undone, the button asks here in the page —
+  // first press arms it and says exactly what will happen and to how many, second
+  // press does it. Anything else (a different action, Escape, a click elsewhere, a
+  // tick changing) disarms it, so an armed button is never carried into another
+  // moment.
+  const armed = new WeakMap();
+  // The words an armed bulk button needs: the decision, not the code name.
+  const bulkWords = { approved: 'অনুমোদিত', rejected: 'বাতিল', published: 'প্রকাশিত', draft: 'খসড়া', archived: 'সংরক্ষিত' };
+
+  function disarm(button) {
+    if (!button || !armed.has(button)) return;
+    const state = armed.get(button);
+    armed.delete(button);
+    button.textContent = state.label;
+    button.removeAttribute('data-armed');
+    button.classList.remove('is-armed');
+    if (state.timer) window.clearTimeout(state.timer);
+  }
+
+  function disarmAll() {
+    for (const button of document.querySelectorAll('[data-armed]')) disarm(button);
+  }
+
+  // label: what the button says at rest; warning: what the second press will do.
+  function confirmOnce(button, warning, run) {
+    if (!button) { run(); return; }
+    if (armed.has(button)) {
+      disarm(button);
+      run();
+      return;
+    }
+    const label = button.textContent;
+    button.setAttribute('data-armed', 'yes');
+    button.classList.add('is-armed');
+    // `warning` may be a function, so the sentence can count the rows ticked at
+    // the moment of the press rather than at the moment of the click.
+    button.textContent = typeof warning === 'function' ? warning() : warning;
+    // Long enough to read the sentence twice, short enough not to strand an
+    // armed button on a page the owner walked away from.
+    const timer = window.setTimeout(() => disarm(button), 12000);
+    armed.set(button, { label, timer });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') disarmAll();
+  });
+  document.addEventListener('click', (event) => {
+    const here = event.target && event.target.closest ? event.target.closest('[data-armed]') : null;
+    for (const button of document.querySelectorAll('[data-armed]')) if (button !== here) disarm(button);
+  }, true);
+
   function downloadCsv(section, button) {
     const table = csvFor(section);
     if (table.length < 2) {
@@ -1985,6 +2319,57 @@
   for (const button of document.querySelectorAll('[data-admin-csv]')) {
     button.addEventListener('click', () => downloadCsv(currentSection(), button));
   }
+
+  // --- the whole database, as one file -------------------------------------
+  // Everything on this site that a reader wrote, and everything the owner wrote,
+  // lives in one D1 database with no other copy anyone can reach. The CSV above is
+  // a working list of the rows on screen; this is the file that could rebuild the
+  // site's writing if the database were lost, so it asks the Worker for all of it —
+  // every status, no limit — and names the file with the day it was taken.
+  async function downloadBackup(button) {
+    if (button.dataset.busy) return;
+    button.dataset.busy = 'yes';
+    button.textContent = 'ব্যাকআপ তৈরি হচ্ছে…';
+    say(messageEl, 'সব বিষয়ের ব্যাকআপ তৈরি হচ্ছে — ডাটাবেস বড় হলে কিছুক্ষণ লাগতে পারে।', 'info');
+    try {
+      const data = await call('/owner/dashboard', { backup: true });
+      const backup = data && data.backup;
+      if (!backup || !backup.tables) throw Object.assign(Error('failed'), { code: 'failed' });
+      const text = JSON.stringify(backup, null, 1);
+      const stamp = String(backup.taken_at || new Date().toISOString()).slice(0, 10);
+      const name = 'dawahx-backup-' + stamp + '.json';
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      // The numbers come from the file's own counts, so the sentence and the file
+      // can never disagree.
+      const counts = backup.counts || {};
+      const pieces = [
+        [counts.comments, 'মন্তব্য'], [counts.questions, 'প্রশ্ন'], [counts.submissions || counts.writings, 'জমা লেখা'],
+        [counts.own_articles, 'নিজের লেখা'], [counts.owner_notes, 'নোট'],
+      ].filter(([n]) => Number(n) > 0).map(([n, word]) => bnDigits(n) + 'টি ' + word);
+      say(messageEl, name + ' নামানো হয়েছে' + (pieces.length ? ' — ' + pieces.join(', ') + '।' : '।'), 'ok');
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      say(messageEl, error.code === 'rate_limit'
+        ? 'সার্ভার একটু অপেক্ষা করতে বলেছে — কয়েক সেকেন্ড পরে আবার চাপুন।'
+        : 'ব্যাকআপ তৈরি করা যায়নি — আবার চেষ্টা করুন।', 'error');
+    } finally {
+      delete button.dataset.busy;
+      button.textContent = 'সব বিষয়ের ব্যাকআপ';
+    }
+  }
+
+  document.querySelector('[data-admin-backup]')?.addEventListener('click', (event) => {
+    downloadBackup(event.currentTarget);
+  });
 
   function currentSection() {
     return ['comments', 'questions', 'writings', 'own'].includes(mode) ? mode : 'comments';
@@ -2073,7 +2458,11 @@
   }
 
   for (const button of document.querySelectorAll('[data-own-bulk-do]')) {
-    button.addEventListener('click', () => runOwnBulk(button.dataset.ownBulkDo));
+    button.addEventListener('click', () => {
+      const next = button.dataset.ownBulkDo;
+      confirmOnce(button, () => bnDigits(pickedOwn().length) + 'টি লেখা ' + (bulkWords[next] || 'বদলে') + ' হবে — নিশ্চিত?',
+        () => runOwnBulk(next));
+    });
   }
   document.querySelector('[data-own-bulk-clear]')?.addEventListener('click', () => {
     for (const box of document.querySelectorAll('.ad-own-pick:checked')) box.checked = false;
@@ -2110,10 +2499,19 @@
   }
 
   document.addEventListener('change', (event) => {
-    if (event.target && event.target.classList && event.target.classList.contains('admin-pick')) renderBulk();
+    if (!event.target || !event.target.classList) return;
+    if (!event.target.classList.contains('admin-pick') && !event.target.classList.contains('ad-own-pick')) return;
+    // The armed sentence counted the ticks that were there a second ago; a
+    // different set needs a different sentence, so it is disarmed.
+    disarmAll();
+    renderBulk();
   });
   for (const button of document.querySelectorAll('[data-bulk-do]')) {
-    button.addEventListener('click', () => runBulk(button.dataset.bulkDo));
+    button.addEventListener('click', () => {
+      const next = button.dataset.bulkDo;
+      confirmOnce(button, () => bnDigits(picked().length) + 'টি মন্তব্য ' + (bulkWords[next] || 'বদলে') + ' হবে — নিশ্চিত?',
+        () => runBulk(next));
+    });
   }
   document.addEventListener('click', (event) => {
     const clear = event.target && event.target.closest && event.target.closest('[data-bulk-clear]');
@@ -2254,6 +2652,7 @@
       setCount('writings', dashboard.counts.writings);
       setCount('own', dashboard.counts.drafts);
       lastCounts = dashboard.counts;
+      rememberPaging(dashboard);
       paintDayHead();
       paintToday(lastCounts);
       paintWeek();

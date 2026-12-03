@@ -4,7 +4,13 @@
  *
  * Two places use this file:
  *   - ask.html   -> shows the few newest answers only (data-limit="5")
- *   - answers.html -> the full list with a filter box (data-limit="60")
+ *   - answers.html -> the full list with a filter box (data-limit="60" per page)
+ *
+ * The list is paged: the Worker answers `more` and `next_before`, and «আরও দেখুন»
+ * asks for the next page. Before this, the 61st approved answer pushed the oldest
+ * one off the site for good — the row stayed in the database and no reader could
+ * reach it. The filter box searches everything that has been loaded so far, and
+ * says so.
  *
  * Everything is inserted with textContent, so a question can never become
  * markup. If the Worker is unreachable the section hides itself instead of
@@ -14,7 +20,7 @@
 (() => {
   'use strict';
   const BASE = 'https://dawahx-assistant.www-mdrazu55555.workers.dev';
-  const CACHE = 'dawahx-answers-v1';
+  const CACHE = 'dawahx-answers-v2';
   const CACHE_MS = 6 * 60 * 60 * 1000;
 
   const root = document.querySelector('[data-answers]');
@@ -28,6 +34,20 @@
   const filterEl = root.querySelector('[data-answers-filter]');
   const countEl = root.querySelector('[data-answers-count]');
   if (!listEl) return;
+
+  // «আরও দেখুন» lives after the list, in the section; it is created here so the
+  // markup of every page that hosts this file stays as it is.
+  let moreBtn = root.querySelector('[data-answers-more]');
+  if (!moreBtn) {
+    moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = 'answers-more';
+    moreBtn.dataset.answersMore = '';
+    moreBtn.textContent = 'আরও প্রশ্নোত্তর দেখুন';
+    moreBtn.hidden = true;
+    moreBtn.addEventListener('click', loadMore);
+    listEl.parentNode.insertBefore(moreBtn, listEl.nextSibling);
+  }
 
   const timeFormat = new Intl.DateTimeFormat('bn-BD', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' });
   const when = seconds => {
@@ -67,6 +87,9 @@
     .toLowerCase();
 
   let answers = [];
+  // Everything loaded so far, so a filter can search across pages, and the cursor
+  // for the next page. `loading` keeps a double press from asking twice.
+  const paging = { more: false, before: 0, loading: false };
 
   function render() {
     const query = fold(filterEl ? filterEl.value.trim() : '');
@@ -121,29 +144,77 @@
     }
 
     if (countEl) {
+      // «লোড করা ৬০টি» is honest: the filter can only search what has arrived, and
+      // the button under the list brings the rest.
       countEl.textContent = answers.length
-        ? (query ? `${shown.length} / ${answers.length}টি প্রশ্নোত্তর` : `${answers.length}টি প্রশ্নোত্তর`)
+        ? (query
+          ? `${shown.length} / ${answers.length}টি প্রশ্নোত্তর`
+          : `${answers.length}টি প্রশ্নোত্তর` + (paging.more ? ' (আরও আছে)' : ''))
         : '';
     }
   }
 
-  function adopt(questions, source) {
-    answers = questions.slice(0, limit).map(item => ({
-      id: Number(item.id) || 0,
-      name: String(item.name || ''),
-      topic: String(item.topic || ''),
-      question: String(item.question || ''),
-      answer: String(item.answer || ''),
-      answered_at: Number(item.answered_at) || 0,
-    })).filter(item => item.question && item.answer);
+  const shape = item => ({
+    id: Number(item.id) || 0,
+    name: String(item.name || ''),
+    topic: String(item.topic || ''),
+    question: String(item.question || ''),
+    answer: String(item.answer || ''),
+    answered_at: Number(item.answered_at) || 0,
+  });
+
+  function adopt(questions, source, append) {
+    const rows = (Array.isArray(questions) ? questions : [])
+      .map(shape)
+      .filter(item => item.question && item.answer);
+    if (append) {
+      // A page after the first: never a duplicate, even if a row was published
+      // between the two requests.
+      const seen = new Set(answers.map(item => item.id));
+      answers = answers.concat(rows.filter(item => !seen.has(item.id)));
+    } else {
+      answers = rows.slice(0, limit);
+    }
     render();
     if (source === 'cache') say('সংরক্ষিত তালিকা দেখানো হচ্ছে; নতুন প্রশ্নোত্তর যোগ হলে আবার চেষ্টা করুন।');
     else say('');
   }
 
+  // «আরও দেখুন» — one more page, asked with the cursor the Worker returned.
+  async function loadMore() {
+    if (paging.loading || !paging.more) return;
+    paging.loading = true;
+    if (moreBtn) { moreBtn.disabled = true; moreBtn.textContent = 'আনা হচ্ছে…'; }
+    try {
+      const res = await fetch(BASE + '/questions?limit=' + limit + '&before=' + encodeURIComponent(paging.before), {
+        method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
+      });
+      if (!res.ok) throw Error('unavailable');
+      const data = await res.json();
+      paging.more = data.more === true;
+      paging.before = Number(data.next_before) || 0;
+      adopt(data.questions, 'live', true);
+      writeCache(answers);
+    } catch (_) {
+      say('আরও প্রশ্নোত্তর আনা যায়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+    } finally {
+      paging.loading = false;
+      if (moreBtn) { moreBtn.disabled = false; moreBtn.textContent = 'আরও প্রশ্নোত্তর দেখুন'; }
+      paintMore();
+    }
+  }
+
+  // The button only exists when the Worker said there is more; a reader never
+  // presses a button that cannot do anything.
+  function paintMore() {
+    if (!moreBtn) return;
+    moreBtn.hidden = !paging.more;
+  }
+
   async function load() {
     const cached = readCache();
     if (cached) adopt(cached, 'cache');
+    // A cached page has no cursor of its own: the button waits for the live answer.
     try {
       const controller = typeof AbortController === 'function' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), 15000) : 0;
@@ -163,8 +234,13 @@
       if (!res.ok) throw Error('unavailable');
       const data = await res.json();
       const questions = Array.isArray(data.questions) ? data.questions : [];
+      // An older Worker answered a bare array with no paging fields: then there is
+      // one page and no button, exactly as before.
+      paging.more = data.more === true;
+      paging.before = Number(data.next_before) || 0;
       writeCache(questions);
       adopt(questions, 'live');
+      paintMore();
     } catch (_) {
       if (!cached) {
         // Fail quiet: an outage must not leave an empty grey box on the page.

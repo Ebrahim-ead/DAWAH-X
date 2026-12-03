@@ -60,6 +60,11 @@
         const fields = SECTIONS[section].fields;
         const haystack = fold(fields.map((field) => row[field]).filter(Boolean).join(' \u0001 '));
         if (!haystack) continue;
+        // The name in its own field, so «জাকারিয়া হোসেন» is a reader, not a phrase
+        // that happens to appear in a body — searching by name is the most common
+        // search the owner makes, and two words of a name must both land on it.
+        const name = section === 'comments' || section === 'questions' || section === 'writings'
+          ? fold(row.name) : '';
         index.push({
           section,
           id: Number(row.id),
@@ -68,6 +73,7 @@
           at: Number(row.created_at || row.updated_at) || 0,
           status: String(row.status || ''),
           href: String(row.href || ''),
+          name,
           haystack,
         });
       }
@@ -86,11 +92,16 @@
     for (const entry of index) {
       let score = 0;
       let all = true;
+      // A word found in the reader's name is worth more than one found in the
+      // text: «জাকারিয়া» should bring his messages first, not every comment that
+      // mentions him.
+      const nameHit = entry.name && words.every((word) => entry.name.includes(word));
       for (const word of words) {
         const at = entry.haystack.indexOf(word);
         if (at < 0) { all = false; break; }
         score += at === 0 || entry.haystack[at - 1] === ' ' ? 3 : 1;
       }
+      if (all && nameHit) score += 4;
       if (!all) continue;
       // Newer first when the words weigh the same: the owner looks for what just
       // arrived far more often than for something from last year.

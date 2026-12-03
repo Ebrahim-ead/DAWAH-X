@@ -53,6 +53,21 @@ const STATEMENTS = [
   // because the questions table is the reader's, it already exists, and every
   // migration in this file is IF NOT EXISTS: a new column could not be added this
   // way. One note per question, upserted.
+  // Every version of an article, so «আগের সংস্করণ দেখুন» can show the one that was
+  // there before the last save. The current text stays in own_articles — this table
+  // only ever holds what was replaced, so an article is never stored twice for
+  // being saved once. The newest twenty per article are kept; older ones are
+  // dropped in the same write that inserts a new one.
+  `CREATE TABLE IF NOT EXISTS own_article_versions (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    article_id INTEGER NOT NULL,
+    title      TEXT    NOT NULL DEFAULT '',
+    body       TEXT    NOT NULL DEFAULT '',
+    status     TEXT    NOT NULL DEFAULT 'draft',
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS own_article_versions_one
+     ON own_article_versions (article_id, id DESC)`,
   `CREATE TABLE IF NOT EXISTS owner_notes (
     question_id INTEGER PRIMARY KEY,
     note        TEXT    NOT NULL DEFAULT '',

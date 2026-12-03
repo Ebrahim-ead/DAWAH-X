@@ -154,6 +154,55 @@ async function note(db, articleId, action) {
   }
 }
 
+// The text that was there before a save, kept so it can be read again.
+//
+// It is written only when the text actually changed: saving the same body fifty
+// times (a publish, a withdraw, a publish) must not bury the version that was
+// really different under fifty copies of it. The newest twenty per article are
+// kept; the rest go in the same breath, so the table cannot grow without a bound
+// in a database that has no other copy.
+const VERSION_KEEP = 20;
+
+async function rememberVersion(db, articleId, row) {
+  try {
+    const title = String(row.title || '');
+    const body = String(row.body || '');
+    if (!title.trim() && !body.trim()) return; // nothing worth keeping
+    const { results } = await db.prepare(
+      'SELECT title, body FROM own_article_versions WHERE article_id = ? ORDER BY id DESC LIMIT 1',
+    ).bind(articleId).all();
+    const last = results?.[0];
+    if (last && String(last.title || '') === title && String(last.body || '') === body) return;
+    await db.prepare(
+      'INSERT INTO own_article_versions (article_id, title, body, status, created_at) VALUES (?, ?, ?, ?, ?)',
+    ).bind(articleId, title.slice(0, TITLE_MAX), body.slice(0, BODY_MAX), String(row.status || 'draft'), nowSeconds()).run();
+    await db.prepare(
+      `DELETE FROM own_article_versions WHERE article_id = ? AND id NOT IN
+         (SELECT id FROM own_article_versions WHERE article_id = ? ORDER BY id DESC LIMIT ?)`,
+    ).bind(articleId, articleId, VERSION_KEEP).run();
+  } catch (_) {
+    // A fault in the history must never fail the real save.
+  }
+}
+
+async function versionList(db, articleId) {
+  try {
+    const { results } = await db.prepare(
+      `SELECT id, title, body, status, created_at FROM own_article_versions
+         WHERE article_id = ? ORDER BY id DESC LIMIT ?`,
+    ).bind(articleId, VERSION_KEEP).all();
+    return (results || []).map((row) => ({
+      id: Number(row.id) || 0,
+      title: String(row.title || ''),
+      body: String(row.body || ''),
+      status: String(row.status || 'draft'),
+      at: Number(row.created_at) || 0,
+    }));
+  } catch (_) {
+    return [];
+  }
+}
+
 function fields(input) {
   const title = cleanText(input.title, TITLE_MAX);
   const kind = cleanText(input.kind, KIND_MAX) || 'নিজস্ব প্রবন্ধ';
@@ -221,6 +270,16 @@ export async function reviewOwnArticles(request, env, origin) {
         if (input.rev !== undefined && Number(input.rev) !== revision(results[0])) {
           return json({ error: 'conflict' }, 409, origin);
         }
+        // The text as it stands is copied aside before the overwrite — the only
+        // moment it is still there. Nothing changes, nothing is copied: pressing
+        // «প্রকাশ করুন» twice is one version, not two.
+        const { results: previous } = await db.prepare(
+          'SELECT title, body, status FROM own_articles WHERE id = ?',
+        ).bind(id).all();
+        const was = previous?.[0];
+        if (was && (String(was.title || '') !== title || String(was.body || '') !== body)) {
+          await rememberVersion(db, id, was);
+        }
         await db.prepare(
           `UPDATE own_articles
               SET title = ?, kind = ?, excerpt = ?, body = ?, source_url = ?,
@@ -238,6 +297,14 @@ export async function reviewOwnArticles(request, env, origin) {
       const newId = Number(meta?.last_row_id) || 0;
       await note(db, newId, status === 'published' ? 'publish' : 'create');
       return json({ ok: true, id: newId, updated_at: stamp, status }, 200, origin);
+    }
+
+    // What this article used to say. Read on demand — the editor list has no room
+    // for the bodies of twenty old versions of every article.
+    if (input.action === 'versions') {
+      const id = Number(input.id);
+      if (!Number.isInteger(id) || id <= 0) return json({ error: 'invalid' }, 400, origin);
+      return json({ ok: true, versions: await versionList(db, id) }, 200, origin);
     }
 
     if (input.action === 'set') {

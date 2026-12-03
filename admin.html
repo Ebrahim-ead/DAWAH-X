@@ -925,6 +925,16 @@ body.admin-unlocked #admin-panel{animation:adPanelIn .46s .06s cubic-bezier(.22,
 #admin-filters button{white-space:nowrap;max-width:none;flex:0 1 auto}
 
 /* cards */
+/* «আরও দেখুন» — one per list, at the end of the list; the script reveals the one
+   whose section is on screen and the Worker says has more. */
+.ad-more{display:block;width:100%;min-height:44px;margin:10px 0 0;padding:10px 16px;border-radius:11px;
+ border:1px dashed rgba(246,196,83,.42);background:rgba(246,196,83,.07);color:#ffe6ad;
+ font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+.ad-more:hover,.ad-more:focus-visible{border-style:solid;border-color:var(--ad-gold);background:rgba(246,196,83,.14)}
+.ad-more[hidden]{display:none}
+.ad-more:disabled{opacity:.62;cursor:progress}
+html[data-theme="light"] .ad-more{color:#6b4a08;background:rgba(162,112,10,.07);border-color:rgba(162,112,10,.4)}
+
 #admin-list{display:grid;gap:10px;min-width:0}
 .admin-card{position:relative;min-width:0;display:grid;gap:7px;padding:15px 16px;border:1px solid var(--ad-line2);
  border-radius:13px;background:rgba(255,255,255,.024);transition:border-color .2s ease,background-color .2s ease}
@@ -1103,8 +1113,36 @@ html[data-theme="light"] .ad-quick-list .ad-shortcut:not([data-tone]){background
  color:var(--ad-text);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
 .ad-own-actions button:hover{background:rgba(255,255,255,.05)}
 .ad-own-actions .danger{color:#ffb3a3;border-color:rgba(255,156,138,.3)}
+/* লেখা আর তার প্রকাশ — পাশাপাশি, যখন স্ক্রিনে জায়গা আছে।
+   On a wide screen the writing field and its preview are one thing: what is being
+   written is checked against how it will read, without scrolling the preview out
+   of sight. The preview is sticky so the right column does not run away as the
+   article grows, and below ~1100px the pair stacks again, because two narrow
+   columns are worse than one wide one. */
+.ad-write-pair{display:grid;gap:12px;align-items:start}
+.ad-write-pair>.ad-field{min-width:0}
+@media (min-width:1100px){
+ .ad-write-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .ad-write-pair .ad-preview{position:sticky;top:12px;margin:0;max-height:calc(100vh - 90px);overflow:auto}
+ .ad-write-pair .ad-preview-body{max-width:none}
+ .ad-write-pair .ad-preview summary{position:sticky;top:0;background:inherit;z-index:1}
+}
 .ad-own-empty{margin:0;padding:18px;border:1px dashed var(--ad-line);border-radius:11px;color:var(--ad-muted);
  font-size:12.5px;text-align:center}
+/* আগের সংস্করণ — what the article said before the last save. Closed by default
+   (a <details> per version), because twenty old bodies open at once is noise. */
+.ad-own-versions-panel{grid-column:1/-1;margin-top:8px;padding:10px 12px;border:1px solid var(--ad-line);
+ border-radius:11px;background:rgba(255,255,255,.03);font-size:12.5px;color:var(--ad-muted)}
+.ad-versions-head{margin:0 0 6px;font-weight:700;color:var(--ad-text)}
+.ad-version{margin:6px 0;border-top:1px solid var(--ad-line);padding-top:6px}
+.ad-version summary{cursor:pointer;min-height:32px;color:var(--ad-text);font-weight:600}
+.ad-version-body{margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.18);
+ white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;line-height:1.7}
+.ad-version button{min-height:36px;padding:6px 12px;border:1px solid var(--ad-line);border-radius:8px;
+ background:transparent;color:var(--ad-text);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.ad-version button:hover{background:rgba(255,255,255,.06)}
+html[data-theme="light"] .ad-own-versions-panel{background:rgba(12,40,56,.03)}
+html[data-theme="light"] .ad-version-body{background:#fff}
 html[data-theme="light"] .ad-editor input,html[data-theme="light"] .ad-editor textarea{background:#fff}
 html[data-theme="light"] .ad-editor-bar,html[data-theme="light"] .ad-preview,html[data-theme="light"] .ad-own-item{background:rgba(12,40,56,.025)}
 html[data-theme="light"] .ad-preview-body code{background:rgba(12,40,56,.08)}
@@ -1820,6 +1858,11 @@ html[data-theme="light"] .ad-history-what{color:#122530}
 .ad-csv{flex:none;padding:9px 13px;border-radius:11px;border:1px solid var(--ad-line);
  background:rgba(255,255,255,.04);color:var(--ad-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .ad-csv:hover,.ad-csv:focus-visible{border-color:var(--ad-gold);background:rgba(245,184,28,.1)}
+/* The backup reads the whole database, so it is a quieter, wider press than the
+   CSV beside it: a full-width row of its own under the list tools. */
+.ad-list-tools{flex-wrap:wrap}
+[data-admin-backup]{flex:1 1 100%;justify-content:center;text-align:center}
+[data-admin-backup][data-busy]{cursor:progress;opacity:.7}
 html[data-theme="light"] .ad-csv{background:#fff;color:#122530;border-color:#e4dfd0}
 
 /* a question that has waited: quiet after one day, loud after three */
@@ -2028,6 +2071,29 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 
 /* --- narrow screens ------------------------------------------------------- */
+
+/* ছাপার কাগজে এই প্যানেলের কোনো মানে নেই — ছাপা হবে শুধু লেখাটি, বা একটি উত্তর।
+   Press print and what comes out is the article (or the open answer) and nothing
+   else: no rail, no filters, no buttons, and no dark surface drinking a cartridge
+   dry. Screen-only tooling is hidden; the text is laid out full width in black. */
+@media print{
+ html,body{background:#fff!important;color:#111!important}
+ .ad-rail,.ad-top,.ad-panel-head,.ad-editor-bar,.ad-editor-tools,.ad-editor-actions,.admin-actions,
+ .ad-find,.admin-tabs,.ad-list-tools,.ad-bulk,.ad-csv,.ad-more,.ad-undo,.ad-draft,.ad-history-toggle,
+ .ad-own-actions,.ad-own-versions,.ad-own-pick,.admin-pick,.ad-own-bulk,.ad-version button,.ad-skip,
+ .ad-rail-toggle,.ad-sign-out,[data-admin-backup],[data-admin-csv],[data-admin-more]{display:none!important}
+ .ad-shell,.ad-main,.ad-body,.cm-view{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
+ .ad-panel{border:0!important;background:none!important;box-shadow:none!important}
+ .ad-write-pair{display:block!important}
+ .ad-write-pair>.ad-field{display:none!important}
+ .ad-preview{display:block!important;border:0!important}
+ .ad-preview summary{display:none!important}
+ .ad-preview-body,.admin-text,.ad-own-item,.admin-card{color:#111!important;max-width:none!important;
+  max-height:none!important;overflow:visible!important}
+ .admin-card{page-break-inside:avoid;border:1px solid #ddd!important;background:#fff!important}
+ .admin-card h3,.admin-meta{color:#111!important}
+ a{color:#111!important;text-decoration:underline}
+}
 </style>
 <body class="ad-page" data-page="admin" data-surface="green">
 <a class="skip-link" href="#main-content">মূল কনটেন্টে যান</a>
@@ -2552,10 +2618,18 @@ html,body{max-width:100%;overflow-x:hidden}
 <!-- The list on screen, as a file: read it offline, or hand it to someone. Built
      from the rows already loaded, so it costs no request. -->
 <button class="ad-csv" type="button" data-admin-csv>CSV নামান</button>
+<!-- The whole database, not the screen: every comment, question, writing, article
+     and note in one readable file — the one copy that survives losing D1. -->
+<button class="ad-csv" type="button" data-admin-backup>সব বিষয়ের ব্যাকআপ</button>
 </div>
 <p class="ad-build" data-admin-build role="status" aria-live="polite"></p>
 <p class="cm-count">এই তালিকায় <b data-admin-count="visible">—</b></p>
 <div id="admin-list"></div>
+<!-- «আরও দেখুন» — the page after the hundred rows on screen. Shown only while the
+     Worker says this list has more, so nobody presses a button that cannot work. -->
+<!-- «আরও দেখুন» — the page after the hundred rows on screen, for whichever list
+     is showing. Revealed only while the Worker says that list has more. -->
+<button class="ad-more" type="button" data-admin-more hidden>আরও দেখুন</button>
 <div class="ad-undo" data-admin-undo role="status" hidden></div>
 </div>
 </section>
@@ -2602,6 +2676,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <span>মূল উৎসের ঠিকানা (ঐচ্ছিক)</span>
 <input aria-label="মূল উৎসের ঠিকানা" id="own-source" maxlength="400" placeholder="https://… — লেখাটি অন্য কোথাও প্রকাশিত হলে" type="text">
 </label>
+<div class="ad-write-pair">
 <div class="ad-field">
 <span>লেখা</span>
 <div class="ad-editor-tools" role="group" aria-label="লেখার ফরম্যাট">
@@ -2619,6 +2694,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <summary>প্রকাশিত রূপে দেখুন</summary>
 <article class="ad-preview-body" data-own-preview></article>
 </details>
+</div>
 </form>
 
 <h3 class="ad-editor-list-title">সংরক্ষিত লেখা <span data-own-total></span>
