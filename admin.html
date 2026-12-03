@@ -1113,6 +1113,20 @@ html[data-theme="light"] .ad-quick-list .ad-shortcut:not([data-tone]){background
  color:var(--ad-text);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
 .ad-own-actions button:hover{background:rgba(255,255,255,.05)}
 .ad-own-actions .danger{color:#ffb3a3;border-color:rgba(255,156,138,.3)}
+/* লেখা আর তার প্রকাশ — পাশাপাশি, যখন স্ক্রিনে জায়গা আছে।
+   On a wide screen the writing field and its preview are one thing: what is being
+   written is checked against how it will read, without scrolling the preview out
+   of sight. The preview is sticky so the right column does not run away as the
+   article grows, and below ~1100px the pair stacks again, because two narrow
+   columns are worse than one wide one. */
+.ad-write-pair{display:grid;gap:12px;align-items:start}
+.ad-write-pair>.ad-field{min-width:0}
+@media (min-width:1100px){
+ .ad-write-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .ad-write-pair .ad-preview{position:sticky;top:12px;margin:0;max-height:calc(100vh - 90px);overflow:auto}
+ .ad-write-pair .ad-preview-body{max-width:none}
+ .ad-write-pair .ad-preview summary{position:sticky;top:0;background:inherit;z-index:1}
+}
 .ad-own-empty{margin:0;padding:18px;border:1px dashed var(--ad-line);border-radius:11px;color:var(--ad-muted);
  font-size:12.5px;text-align:center}
 /* আগের সংস্করণ — what the article said before the last save. Closed by default
@@ -2057,6 +2071,29 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 
 /* --- narrow screens ------------------------------------------------------- */
+
+/* ছাপার কাগজে এই প্যানেলের কোনো মানে নেই — ছাপা হবে শুধু লেখাটি, বা একটি উত্তর।
+   Press print and what comes out is the article (or the open answer) and nothing
+   else: no rail, no filters, no buttons, and no dark surface drinking a cartridge
+   dry. Screen-only tooling is hidden; the text is laid out full width in black. */
+@media print{
+ html,body{background:#fff!important;color:#111!important}
+ .ad-rail,.ad-top,.ad-panel-head,.ad-editor-bar,.ad-editor-tools,.ad-editor-actions,.admin-actions,
+ .ad-find,.admin-tabs,.ad-list-tools,.ad-bulk,.ad-csv,.ad-more,.ad-undo,.ad-draft,.ad-history-toggle,
+ .ad-own-actions,.ad-own-versions,.ad-own-pick,.admin-pick,.ad-own-bulk,.ad-version button,.ad-skip,
+ .ad-rail-toggle,.ad-sign-out,[data-admin-backup],[data-admin-csv],[data-admin-more]{display:none!important}
+ .ad-shell,.ad-main,.ad-body,.cm-view{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
+ .ad-panel{border:0!important;background:none!important;box-shadow:none!important}
+ .ad-write-pair{display:block!important}
+ .ad-write-pair>.ad-field{display:none!important}
+ .ad-preview{display:block!important;border:0!important}
+ .ad-preview summary{display:none!important}
+ .ad-preview-body,.admin-text,.ad-own-item,.admin-card{color:#111!important;max-width:none!important;
+  max-height:none!important;overflow:visible!important}
+ .admin-card{page-break-inside:avoid;border:1px solid #ddd!important;background:#fff!important}
+ .admin-card h3,.admin-meta{color:#111!important}
+ a{color:#111!important;text-decoration:underline}
+}
 </style>
 <body class="ad-page" data-page="admin" data-surface="green">
 <a class="skip-link" href="#main-content">মূল কনটেন্টে যান</a>
@@ -2639,6 +2676,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <span>মূল উৎসের ঠিকানা (ঐচ্ছিক)</span>
 <input aria-label="মূল উৎসের ঠিকানা" id="own-source" maxlength="400" placeholder="https://… — লেখাটি অন্য কোথাও প্রকাশিত হলে" type="text">
 </label>
+<div class="ad-write-pair">
 <div class="ad-field">
 <span>লেখা</span>
 <div class="ad-editor-tools" role="group" aria-label="লেখার ফরম্যাট">
@@ -2656,6 +2694,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <summary>প্রকাশিত রূপে দেখুন</summary>
 <article class="ad-preview-body" data-own-preview></article>
 </details>
+</div>
 </form>
 
 <h3 class="ad-editor-list-title">সংরক্ষিত লেখা <span data-own-total></span>

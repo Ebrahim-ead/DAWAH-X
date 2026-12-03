@@ -2065,6 +2065,29 @@
     window.setTimeout(() => { field.focus(); field.select?.(); }, 120);
   });
 
+  // The four sections, by the words the owner would type for them. Bengali is
+  // matched folded and by prefix, so «মন্ত» and «মন্তব্য» both reach comments.
+  const SECTION_NAMES = [
+    { key: 'comments', label: 'মন্তব্য', words: ['মন্তব্য', 'মন্ত', 'কমেন্ট'] },
+    { key: 'questions', label: 'প্রশ্ন', words: ['প্রশ্ন', 'সওয়াল', 'প্রশ'] },
+    { key: 'writings', label: 'জমা লেখা', words: ['জমা লেখা', 'জমা', 'লেখা জমা'] },
+    { key: 'own', label: 'নিজের লেখা', words: ['নিজের লেখা', 'নিজের', 'এডিটর', 'editor'] },
+  ];
+
+  function sectionFor(query) {
+    const fold = window.DawahxFind ? window.DawahxFind.fold : (value) => String(value || '').trim().toLowerCase();
+    const typed = fold(query);
+    if (!typed) return null;
+    for (const section of SECTION_NAMES) {
+      if (section.words.some((word) => fold(word) === typed)) return section;
+    }
+    // A prefix of one section only («নিজে») is a jump too; a prefix of two is not.
+    for (const section of SECTION_NAMES) {
+      if (section.words.some((word) => fold(word).startsWith(typed))) return section;
+    }
+    return null;
+  }
+
   function renderFind(query) {
     const box = document.querySelector('[data-admin-find-results]');
     if (!box) return;
@@ -2077,12 +2100,45 @@
     const found = window.DawahxFind ? window.DawahxFind.search(text, 12) : [];
     box.replaceChildren();
     box.hidden = false;
+    // ⌘K should be able to *go* somewhere, not only find a message: a query that
+    // is the name of a section («প্রশ্ন», «মন্তব্য», «নিজের লেখা») offers that
+    // section first, so «প্রশ্ন» + Enter is one press to the queue. It never
+    // replaces the results — the same word can be a reader's name as well.
+    const section = sectionFor(text);
+    if (section) {
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'ad-find-row ad-find-go';
+      const tag = document.createElement('span');
+      tag.className = 'ad-find-tag';
+      tag.textContent = 'অংশ';
+      const label = document.createElement('span');
+      label.className = 'ad-find-text';
+      label.textContent = section.label + ' বিভাগে যান';
+      go.append(tag, label);
+      go.addEventListener('click', () => {
+        box.hidden = true;
+        if (findInput) findInput.value = '';
+        goToSection(section.key);
+        // goToSection asks the router (admin-cms.js) to show the view; if that file
+        // is an older copy on the device, the press would otherwise seem to do
+        // nothing. Revealing the view here costs one line and cannot hide anything.
+        const view = document.getElementById('cms-view-manage');
+        if (view) view.hidden = false;
+        if (section.key === 'own' && listEl) listEl.hidden = true;
+      });
+      box.appendChild(go);
+    }
+    // The section row is a way to go, so «some নেই» is only said about the rows:
+    // typing «প্রশ্ন» with no such question still leaves the jump on screen.
     if (!found.length) {
-      const empty = document.createElement('p');
-      empty.className = 'ad-find-empty';
-      empty.textContent = 'এই তিন অক্ষরে কিছু পাওয়া যায়নি।';
-      box.appendChild(empty);
-      return;
+      if (!section) {
+        const empty = document.createElement('p');
+        empty.className = 'ad-find-empty';
+        empty.textContent = 'এই অক্ষরগুলোতে কিছু পাওয়া যায়নি।';
+        box.appendChild(empty);
+        return;
+      }
     }
     for (const hit of found) {
       const row = document.createElement('button');
@@ -2123,6 +2179,15 @@
         findInput.value = '';
         renderFind('');
         findInput.blur();
+        return;
+      }
+      // Enter takes the first row — which is the section jump when the words are a
+      // section's name, and the newest match otherwise. One press, no mouse.
+      if (event.key === 'Enter') {
+        const first = document.querySelector('[data-admin-find-results] .ad-find-row');
+        if (!first) return;
+        event.preventDefault();
+        first.click();
       }
     });
   }
