@@ -77,6 +77,12 @@ assert(/apple-touch-icon/.test(html), 'and iOS can add it too');
 // It is not the reader's manifest: the reader is never installed into the console.
 assert(manifest.start_url !== './index.html', 'the reader\'s manifest is left alone');
 assert(/'admin\.webmanifest'/.test(sw), 'the manifest is available offline as well');
+// A shortcut is a hash on the same page, so the console has to honour it — and
+// keep the address in step as the owner moves between sections.
+assert(/const SECTIONS = \['overview', 'comments', 'questions', 'writings', 'own'\]/.test(admin),
+  'the sections a shortcut may name are listed in one place');
+assert(/history\.replaceState\(null, '', hash\)/.test(admin), 'the address follows the section, without stacking entries');
+assert(/sectionFromHash\(\)/.test(admin), 'and a hash opens the section it names after sign-in');
 
 // --- 7. today's progress, from stored timestamps only --------------------
 assert(/function paintProgress/.test(admin) && /data-admin-progress/.test(html), 'the overview has a progress block');
@@ -88,6 +94,6 @@ assert(!/visitor|pageview|analytics/i.test(progress), 'no visitor numbers anywhe
 
 // --- the rules that still hold -------------------------------------------
 for (const source of [admin, find]) assert(!/\.innerHTML\s*=/.test(source), 'still text, never markup');
-assert(/v121/.test(sw), 'the service worker cache moved on with these files');
+assert(/v122/.test(sw), 'the service worker cache moved on with these files');
 
-console.log('the seven follow-ups: an article history, a build that can be checked, a search over the site\'s own texts and videos, CSV and bulk for own articles, a private note on a question, one-tap console install, and a day counted from stored timestamps pass');
+console.log('the seven follow-ups: an article history, a build that can be checked, a search over the site\'s own texts and videos, CSV and bulk for own articles, a private note on a question, one-tap console install with shortcuts that open the right section, and a day counted from stored timestamps pass');
