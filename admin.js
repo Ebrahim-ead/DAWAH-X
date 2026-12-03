@@ -53,7 +53,9 @@
 
   function say(target, text, tone) {
     if (!target) return;
-    if (text && tone === 'error' && navigator.onLine === false) {
+    // `typeof` because the page is not always a browser (a test, an old webview),
+    // and a missing `navigator` must cost the sentence, not the message.
+    if (text && tone === 'error' && typeof navigator !== 'undefined' && navigator.onLine === false) {
       // `includes` keeps a sentence that already says so from being said twice.
       if (!text.includes('ইন্টারনেট সংযোগ নেই')) text = text + ' ' + OFFLINE;
     }
@@ -704,7 +706,7 @@
     // Said after the reload, because load() clears the line when it succeeds and a
     // «সংযোগ ফিরেছে» that vanished in the same second reads as if nothing happened.
     try { await load(); } finally {
-      if (navigator.onLine !== false) say(messageEl, 'সংযোগ ফিরেছে — তালিকা আবার পড়া হয়েছে।', 'ok');
+      if (typeof navigator === 'undefined' || navigator.onLine !== false) say(messageEl, 'সংযোগ ফিরেছে — তালিকা আবার পড়া হয়েছে।', 'ok');
     }
   });
   window.addEventListener('offline', () => {
