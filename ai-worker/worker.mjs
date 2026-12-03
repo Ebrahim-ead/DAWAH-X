@@ -470,7 +470,7 @@ const ROUTES = ['comments','submit-writing','questions','videos','new-videos','a
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-09-admin-one-panel';
+const BUILD = '2026-12-01-owner-panel-safety';
 
 export default {
  async fetch(request, env, ctx) {
