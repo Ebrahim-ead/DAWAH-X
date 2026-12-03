@@ -115,17 +115,39 @@ export async function ownerDashboard(request, env, origin) {
   const questionStatus = wanted(input.questions, ['pending', 'answered', 'rejected'], 'pending');
   const writingStatus = wanted(input.writings, ['pending', 'accepted', 'rejected'], 'pending');
 
-  const [comments, questions, writings] = await Promise.all([
-    rows(store,
-      'SELECT id, name, body, article, created_at, status FROM comments WHERE status = ? ORDER BY created_at DESC LIMIT ?',
-      commentStatus, LIST_MAX),
-    rows(store,
-      'SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status FROM questions WHERE status = ? ORDER BY created_at DESC LIMIT ?',
-      questionStatus, LIST_MAX),
-    rows(store,
-      'SELECT id, name, title, body, created_at, status FROM submissions WHERE status = ? ORDER BY created_at DESC LIMIT ?',
-      writingStatus, LIST_MAX),
+  // The console used to show the newest hundred rows and nothing else, so a
+  // three-hundred-question queue hid its own oldest work «pending» below the fold.
+  // Each list is paged now: `before` is the `created_at` of the last row on screen
+  // and one row is fetched beyond the page so «আরও আছে» is a fact.
+  const PAGE = 100;
+  const cursor = (value) => {
+    const at = Number(value);
+    return Number.isFinite(at) && at > 0 ? Math.floor(at) : 0;
+  };
+  const before = {
+    comments: cursor(input.before_comments || input.before),
+    questions: cursor(input.before_questions || input.before),
+    writings: cursor(input.before_writings || input.before),
+  };
+  const page = async (sql, status, at) => {
+    const list = await rows(store, sql, status, ...(at ? [at] : []), PAGE + 1);
+    const more = list.length > PAGE;
+    return { list: more ? list.slice(0, PAGE) : list, more };
+  };
+  const [commentPage, questionPage, writingPage] = await Promise.all([
+    page(`SELECT id, name, body, article, created_at, status FROM comments
+            WHERE status = ?${before.comments ? ' AND created_at < ?' : ''}
+            ORDER BY created_at DESC LIMIT ?`, commentStatus, before.comments),
+    page(`SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status FROM questions
+            WHERE status = ?${before.questions ? ' AND created_at < ?' : ''}
+            ORDER BY created_at DESC LIMIT ?`, questionStatus, before.questions),
+    page(`SELECT id, name, title, body, created_at, status FROM submissions
+            WHERE status = ?${before.writings ? ' AND created_at < ?' : ''}
+            ORDER BY created_at DESC LIMIT ?`, writingStatus, before.writings),
   ]);
+  const comments = commentPage.list;
+  const questions = questionPage.list;
+  const writings = writingPage.list;
 
   // The owner's private note on each listed question. One extra read on an
   // indexed table; it belongs to the same request so a card never paints with a
@@ -227,6 +249,13 @@ export async function ownerDashboard(request, env, origin) {
       },
     },
     shown: { comments: commentStatus, questions: questionStatus, writings: writingStatus },
+    // What a «আরও দেখুন» press sends back, per section. `more: false` means this
+    // list really ends here — the console must not offer a button that cannot work.
+    paging: {
+      comments: { more: commentPage.more, before: comments.length ? Number(comments[comments.length - 1].created_at) || 0 : 0 },
+      questions: { more: questionPage.more, before: questions.length ? Number(questions[questions.length - 1].created_at) || 0 : 0 },
+      writings: { more: writingPage.more, before: writings.length ? Number(writings[writings.length - 1].created_at) || 0 : 0 },
+    },
   }, 200, origin);
 }
 

@@ -925,6 +925,16 @@ body.admin-unlocked #admin-panel{animation:adPanelIn .46s .06s cubic-bezier(.22,
 #admin-filters button{white-space:nowrap;max-width:none;flex:0 1 auto}
 
 /* cards */
+/* «আরও দেখুন» — one per list, at the end of the list; the script reveals the one
+   whose section is on screen and the Worker says has more. */
+.ad-more{display:block;width:100%;min-height:44px;margin:10px 0 0;padding:10px 16px;border-radius:11px;
+ border:1px dashed rgba(246,196,83,.42);background:rgba(246,196,83,.07);color:#ffe6ad;
+ font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+.ad-more:hover,.ad-more:focus-visible{border-style:solid;border-color:var(--ad-gold);background:rgba(246,196,83,.14)}
+.ad-more[hidden]{display:none}
+.ad-more:disabled{opacity:.62;cursor:progress}
+html[data-theme="light"] .ad-more{color:#6b4a08;background:rgba(162,112,10,.07);border-color:rgba(162,112,10,.4)}
+
 #admin-list{display:grid;gap:10px;min-width:0}
 .admin-card{position:relative;min-width:0;display:grid;gap:7px;padding:15px 16px;border:1px solid var(--ad-line2);
  border-radius:13px;background:rgba(255,255,255,.024);transition:border-color .2s ease,background-color .2s ease}
@@ -2556,6 +2566,11 @@ html,body{max-width:100%;overflow-x:hidden}
 <p class="ad-build" data-admin-build role="status" aria-live="polite"></p>
 <p class="cm-count">এই তালিকায় <b data-admin-count="visible">—</b></p>
 <div id="admin-list"></div>
+<!-- «আরও দেখুন» — the page after the hundred rows on screen. Shown only while the
+     Worker says this list has more, so nobody presses a button that cannot work. -->
+<!-- «আরও দেখুন» — the page after the hundred rows on screen, for whichever list
+     is showing. Revealed only while the Worker says that list has more. -->
+<button class="ad-more" type="button" data-admin-more hidden>আরও দেখুন</button>
 <div class="ad-undo" data-admin-undo role="status" hidden></div>
 </div>
 </section>

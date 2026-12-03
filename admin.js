@@ -137,6 +137,13 @@
       for (const key of ['comments', 'questions', 'writings']) {
         if (typeof filters[key] === 'string' && filters[key]) ask[key] = filters[key];
       }
+      // `before_<section>` is the cursor of the last row on screen, for the
+      // «আরও দেখুন» page. Only a real timestamp is passed on; zero means the
+      // first page, which is what the route shows when the key is absent.
+      for (const key of ['comments', 'questions', 'writings']) {
+        const cursor = Number(filters['before_' + key]);
+        if (Number.isFinite(cursor) && cursor > 0) ask['before_' + key] = cursor;
+      }
     }
     try {
       const data = await call('/owner/dashboard', ask);
@@ -158,6 +165,9 @@
         own: Array.isArray(data.articles)
           ? { articles: data.articles, events: Array.isArray(data.events) ? data.events : [] }
           : null,
+        // The cursors the «আরও দেখুন» button needs. Passed through untouched:
+        // which lists have another page is the Worker's fact, not a guess here.
+        paging: data.paging && typeof data.paging === 'object' ? data.paging : null,
       };
     } catch (error) {
       // A refused password is the owner's business; everything else (an old
@@ -183,6 +193,8 @@
           drafts: NaN,
         },
         own: null,
+        // An old Worker has no cursor; the button stays hidden.
+        paging: null,
       };
     }
   }
@@ -410,6 +422,96 @@
       return false;
     }
   }
+
+  // --- «আরও ১০০» -------------------------------------------------------------
+  // One hundred rows used to be the whole console: a three-hundred-question queue
+  // kept its oldest «pending» work out of reach. Each section now remembers the
+  // cursor of the last row on screen and asks for the next page with it. The pages
+  // are appended — a filter, a search and the checkboxes all keep working — and the
+  // button only exists while the Worker says there is more.
+  const pages = {
+    comments: { more: false, before: 0, loading: false },
+    questions: { more: false, before: 0, loading: false },
+    writings: { more: false, before: 0, loading: false },
+  };
+
+  // One button for the list on screen; it names what it will bring from which
+  // section, so a «আরও দেখুন» under the questions is about the questions.
+  const SECTION_WORDS = { comments: 'মন্তব্য', questions: 'প্রশ্ন', writings: 'জমা লেখা' };
+
+  function paintMore(section) {
+    const button = document.querySelector('[data-admin-more]');
+    if (!button) return;
+    const state = pages[section] || {};
+    // The own-article list is not paged (the editor keeps every article in one
+    // answer), so its button never appears.
+    button.hidden = !state.more;
+    button.dataset.adminMore = section || '';
+    button.textContent = state.loading
+      ? 'আনা হচ্ছে…'
+      : 'আরও ' + (SECTION_WORDS[section] || 'লাইন') + ' দেখুন';
+    button.disabled = Boolean(state.loading);
+  }
+
+  function rememberPaging(dashboard) {
+    const paging = dashboard && dashboard.paging;
+    if (!paging) return;
+    for (const key of ['comments', 'questions', 'writings']) {
+      if (!paging[key]) continue;
+      pages[key].more = paging[key].more === true;
+      pages[key].before = Number(paging[key].before) || 0;
+    }
+  }
+
+  async function loadMore(section) {
+    const state = pages[section];
+    if (!state || state.loading || !state.more) return;
+    state.loading = true;
+    paintMore(section);
+    try {
+      const ask = {};
+      ask[section] = status;         // the filter on screen, not «pending»
+      ask['before_' + section] = state.before;
+      const dashboard = await openDashboard(ask);
+      const rows = section === 'comments' ? dashboard.comments
+        : section === 'questions' ? dashboard.questions : dashboard.writings;
+      // Appended, never re-rendered: what is on screen (a ticked checkbox, a
+      // half-typed answer) must survive the press.
+      const list = section === 'comments' ? latest.comments
+        : section === 'questions' ? latest.questions : latest.writings;
+      const seen = new Set(list.map((row) => row.id));
+      for (const row of rows || []) if (!seen.has(row.id)) list.push(row);
+      if (section === 'comments') renderComments(latest.comments);
+      else if (section === 'questions') renderQuestions(latest.questions);
+      else renderWritings(latest.writings);
+      remember('own', latest.own);
+      // Only this section's cursor moves; the others were not asked for.
+      const paging = dashboard.paging && dashboard.paging[section];
+      if (paging) {
+        state.more = paging.more === true;
+        state.before = Number(paging.before) || 0;
+      } else {
+        state.more = false;
+      }
+      if (dashboard.counts) {
+        lastCounts = dashboard.counts;
+        paintToday(lastCounts);
+      }
+      say(messageEl, state.more ? 'আরও ' + bnDigits(rows.length) + 'টি এসেছে।' : 'সব দেখানো হয়েছে।', 'ok');
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      say(messageEl, error.code === 'rate_limit'
+        ? 'সার্ভার একটু অপেক্ষা করতে বলেছে — কয়েক সেকেন্ড পরে আবার চাপুন।'
+        : 'আরও আনা যায়নি — আবার চেষ্টা করুন।', 'error');
+    } finally {
+      state.loading = false;
+      paintMore(section);
+    }
+  }
+
+  document.querySelector('[data-admin-more]')?.addEventListener('click', (event) => {
+    loadMore(event.currentTarget.dataset.adminMore);
+  });
 
   // --- the site's own rows, for the search box -------------------------------
   // A text or a video is something the owner cites in an answer, so the search box
@@ -1760,6 +1862,8 @@
       filters[mode] = status;
       const dashboard = await openDashboard(filters);
       if (!dashboard) throw Object.assign(Error('failed'), { code: 'failed' });
+      rememberPaging(dashboard);
+      paintMore(mode);
       loadBuiltStamp();
       remember('comments', dashboard.comments);
       remember('questions', dashboard.questions);
@@ -1769,6 +1873,8 @@
       else renderWritings(dashboard.writings);
       if (dashboard.counts) {
         lastCounts = dashboard.counts;
+        rememberPaging(dashboard);
+        paintMore(mode);
         paintDayHead();
         paintToday(lastCounts);
         paintProgress();
@@ -2254,6 +2360,7 @@
       setCount('writings', dashboard.counts.writings);
       setCount('own', dashboard.counts.drafts);
       lastCounts = dashboard.counts;
+      rememberPaging(dashboard);
       paintDayHead();
       paintToday(lastCounts);
       paintWeek();
