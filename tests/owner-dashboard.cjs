@@ -37,6 +37,12 @@ function makeD1() {
         sql,
         bind(...values) { statement.values = values; return statement; },
         async all() {
+          if (/COUNT\(\*\)/.test(sql)) {
+            const table = /FROM (\w+)/.exec(sql)[1];
+            const status = statement.values && statement.values[0];
+            const list = tables[table] || [];
+            return { results: [{ n: list.filter((row) => row.status === status).length }] };
+          }
           if (/FROM comments/.test(sql)) return { results: tables.comments };
           if (/FROM questions/.test(sql)) return { results: tables.questions };
           if (/FROM submissions/.test(sql)) return { results: tables.submissions };
@@ -102,6 +108,24 @@ const request = (body, headers = {}, url = 'https://worker.test/owner/dashboard'
   assert.equal(body.counts.writings, 1);
   assert.equal(body.counts.drafts, 1, 'the rail counts the drafts, not every article');
   assert.equal(database.writes.length, 0, 'reading the console writes nothing');
+
+  // The queue numbers are counted, not taken from the visible list: a filter must
+  // never make the «today» strip say zero.
+  assert.equal(body.counts.pending.comments, 1, 'the pending comment is counted');
+  assert.equal(body.counts.pending.questions, 1);
+  assert.equal(body.counts.pending.writings, 1);
+  assert.equal(body.counts.pending.drafts, 1);
+  assert.equal(body.counts.published, 0);
+  assert.equal(body.shown.comments, 'pending', 'and the page is told which filter it is showing');
+
+  // A filter is honoured, and a nonsense filter falls back instead of failing.
+  const filtered = await (await ownerDashboard(request({ password: 'owner-secret', comments: 'approved' }),
+    { ...env(), COMMENTS: makeD1() }, origin)).json();
+  assert.equal(filtered.shown.comments, 'approved', 'a real filter is used');
+  assert.equal(filtered.counts.pending.comments, 1, 'while the queue count stays true');
+  const nonsense = await (await ownerDashboard(request({ password: 'owner-secret', comments: 'DROP TABLE' }),
+    { ...env(), COMMENTS: makeD1() }, origin)).json();
+  assert.equal(nonsense.shown.comments, 'pending', 'an unknown filter is refused, not run');
 
   // The shapes match the routes this replaced, so the page needs no second shape.
   assert.deepEqual(Object.keys(body.comments[0]).sort(),

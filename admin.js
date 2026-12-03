@@ -24,7 +24,9 @@
   let password = '';
   // The header bell adds these three numbers up; keeping them here means the
   // total never has to be read back out of Bengali-digit text.
-  const pendingTotals = { comments: NaN, questions: NaN, writings: NaN };
+  // «own» counts drafts even though it has no review list of its own, because the
+  // bell and the daily strip count the same four things.
+  const pendingTotals = { comments: NaN, questions: NaN, writings: NaN, own: NaN };
   let mode = 'comments';
   let status = 'pending';
 
@@ -126,12 +128,23 @@
   // token header is valid), and then the four older lists are asked instead —
   // slowly, but never wrong. `single` tells the caller which happened so the
   // counts are not asked for a second time.
-  async function openDashboard() {
+  async function openDashboard(filters) {
+    // `filters` names the status each section should show. The route answers all
+    // three lists plus the pending counts, so a filter click is still one request
+    // and the daily strip stays true while the owner works through the queue.
+    const ask = {};
+    if (filters) {
+      for (const key of ['comments', 'questions', 'writings']) {
+        if (typeof filters[key] === 'string' && filters[key]) ask[key] = filters[key];
+      }
+    }
     try {
-      const data = await call('/owner/dashboard', {});
+      const data = await call('/owner/dashboard', ask);
       return {
         single: true,
         comments: Array.isArray(data.comments) ? data.comments : [],
+        questions: Array.isArray(data.questions) ? data.questions : [],
+        writings: Array.isArray(data.submissions) ? data.submissions : [],
         counts: {
           comments: Array.isArray(data.comments) ? data.comments.length : 0,
           questions: Number(data.counts && data.counts.questions) || 0,
@@ -146,14 +159,19 @@
       // A refused password is the owner's business; everything else (an old
       // Worker, a route that has not been deployed) falls back to the lists.
       if (error.code === 'incorrect') throw error;
+      // The fallback asks each section for the status the caller wanted, not
+      // always `pending`, or a filter click on an old Worker would look broken.
+      const want = (key) => (filters && filters[key]) || 'pending';
       const [comments, questions, writings] = await Promise.all([
-        call('/admin/comments', { action: 'list', status: 'pending' }),
-        call('/admin/questions', { action: 'list', status: 'pending' }),
-        call('/admin/writings', { action: 'list', status: 'pending' }),
+        call('/admin/comments', { action: 'list', status: want('comments') }),
+        call('/admin/questions', { action: 'list', status: want('questions') }),
+        call('/admin/writings', { action: 'list', status: want('writings') }),
       ]);
       return {
         single: false,
         comments: Array.isArray(comments.comments) ? comments.comments : [],
+        questions: Array.isArray(questions.questions) ? questions.questions : [],
+        writings: Array.isArray(writings.submissions) ? writings.submissions : [],
         counts: {
           comments: Array.isArray(comments.comments) ? comments.comments.length : 0,
           questions: Array.isArray(questions.questions) ? questions.questions.length : 0,
@@ -294,12 +312,32 @@
     }
   }
 
-  function card(title, meta, text, actions) {
+  function card(title, meta, text, actions, options) {
     const wrap = document.createElement('article');
     wrap.className = 'admin-card';
     wrap.classList.add('is-fresh');
+    const opts = options || {};
+    if (opts.id) wrap.dataset.reviewId = String(opts.id);
+    // Focusable by script only (-1), never a tab stop of its own: j/k move the
+    // focus here, and a real browser cannot focus an <article> without this.
+    wrap.tabIndex = -1;
     const head = document.createElement('h3');
     head.textContent = title;
+    if (opts.pick) {
+      // A checkbox, not a click target: the card holds buttons of its own and a
+      // second meaning for a click would fight them.
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.className = 'admin-pick';
+      box.dataset.pickId = String(opts.id);
+      box.setAttribute('aria-label', '«' + title + '» বেছে নিন');
+      // prepend() is newer than the double in tests; insertBefore is the same act
+      // with an older name, and the card is built either way.
+      if (typeof head.prepend === 'function') head.prepend(box);
+      else if (typeof head.insertBefore === 'function') head.insertBefore(box, head.firstChild || null);
+      else if (typeof head.append === 'function') head.append(box);
+      else head.appendChild(box);
+    }
     const info = document.createElement('p');
     info.className = 'admin-meta';
     info.textContent = meta;
@@ -321,14 +359,80 @@
     return wrap;
   }
 
-  async function setComment(id, next) {
+  // --- undo -----------------------------------------------------------------
+  // A decision on a reader's message is one click, and one wrong click used to be
+  // final. The last change is remembered for a few seconds with the status it had
+  // before, and a «ফিরিয়ে আনুন» button puts it back. Only the newest change is
+  // held: a queue of undos is a queue of confusion.
+  const undo = { at: 0, run: null, label: '' };
+  // Five seconds, as promised: long enough to notice a wrong click, short enough
+  // that the line is gone before it becomes furniture.
+  const UNDO_MS = 5000;
+
+  function offerUndo(label, run) {
+    undo.at = Date.now();
+    undo.run = run;
+    undo.label = label;
+    renderUndo();
+    window.setTimeout(() => {
+      if (Date.now() - undo.at >= UNDO_MS) { undo.run = null; renderUndo(); }
+    }, UNDO_MS + 200);
+  }
+
+  function renderUndo() {
+    const box = document.querySelector('[data-admin-undo]');
+    if (!box) return;
+    const live = typeof undo.run === 'function' && Date.now() - undo.at < UNDO_MS;
+    box.hidden = !live;
+    if (!live) { box.replaceChildren(); return; }
+    box.replaceChildren();
+    const text = document.createElement('span');
+    text.textContent = undo.label;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'admin-undo-btn';
+    button.textContent = 'ফিরিয়ে আনুন';
+    button.addEventListener('click', async () => {
+      const run = undo.run;
+      undo.run = null;
+      renderUndo();
+      if (typeof run === 'function') await run();
+    });
+    box.append(text, button);
+  }
+
+  // The daily strip is only useful if it follows the work. Each decision already
+  // re-lists its section; the counts are refreshed by the same one-call route when
+  // the tab becomes visible again, which costs nothing while the owner is working.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && password && lastCounts) refreshToday();
+  });
+
+  // `closeOn401()` drops the secret; the strip must not keep showing yesterday's
+  // numbers under a locked page.
+  document.addEventListener('dawahx:locked', () => { lastCounts = null; });
+
+  async function refreshToday() {
+    try {
+      const dashboard = await openDashboard();
+      if (!dashboard || dashboard.single === undefined) return;
+      lastCounts = dashboard.counts;
+      paintToday(lastCounts);
+    } catch (_) {}
+  }
+
+  async function setComment(id, next, before) {
     say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
     try {
       await call('/admin/comments', { action: 'set', id, status: next });
       say(messageEl, 'সংরক্ষণ হয়েছে।', 'ok');
+      if (before && before !== next) {
+        offerUndo(next === 'approved' ? 'মন্তব্যটি অনুমোদিত হলো' : 'মন্তব্যটি বাতিল হলো',
+          () => setComment(id, before));
+      }
       load();
     } catch (error) {
-      say(messageEl, error.code === 'rate_limit' ? 'একটু পরে আবার চেষ্টা করুন।' : 'সংরক্ষণ করা যায়নি।', 'error');
+      say(messageEl, consoleErrorText(error.code), 'error');
     }
   }
 
@@ -344,11 +448,12 @@
     }
   }
 
-  async function setWriting(id, next, note) {
+  async function setWriting(id, next, note, before) {
     say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
     try {
       await call('/admin/writings', { action: 'set', id, status: next, note: note || '' });
       say(messageEl, next === 'accepted' ? 'গৃহীত হিসেবে চিহ্নিত। প্রকাশ করতে tools/manual/ দিয়ে আমদানি করুন।' : 'সংরক্ষণ হয়েছে।', 'ok');
+      if (before && before !== next) offerUndo('লেখাটির সিদ্ধান্ত বদলেছে', () => setWriting(id, before, '', next));
       load();
     } catch (_) {
       say(messageEl, 'সংরক্ষণ করা যায়নি।', 'error');
@@ -370,10 +475,10 @@
     for (const item of comments) {
       const meta = `${item.article || item.page || 'সাইটের পাতা'} · ${item.name || 'অতিথি'} · ${when(item.created_at)} · ${statusLabel(item.status)}`;
       listEl.appendChild(card(item.name || 'অতিথি', meta, item.body, [
-        item.status !== 'approved' ? { label: 'অনুমোদন করুন', className: 'ok', run: () => setComment(item.id, 'approved') } : null,
-        item.status !== 'rejected' ? { label: 'বাতিল করুন', className: 'no', run: () => setComment(item.id, 'rejected') } : null,
+        item.status !== 'approved' ? { label: 'অনুমোদন করুন', className: 'ok', run: () => setComment(item.id, 'approved', item.status) } : null,
+        item.status !== 'rejected' ? { label: 'বাতিল করুন', className: 'no', run: () => setComment(item.id, 'rejected', item.status) } : null,
         { label: 'মুছুন', run: () => deleteComment(item.id) },
-      ]));
+      ], { id: item.id, pick: true }));
     }
   }
 
@@ -393,7 +498,7 @@
       const meta = [item.name || 'অতিথি', item.email ? '(' + item.email + ')' : '', item.section, when(item.created_at), statusLabel(item.status), item.note ? 'নোট: ' + item.note : '']
         .filter(Boolean).join(' · ');
       const actions = [
-        item.status !== 'accepted' ? { label: 'গৃহীত', className: 'ok', run: () => setWriting(item.id, 'accepted') } : null,
+        item.status !== 'accepted' ? { label: 'গৃহীত', className: 'ok', run: () => setWriting(item.id, 'accepted', '', item.status) } : null,
         item.status !== 'rejected' ? { label: 'বাতিল', className: 'no', run: () => setWriting(item.id, 'rejected') } : null,
         { label: 'নোট লিখুন', run: () => { const note = prompt('এই জমার জন্য নিজের নোট (শুধু আপনি দেখবেন):', item.note || ''); if (note !== null) setWriting(item.id, item.status, note); } },
       ];
@@ -420,6 +525,60 @@
     field.placeholder = 'সংক্ষিপ্ত, নির্ভুল উত্তর লিখুন। দুটি ফাঁকা লাইন দিলে নতুন অনুচ্ছেদ হবে।';
     field.value = item.answer || '';
 
+    // A small search beside the box: the owner's own language, drawn from the
+    // article and question titles already on this page. It answers nothing by
+    // itself — pressing a row pastes the title into the answer, which is often
+    // the citation that was going to be typed by hand.
+    const help = document.createElement('div');
+    help.className = 'admin-answer-help';
+    const helpLabel = document.createElement('label');
+    helpLabel.className = 'admin-answer-help-label';
+    const helpId = 'admin-answer-find-' + item.id;
+    helpLabel.setAttribute('for', helpId);
+    helpLabel.textContent = 'নিজের সাইটে খুঁজুন (উত্তরে যোগ করতে একটি শিরোনামে চাপ দিন)';
+    const helpField = document.createElement('input');
+    helpField.type = 'search';
+    helpField.id = helpId;
+    helpField.className = 'admin-answer-help-field';
+    helpField.autocomplete = 'off';
+    helpField.placeholder = 'যেমন: ওযু, তাওবা, ধৈর্য';
+    const helpList = document.createElement('div');
+    helpList.className = 'admin-answer-help-list';
+    helpList.hidden = true;
+    let helpTimer = 0;
+    helpField.addEventListener('input', () => {
+      window.clearTimeout(helpTimer);
+      helpTimer = window.setTimeout(() => {
+        if (!window.DawahxFind) return;
+        const found = window.DawahxFind.search(helpField.value, 6);
+        helpList.replaceChildren();
+        if (!helpField.value.trim() || !found.length) { helpList.hidden = true; return; }
+        helpList.hidden = false;
+        for (const hit of found) {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'admin-answer-help-row';
+          const tag = document.createElement('span');
+          tag.className = 'ad-find-tag';
+          tag.textContent = window.DawahxFind.label(hit.section);
+          const text = document.createElement('span');
+          text.className = 'ad-find-text';
+          text.textContent = hit.title;
+          row.append(tag, text);
+          row.addEventListener('click', () => {
+            // Appended, never substituted: an answer already half written stays.
+            const line = '«' + hit.title + '»';
+            field.value = field.value.trim() ? field.value.trim() + '\n\n' + line : line;
+            field.focus();
+            helpList.hidden = true;
+            helpField.value = '';
+          });
+          helpList.appendChild(row);
+        }
+      }, 140);
+    });
+    help.append(helpLabel, helpField, helpList);
+
     const bar = document.createElement('div');
     bar.className = 'admin-answer-bar';
     const publish = document.createElement('button');
@@ -443,7 +602,7 @@
 
     bar.appendChild(publish);
     if (unpublish) bar.appendChild(unpublish);
-    box.append(label, field, bar);
+    box.append(label, field, help, bar);
     return box;
   }
 
@@ -505,19 +664,20 @@
       // Named `entry`: `const card = card(...)` would reference the binding
       // before it is initialised and throw at runtime.
       const entry = card(item.question, meta, item.answer || 'উত্তর এখনো লেখা হয়নি।', [
-        item.status !== 'rejected' ? { label: 'বাতিল', className: 'no', run: () => setQuestionStatus(item.id, 'rejected') } : null,
+        item.status !== 'rejected' ? { label: 'বাতিল', className: 'no', run: () => setQuestionStatus(item.id, 'rejected', item.status) } : null,
         { label: 'প্রশ্নটি মুছুন', run: () => deleteQuestion(item.id) },
-      ]);
+      ], { id: item.id, pick: true });
       entry.appendChild(answerEditor(item));
       listEl.appendChild(entry);
     }
   }
 
-  async function setQuestionStatus(id, next) {
+  async function setQuestionStatus(id, next, before) {
     say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
     try {
       await call('/admin/questions', { action: 'set', id, status: next });
       say(messageEl, next === 'approved' ? 'প্রকাশিত হয়েছে।' : 'সংরক্ষণ হয়েছে।', 'ok');
+      if (before && before !== next) offerUndo('প্রশ্নটির অবস্থা বদলেছে', () => setQuestionStatus(id, before, next));
       load();
     } catch (error) {
       say(messageEl, error.code === 'answer_required'
@@ -745,6 +905,8 @@
       own.articles = Array.isArray(data.articles) ? data.articles : [];
       own.events = Array.isArray(data.events) ? data.events : [];
       own.loaded = true;
+      // The editor keeps its own article list; the search box searches it too.
+      remember('own', own.articles);
       setOwnButtons(false);
       const keep = own.articles.find((item) => item.id === own.selected);
       if (keep) {
@@ -827,6 +989,8 @@
         ? 'প্রকাশিত হয়েছে — «নিজের লেখা» বিভাগে এখনই দেখা যাবে'
         : status === 'archived' ? 'সংরক্ষণাগারে রাখা হয়েছে' : 'খসড়া সংরক্ষিত হয়েছে', 'ok');
       if (!options || !options.quiet) say(messageEl, '', '');
+      // The tab's draft is redundant once the Worker holds the text.
+      announce('dawahx:saved');
       return data;
     } catch (error) {
       if (error.code === 'incorrect') {
@@ -908,6 +1072,70 @@
     refreshOwnPreview();
   }
 
+  // --- the draft in this tab -------------------------------------------------
+  // A browser closed by accident used to lose the text. Every keystroke now
+  // schedules one write into this tab's own storage, a second after typing stops;
+  // opening the editor offers the draft back instead of replacing what is there.
+  // Nothing here talks to the Worker: saving is still the button.
+  let draftTimer = 0;
+  let draftOffered = false;
+
+  function keepDraft() {
+    if (!window.DawahxDraft || !ownEditor || ownEditor.hidden) return;
+    window.clearTimeout(draftTimer);
+    draftTimer = window.setTimeout(() => {
+      const fields = ownFields();
+      // After a save the editor's own text is the saved text: no draft is needed.
+      window.DawahxDraft.write({ title: fields.title, body: fields.body, id: own.selected });
+    }, 1000);
+  }
+
+  function offerDraft() {
+    if (!window.DawahxDraft || draftOffered || !ownEditor || ownEditor.hidden) return;
+    draftOffered = true;
+    const draft = window.DawahxDraft.read();
+    if (!draft) return;
+    const fields = ownFields();
+    // Only when the editor is empty, or when the draft is about the same article
+    // and differs from it. Never over text the owner is already typing.
+    const same = draft.id && draft.id === own.selected;
+    const empty = !fields.title.trim() && !fields.body.trim();
+    if (!same && !empty) return;
+    if (same && draft.title === fields.title && draft.body === fields.body) return;
+    const box = document.querySelector('[data-admin-draft]');
+    if (!box) return;
+    box.hidden = false;
+    box.replaceChildren();
+    const text = document.createElement('span');
+    text.textContent = 'এই ট্যাবে সংরক্ষিত খসড়া আছে (' + window.DawahxDraft.age(draft.at) + ')';
+    const take = document.createElement('button');
+    take.type = 'button';
+    take.className = 'ad-draft-take';
+    take.textContent = 'ফিরিয়ে আনুন';
+    take.addEventListener('click', () => {
+      if (ownTitleInput) ownTitleInput.value = draft.title;
+      if (ownBody) ownBody.value = draft.body;
+      refreshOwnPreview();
+      box.hidden = true;
+      sayOwn('খসড়াটি ফিরিয়ে আনা হয়েছে — «প্রকাশ করুন» চাপলে সাইটে যাবে।', 'info');
+    });
+    const drop = document.createElement('button');
+    drop.type = 'button';
+    drop.className = 'ad-draft-drop';
+    drop.textContent = 'বাদ দিন';
+    drop.addEventListener('click', () => {
+      box.hidden = true;
+      window.DawahxDraft?.clear();
+    });
+    box.append(text, take, drop);
+  }
+
+  // The editor keeps its own article list; the search box should see it too.
+  ownBody?.addEventListener('input', keepDraft);
+  ownTitleInput?.addEventListener('input', keepDraft);
+  // A real save makes the tab's draft redundant: the text is in the Worker now.
+  document.addEventListener('dawahx:saved', () => { window.DawahxDraft?.clear(); });
+
   ownBody?.addEventListener('input', refreshOwnPreview);
   for (const input of [ownTitleInput, ownKindInput, ownExcerptInput, ownSourceInput, ownPublishInput]) {
     input?.addEventListener('input', refreshOwnPreview);
@@ -942,6 +1170,7 @@
     try {
       if (mode === 'own') {
         if (ownEditor) ownEditor.hidden = false;
+        offerDraft();
         // The editor keeps its own list and filters; the review list below the
         // tabs would otherwise sit there empty.
         if (filtersEl) filtersEl.hidden = false;
@@ -953,15 +1182,27 @@
       }
       if (ownEditor) ownEditor.hidden = true;
       if (listEl) listEl.hidden = false;
-      if (mode === 'comments') {
-        const data = await call('/admin/comments', { action: 'list', status });
-        renderComments(Array.isArray(data.comments) ? data.comments : []);
-      } else if (mode === 'questions') {
-        const data = await call('/admin/questions', { action: 'list', status });
-        renderQuestions(Array.isArray(data.questions) ? data.questions : []);
-      } else {
-        const data = await call('/admin/writings', { action: 'list', status });
-        renderWritings(Array.isArray(data.submissions) ? data.submissions : []);
+      // One request for the section on screen: the summary route takes the status
+      // the tab asked for and answers the three lists and the counts together. The
+      // old per-section routes remain the fallback inside openDashboard().
+      const filters = {};
+      filters[mode] = status;
+      const dashboard = await openDashboard(filters);
+      if (!dashboard) throw Object.assign(Error('failed'), { code: 'failed' });
+      remember('comments', dashboard.comments);
+      remember('questions', dashboard.questions);
+      remember('writings', dashboard.writings);
+      if (mode === 'comments') renderComments(dashboard.comments);
+      else if (mode === 'questions') renderQuestions(dashboard.questions);
+      else renderWritings(dashboard.writings);
+      if (dashboard.counts) {
+        lastCounts = dashboard.counts;
+        paintToday(lastCounts);
+        setCount('questions', dashboard.counts.questions);
+        setCount('writings', dashboard.counts.writings);
+        setCount('own', dashboard.counts.drafts);
+        setCount('comments', dashboard.comments.length);
+        syncPending();
       }
       say(messageEl, '', '');
     } catch (error) {
@@ -982,8 +1223,198 @@
     if (code === 'rate_limit') return 'সার্ভার এই মুহূর্তে বেশি অনুরোধ পেয়েছে — কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।';
     if (code === 'unavailable') return 'সার্ভারের ডাটাবেস এখন পাওয়া যাচ্ছে না — কিছুক্ষণ পরে আবার চেষ্টা করুন।';
     if (code === 'failed') return 'এই অংশটি লোড করা যায়নি — একবার আবার চেষ্টা করুন।';
-    return 'লোড করা যায়নি — একবার আবার চেষ্টা করুন।';
+    if (code === 'invalid_link') return 'লিংকটি ইউটিউব ভিডিওর নয় — ভিডিও পাতার ঠিকানা দিন।';
+    if (code === 'title_required') return 'শিরোনাম লিখুন।';
+    if (code === 'body_required') return 'লেখার মূল অংশ খালি রাখা যাবে না।';
+    return 'কাজটি সম্পন্ন হয়নি — একবার আবার চেষ্টা করুন।';
   }
+
+  // --- find -----------------------------------------------------------------
+  // The box in the panel head searches every list the dashboard has loaded. A
+  // result is a row with the section it came from; pressing it opens that section
+  // with that row scrolled into view. No request: the rows are already here.
+  let lastDash = null;
+  let lastCounts = null; // the numbers the strip and the badges were last painted from
+  // The newest rows of each list the console has shown. The search box searches
+  // these, so after a filter click it still finds what the dashboard brought.
+  const latest = { comments: [], questions: [], writings: [], own: [] };
+
+  function reindex() {
+    if (!window.DawahxFind) return;
+    window.DawahxFind.load({
+      comments: latest.comments,
+      questions: latest.questions,
+      writings: latest.writings,
+      own: latest.own,
+    });
+  }
+
+  function remember(section, rows) {
+    if (rows) latest[section] = rows;
+    reindex();
+  }
+
+  function renderFind(query) {
+    const box = document.querySelector('[data-admin-find-results]');
+    if (!box) return;
+    const text = String(query || '').trim();
+    if (!text) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    const found = window.DawahxFind ? window.DawahxFind.search(text, 12) : [];
+    box.replaceChildren();
+    box.hidden = false;
+    if (!found.length) {
+      const empty = document.createElement('p');
+      empty.className = 'ad-find-empty';
+      empty.textContent = 'এই তিন অক্ষরে কিছু পাওয়া যায়নি।';
+      box.appendChild(empty);
+      return;
+    }
+    for (const hit of found) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'ad-find-row';
+      const tag = document.createElement('span');
+      tag.className = 'ad-find-tag';
+      tag.textContent = window.DawahxFind.label(hit.section);
+      const text = document.createElement('span');
+      text.className = 'ad-find-text';
+      text.textContent = hit.title || hit.body;
+      row.append(tag, text);
+      row.addEventListener('click', () => {
+        box.hidden = true;
+        // one router, one call: 'manage' is the panel, the section is the kind
+        window.DawahxConsole?.show?.('manage', hit.section);
+      });
+      box.appendChild(row);
+    }
+  }
+
+  const findInput = document.querySelector('[data-admin-find]');
+  if (findInput) {
+    let findTimer;
+    findInput.addEventListener('input', () => {
+      window.clearTimeout(findTimer);
+      findTimer = window.setTimeout(() => renderFind(findInput.value), 120);
+    });
+    findInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        findInput.value = '';
+        renderFind('');
+        findInput.blur();
+      }
+    });
+  }
+
+  // --- bulk -----------------------------------------------------------------
+  // Ten messages that all say «জাযাকাল্লাহু খাইরান» are ten clicks. Each card
+  // carries a checkbox; the bar appears only when at least one is ticked, so the
+  // page is not permanently wearing a toolbar. The Worker has no bulk route on
+  // purpose: this loops over the same one-row route, which keeps every change
+  // individually true and individually undoable by hand.
+  function picked() {
+    return [...document.querySelectorAll('.admin-pick:checked')].map((box) => Number(box.dataset.pickId)).filter(Boolean);
+  }
+
+  function renderBulk() {
+    const bar = document.querySelector('[data-admin-bulk]');
+    if (!bar) return;
+    const ids = picked();
+    bar.hidden = ids.length === 0;
+    const count = bar.querySelector('[data-bulk-count]');
+    if (count) count.textContent = ids.length ? ids.length + 'টি বেছে নেওয়া হয়েছে' : '';
+    // The actions that make sense depend on the section on screen.
+    for (const button of bar.querySelectorAll('[data-bulk-do]')) {
+      button.hidden = button.dataset.bulkFor !== mode;
+    }
+  }
+
+  async function runBulk(next) {
+    const ids = picked();
+    if (!ids.length) return;
+    const bar = document.querySelector('[data-admin-bulk]');
+    const count = bar && bar.querySelector('[data-bulk-count]');
+    if (count) count.textContent = 'সংরক্ষণ হচ্ছে… ০ / ' + ids.length;
+    let done = 0;
+    const restore = [];
+    for (const id of ids) {
+      try {
+        await call('/admin/comments', { action: 'set', id, status: next });
+        done += 1;
+        restore.push(id);
+        if (count) count.textContent = 'সংরক্ষণ হচ্ছে… ' + done + ' / ' + ids.length;
+      } catch (error) {
+        if (error.code === 'incorrect') { closeOn401(); return; }
+        break;
+      }
+    }
+    say(messageEl, done === ids.length ? done + 'টি মন্তব্যে কাজ হয়েছে।' : consoleErrorText('failed'), done === ids.length ? 'ok' : 'error');
+    if (done) offerUndo(done + 'টি মন্তব্যের সিদ্ধান্ত বদলেছে', async () => {
+      for (const id of restore) {
+        try { await call('/admin/comments', { action: 'set', id, status: 'pending' }); } catch (_) {}
+      }
+      load();
+    });
+    load();
+  }
+
+  document.addEventListener('change', (event) => {
+    if (event.target && event.target.classList && event.target.classList.contains('admin-pick')) renderBulk();
+  });
+  for (const button of document.querySelectorAll('[data-bulk-do]')) {
+    button.addEventListener('click', () => runBulk(button.dataset.bulkDo));
+  }
+  document.addEventListener('click', (event) => {
+    const clear = event.target && event.target.closest && event.target.closest('[data-bulk-clear]');
+    if (!clear) return;
+    for (const box of document.querySelectorAll('.admin-pick:checked')) box.checked = false;
+    renderBulk();
+  });
+
+  // --- keyboard -------------------------------------------------------------
+  // j/k move down and up the list, a approves, r rejects, x ticks a card.
+  // Nothing here fires while the owner is typing, and nothing fires with a
+  // modifier held: those belong to the browser.
+  function cards() {
+    return [...listEl.querySelectorAll('.admin-card')].map((node) => Number(node.dataset.reviewId) || 0).filter(Boolean);
+  }
+
+  function moveFocus(step) {
+    const all = [...listEl.querySelectorAll('.admin-card')];
+    if (!all.length) return;
+    const here = all.indexOf(document.activeElement && document.activeElement.closest ? document.activeElement.closest('.admin-card') : null);
+    const next = all[Math.max(0, Math.min(all.length - 1, (here < 0 ? 0 : here) + step))];
+    if (!next) return;
+    next.setAttribute('tabindex', '-1');
+    next.focus({ preventScroll: false });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const tag = (event.target && event.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (event.target && event.target.isContentEditable)) return;
+    if (!password) return;
+    const focused = document.activeElement && document.activeElement.closest ? document.activeElement.closest('.admin-card') : null;
+    if (event.key === 'j' || event.key === 'k') {
+      event.preventDefault();
+      moveFocus(event.key === 'j' ? 1 : -1);
+      return;
+    }
+    if (!focused) return;
+    const id = Number(focused.dataset.reviewId);
+    if (!id) return;
+    if (event.key === 'a' && mode === 'comments') { event.preventDefault(); setComment(id, 'approved'); }
+    else if (event.key === 'r' && mode === 'comments') { event.preventDefault(); setComment(id, 'rejected'); }
+    else if (event.key === 'x') {
+      event.preventDefault();
+      const box = focused.querySelector('.admin-pick');
+      if (box) { box.checked = !box.checked; renderBulk(); }
+    }
+  });
 
   // One function so a rail button, a tab and the router in admin-cms.js all open
   // a section the same way.
@@ -1073,9 +1504,16 @@
       setCount('questions', dashboard.counts.questions);
       setCount('writings', dashboard.counts.writings);
       setCount('own', dashboard.counts.drafts);
+      lastCounts = dashboard.counts;
+      paintToday(lastCounts);
+      lastDash = dashboard;
       // The fallback path (an older Worker) did not carry the article list, so it
       // is the one thing still to ask for; the single-call path needs nothing.
       if (!dashboard.single) loadCounts();
+      remember('comments', dashboard.comments);
+      remember('questions', dashboard.questions || []);
+      remember('writings', dashboard.writings || []);
+      if (dashboard.own) remember('own', dashboard.own.articles);
       if (dashboard.own) {
         // The editor's own copy of the articles, filled from the same answer so
         // opening «নিজের লেখা» does not ask again.
@@ -1136,6 +1574,71 @@
   // Coming back to this page in the same tab should not mean typing the secret
   // again. The Worker still decides whether it is valid: if this copy is stale,
   // the first request answers 401 and the gate comes back.
+  // --- the «today» strip ------------------------------------------------------
+  // One line at the top of the dashboard answering «what needs me now». Every
+  // number is a count the Worker just returned; a row with nothing to do says so
+  // instead of disappearing, so the shape of the day is always visible.
+  function paintToday(counts) {
+    const box = document.querySelector('[data-admin-today]');
+    if (!box) return;
+    const safe = counts || {};
+    // The Worker now sends `pending`; an older one sent only the four totals, which
+    // in this route are the pending ones anyway. Nothing is invented when neither
+    // is there: the strip says it does not know.
+    const known = safe.pending || (Number.isFinite(Number(safe.comments)) ? safe : null);
+    if (!known) {
+      box.replaceChildren();
+      const unknown = document.createElement('span');
+      unknown.className = 'ad-today-loading';
+      unknown.textContent = 'আজকের হিসাব এখন পাওয়া যাচ্ছে না — একবার আবার চেষ্টা করুন।';
+      box.appendChild(unknown);
+      return;
+    }
+    const pending = {
+      comments: known.comments,
+      questions: known.questions,
+      writings: known.writings,
+      drafts: known.drafts,
+    };
+    const idle = !Number(pending.comments) && !Number(pending.questions) && !Number(pending.writings) && !Number(pending.drafts);
+    box.replaceChildren();
+    const rows = [
+      { key: 'comments', n: pending.comments, tone: 'blue', text: 'মন্তব্য অনুমোদনের অপেক্ষায়', ok: 'কোনো মন্তব্য অপেক্ষায় নেই' },
+      { key: 'questions', n: pending.questions, tone: 'purple', text: 'প্রশ্নের উত্তর হয়নি', ok: 'সব প্রশ্নের উত্তর দেওয়া' },
+      { key: 'writings', n: pending.writings, tone: 'green', text: 'জমা লেখা দেখা হয়নি', ok: 'জমা লেখা বাকি নেই' },
+      { key: 'own', n: pending.drafts, tone: 'gold', text: 'খসড়া প্রকাশ হয়নি', ok: 'কোনো খসড়া নেই' },
+    ];
+    // The health line is the last row and comes from the Worker it already asked.
+    if (idle) {
+      const done = document.createElement('p');
+      done.className = 'ad-today-done';
+      done.textContent = 'সব কাজ শেষ — এখন নতুন কিছু লেখার সময়।';
+      box.appendChild(done);
+    }
+    for (const row of rows) {
+      if (!Number(row.n)) {
+        const quiet = document.createElement('span');
+        quiet.className = 'ad-today-item is-done';
+        quiet.textContent = '✓ ' + row.ok;
+        box.appendChild(quiet);
+        continue;
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'ad-today-item';
+      button.dataset.tone = row.tone;
+      const badge = document.createElement('b');
+      badge.textContent = new Intl.NumberFormat('bn-BD').format(row.n);
+      const text = document.createElement('span');
+      text.textContent = row.text;
+      button.append(badge, text);
+      button.addEventListener('click', () => {
+        window.DawahxConsole?.show?.('manage', row.key);
+      });
+      box.appendChild(button);
+    }
+  }
+
   // The editor's own article list, fetched once, from whichever answer arrived.
   // It is asked for in one of two ways: the sign-in's summary already carried it,
   // or the fallback path did not and it is fetched here — never twice.

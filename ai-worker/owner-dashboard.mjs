@@ -99,16 +99,37 @@ export async function ownerDashboard(request, env, origin) {
 
   await ensureTables(store);
 
+  // Which status each section is showing. The console's filters ask for one, and
+  // the answer carries both that list and the pending counts the «today» strip
+  // needs — so a filter click is still one request, and the strip stays true.
+  const wanted = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
+  const commentStatus = wanted(input.comments, ['pending', 'approved', 'rejected'], 'pending');
+  const questionStatus = wanted(input.questions, ['pending', 'answered', 'rejected'], 'pending');
+  const writingStatus = wanted(input.writings, ['pending', 'accepted', 'rejected'], 'pending');
+
   const [comments, questions, writings] = await Promise.all([
     rows(store,
       'SELECT id, name, body, article, created_at, status FROM comments WHERE status = ? ORDER BY created_at DESC LIMIT ?',
-      'pending', LIST_MAX),
+      commentStatus, LIST_MAX),
     rows(store,
       'SELECT id, name, question, answer, created_at, status FROM questions WHERE status = ? ORDER BY created_at DESC LIMIT ?',
-      'pending', LIST_MAX),
+      questionStatus, LIST_MAX),
     rows(store,
-      "SELECT id, name, title, body, created_at, status FROM submissions WHERE status = 'pending' ORDER BY created_at DESC LIMIT ?",
-      LIST_MAX),
+      'SELECT id, name, title, body, created_at, status FROM submissions WHERE status = ? ORDER BY created_at DESC LIMIT ?',
+      writingStatus, LIST_MAX),
+  ]);
+
+  // The «today» strip needs the pending numbers whatever filters are on screen:
+  // counts are cheap (`COUNT(*)` on an indexed status) and the alternatives are a
+  // second request or a stale badge.
+  const count = async (table, status) => {
+    const found = await rows(store, 'SELECT COUNT(*) AS n FROM ' + table + ' WHERE status = ?', status);
+    return Number(found[0] && found[0].n) || 0;
+  };
+  const [pendingComments, pendingQuestions, pendingWritings] = await Promise.all([
+    count('comments', 'pending'),
+    count('questions', 'pending'),
+    count('submissions', 'pending'),
   ]);
 
   // «নিজের লেখা» lives in its own module with its own shape and its own history
@@ -137,12 +158,22 @@ export async function ownerDashboard(request, env, origin) {
     submissions: writings.map(shapeWriting),
     articles,
     events,
+    // `shown` is the list on screen (it depends on the filter), `pending` is the
+    // truth about the queue — the two are different questions and both are asked.
     counts: {
       comments: comments.length,
       questions: questions.length,
       writings: writings.length,
       drafts: articles.filter((row) => row && row.status === 'draft').length,
+      published: articles.filter((row) => row && row.status === 'published').length,
+      pending: {
+        comments: pendingComments,
+        questions: pendingQuestions,
+        writings: pendingWritings,
+        drafts: articles.filter((row) => row && row.status === 'draft').length,
+      },
     },
+    shown: { comments: commentStatus, questions: questionStatus, writings: writingStatus },
   }, 200, origin);
 }
 
