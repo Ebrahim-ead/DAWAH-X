@@ -132,7 +132,10 @@
     thumb.addEventListener('error', () => { thumb.remove(); });
     const copy = document.createElement('div');
     const title = document.createElement('b');
-    title.textContent = video.title || 'শিরোনামহীন ভিডিও';
+    // An empty title is not a mystery: YouTube did not answer when the link was
+    // added. Say exactly that, and offer one retry — never guess a name.
+    const missing = !String(video.title || '').trim();
+    title.textContent = missing ? '(শিরোনাম এখনো আসেনি)' : video.title;
     const meta = document.createElement('small');
     // ভিডিওর নিজের প্রকাশের তারিখ আগে, তারপর কখন যোগ হয়েছে — চ্যানেলের নাম এখনও রাখা হয় না।
     const parts = [];
@@ -140,11 +143,37 @@
     if (video.added_at) parts.push(when(video.added_at) + ' যোগ হয়েছে');
     meta.textContent = parts.join(' · ');
     copy.append(title, meta);
+    const actions = document.createElement('div');
+    actions.className = 'cm-owner-actions';
+    if (missing) {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'শিরোনাম আবার আনুন';
+      retry.addEventListener('click', async () => {
+        retry.disabled = true;
+        retry.textContent = 'চেষ্টা চলছে…';
+        try {
+          const data = await call('/admin/videos', { action: 'retitle', id: video.id }, document.querySelector('[data-cms-video-message]'));
+          if (data && data.video && data.video.title) {
+            title.textContent = data.video.title;
+            retry.remove();
+          } else {
+            retry.textContent = 'আসেনি — পরে চেষ্টা করুন';
+            retry.disabled = false;
+          }
+        } catch (_) {
+          retry.textContent = 'আসেনি — পরে চেষ্টা করুন';
+          retry.disabled = false;
+        }
+      });
+      actions.appendChild(retry);
+    }
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.textContent = 'সরান';
     remove.addEventListener('click', () => removeVideo(video, remove));
-    row.append(thumb, copy, remove);
+    actions.appendChild(remove);
+    row.append(thumb, copy, actions);
     return row;
   }
 
@@ -153,7 +182,14 @@
     if (!box) return;
     box.replaceChildren();
     const count = document.querySelector('[data-cms-owner-videos-count]');
-    if (count) count.textContent = list.length ? `${bn(list.length)}টি যোগ করা হয়েছে` : '';
+    // A missing title is a lookup that did not answer, and it is worth saying:
+    // the row itself offers the retry, the heading says how many rows need one.
+    const untitled = list.filter((row) => !String(row.title || '').trim()).length;
+    if (count) {
+      count.textContent = list.length
+        ? `${bn(list.length)}টি যোগ করা হয়েছে` + (untitled ? ` · ${bn(untitled)}টির শিরোনাম আসেনি` : '')
+        : '';
+    }
     if (!list.length) {
       const empty = document.createElement('p');
       empty.className = 'cm-empty';
@@ -459,10 +495,16 @@
       }
     }
     if (empty) empty.hidden = feed.length > 0;
-    document.querySelector('[data-cms-today]').textContent = today.format(new Date());
-    document.querySelector('[data-cms-clock]').textContent = new Intl.DateTimeFormat('bn-BD', {
-      timeStyle: 'short', timeZone: 'Asia/Dhaka',
-    }).format(new Date()) + ' · ঢাকা';
+    // Both slots may be absent: the console's own day panel owns the date line
+    // now, and this script must not throw when the page it hosts has no hero.
+    const dayNode = document.querySelector('[data-cms-today]');
+    if (dayNode) dayNode.textContent = today.format(new Date());
+    const clockNode = document.querySelector('[data-cms-clock]');
+    if (clockNode) {
+      clockNode.textContent = new Intl.DateTimeFormat('bn-BD', {
+        timeStyle: 'short', timeZone: 'Asia/Dhaka',
+      }).format(new Date()) + ' · ঢাকা';
+    }
   }
 
   function paintCollection() {

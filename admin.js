@@ -464,6 +464,10 @@
       const data = await res.json().catch(() => null);
       const at = data && data.generated ? Date.parse(data.generated) : 0;
       built.at = Number.isFinite(at) ? at : 0;
+      // The same instant fills the «সূচি হালনাগাদ» line under the day panel —
+      // one file read, so the two can never disagree.
+      const stamp = document.querySelector('[data-cms-stamp]');
+      if (stamp) stamp.textContent = built.at ? when(built.at / 1000) : '—';
     } catch (_) {
       built.at = 0;
     }
@@ -577,8 +581,10 @@
       const dashboard = await openDashboard();
       if (!dashboard || dashboard.single === undefined) return;
       lastCounts = dashboard.counts;
+      paintDayHead();
       paintToday(lastCounts);
       paintProgress();
+      paintWeek();
     } catch (_) {}
   }
 
@@ -712,6 +718,69 @@
 
   /* প্রশ্নের উত্তর লিখে এক চাপে প্রকাশ: উত্তর ও অনুমোদন একসাথে যায়, তাই
      «অনুমোদিত কিন্তু উত্তরের ঘর ফাঁকা» অবস্থা তৈরি হতে পারে না। */
+  // The hint that saves the most writing: this question has been asked before.
+  // The row opens the old answer in place (never in the answer box by itself) and
+  // one press copies it in, so the owner still reads it before reusing it.
+  function questionTwins(item) {
+    const twins = Array.isArray(item.similar) ? item.similar.filter((twin) => twin && twin.answer) : [];
+    if (!twins.length) return document.createComment('no similar questions');
+    const wrap = document.createElement('div');
+    wrap.className = 'ad-twins';
+    const head = document.createElement('p');
+    head.className = 'ad-twins-head';
+    head.textContent = 'আগেও এসেছে — ' + bnDigits(twins.length) + 'টি কাছাকাছি প্রশ্নের উত্তর আছে';
+    wrap.appendChild(head);
+    for (const twin of twins) {
+      const row = document.createElement('div');
+      row.className = 'ad-twin';
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'ad-twin-open';
+      open.setAttribute('aria-expanded', 'false');
+      const q = document.createElement('span');
+      q.className = 'ad-twin-q';
+      q.textContent = twin.question;
+      const pct = document.createElement('span');
+      pct.className = 'ad-twin-pct';
+      pct.textContent = Math.round((Number(twin.score) || 0) * 100) + '% মিল';
+      open.append(q, pct);
+      const answer = document.createElement('p');
+      answer.className = 'ad-twin-a';
+      answer.hidden = true;
+      answer.textContent = twin.answer;
+      const use = document.createElement('button');
+      use.type = 'button';
+      use.className = 'ad-twin-use';
+      use.textContent = 'এই উত্তরটি এখানে বসান';
+      use.hidden = true;
+      open.addEventListener('click', () => {
+        const showing = answer.hidden;
+        answer.hidden = !showing;
+        use.hidden = !showing;
+        open.setAttribute('aria-expanded', showing ? 'true' : 'false');
+      });
+      use.addEventListener('click', () => {
+        // Typed words are never overwritten without a word about it.
+        const field = entryAnswerField(item.id);
+        if (field && field.value.trim() && !window.confirm('এই ঘরে লেখা উত্তরটি বদলে দেওয়া হবে — ঠিক আছে?')) return;
+        if (!field) return;
+        field.value = twin.answer;
+        field.dispatchEvent(new window.Event('input', { bubbles: true }));
+        field.focus();
+        say(messageEl, 'পুরোনো উত্তরটি ঘরে বসানো হয়েছে — দেখে নিয়ে প্রকাশ করুন।', 'ok');
+      });
+      row.append(open, answer, use);
+      wrap.appendChild(row);
+    }
+    return wrap;
+  }
+
+  // The live answer box for one question card, if it is on screen.
+  function entryAnswerField(id) {
+    return document.querySelector('.admin-answer[data-for="' + id + '"] textarea')
+      || document.querySelector('[data-review-id="' + id + '"] textarea');
+  }
+
   // A note is the owner's working memory about a question, so it is deliberately
   // quiet: one line, opened on press, saved with its own small request.
   function questionNote(item) {
@@ -774,9 +843,39 @@
     return wrap;
   }
 
+  // The lines the owner writes over and over. Each one is inserted at the cursor,
+  // never in place of anything, so it works whether the answer is empty or half
+  // written. Nothing here is a claim about religion — these are only the polite
+  // openings and closings the owner already uses.
+  const ANSWER_PHRASES = [
+    'জাযাকাল্লাহু খাইরান।',
+    'আলহামদুলিল্লাহ।',
+    'প্রশ্নটির জন্য ধন্যবাদ।',
+    'দলিল: ',
+    'আরও জানতে: ',
+    'আল্লাহই সর্বজ্ঞ।',
+  ];
+
+  function insertAtCursor(field, text) {
+    const start = typeof field.selectionStart === 'number' ? field.selectionStart : field.value.length;
+    const end = typeof field.selectionEnd === 'number' ? field.selectionEnd : start;
+    const before = field.value.slice(0, start);
+    const after = field.value.slice(end);
+    // A space before a new phrase, and never a doubled one.
+    const glue = before && !/\s$/.test(before) ? ' ' : '';
+    field.value = before + glue + text + after;
+    const caret = (before + glue + text).length;
+    try { field.setSelectionRange(caret, caret); } catch (_) {}
+    field.focus();
+    field.dispatchEvent(new window.Event('input', { bubbles: true }));
+  }
+
   function answerEditor(item) {
     const box = document.createElement('div');
     box.className = 'admin-answer';
+    // Named by the question, so «এই উত্তরটি বসান» can find the right box without
+    // guessing from the DOM's order.
+    box.dataset.for = String(item.id);
 
     const label = document.createElement('label');
     label.className = 'admin-answer-label';
@@ -908,11 +1007,68 @@
       : null;
     if (unpublish) unpublish.addEventListener('click', () => saveAnswer(item.id, field.value.trim(), 'pending'));
 
+    // «ঘন ঘন লেখা লাইন» — a row of one-press phrases above the actions.
+    const phrases = document.createElement('div');
+    phrases.className = 'ad-phrases';
+    const phrasesLabel = document.createElement('span');
+    phrasesLabel.className = 'ad-phrases-label';
+    phrasesLabel.textContent = 'এক চাপে বসান:';
+    phrases.appendChild(phrasesLabel);
+    for (const phrase of ANSWER_PHRASES) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'ad-phrase';
+      chip.textContent = phrase.trim();
+      chip.addEventListener('click', () => insertAtCursor(field, phrase));
+      phrases.appendChild(chip);
+    }
+
+    // «প্রকাশের আগে» — three quiet checks against what is already in the box. They
+    // are advice, not a gate: a short, well-sourced answer passes everything, and a
+    // long answer with no source gets only a word about it.
+    const checks = document.createElement('p');
+    checks.className = 'ad-checks';
+    checks.hidden = true;
+    const runChecks = () => {
+      const text = field.value.trim();
+      // An empty box says nothing: the publish button already answers «উত্তর লিখুন»,
+      // and a warning before the owner has typed a word is only noise.
+      if (text.length < 2) {
+        checks.hidden = true;
+        checks.replaceChildren();
+        return;
+      }
+      const lines = [];
+      if (text.length < 40) lines.push({ ok: false, text: 'উত্তরটি খুব ছোট — এক লাইনে থামিয়ে না রেখে কারণটুকু লিখুন' });
+      if (/https?:\/\/|সূরা|আয়াত|হাদিস|বুখারি|মুসলিম|তিরমিজি|নাসাঈ|আবু দাউদ|ইবনে মাজাহ|রাদিয়াল্লাহু|রহিমাহুল্লাহ/i.test(text)) {
+        lines.push({ ok: true, text: 'সূত্রের উল্লেখ আছে' });
+      } else if (text.length >= 40) {
+        lines.push({ ok: false, text: 'সূত্র নেই — সূরা/হাদিসের নাম বা লিংক যোগ করলে পাঠক যাচাই করতে পারবে' });
+      }
+      if (text.length > 1200) lines.push({ ok: false, text: 'উত্তরটি বড় — মোবাইলে পড়তে কষ্ট হবে' });
+      checks.replaceChildren();
+      checks.hidden = lines.length === 0;
+      if (!lines.length) return;
+      const label = document.createElement('span');
+      label.className = 'ad-checks-label';
+      label.textContent = 'প্রকাশের আগে:';
+      checks.appendChild(label);
+      for (const line of lines) {
+        const item = document.createElement('span');
+        item.className = 'ad-check';
+        item.dataset.ok = line.ok ? 'yes' : 'no';
+        item.textContent = (line.ok ? '✓ ' : '• ') + line.text;
+        checks.appendChild(item);
+      }
+    };
+    field.addEventListener('input', runChecks);
+    runChecks();
+
     bar.appendChild(publish);
     if (unpublish) bar.appendChild(unpublish);
     box.append(label, field);
     if (draftNote) box.appendChild(draftNote);
-    box.append(help, bar);
+    box.append(help, phrases, checks, bar);
     return box;
   }
 
@@ -992,6 +1148,11 @@
       }
       // The reply address is only useful if it can be used: one press puts it on
       // the clipboard (nothing is written to the site).
+      // «আগেও এসেছে» — the Worker sends up to two earlier questions whose words
+      // agree with this one, with the answer it was given. The owner can lift that
+      // answer into this card instead of writing the same reply again; nothing is
+      // filled in silently.
+      entry.appendChild(questionTwins(item));
       // The owner's own note: «উত্তর খুঁজছি», «পাঠককে ফোন করতে হবে». It is private
       // and separate from the answer, and it is saved on its own so a half-written
       // reply stays untouched.
@@ -1325,6 +1486,7 @@
       setCount('own', own.articles.filter((item) => item.status === 'draft').length);
       renderOwnBulk();
       paintProgress();
+      paintWeek();
       if (own.articles.length && mode === 'own') say(messageEl, '', '');
     } catch (error) {
       setOwnButtons(true);
@@ -1607,8 +1769,10 @@
       else renderWritings(dashboard.writings);
       if (dashboard.counts) {
         lastCounts = dashboard.counts;
+        paintDayHead();
         paintToday(lastCounts);
         paintProgress();
+        paintWeek();
         setCount('questions', dashboard.counts.questions);
         setCount('writings', dashboard.counts.writings);
         setCount('own', dashboard.counts.drafts);
@@ -1666,6 +1830,25 @@
     if (rows) latest[section] = rows;
     reindex();
   }
+
+  // Keyboard: ⌘K / Ctrl+K jumps to the search box from anywhere on the page. The
+  // console has one search field, so this is a shortcut to the field the owner
+  // already has — not a second, hidden palette.
+  document.addEventListener('keydown', (event) => {
+    const key = String(event.key || '').toLowerCase();
+    if (!(key === 'k') || !(event.metaKey || event.ctrlKey)) return;
+    const field = document.querySelector('[data-admin-find]');
+    if (!field || !document.documentElement.matches('[data-admin-auth="in"]')) return;
+    event.preventDefault();
+    // Opening the section reveals the view; the review list inside it is the
+    // console's own, not the router's. Both are done here so ⌘K works from the
+    // overview as well as from a list, and Escape leaves it.
+    if (!password) return;
+    goToSection('comments');
+    if (listEl) listEl.hidden = false;
+    field.closest('.cm-view').hidden = false;
+    window.setTimeout(() => { field.focus(); field.select?.(); }, 120);
+  });
 
   function renderFind(query) {
     const box = document.querySelector('[data-admin-find-results]');
@@ -2071,7 +2254,9 @@
       setCount('writings', dashboard.counts.writings);
       setCount('own', dashboard.counts.drafts);
       lastCounts = dashboard.counts;
+      paintDayHead();
       paintToday(lastCounts);
+      paintWeek();
       lastDash = dashboard;
       // The fallback path (an older Worker) did not carry the article list, so it
       // is the one thing still to ask for; the single-call path needs nothing.
@@ -2092,6 +2277,18 @@
       // after the articles are in hand — never before, or a published article
       // would be missing from today's numbers.
       paintProgress();
+      // The greeting line confirms the password once; after a few seconds it folds
+      // away so the day's work is the first thing on the screen. Bound once, so a
+      // second sign-in cannot stack timers on it.
+      if (!helloWire) {
+        helloWire = true;
+        const hello = document.querySelector('.ad-unlocked');
+        if (hello) {
+          hello.dataset.seen = 'no';
+          window.setTimeout(() => { hello.dataset.seen = 'yes'; }, 5200);
+          hello.addEventListener('click', () => { hello.dataset.seen = 'yes'; });
+        }
+      }
       // A shortcut from the home screen (admin.html#own) lands on that section
       // rather than on the overview, once the password has been accepted.
       const wanted = sectionFromHash();
@@ -2171,6 +2368,7 @@
   // place. `history.replaceState` keeps one entry per section change, not two.
   const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own'];
   let hashListener = false;
+  let helloWire = false;
   function rememberSection(kind) {
     try {
       const hash = '#' + kind;
@@ -2215,6 +2413,58 @@
     return (Array.isArray(rows) ? rows : []).filter((row) => Number(row[field]) >= start).length;
   }
 
+  // The day panel's head reads «শুক্রবার, ৫ ডিসেম্বর» and the clock beside it. It
+  // is the same pair the console used to paint in the hero card, so it is painted
+  // from one place and both the head and any other slot stay in step.
+  function paintDayHead() {
+    const date = document.querySelector('[data-cms-today]');
+    if (date) date.textContent = new Intl.DateTimeFormat('bn-BD', { dateStyle: 'full', timeZone: 'Asia/Dhaka' }).format(new Date());
+    const clock = document.querySelector('[data-cms-clock]');
+    if (clock) {
+      clock.textContent = new Intl.DateTimeFormat('bn-BD', { timeStyle: 'short', timeZone: 'Asia/Dhaka' }).format(new Date()) + ' · ঢাকা';
+    }
+  }
+
+  // The same honest counting, one week back. Only the article log carries an
+  // instant for every action, so the week says exactly what that log can prove:
+  // how many articles were published and how many were edited. Nothing else is
+  // guessed — a comment's own timestamp is overwritten when it is decided, so it
+  // cannot be counted by day after the fact.
+  function paintWeek() {
+    const box = document.querySelector('[data-admin-week]');
+    if (!box) return;
+    const start = dayStart() - 6 * 86400;
+    const events = Array.isArray(own.events) ? own.events : [];
+    const inWeek = (action) => events.filter((event) => event.action === action && Number(event.at) >= start).length;
+    const published = inWeek('publish');
+    const edited = inWeek('update');
+    box.replaceChildren();
+    if (!published && !edited) {
+      box.textContent = 'শেষ সাত দিনে লেখার লগে নতুন কিছু নেই।';
+      return;
+    }
+    const label = document.createElement('span');
+    label.className = 'ad-week-label';
+    label.textContent = 'শেষ সাত দিন:';
+    box.appendChild(label);
+    if (published) {
+      const item = document.createElement('span');
+      item.className = 'ad-week-item';
+      const n = document.createElement('b');
+      n.textContent = bnDigits(published);
+      item.append(n, document.createTextNode(' লেখা প্রকাশ'));
+      box.appendChild(item);
+    }
+    if (edited) {
+      const item = document.createElement('span');
+      item.className = 'ad-week-item';
+      const n = document.createElement('b');
+      n.textContent = bnDigits(edited);
+      item.append(n, document.createTextNode(' লেখা সম্পাদনা'));
+      box.appendChild(item);
+    }
+  }
+
   function paintProgress() {
     const box = document.querySelector('[data-admin-progress]');
     if (!box) return;
@@ -2230,34 +2480,41 @@
     const edited = Array.isArray(own.events)
       ? own.events.filter((event) => event.action === 'update' && Number(event.at) >= start).length
       : 0;
+    // A cell only appears once there is something to count: an empty day shows one
+    // honest sentence instead of five rows all saying «কিছু হয়নি». Nothing is
+    // hidden that the owner acted on — a zero is absence, not information.
     const rows = [
-      { key: 'answers', n: answers, text: 'প্রশ্নের উত্তর', quiet: 'আজ কোনো উত্তর লেখা হয়নি' },
-      { key: 'comments', n: comments, text: 'মন্তব্য দেখা হয়েছে', quiet: 'আজ কোনো মন্তব্য দেখা হয়নি' },
-      { key: 'writings', n: writings, text: 'জমা লেখা দেখা হয়েছে', quiet: 'আজ কোনো জমা লেখা দেখা হয়নি' },
-      { key: 'published', n: published, text: 'লেখা প্রকাশ হয়েছে', quiet: 'আজ কোনো লেখা প্রকাশ হয়নি' },
-      { key: 'edited', n: edited, text: 'লেখা সম্পাদনা হয়েছে', quiet: 'আজ কোনো লেখা সম্পাদনা হয়নি' },
-    ];
+      { key: 'answers', n: answers, text: 'প্রশ্নের উত্তর' },
+      { key: 'comments', n: comments, text: 'মন্তব্য দেখা' },
+      { key: 'writings', n: writings, text: 'জমা লেখা দেখা' },
+      { key: 'published', n: published, text: 'লেখা প্রকাশ' },
+      { key: 'edited', n: edited, text: 'লেখা সম্পাদনা' },
+    ].filter((row) => row.n > 0);
     const total = rows.reduce((sum, row) => sum + row.n, 0);
     box.replaceChildren();
+    if (!total) {
+      const quiet = document.createElement('p');
+      quiet.className = 'ad-progress-head';
+      quiet.textContent = 'আজ এখনো কিছু সারা হয়নি — ডান দিকের একটা কাজ দিয়ে শুরু করুন।';
+      box.appendChild(quiet);
+      return;
+    }
     const head = document.createElement('p');
     head.className = 'ad-progress-head';
-    head.textContent = total
-      ? 'আজ এখন পর্যন্ত ' + bnDigits(total) + 'টি কাজ সেরে ফেলেছেন।'
-      : 'আজ এখন পর্যন্ত কিছু করা হয়নি — একটা দিয়ে শুরু করুন।';
+    head.textContent = 'আজ এখন পর্যন্ত ' + bnDigits(total) + 'টি কাজ সেরে ফেলেছেন।';
     box.appendChild(head);
     const list = document.createElement('div');
     list.className = 'ad-progress-rows';
     for (const row of rows) {
+      // number on top, its name under it: a scan of the day, not a sentence to read
       const item = document.createElement('span');
       item.className = 'ad-progress-item';
-      if (row.n) {
-        item.dataset.has = 'yes';
-        const num = document.createElement('b');
-        num.textContent = new Intl.NumberFormat('bn-BD').format(row.n);
-        item.append(num, document.createTextNode(' ' + row.text));
-      } else {
-        item.textContent = row.quiet;
-      }
+      item.dataset.has = 'yes';
+      const num = document.createElement('b');
+      num.textContent = new Intl.NumberFormat('bn-BD').format(row.n);
+      const name = document.createElement('span');
+      name.textContent = row.text;
+      item.append(num, name);
       list.appendChild(item);
     }
     box.appendChild(list);

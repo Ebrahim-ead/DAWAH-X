@@ -99,6 +99,20 @@ async function addQuestion(db, env, request, origin) {
   return json({ saved: true, pending: true }, 200, origin);
 }
 
+// Two questions are «the same question» when their words agree after the polite
+// trimmings are gone: no punctuation, no doubled spaces, no case, and the same
+// Bengali letters whether or not the reader typed the zero-width ones. This is a
+// helper for the owner, never a gate — a similar question is only ever shown
+// beside the new one, and the decision stays with the person reading it.
+function questionShape(text) {
+  return String(text || '')
+    .replace(/[\u200b-\u200f\u2060\ufeff]/g, '')
+    .replace(/[।\u0964?؟!.,;:"'’‘“”()\[\]{}\-_/\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
+}
+
 export async function questions(request, env, origin) {
   if (request.method === 'OPTIONS') return preflight(origin, 'GET, POST, OPTIONS');
   const db = store(env);
@@ -168,14 +182,48 @@ export async function reviewQuestions(request, env, origin) {
         `SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status
            FROM questions WHERE status = ? ORDER BY created_at ASC, id ASC LIMIT 200`,
       ).bind(status).all();
-      return json({ questions: (results || []).map((r) => ({
-        ...ownerShape(r),
-        // Older rows, or a row written before an answer existed, are still
-        // readable: the browser never receives undefined.
-        answer: String(r.answer || ''),
-        note: String((noteById.get(Number(r.id)) || {}).note || ''),
-        note_at: Number((noteById.get(Number(r.id)) || {}).updated_at) || 0,
-      })) }, 200, origin);
+      // Questions that already have an answer, read once, so each row of this list
+      // can say «this has been asked before» without a second request per card.
+      // Only answered rows are candidates: an unpublished draft is not advice.
+      const answered = await db.prepare(
+        `SELECT id, question, answer FROM questions
+          WHERE status = 'approved' AND length(answer) >= ? ORDER BY answered_at DESC LIMIT 400`,
+      ).bind(PUBLIC_MIN_ANSWER).all().then(({ results: rows }) => rows || []).catch(() => []);
+      const answerById = new Map(answered.map((row) => [Number(row.id), String(row.answer || '')]));
+      const shapeById = new Map(answered.map((row) => [Number(row.id), questionShape(row.question)]));
+      return json({ questions: (results || []).map((r) => {
+        const mine = questionShape(r.question);
+        // The two nearest earlier questions, by shared words. A hint, not a link:
+        // the owner still has to look at the old answer before reusing it.
+        const twins = !mine ? [] : answered
+          .filter((row) => Number(row.id) !== Number(r.id))
+          .map((row) => {
+            const theirs = shapeById.get(Number(row.id)) || '';
+            const words = mine.split(' ').filter((word) => word.length > 2);
+            const otherWords = theirs.split(' ').filter((word) => word.length > 2);
+            if (!words.length || !otherWords.length) return { row, score: 0 };
+            const shared = otherWords.filter((word) => words.has(word)).length;
+            return { row, score: theirs === mine ? 1 : (2 * shared) / (words.length + otherWords.length) };
+          })
+          .filter((hit) => hit.score >= 0.5)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 2)
+          .map(({ row, score }) => ({
+            id: Number(row.id),
+            question: String(row.question || ''),
+            answer: answerById.get(Number(row.id)) || '',
+            score: Math.round(score * 100) / 100,
+          }));
+        return {
+          ...ownerShape(r),
+          // Older rows, or a row written before an answer existed, are still
+          // readable: the browser never receives undefined.
+          answer: String(r.answer || ''),
+          note: String((noteById.get(Number(r.id)) || {}).note || ''),
+          note_at: Number((noteById.get(Number(r.id)) || {}).updated_at) || 0,
+          similar: twins,
+        };
+      }) }, 200, origin);
     }
     // One call publishes an answer: the text and the decision travel together so
     // a half-saved state (approved but empty) cannot happen.
@@ -204,6 +252,83 @@ export async function reviewQuestions(request, env, origin) {
       }
       await db.prepare(`UPDATE questions SET status = ? WHERE id = ?`).bind(status, id).run();
       return json({ ok: true }, 200, origin);
+    }
+    if (input.action === 'similar-batch') {
+      // The same comparison as `similar`, for a whole page of cards in one request.
+      // `/owner/dashboard` calls this, so the rule lives in one place.
+      const ids = Array.isArray(input.ids) ? input.ids.map(Number).filter((id) => Number.isInteger(id) && id > 0).slice(0, 100) : [];
+      if (!ids.length) return json({ map: {} }, 200, origin);
+      const mine = await db.prepare(
+        `SELECT id, question FROM questions WHERE id IN (${ids.map(() => '?').join(',')})`,
+      ).bind(...ids).all().then(({ results: rows }) => rows || []).catch(() => []);
+      const answered = await db.prepare(
+        `SELECT id, question, answer FROM questions
+          WHERE status = 'approved' AND length(answer) >= ? ORDER BY answered_at DESC LIMIT 400`,
+      ).bind(PUBLIC_MIN_ANSWER).all().then(({ results: rows }) => rows || []).catch(() => []);
+      const shapeById = new Map(answered.map((row) => [Number(row.id), questionShape(row.question)]));
+      const map = {};
+      for (const row of mine) {
+        const want = questionShape(row.question);
+        const words = want.split(' ').filter((word) => word.length > 2);
+        if (!words.length) continue;
+        const list = answered
+          .filter((other) => Number(other.id) !== Number(row.id))
+          .map((other) => {
+            const theirs = shapeById.get(Number(other.id)) || '';
+            const theirsWords = theirs.split(' ').filter((word) => word.length > 2);
+            if (!theirsWords.length) return { other, score: 0 };
+            const shared = theirsWords.filter((word) => words.includes(word)).length;
+            return { other, score: theirs === want ? 1 : (2 * shared) / (words.length + theirsWords.length) };
+          })
+          .filter((hit) => hit.score >= 0.5)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 2)
+          .map(({ other, score }) => ({
+            id: Number(other.id),
+            question: String(other.question || ''),
+            answer: String(other.answer || ''),
+            score: Math.round(score * 100) / 100,
+          }));
+        if (list.length) map[Number(row.id)] = list;
+      }
+      return json({ map }, 200, origin);
+    }
+    if (input.action === 'similar') {
+      // Which of the questions already answered look like this one. Oldest answer
+      // first, because the first time the owner settled a question is usually the
+      // fullest; at most five rows, because the card must stay a hint.
+      const id = Number(input.id);
+      if (!Number.isInteger(id) || id <= 0) return json({ error: 'invalid' }, 400, origin);
+      const { results } = await db.prepare(
+        `SELECT id, name, question, answer, status FROM questions
+          WHERE id <> ? AND length(answer) >= ? ORDER BY answered_at DESC LIMIT 300`,
+      ).bind(id, PUBLIC_MIN_ANSWER).all();
+      const target = String(input.question || '');
+      const want = questionShape(target);
+      const words = new Set(want.split(' ').filter((word) => word.length > 2));
+      const scored = (results || []).map((row) => {
+        const other = questionShape(row.question);
+        if (!other || !want) return { row, score: 0 };
+        if (other === want) return { row, score: 1 };
+        const theirs = other.split(' ').filter((word) => word.length > 2);
+        if (!theirs.length || !words.size) return { row, score: 0 };
+        const shared = theirs.filter((word) => words.has(word)).length;
+        // Dice coefficient over shared words: short questions cannot win just by
+        // being short, and one common word cannot make two unrelated ones «similar».
+        return { row, score: (2 * shared) / (words.size + theirs.length) };
+      }).filter((hit) => hit.score >= 0.5)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+      return json({
+        questions: scored.map(({ row, score }) => ({
+          id: Number(row.id),
+          name: String(row.name || ''),
+          question: String(row.question || ''),
+          answer: String(row.answer || ''),
+          status: String(row.status || ''),
+          score: Math.round(score * 100) / 100,
+        })),
+      }, 200, origin);
     }
     if (input.action === 'note') {
       const id = Number(input.id);

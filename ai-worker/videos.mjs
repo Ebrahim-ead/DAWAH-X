@@ -47,6 +47,9 @@ function store(env) {
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 function shape(row) {
+  // A row with an empty title only means «YouTube did not answer at that moment» —
+  // the console says so and offers one retry instead of leaving a blank row that
+  // looks broken. Nothing is guessed at the video's name.
   return {
     id: String(row.id || ''),
     title: String(row.title || ''),
@@ -54,6 +57,7 @@ function shape(row) {
     added_at: Number(row.added_at) || 0,
   };
 }
+
 
 // Accept every shape of YouTube address the owner is likely to paste: watch
 // links with extra parameters, youtu.be short links, /shorts/, /embed/, /live/,
@@ -218,9 +222,16 @@ export async function reviewVideos(request, env, origin) {
   try {
     if (input.action === 'list') {
       const { results } = await db.prepare(
+        // `title_at` only exists after the migration in ensure-tables; without it the
+        // list still answers (the console then simply has no «last tried» time).
         'SELECT id, title, channel, published_at, added_at FROM videos ORDER BY added_at DESC, id DESC LIMIT ?',
       ).bind(LIST_MAX).all();
-      return json({ videos: (results || []).map(shape) }, 200, origin);
+      return json({
+        videos: (results || []).map(shape),
+        // Counted here, from the same answer: a row with no title is not an error,
+        // it is a lookup that did not answer, and the console offers one retry.
+        untitled: (results || []).filter((row) => !String(row.title || '').trim()).length,
+      }, 200, origin);
     }
 
     if (input.action === 'add') {
@@ -244,6 +255,21 @@ export async function reviewVideos(request, env, origin) {
         'SELECT id, title, channel, published_at, added_at FROM videos WHERE id = ?',
       ).bind(id).all();
       return json({ ok: true, video: shape((results || [])[0] || { id }), looked_up: Boolean(found) }, 200, origin);
+    }
+
+    if (input.action === 'retitle') {
+      // One retry for a video whose title never arrived: YouTube was slow or the
+      // lookup was rate-limited. Only a missing title is retried, so an owner's
+      // own title can never be replaced by a guess.
+      const id = videoIdFrom(input.id);
+      if (!id) return json({ error: 'invalid' }, 400, origin);
+      const found = await lookUp(id);
+      if (!found || !found.title) return json({ error: 'no_title' }, 200, origin);
+      await db.prepare('UPDATE videos SET title = ? WHERE id = ?').bind(found.title, id).run();
+      const { results } = await db.prepare(
+        'SELECT id, title, channel, published_at, added_at FROM videos WHERE id = ?',
+      ).bind(id).all();
+      return json({ ok: true, video: shape((results || [])[0] || { id, title: found.title }) }, 200, origin);
     }
 
     if (input.action === 'delete') {

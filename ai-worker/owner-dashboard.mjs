@@ -135,6 +135,24 @@ export async function ownerDashboard(request, env, origin) {
   const notes = await rows(store, 'SELECT question_id, note, updated_at FROM owner_notes');
   const noteById = new Map(notes.map((row) => [Number(row.question_id), row]));
 
+  // The «asked before» hint, borrowed from the questions route rather than copied:
+  // the same comparison, the same two-row limit. It cannot fail this request —
+  // with no hint the cards simply have no extra line.
+  const twinsById = new Map();
+  if (questionStatus === 'pending') {
+    try {
+      const answers = await reviewQuestions(new Request(request.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+        body: JSON.stringify({ password: input.password, action: 'similar-batch', ids: questions.map((row) => Number(row.id)) }),
+      }), env, origin);
+      if (answers.status === 200) {
+        const body = await answers.json().catch(() => null);
+        for (const [id, list] of Object.entries((body && body.map) || {})) twinsById.set(Number(id), list);
+      }
+    } catch (_) {}
+  }
+
   // The «today» strip needs the pending numbers whatever filters are on screen:
   // counts are cheap (`COUNT(*)` on an indexed status) and the alternatives are a
   // second request or a stale badge.
@@ -178,7 +196,14 @@ export async function ownerDashboard(request, env, origin) {
     comments: comments.map(shapeComment),
     questions: questions.map((row) => {
       const note = noteById.get(Number(row.id)) || {};
-      return Object.assign(shapeQuestion(row), { note: String(note.note || ''), note_at: Number(note.updated_at) || 0 });
+      // «আগেও এসেছে» is worked out by the questions route — one implementation, so
+      // the sign-in answer and a section refresh can never disagree about it.
+      const twins = twinsById.get(Number(row.id)) || [];
+      return Object.assign(shapeQuestion(row), {
+        note: String(note.note || ''),
+        note_at: Number(note.updated_at) || 0,
+        similar: twins,
+      });
     }),
     submissions: writings.map(shapeWriting),
     articles,

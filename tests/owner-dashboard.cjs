@@ -136,10 +136,10 @@ const request = (body, headers = {}, url = 'https://worker.test/owner/dashboard'
   // A question row carries what the panel prints: the reply address, the topic and
   // religion it was filed under, and when it was answered. Without them the panel
   // said «যোগাযোগ দেওয়া হয়নি» about a reader who had left one.
-  // Plus `note` and `note_at`: the owner's own private note on that question, so
-  // a card never paints without one and fills itself in a moment later.
+  // Plus `note`/`note_at` (the owner's private note) and `similar` (the earlier
+  // questions that look like this one), so a card paints complete first time.
   assert.deepEqual(Object.keys(body.questions[0]).sort(),
-    ['answer', 'answered_at', 'contact', 'created_at', 'id', 'name', 'note', 'note_at', 'question', 'religion', 'status', 'topic'],
+    ['answer', 'answered_at', 'contact', 'created_at', 'id', 'name', 'note', 'note_at', 'question', 'religion', 'similar', 'status', 'topic'],
     'so is a question row, with the fields the panel shows');
   assert(typeof body.counts.pending.oldestQuestion === 'number',
     'and the age of the oldest unanswered question, for the daily strip');

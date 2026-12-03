@@ -794,10 +794,15 @@ html[data-theme="light"] .ad-gate-tag{color:#5b6b77}
 
 /* Once signed in, the greeting and the sign-in card step aside: the review desk
    moves to the top of the page and a slim bar keeps the way out in reach. */
-.ad-unlocked{display:none;align-items:center;gap:12px;padding:12px 16px;border:1px solid rgba(18,184,134,.3);
- border-radius:13px;background:linear-gradient(120deg,rgba(18,184,134,.14),rgba(18,184,134,.03))}
+.ad-unlocked{display:none;align-items:center;gap:10px;padding:9px 14px;border:1px solid rgba(18,184,134,.28);
+ border-radius:11px;background:linear-gradient(120deg,rgba(18,184,134,.13),rgba(18,184,134,.03));
+ font-size:12.5px;color:var(--ad-text);transition:opacity .4s ease,max-height .4s ease,padding .4s ease,margin .4s ease}
+/* after the first sighting it folds itself away: the greeting is a confirmation,
+   not a header that keeps taking a row of the dashboard. */
+.ad-unlocked[data-seen="yes"]{opacity:0;max-height:0;padding-top:0;padding-bottom:0;margin:0;
+ border-width:0;overflow:hidden;pointer-events:none}
 .ad-unlocked b{font-size:13.5px}
-.ad-unlocked p{margin:0;font-size:12px;color:var(--ad-muted)}
+.ad-unlocked p{margin:0;font-size:12.5px;color:var(--ad-muted)}
 .ad-unlocked .ad-exit{margin-left:auto;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 14px;white-space:nowrap;
  border:1px solid var(--ad-line);border-radius:9px;background:rgba(255,255,255,.04);color:var(--ad-text);
  font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .18s ease,background-color .18s ease}
@@ -854,20 +859,37 @@ body.admin-unlocked #admin-panel{animation:adPanelIn .46s .06s cubic-bezier(.22,
 
 /* live count cards */
 .ad-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
-.ad-stat{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;
- padding:15px 16px;border:1px solid var(--ad-line);border-radius:14px;
- background:linear-gradient(150deg,var(--ad-panel),var(--ad-panel2));overflow:hidden}
+.ad-stat{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center;
+ min-height:96px;padding:15px 16px;border:1px solid var(--ad-line);border-radius:14px;
+ background:linear-gradient(150deg,var(--ad-panel),var(--ad-panel2));overflow:hidden;
+ transition:border-color .18s ease,transform .18s ease}
+/* one shared rhythm: the tint on top, a big pale icon in the corner, the number
+   in the card's own tone, and one line of what it counts. */
 .ad-stat::after{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--ad-tone,var(--ad-gold));opacity:.75}
+.ad-stat::before{content:"";position:absolute;right:-14px;bottom:-18px;width:92px;height:92px;border-radius:50%;
+ background:radial-gradient(circle,var(--ad-tone,var(--ad-gold)) 0%,transparent 70%);opacity:.12;pointer-events:none}
+.ad-stat:hover{border-color:color-mix(in srgb,var(--ad-tone,var(--ad-gold)) 45%,var(--ad-line))}
+.ad-stat .ad-stat-ic{width:40px;height:40px;border-radius:12px;
+ background:color-mix(in srgb,var(--ad-tone,var(--ad-gold)) 16%,transparent);
+ border:1px solid color-mix(in srgb,var(--ad-tone,var(--ad-gold)) 32%,transparent);
+ color:var(--ad-tone,var(--ad-gold))}
+.ad-stat .ad-stat-value{font-size:clamp(21px,2.3vw,25px);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ad-stat .ad-stat-note{font-size:10.5px;line-height:1.5;min-height:1.5em}
+@media(max-width:820px){
+ .ad-stat{min-height:0;padding:12px;grid-template-columns:38px minmax(0,1fr);gap:10px}
+ .ad-stat .ad-stat-ic{width:34px;height:34px;border-radius:10px}
+ .ad-stat .ad-stat-value{font-size:19px}
+}
 .ad-stat[data-tone="green"]{--ad-tone:var(--ad-green)}
 .ad-stat[data-tone="blue"]{--ad-tone:var(--ad-blue)}
 .ad-stat[data-tone="purple"]{--ad-tone:var(--ad-purple)}
 .ad-stat[data-tone="gold"]{--ad-tone:var(--ad-gold)}
-.ad-stat-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;
+.ad-stat-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;--ad-tone:inherit;
  background:color-mix(in srgb,var(--ad-tone) 16%,transparent);color:var(--ad-tone);border:1px solid color-mix(in srgb,var(--ad-tone) 32%,transparent)}
 .ad-stat-ic svg{width:20px;height:20px}
 .ad-stat-label{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:var(--ad-muted)}
 .ad-stat-value{margin:1px 0 0;font-size:24px;font-weight:800;line-height:1.2;color:var(--ad-text)}
-.ad-stat-note{margin:1px 0 0;font-size:10.5px;color:rgba(147,164,184,.75)}
+.ad-stat-note{margin:1px 0 0;font-size:10.5px;line-height:1.5;color:rgba(147,164,184,.75)}
 
 /* desk: review list + right rail */
 .ad-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,318px);gap:16px;align-items:start}
@@ -1183,19 +1205,44 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 .cm-view>*{animation:admRise .34s cubic-bezier(.22,.8,.26,1) both}
 
 /* the greeting: the reference card, in the console's own frame */
-.ad-welcome{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:16px;
- padding:18px 22px;border:1px solid rgba(22,201,149,.32);border-radius:var(--ad-radius);
- background:radial-gradient(circle at 10% 130%,rgba(8,122,89,.42),transparent 42%),linear-gradient(110deg,#0b2a22,#081a16 62%,#0a2419)}
-.ad-welcome h1,.ad-welcome h2{margin:6px 0 4px;font-size:clamp(19px,2.4vw,24px);line-height:1.4;font-weight:800}
-.ad-welcome h1 span,.ad-welcome h2 span{color:var(--ad-teal)}
-.ad-welcome p{margin:0;max-width:52ch;color:var(--ad-muted);font-size:13px;line-height:1.8}
-.ad-welcome .ad-welcome-date{margin-left:auto;text-align:right;padding-left:18px;border-left:1px solid rgba(163,214,196,.22);font-size:12.5px}
-.ad-welcome .ad-welcome-date small{display:block;color:var(--ad-muted);font-size:11px;margin-top:2px}
-.ad-welcome .ad-welcome-stamp{margin-top:4px;font-size:10.5px;opacity:.85}
+/* «আজকের কাজ» — এক প্যানেল, দুই কলাম। কার্ডের ধার একটাই, তাই প্যানেল ও
+   পরিসংখ্যান-কার্ড পাশাপাশি বসালে লাইন মেলে; ভেতরের স্ট্রিপগুলো এখন খালি
+   পটভূমি, যাতে প্যানেলের ভেতরে প্যানেল-প্যানেল না লাগে। */
+.ad-day{position:relative;overflow:hidden;border:1px solid rgba(22,201,149,.3);border-radius:var(--ad-radius);
+ background:radial-gradient(circle at 4% 130%,rgba(8,122,89,.34),transparent 46%),linear-gradient(110deg,#0b2a22,#081a17 60%,#0a2419)}
+.ad-day-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:14px 18px 0}
+.ad-day-head h2{margin:0;font-size:15.5px;font-weight:800;letter-spacing:.01em}
+.ad-day-head h2::before{content:"";display:inline-block;width:3px;height:14px;margin-right:8px;border-radius:2px;
+ vertical-align:-1px;background:linear-gradient(180deg,var(--ad-green),var(--ad-gold))}
+.ad-day-date{margin-left:auto;display:flex;align-items:baseline;gap:8px;font-size:11.5px;color:var(--ad-muted);min-width:0}
+.ad-day-date b{font-size:12.5px;font-weight:700;color:var(--ad-text)}
+.ad-day-date i{font-style:normal;white-space:nowrap}
+.ad-day-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;padding:12px 18px 0}
+.ad-day-col{min-width:0}
+.ad-day-col h3{margin:0 0 7px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ad-muted);text-transform:uppercase}
+/* শেষ সাত দিন — one quiet line, only from the article log */
+.ad-week{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;margin:11px 18px 0;padding:7px 10px;
+ border-radius:9px;border:1px dashed rgba(163,214,196,.26);font-size:11px;color:var(--ad-muted)}
+.ad-week:empty{display:none}
+.ad-week-label{font-weight:700;color:var(--ad-text)}
+.ad-week-item{display:inline-flex;align-items:baseline;gap:4px}
+.ad-week-item b{font-size:12.5px;color:#7ff0c4;font-variant-numeric:tabular-nums}
+html[data-theme="light"] .ad-week{border-color:rgba(15,127,112,.3);color:#5a6b72}
+html[data-theme="light"] .ad-week-item b{color:#0c6b50}
+.ad-day-foot{margin-top:12px;padding:9px 18px;border-top:1px solid rgba(163,214,196,.16);
+ font-size:10.5px;color:var(--ad-muted);display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:820px){
+ .ad-day-grid{grid-template-columns:minmax(0,1fr);gap:12px;padding:11px 14px 0}
+ .ad-day-head{padding:12px 14px 0}
+ .ad-day-head h2{font-size:14.5px}
+ .ad-day-date{width:100%;margin-left:0;justify-content:space-between}
+ .ad-day-foot{padding:8px 14px}
+}
 
 /* content library: one row per source, real counts only */
 .cm-lib{display:grid;gap:9px}
 .cm-lib-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 13px;
+ min-height:60px;
  border:1px solid var(--ad-line2);border-radius:12px;background:rgba(255,255,255,.022);text-decoration:none;color:var(--ad-text);
  transition:border-color .18s ease,background-color .18s ease}
 .cm-lib-row:hover{border-color:var(--ad-line);background:rgba(255,255,255,.04)}
@@ -1309,9 +1356,6 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 
 @media(max-width:820px){
  .cm-view{padding:13px 13px 34px}
- .ad-welcome{padding:15px 16px}
- .ad-welcome .ad-welcome-date{width:100%;margin-left:0;padding-left:0;border-left:0;border-top:1px solid rgba(163,214,196,.22);
-  padding-top:8px;text-align:left}
  .cm-lib-row{grid-template-columns:34px minmax(0,1fr) auto}
  .cm-lib-go{display:none}
  .cm-row{grid-template-columns:minmax(0,1fr)}
@@ -1352,13 +1396,18 @@ html[data-theme="light"] .cm-video-form .cm-video-ghost:hover{border-color:rgba(
 .cm-video-form button[disabled]{opacity:.6;cursor:progress}
 .cm-video-form small{color:var(--ad-muted);font-size:11.5px;line-height:1.7}
 .cm-owner-video{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:11px;align-items:center;padding:9px 0;border-bottom:1px solid var(--ad-line2)}
+.cm-owner-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.cm-owner-actions button{min-height:30px;padding:4px 10px;border-radius:8px;border:1px solid var(--ad-line);
+ background:rgba(255,255,255,.03);color:var(--ad-muted);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.cm-owner-actions button:hover,.cm-owner-actions button:focus-visible{border-color:rgba(245,184,28,.5);color:#ffe6ad}
 .cm-owner-video:last-child{border-bottom:0}
 .cm-owner-video img{width:96px;height:54px;border-radius:8px;object-fit:cover;background:rgba(0,0,0,.3)}
 .cm-owner-video b{display:block;font-size:13px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
 .cm-owner-video small{display:block;color:var(--ad-muted);font-size:11.5px;margin-top:2px}
 .cm-owner-video button{min-height:34px;padding:0 12px;border:1px solid var(--ad-line);border-radius:9px;background:transparent;
  color:#f3a1a1;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-@media(max-width:820px){.cm-owner-video{grid-template-columns:76px minmax(0,1fr)}.cm-owner-video img{width:76px;height:43px}
+@media(max-width:820px){.cm-owner-video{grid-template-columns:76px minmax(0,1fr)}
+ .cm-owner-actions{grid-column:2;justify-content:flex-start}.cm-owner-video img{width:76px;height:43px}
  .cm-video-form .cm-video-date-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
  .cm-video-form .cm-video-date-row input{max-width:none}
  .cm-owner-video button{grid-column:1/-1;justify-self:start;margin-top:2px}
@@ -1593,36 +1642,43 @@ html[data-admin-page="scroll"] .ad-main{place-items:start center;padding-block:8
    the editor that survives a closed tab. */
 
 /* 1. today ---------------------------------------------------------------- */
-/* «আজকের অগ্রগতি» — the numbers are a day's work, so they are quiet: one line,
-   then up to four small counts. Every count comes from a timestamp the Worker
-   stored; an empty day says so. */
-.ad-progress{margin:0 0 14px;padding:12px 15px;border-radius:13px;border:1px solid var(--ad-line);
- background:linear-gradient(180deg,rgba(34,211,166,.07),rgba(0,0,0,0))}
-.ad-progress-head{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--ad-text)}
-.ad-progress-rows{display:flex;flex-wrap:wrap;gap:6px 8px}
-.ad-progress-item{padding:4px 10px;border-radius:999px;border:1px solid var(--ad-line);
- font-size:11.5px;color:var(--ad-muted);background:rgba(255,255,255,.02)}
-.ad-progress-item[data-has="yes"]{border-color:rgba(34,211,166,.4);color:#c9ffee;background:rgba(34,211,166,.1)}
-.ad-progress-item b{font-size:13px;color:#fff}
-html[data-theme="light"] .ad-progress-item[data-has="yes"]{color:#0c5a45;background:rgba(34,211,166,.14)}
+/* Both halves live inside `.ad-day`, so neither draws its own card: a box inside
+   a box made the panel look like two stacked strips. The chips keep their tone —
+   it is the only colour that says which queue a number belongs to. */
+.ad-today{display:grid;gap:6px;min-width:0}
+.ad-today-loading{font-size:12px;color:var(--ad-muted)}
+.ad-today-item{display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:7px 11px;
+ border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.045);
+ color:var(--ad-text);font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer;
+ transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.ad-today-item:hover,.ad-today-item:focus-visible{border-color:rgba(245,184,28,.6);background:rgba(245,184,28,.11)}
+.ad-today-item:active{transform:translateY(1px)}
+.ad-today-item b{flex:none;min-width:24px;padding:2px 7px;border-radius:7px;text-align:center;
+ font-size:12.5px;font-weight:800;color:#0b2118;background:var(--ad-tone,var(--ad-gold));
+ font-variant-numeric:tabular-nums}
+.ad-today-item[data-tone="blue"]{--ad-tone:#7fc7ff}
+.ad-today-item[data-tone="purple"]{--ad-tone:#c7a6ff}
+.ad-today-item[data-tone="green"]{--ad-tone:#7ff0c4}
+.ad-today-item[data-tone="gold"]{--ad-tone:#ffd56a}
+.ad-today-item span{min-width:0;line-height:1.5}
+.ad-today-item.is-done{font-weight:500;color:var(--ad-muted);font-size:11.5px;min-height:0;padding:3px 0;
+ border:0;background:transparent}
+.ad-today-done{margin:0 0 2px;font-size:12px;font-weight:700;color:#7ff0c4}
+/* the day's own counts: a small grid, each cell a number and its name */
+.ad-progress{display:grid;gap:8px;min-width:0}
+.ad-progress-head{margin:0;font-size:11.5px;line-height:1.7;color:var(--ad-muted)}
+.ad-progress-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:7px}
+.ad-progress-item{display:grid;gap:1px;padding:8px 10px;border-radius:10px;
+ border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);
+ font-size:10.5px;line-height:1.5;color:var(--ad-muted)}
+.ad-progress-item[data-has="yes"]{border-color:rgba(34,211,166,.34);background:rgba(34,211,166,.09);color:#bfe9da}
+.ad-progress-item b{font-size:16px;font-weight:800;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+html[data-theme="light"] .ad-day .ad-today-item{background:#fff;border-color:#dcd7c8;color:#122530}
+html[data-theme="light"] .ad-progress{border-color:#dcd7c8}
+html[data-theme="light"] .ad-progress-item{background:#fff;border-color:#e4dfd0;color:#5a6b72}
+html[data-theme="light"] .ad-progress-item[data-has="yes"]{background:rgba(18,184,134,.12);border-color:rgba(15,127,112,.35);color:#0c5a45}
 html[data-theme="light"] .ad-progress-item b{color:#0b3a2f}
-.ad-today{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
- padding:12px 14px;border:1px solid var(--ad-line);border-radius:14px;
- background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012))}
-.ad-today-loading{font-size:12.5px;color:var(--ad-muted)}
-.ad-today-item{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
- border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--ad-text);
- font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:border-color .18s ease,background .18s ease}
-.ad-today-item:hover,.ad-today-item:focus-visible{border-color:var(--ad-gold);background:rgba(245,184,28,.1)}
-.ad-today-item b{font-size:13.5px;color:#ffd56a;font-variant-numeric:tabular-nums}
-.ad-today-item[data-tone="blue"] b{color:#7fc7ff}
-.ad-today-item[data-tone="purple"] b{color:#c7a6ff}
-.ad-today-item[data-tone="green"] b{color:#7ff0c4}
-.ad-today-item.is-done{font-weight:600;color:var(--ad-muted);font-size:12px;padding:6px 4px}
-.ad-today-done{margin:0;font-size:12.5px;font-weight:700;color:#7ff0c4}
-html[data-theme="light"] .ad-today{background:#fbf9f2;border-color:#e4dfd0}
-html[data-theme="light"] .ad-today-item{background:#fff;border-color:#e4dfd0;color:#122530}
-html[data-theme="light"] .ad-today-item b{color:#8a5a06}
+html[data-theme="light"] .ad-progress-head{color:#5a6b72}
 
 /* 2. find ----------------------------------------------------------------- */
 .ad-find{position:relative;margin-bottom:10px}
@@ -1684,6 +1740,46 @@ html[data-theme="light"] .cm-kv-row b{color:#122530}
 .ad-build-state[data-tone="warn"]::before{content:"⚠ "}
 html[data-theme="light"] .ad-build-state[data-tone="warn"]{color:#a2361f}
 html[data-theme="light"] .ad-build-state[data-tone="ok"]{color:#12603f}
+
+/* «প্রকাশের আগে» — quiet reminders, shown only when something is worth saying */
+.ad-checks{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:7px 0 0;font-size:10.5px;line-height:1.6}
+.ad-checks-label{color:var(--ad-muted)}
+.ad-check[data-ok="yes"]{color:#7ff0c4}
+.ad-check[data-ok="no"]{color:#ffc07f}
+html[data-theme="light"] .ad-check[data-ok="yes"]{color:#0c6b50}
+html[data-theme="light"] .ad-check[data-ok="no"]{color:#8a5a06}
+
+/* the phrase row: one press puts a line the owner writes every day into the box */
+.ad-phrases{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:8px 0 2px}
+.ad-phrases-label{font-size:10.5px;color:var(--ad-muted);margin-right:2px}
+.ad-phrase{min-height:26px;padding:3px 9px;border-radius:999px;border:1px solid var(--ad-line);
+ background:rgba(255,255,255,.03);color:var(--ad-muted);font:inherit;font-size:10.5px;font-weight:600;cursor:pointer;
+ transition:border-color .16s ease,color .16s ease,background .16s ease}
+.ad-phrase:hover,.ad-phrase:focus-visible{border-color:rgba(245,184,28,.5);color:#ffe6ad;background:rgba(245,184,28,.1)}
+html[data-theme="light"] .ad-phrase{background:#fff;color:#41535b;border-color:#e0dbcd}
+html[data-theme="light"] .ad-phrase:hover{color:#6b4a08;border-color:rgba(162,112,10,.45);background:rgba(162,112,10,.08)}
+
+/* «আগেও এসেছে» — a question that was answered before. Quiet, folded, and never
+   in the way of the answer box. */
+.ad-twins{margin:9px 0 0;padding:9px 11px;border-radius:11px;border:1px dashed rgba(246,196,83,.4);
+ background:rgba(246,196,83,.06)}
+.ad-twins-head{margin:0 0 6px;font-size:11.5px;font-weight:700;color:#ffd56a}
+.ad-twin{margin-top:6px}
+.ad-twin:first-of-type{margin-top:0}
+.ad-twin-open{display:flex;align-items:baseline;gap:8px;width:100%;padding:5px 0;border:0;background:none;
+ color:var(--ad-text);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.ad-twin-open:hover .ad-twin-q,.ad-twin-open:focus-visible .ad-twin-q{color:var(--ad-gold)}
+.ad-twin-q{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-twin-pct{flex:none;font-size:10.5px;font-weight:700;color:var(--ad-muted)}
+.ad-twin-a{margin:2px 0 6px;padding:8px 10px;border-radius:9px;background:rgba(0,0,0,.3);
+ font-size:11.5px;line-height:1.75;color:var(--ad-muted);white-space:pre-wrap;max-height:190px;overflow:auto}
+.ad-twin-use{padding:5px 10px;border-radius:8px;border:1px solid rgba(246,196,83,.45);
+ background:rgba(246,196,83,.12);color:#ffe6ad;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.ad-twin-use:hover,.ad-twin-use:focus-visible{border-color:var(--ad-gold)}
+html[data-theme="light"] .ad-twins{background:rgba(162,112,10,.07);border-color:rgba(162,112,10,.35)}
+html[data-theme="light"] .ad-twins-head{color:#6b4a08}
+html[data-theme="light"] .ad-twin-a{background:rgba(23,36,44,.05);color:#3d4f57}
+html[data-theme="light"] .ad-twin-use{color:#6b4a08;background:rgba(162,112,10,.1)}
 
 /* the owner's private note on a question ----------------------------------- */
 .ad-note{margin:8px 0 0}
@@ -1789,11 +1885,10 @@ html[data-theme="light"] .ad-link[aria-current="page"],html[data-theme="light"] 
  background:rgba(15,127,112,.14);color:#0b5f4d;border-color:rgba(15,127,112,.3)}
 html[data-theme="light"] .ad-who small{color:var(--ad-muted)}
 html[data-theme="light"] .ad-who{background:rgba(23,36,44,.03)}
-html[data-theme="light"] .ad-welcome,
 html[data-theme="light"] .cm-sync{background:linear-gradient(110deg,#eef4f1,#f7f3e6);border-color:rgba(15,127,112,.24);color:var(--ad-text)}
 html[data-theme="light"] .ad-welcome-kicker{color:#0f7f70}
-html[data-theme="light"] .ad-page[data-surface="green"] .admin-head::before,
-html[data-theme="light"] .ad-welcome::before{color:rgba(162,112,10,.12)}
+html[data-theme="light"] .ad-page[data-surface="green"] .admin-head::before{color:rgba(162,112,10,.12)}
+html[data-theme="light"] .ad-day{background:linear-gradient(110deg,#eef4f1,#f7f3e6);border-color:rgba(15,127,112,.24)}
 html[data-theme="light"] .ad-stat,html[data-theme="light"] .ad-panel,html[data-theme="light"] .admin-card,
 html[data-theme="light"] .ad-shortcut,html[data-theme="light"] .cm-lib-row,html[data-theme="light"] .cm-row,
 html[data-theme="light"] .cm-channel,html[data-theme="light"] .cm-video,html[data-theme="light"] .cm-owner-video,
@@ -1911,9 +2006,6 @@ html,body{max-width:100%;overflow-x:hidden}
  .ad-top-pill{max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .ad-bell,.ad-theme{width:38px;height:38px}
  .cm-view{padding:12px 12px 30px;gap:12px}
- .ad-welcome{padding:14px;gap:10px}
- .ad-welcome h1,.ad-welcome h2{font-size:17px}
- .ad-welcome p{font-size:12.5px}
  .ad-panel-head{padding:11px 12px;gap:8px}
  .ad-panel-head h2{font-size:13px}
  .ad-panel-head .ad-panel-hint{flex-basis:100%;margin-left:0;font-size:11px}
@@ -1928,7 +2020,6 @@ html,body{max-width:100%;overflow-x:hidden}
  .ad-btn,.ad-shortcut,.ad-own-actions button{min-height:42px}
  .cm-lib-row{padding:10px 11px;gap:9px}
  .cm-lib-total{font-size:17px}
- .ad-welcome .ad-welcome-stamp{display:none}
 }
 @media(max-width:400px){
  .cm-view{padding:10px 10px 28px}
@@ -2227,34 +2318,42 @@ html,body{max-width:100%;overflow-x:hidden}
 
 <!-- one line of confirmation; the way out lives in the rail, like every other
      entry, so nothing duplicates it here -->
-<div class="ad-unlocked" role="status">
-<span class="ad-stat-ic" aria-hidden="true" style="--ad-tone:var(--ad-green);width:34px;height:34px"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-<div><b>পরিচালক হিসেবে ঢুকেছেন</b><p>বাঁ দিকের তালিকা থেকে যে কোনো অংশ খুলুন — সব একই পাতায়।</p></div>
+<!-- এক চাপে ঢুকে যে লাইনটি আসে। প্রথমবার একবারই চোখে পড়ার দরকার; তারপর
+     নিজে থেকেই সরে যায় (data-seen), তাই জায়গা খালি করে কাজের তালিকা উপরে ওঠে। -->
+<div class="ad-unlocked" data-seen="no" role="status">
+<span class="ad-stat-ic" aria-hidden="true" style="--ad-tone:var(--ad-green);width:28px;height:28px"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+<p>পরিচালক হিসেবে ঢুকেছেন — বাঁ দিকের তালিকা থেকে যে কোনো অংশ, সব একই পাতায়।</p>
 </div>
 
 <div hidden id="admin-panel">
 
 <!-- ── overview ─────────────────────────────────────────────────────────── -->
 <section class="cm-view" id="cms-view-overview">
-<!-- «আজ কী করবেন» — one line, counted by the Worker, each row a link into the
-     section it is about; the console paints it after sign-in. -->
-<section class="ad-today" aria-label="আজকের কাজ" data-admin-today>
-<span class="ad-today-loading">আজকের কাজ দেখা হচ্ছে…</span>
-</section>
-
-<!-- «আজকের অগ্রগতি» — আজ কী কী সারা হয়েছে, শুধু সংরক্ষিত সময় থেকে গোনা।
-     কোনো আন্দাজের সংখ্যা নেই, দর্শকের পরিসংখ্যানও নেই। -->
-<section class="ad-progress" aria-label="আজকের অগ্রগতি" data-admin-progress>
-<p class="ad-progress-head">আজকের অগ্রগতি দেখা হচ্ছে…</p>
-</section>
-
-<section class="ad-welcome" aria-labelledby="console-welcome-title">
-<div>
-<p class="ad-welcome-kicker">DAWAH X · পরিচালক</p>
-<h2 id="console-welcome-title">আজকের কাজ</h2>
-<p>সত্যের জ্ঞান ছড়িয়ে দিন — কনটেন্ট, প্রশ্ন ও ভিডিওর হিসাব এক জায়গায়।</p>
+<!-- «আজকের কাজ» — একটাই প্যানেল, দুই কলাম: বাঁয়ে কী বাকি (Worker-এর গোনা,
+     প্রতিটি সারি নিজের বিভাগে নিয়ে যায়), ডানে আজ কী সেরে ফেলেছেন (শুধু
+     সংরক্ষিত সময় থেকে গোনা, দর্শক-সংখ্যা নেই)। আগে এ কথাই তিনবার লেখা ছিল
+     (হেডার কার্ড, আলাদা স্ট্রিপ, বড় হিরো) — এখন একবার। -->
+<section class="ad-day" aria-labelledby="ad-day-title">
+<div class="ad-day-head">
+<h2 id="ad-day-title">আজকের কাজ</h2>
+<span class="ad-day-date"><b data-cms-today>—</b><i data-cms-clock></i></span>
 </div>
-<div class="ad-welcome-date"><b data-cms-today>—</b><small data-cms-clock></small><small class="ad-welcome-stamp">সূচি হালনাগাদ <span data-cms-stamp>—</span></small></div>
+<div class="ad-day-grid">
+<div class="ad-day-col">
+<h3>বাকি আছে</h3>
+<div class="ad-today" data-admin-today>
+<span class="ad-today-loading">অপেক্ষমাণ কাজ দেখা হচ্ছে…</span>
+</div>
+</div>
+<div class="ad-day-col">
+<h3>আজ সেরে ফেলেছেন</h3>
+<div class="ad-progress" data-admin-progress>
+<p class="ad-progress-head">আজকের অগ্রগতি দেখা হচ্ছে…</p>
+</div>
+</div>
+</div>
+<div class="ad-week" data-admin-week></div>
+<footer class="ad-day-foot">সূচি হালনাগাদ <span data-cms-stamp>—</span></footer>
 </section>
 
 <section class="ad-stats" aria-label="পরিসংখ্যান">
