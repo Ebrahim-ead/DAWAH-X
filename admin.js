@@ -1496,6 +1496,69 @@
     }
   }
 
+  // The versions of one article, opened under its row. Each entry is read-only:
+  // this is a thing to look at and copy from, not a second editor — restoring an
+  // old body is done by taking the text into the editor, which is a save like any
+  // other and so keeps the version it replaces.
+  async function showOwnVersions(article, button, row) {
+    const existing = row.querySelector('.ad-own-versions-panel');
+    if (existing) {
+      existing.remove();
+      button.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    button.setAttribute('aria-expanded', 'true');
+    const panel = document.createElement('div');
+    panel.className = 'ad-own-versions-panel';
+    panel.setAttribute('role', 'status');
+    panel.setAttribute('aria-live', 'polite');
+    panel.textContent = 'পুরোনো সংস্করণ আনা হচ্ছে…';
+    row.appendChild(panel);
+    try {
+      const data = await call('/admin/own', { action: 'versions', id: article.id });
+      const list = Array.isArray(data.versions) ? data.versions : [];
+      panel.replaceChildren();
+      if (!list.length) {
+        panel.textContent = 'এখনও আগের কোনো সংস্করণ নেই — পরের বার সম্পাদনা করলেই আগের লেখাটি এখানে থাকবে।';
+        return;
+      }
+      const head = document.createElement('p');
+      head.className = 'ad-versions-head';
+      head.textContent = 'আগের ' + ownDigits(list.length) + 'টি সংস্করণ (নতুন আগে)';
+      panel.appendChild(head);
+      for (const version of list) {
+        const item = document.createElement('details');
+        item.className = 'ad-version';
+        const summary = document.createElement('summary');
+        const when0 = document.createElement('time');
+        when0.dateTime = version.at ? new Date(version.at * 1000).toISOString() : '';
+        when0.textContent = version.at ? when(version.at) : 'সময় অজানা';
+        summary.append(version.title || '(শিরোনামহীন)', document.createTextNode(' — '), when0);
+        const body = document.createElement('p');
+        body.className = 'ad-version-body';
+        body.textContent = version.body || '(খালি)';
+        const take = document.createElement('button');
+        take.type = 'button';
+        take.textContent = 'এই সংস্করণটি এডিটরে নিন';
+        take.addEventListener('click', () => {
+          const fields = ownFields();
+          const dirty = fields.title.trim() || fields.body.trim();
+          if (dirty && own.selected !== Number(article.id) && !window.confirm('এডিটরে এখন অন্য লেখা আছে — এই সংস্করণটি তার জায়গা নেবে। চালিয়ে যাবেন?')) return;
+          loadOwnIntoEditor(article);
+          if (ownTitleInput) ownTitleInput.value = version.title || '';
+          if (ownBody) ownBody.value = version.body || '';
+          refreshOwnPreview();
+          ownTitleInput?.focus();
+          sayOwn('আগের সংস্করণটি এডিটরে আছে — «প্রকাশ করুন» বা «খসড়া সংরক্ষণ» চাপলে তবেই কিছু বদলাবে।', 'ok');
+        });
+        item.append(summary, body, take);
+        panel.appendChild(item);
+      }
+    } catch (error) {
+      panel.textContent = ownErrorText(error.code);
+    }
+  }
+
   function renderOwnList() {
     if (!ownListEl) return;
     ownListEl.replaceChildren();
@@ -1566,6 +1629,16 @@
         archive.addEventListener('click', () => setOwnStatus(item, 'archived'));
         actions.appendChild(archive);
       }
+
+      // «আগের সংস্করণ দেখুন» — what this article said before the last save. The
+      // versions are only fetched when the button is pressed: twenty old bodies
+      // per article would otherwise ride along with every dashboard load.
+      const versions = document.createElement('button');
+      versions.type = 'button';
+      versions.className = 'ad-own-versions';
+      versions.textContent = 'আগের সংস্করণ';
+      versions.addEventListener('click', () => showOwnVersions(item, versions, row));
+      actions.appendChild(versions);
 
       const remove = document.createElement('button');
       remove.type = 'button';

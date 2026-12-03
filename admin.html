@@ -1115,6 +1115,20 @@ html[data-theme="light"] .ad-quick-list .ad-shortcut:not([data-tone]){background
 .ad-own-actions .danger{color:#ffb3a3;border-color:rgba(255,156,138,.3)}
 .ad-own-empty{margin:0;padding:18px;border:1px dashed var(--ad-line);border-radius:11px;color:var(--ad-muted);
  font-size:12.5px;text-align:center}
+/* আগের সংস্করণ — what the article said before the last save. Closed by default
+   (a <details> per version), because twenty old bodies open at once is noise. */
+.ad-own-versions-panel{grid-column:1/-1;margin-top:8px;padding:10px 12px;border:1px solid var(--ad-line);
+ border-radius:11px;background:rgba(255,255,255,.03);font-size:12.5px;color:var(--ad-muted)}
+.ad-versions-head{margin:0 0 6px;font-weight:700;color:var(--ad-text)}
+.ad-version{margin:6px 0;border-top:1px solid var(--ad-line);padding-top:6px}
+.ad-version summary{cursor:pointer;min-height:32px;color:var(--ad-text);font-weight:600}
+.ad-version-body{margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.18);
+ white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;line-height:1.7}
+.ad-version button{min-height:36px;padding:6px 12px;border:1px solid var(--ad-line);border-radius:8px;
+ background:transparent;color:var(--ad-text);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.ad-version button:hover{background:rgba(255,255,255,.06)}
+html[data-theme="light"] .ad-own-versions-panel{background:rgba(12,40,56,.03)}
+html[data-theme="light"] .ad-version-body{background:#fff}
 html[data-theme="light"] .ad-editor input,html[data-theme="light"] .ad-editor textarea{background:#fff}
 html[data-theme="light"] .ad-editor-bar,html[data-theme="light"] .ad-preview,html[data-theme="light"] .ad-own-item{background:rgba(12,40,56,.025)}
 html[data-theme="light"] .ad-preview-body code{background:rgba(12,40,56,.08)}

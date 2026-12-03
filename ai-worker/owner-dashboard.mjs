@@ -280,6 +280,9 @@ const BACKUP_TABLES = {
   submissions: 'SELECT id, name, title, body, created_at, status FROM submissions ORDER BY id',
   own_articles: 'SELECT id, title, kind, excerpt, body, source_url, created_at, updated_at, publish_at, status FROM own_articles ORDER BY id',
   own_events: 'SELECT id, article_id, action, created_at FROM own_events ORDER BY id',
+  // The kept versions of each article are part of what the site's writing is: a
+  // backup that lost them would lose the text a wrong edit replaced.
+  own_article_versions: 'SELECT id, article_id, title, body, status, created_at FROM own_article_versions ORDER BY id',
   owner_notes: 'SELECT question_id, note, updated_at FROM owner_notes ORDER BY question_id',
   videos: 'SELECT id, title, channel, published_at, added_at FROM videos ORDER BY added_at',
 };
