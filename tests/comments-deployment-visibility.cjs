@@ -60,6 +60,37 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
   const text = JSON.stringify(version);
   assert(!/ADMIN_PASSWORD|DATABASE|database_id|ALLOWED_ORIGINS|token/i.test(text), '/version exposes no configuration');
 
+  // 1b. The console reads /version with fetch(..., {mode:'cors'}), so the answer
+  //     must be readable to the browser: without the header it is discarded and
+  //     the diagnostics panel said «Worker-এ পৌঁছানো গেল না» about a healthy
+  //     deploy. The allow-listed origin is echoed; anyone else gets nothing.
+  const site = 'https://ebrahim-ead.github.io';
+  const reader = baseEnv();
+  reader.ALLOWED_ORIGINS = site;
+  let answer = await worker.fetch(req('/version', { headers: { Origin: site } }), reader);
+  assert.equal(answer.status, 200);
+  assert.equal(answer.headers.get('Access-Control-Allow-Origin'), site, '/version is readable from the site itself');
+  assert(answer.headers.get('Vary') === 'Origin', 'and it varies by origin, so a cache cannot replay one answer');
+  assert.equal((await answer.json()).build.length > 0, true, 'the JSON is still the build report');
+
+  answer = await worker.fetch(req('/version', { headers: { Origin: 'https://elsewhere.example' } }), reader);
+  assert.equal(answer.headers.get('Access-Control-Allow-Origin'), null, 'an origin that is not allowed gets no header');
+  answer = await worker.fetch(req('/version'), reader);
+  assert.equal(answer.status, 200, 'a plain tab still reads it with no Origin at all');
+  assert.equal(answer.headers.get('Access-Control-Allow-Origin'), null, 'and is not handed a header it did not ask for');
+
+  // A preflight is answered, and answered only for an allowed origin.
+  answer = await worker.fetch(req('/version', { method: 'OPTIONS', headers: { Origin: site, 'Access-Control-Request-Method': 'GET' } }), reader);
+  assert.equal(answer.status, 204, 'the preflight is answered');
+  assert.equal(answer.headers.get('Access-Control-Allow-Origin'), site);
+  assert(/GET/.test(answer.headers.get('Access-Control-Allow-Methods') || ''), 'and names the method');
+  answer = await worker.fetch(req('/version', { method: 'OPTIONS', headers: { Origin: 'https://elsewhere.example' } }), reader);
+  assert.equal(answer.headers.get('Access-Control-Allow-Origin'), null, 'a foreign preflight grants nothing');
+
+  // It stays a read: posting to it is refused.
+  answer = await worker.fetch(req('/version', { method: 'POST', headers: { Origin: site }, body: '{}' }), reader);
+  assert.equal(answer.status, 405, '/version accepts no body');
+
   // 2. The Origin gate still holds for everything else.
   res = await worker.fetch(req('/comments?article=0000150b28862a'), baseEnv());
   assert.equal(res.status, 403, 'a request with no Origin and no token is still refused');
@@ -144,5 +175,5 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
   assert(/d1 execute dawahx_comments --remote --file=ai-worker\/comments-schema\.sql/.test(setup), 'the guide shows the one schema command, for a fresh database');
   assert(/\/version/.test(setup), 'the setup guide explains how to prove a deployment');
 
-  console.log('deployment visibility: /version answers without Origin, the owner token survives an allow-list mistake without opening anything else, and every failure status maps to one honest sentence pass');
+  console.log('deployment visibility: /version answers without Origin and is readable from the allowed one, its preflight is answered, the owner token survives an allow-list mistake without opening anything else, and every failure status maps to one honest sentence pass');
 })();

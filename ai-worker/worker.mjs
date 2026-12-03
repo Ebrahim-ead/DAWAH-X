@@ -175,9 +175,22 @@ async function generateAnswer(ai,messages,limit,grounded){
 }
 
 
-function reply(body, status, origin, allowed) {
-  const headers = {'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'Vary':'Origin'};
+// Every JSON answer carries these, and so does /version: one place, so a route
+// cannot answer correctly and still be unreadable to the browser.
+function corsHeaders(origin, allowed, methods) {
+  const headers = {'Cache-Control':'no-store', 'Vary':'Origin'};
+  // Only an origin this deployment actually allows is echoed back; anything else
+  // gets no header at all, which is what the browser needs to refuse it.
   if (origin && allowed.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  if (methods) {
+    headers['Access-Control-Allow-Methods'] = methods;
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Dawahx-Token';
+    headers['Access-Control-Max-Age'] = '600';
+  }
+  return headers;
+}
+function reply(body, status, origin, allowed) {
+  const headers = {...corsHeaders(origin, allowed), 'Content-Type':'application/json; charset=utf-8'};
   return new Response(JSON.stringify(body), {status, headers});
 }
 function origins(env) { return (env.ALLOWED_ORIGINS || '').split(',').map(x=>x.trim()).filter(Boolean); }
@@ -457,7 +470,7 @@ const ROUTES = ['comments','submit-writing','questions','videos','new-videos','a
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-07-admin-shortcuts';
+const BUILD = '2026-12-08-version-cors';
 
 export default {
  async fetch(request, env, ctx) {
@@ -467,9 +480,21 @@ export default {
   // answer a manual check: without this route the owner only ever sees a 403 and
   // cannot tell a misconfigured allowlist from a deployment that never happened.
   // It exposes no data and no environment.
-  if (path==='/version') return new Response(JSON.stringify({ok:true, build:BUILD, routes:ROUTES}), {
-   status:200, headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'},
-  });
+  //
+  // The console reads this route with `fetch(..., {mode:'cors'})`, so it must
+  // carry the same CORS headers every other route carries — otherwise the browser
+  // discards a perfectly good 200 and the diagnostics panel reports
+  // «Worker-এ পৌঁছানো গেল না» while the Worker is answering. That false alarm is
+  // why the headers below are built in one place with `reply()`'s logic.
+  if (path==='/version') {
+   // A preflight for the plain GET is answered here too: browsers skip it for a
+   // simple request, but a cached or proxied tab may still send one.
+   if (request.method==='OPTIONS') return new Response(null, {status:204, headers:corsHeaders(origin, allowed, 'GET, OPTIONS')});
+   if (request.method!=='GET' && request.method!=='HEAD') return reply({error:'method'}, 405, origin, allowed);
+   return new Response(JSON.stringify({ok:true, build:BUILD, routes:ROUTES}), {
+    status:200, headers:{...corsHeaders(origin, allowed), 'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'},
+   });
+  }
   // The owner's own diagnostics are allowed past the gate so they can report
   // what this deployment is instead of only "Origin not allowed".
   // HTTP headers are byte strings, so a Bengali password cannot travel raw; the
