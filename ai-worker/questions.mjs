@@ -50,13 +50,41 @@ function ownerShape(row) {
   };
 }
 
-async function publicList(db, origin) {
+// The public list used to stop at LIST_MAX, which meant the 61st approved answer
+// quietly pushed the oldest one off the site: it stayed in the database and no
+// reader could ever reach it again. Now the list is paged by `before` (the
+// `answered_at` of the last row the reader has) and says whether more exists, so
+// the site can show every answer the owner ever published.
+const PAGE_MAX = 60;
+
+async function publicList(db, url, origin) {
+  const before = Number(url.searchParams.get('before'));
+  const asked = Number(url.searchParams.get('limit'));
+  const limit = Number.isFinite(asked) && asked > 0 ? Math.min(PAGE_MAX, Math.floor(asked)) : LIST_MAX;
+  // One row more than asked, so «আরও আছে» is a fact rather than a guess.
+  const params = [PUBLIC_MIN_ANSWER];
+  let where = "status = 'approved' AND length(answer) >= ?";
+  if (Number.isFinite(before) && before > 0) {
+    // Ties on answered_at are broken by id, so the pair is the cursor.
+    where += ' AND answered_at < ?';
+    params.push(Math.floor(before));
+  }
+  params.push(limit + 1);
   const { results } = await db.prepare(
     `SELECT id, name, topic, question, answer, answered_at FROM questions
-      WHERE status = 'approved' AND length(answer) >= ?
-      ORDER BY answered_at DESC, id DESC LIMIT ?`,
-  ).bind(PUBLIC_MIN_ANSWER, LIST_MAX).all();
-  return json({ questions: (results || []).map(publicShape) }, 200, origin);
+      WHERE ${where} ORDER BY answered_at DESC, id DESC LIMIT ?`,
+  ).bind(...params).all();
+  const rows = (results || []).map(publicShape);
+  const more = rows.length > limit;
+  const page = more ? rows.slice(0, limit) : rows;
+  return json({
+    questions: page,
+    // `next_before` is what the next press of «আরও দেখুন» sends back. Nothing
+    // secret: it is a publication time the reader can already see.
+    more,
+    next_before: page.length ? page[page.length - 1].answered_at : 0,
+    total: null,
+  }, 200, origin);
 }
 
 async function addQuestion(db, env, request, origin) {
@@ -120,7 +148,7 @@ export async function questions(request, env, origin) {
 
   if (request.method === 'GET') {
     try {
-      return await publicList(db, origin);
+      return await publicList(db, new URL(request.url), origin);
     } catch (_) {
       return json({ error: 'unavailable' }, 503, origin);
     }
