@@ -146,10 +146,14 @@
         questions: Array.isArray(data.questions) ? data.questions : [],
         writings: Array.isArray(data.submissions) ? data.submissions : [],
         counts: {
+          // The answer's own `counts` object is passed through whole: the strip
+          // needs `pending` (and the age of the oldest question) which live inside
+          // it, and rebuilding the object here dropped them.
           comments: Array.isArray(data.comments) ? data.comments.length : 0,
           questions: Number(data.counts && data.counts.questions) || 0,
           writings: Number(data.counts && data.counts.writings) || 0,
           drafts: Number(data.counts && data.counts.drafts) || 0,
+          ...(data.counts && typeof data.counts === 'object' ? { pending: data.counts.pending, published: data.counts.published } : {}),
         },
         own: Array.isArray(data.articles)
           ? { articles: data.articles, events: Array.isArray(data.events) ? data.events : [] }
@@ -341,6 +345,20 @@
     const info = document.createElement('p');
     info.className = 'admin-meta';
     info.textContent = meta;
+    // A comment belongs to an article, and the article is a public page with its
+    // own address. Handing that address to the card keeps the row's text honest
+    // (still one text node) and opens the page in a new tab, so the review list is
+    // not lost.
+    if (opts.link && opts.link.href) {
+      const open = document.createElement('a');
+      open.className = 'admin-meta-link';
+      open.href = opts.link.href;
+      open.target = '_blank';
+      open.rel = 'noopener';
+      open.textContent = opts.link.label;
+      info.appendChild(document.createTextNode(' · '));
+      info.appendChild(open);
+    }
     const body = document.createElement('p');
     body.className = 'admin-text';
     body.textContent = text;
@@ -357,6 +375,48 @@
     }
     wrap.append(head, info, body, row);
     return wrap;
+  }
+
+  // --- copy -----------------------------------------------------------------
+  // «কপি করুন» appears where the owner needs the text somewhere else: a reader's
+  // reply address, or an accepted article on its way to tools/manual/. The
+  // clipboard API needs a secure page and a live user gesture; when it is missing
+  // the text is still selected and the line says what to press, instead of
+  // pretending the copy happened.
+  async function copyText(text, target) {
+    const value = String(text || '');
+    if (!value.trim()) return false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+        say(target, 'কপি হয়েছে।', 'ok');
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const area = document.createElement('textarea');
+      area.value = value;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '-1000px';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand && document.execCommand('copy');
+      area.remove();
+      say(target, ok ? 'কপি হয়েছে।' : 'কপি করা যায়নি — লেখাটি নিজে বেছে নিন।', ok ? 'ok' : 'error');
+      return !!ok;
+    } catch (_) {
+      say(target, 'কপি করা যায়নি — লেখাটি নিজে বেছে নিন।', 'error');
+      return false;
+    }
+  }
+
+  // «৩ দিন অপেক্ষমাণ» — whole days since a question arrived, counted in Bengali.
+  // Nothing is shown under a day: an hour old is not «পুরোনো».
+  function waitedDays(at) {
+    const seconds = Number(at) || 0;
+    if (!seconds) return 0;
+    return Math.floor((Date.now() / 1000 - seconds) / 86400);
   }
 
   // --- undo -----------------------------------------------------------------
@@ -473,13 +533,54 @@
       return;
     }
     for (const item of comments) {
-      const meta = `${item.article || item.page || 'সাইটের পাতা'} · ${item.name || 'অতিথি'} · ${when(item.created_at)} · ${statusLabel(item.status)}`;
+      // Which page the comment sits on. A reader's key is a text key or a page
+      // name; only the two public shapes are turned into a link, so a stored value
+      // can never become an arbitrary address.
+      const key = String(item.article || item.page || '');
+      const where = /^[0-9a-f]{10,16}$/.test(key) ? { href: 'read.html?k=' + encodeURIComponent(key), label: 'যে লেখায় — খুলুন' }
+        : /^[a-z0-9-]{2,40}$/i.test(key) ? { href: encodeURIComponent(key) + '.html', label: 'যে পাতায় — খুলুন' } : null;
+      const meta = `${where ? key : (key || 'সাইটের পাতা')} · ${item.name || 'অতিথি'} · ${when(item.created_at)} · ${statusLabel(item.status)}`;
       listEl.appendChild(card(item.name || 'অতিথি', meta, item.body, [
         item.status !== 'approved' ? { label: 'অনুমোদন করুন', className: 'ok', run: () => setComment(item.id, 'approved', item.status) } : null,
         item.status !== 'rejected' ? { label: 'বাতিল করুন', className: 'no', run: () => setComment(item.id, 'rejected', item.status) } : null,
         { label: 'মুছুন', run: () => deleteComment(item.id) },
-      ], { id: item.id, pick: true }));
+      ], { id: item.id, pick: true, link: where }));
     }
+  }
+
+  // An accepted writing has to become a page, and the old way was: copy the text
+  // out, open tools/manual/, write a header by hand, run a script. That header is
+  // strict (it needs a source address that is already a card on the site), so a
+  // reader's own words usually could not go through it at all.
+  //
+  // The editor can publish a piece directly, so the button hands the writing to it
+  // instead: title, a first sentence as the introduction, the body, and the reader's
+  // own address in the source field if they gave one. Nothing is published by this
+  // press — it lands in the editor as an unsaved draft, and «প্রকাশ করুন» is still
+  // the owner's decision.
+  function writingToEditor(item) {
+    if (!ownEditor) return;
+    const body = String(item.body || '').replace(/\r/g, '').trim();
+    // A fresh article, so an unrelated one is not overwritten by accident.
+    if (ownDirty() && !window.confirm('এডিটরে যে লেখাটি এখন আছে তা মুছে যাবে। জমা লেখাটি সেখানে নিয়ে যাবেন?')) return;
+    loadOwnIntoEditor(null);
+    if (ownTitleInput) ownTitleInput.value = String(item.title || '').trim() || 'জমা পড়া লেখা';
+    if (ownKindInput) ownKindInput.value = String(item.section || '').trim() || 'পাঠকের লেখা';
+    // The introduction is the first sentence, trimmed — a real sentence from the
+    // writing, never a sentence written by this file.
+    const firstLine = body.split(/\n/).map((line) => line.trim()).find(Boolean) || '';
+    const sentence = (firstLine.match(/^[^।.!?]{20,140}[।.!?]/) || [firstLine.slice(0, 140)])[0];
+    if (ownExcerptInput) ownExcerptInput.value = sentence;
+    if (ownSourceInput) ownSourceInput.value = /^https?:\/\//i.test(String(item.source || '')) ? String(item.source).trim() : '';
+    if (ownBody) ownBody.value = body;
+    refreshOwnPreview();
+    // The tab's draft keeps it even if the page is closed before publishing.
+    window.DawahxDraft?.write({ title: ownTitleInput ? ownTitleInput.value : '', body, id: 0 });
+    // The editor lives in the «own» section; showing the panel is not enough, the
+    // section has to load too (goToSection does both).
+    goToSection('own');
+    ownTitleInput?.focus();
+    say(messageEl, 'জমা লেখাটি এডিটরে আছে — পড়ে ঠিক করে «প্রকাশ করুন» চাপুন।', 'ok');
   }
 
   function renderWritings(items) {
@@ -501,8 +602,10 @@
         item.status !== 'accepted' ? { label: 'গৃহীত', className: 'ok', run: () => setWriting(item.id, 'accepted', '', item.status) } : null,
         item.status !== 'rejected' ? { label: 'বাতিল', className: 'no', run: () => setWriting(item.id, 'rejected') } : null,
         { label: 'নোট লিখুন', run: () => { const note = prompt('এই জমার জন্য নিজের নোট (শুধু আপনি দেখবেন):', item.note || ''); if (note !== null) setWriting(item.id, item.status, note); } },
+        // Only a writing that has been accepted is waiting to become a file.
+        item.status === 'accepted' ? { label: 'এডিটরে নিয়ে যান', className: 'ok', run: () => writingToEditor(item) } : null,
       ];
-      listEl.appendChild(card(item.title, meta, item.body, actions));
+      listEl.appendChild(card(item.title, meta, item.body, actions, { id: item.id, pick: true }));
     }
   }
 
@@ -524,6 +627,48 @@
     field.maxLength = 8000;
     field.placeholder = 'সংক্ষিপ্ত, নির্ভুল উত্তর লিখুন। দুটি ফাঁকা লাইন দিলে নতুন অনুচ্ছেদ হবে।';
     field.value = item.answer || '';
+
+    // A half-written answer used to die with a closed tab. The draft lives in this
+    // tab (admin-draft.js), keyed by the question, and is offered under the box
+    // without ever replacing what is already typed there.
+    const draftKey = 'answer:' + item.id;
+    let draftTimer = 0;
+    let draftNote = null;
+    if (window.DawahxDraft) {
+      const saved = window.DawahxDraft.read(draftKey);
+      if (saved && saved.body.trim() && saved.body.trim() !== field.value.trim()) {
+        draftNote = document.createElement('div');
+        draftNote.className = 'ad-draft';
+        const text = document.createElement('span');
+        text.textContent = 'এই উত্তরটির অসমাপ্ত খসড়া আছে (' + window.DawahxDraft.age(saved.at) + ')';
+        const take = document.createElement('button');
+        take.type = 'button';
+        take.className = 'ad-draft-take';
+        take.textContent = 'ফিরিয়ে আনুন';
+        take.addEventListener('click', () => {
+          field.value = saved.body;
+          field.focus();
+          draftNote.remove();
+          draftNote = null;
+        });
+        const drop = document.createElement('button');
+        drop.type = 'button';
+        drop.className = 'ad-draft-drop';
+        drop.textContent = 'বাদ দিন';
+        drop.addEventListener('click', () => {
+          window.DawahxDraft?.clear(draftKey);
+          draftNote.remove();
+          draftNote = null;
+        });
+        draftNote.append(text, take, drop);
+      }
+    }
+    field.addEventListener('input', () => {
+      window.clearTimeout(draftTimer);
+      draftTimer = window.setTimeout(() => {
+        window.DawahxDraft?.write({ body: field.value, id: item.id }, draftKey);
+      }, 1000);
+    });
 
     // A small search beside the box: the owner's own language, drawn from the
     // article and question titles already on this page. It answers nothing by
@@ -602,7 +747,9 @@
 
     bar.appendChild(publish);
     if (unpublish) bar.appendChild(unpublish);
-    box.append(label, field, help, bar);
+    box.append(label, field);
+    if (draftNote) box.appendChild(draftNote);
+    box.append(help, bar);
     return box;
   }
 
@@ -614,6 +761,9 @@
     say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
     try {
       await call('/admin/questions', { action: 'answer', id, answer, status: next });
+      // The answer is in the Worker now: the tab's copy of it is only a safety net
+      // for an unsaved one, so it goes.
+      window.DawahxDraft?.clear('answer:' + id);
       say(messageEl, next === 'approved'
         ? 'উত্তর প্রকাশিত হয়েছে — এখনই ওয়েবসাইটে দেখা যাবে।'
         : 'প্রকাশ বন্ধ হয়েছে; ওয়েবসাইট থেকে প্রশ্নটি সরে গেছে।', 'ok');
@@ -659,7 +809,7 @@
       // the owner can reply, and the public route never returns it.
       const meta = [item.name || 'নামহীন', item.contact || 'যোগাযোগ দেওয়া হয়নি', item.topic, item.religion,
         'জমা: ' + when(item.created_at), statusLabel(item.status),
-        item.status === 'approved' ? 'প্রকাশিত: ' + when(item.answered_at) : '']
+        item.status === 'approved' && item.answered_at ? 'প্রকাশিত: ' + when(item.answered_at) : '']
         .filter(Boolean).join(' · ');
       // Named `entry`: `const card = card(...)` would reference the binding
       // before it is initialised and throw at runtime.
@@ -667,6 +817,29 @@
         item.status !== 'rejected' ? { label: 'বাতিল', className: 'no', run: () => setQuestionStatus(item.id, 'rejected', item.status) } : null,
         { label: 'প্রশ্নটি মুছুন', run: () => deleteQuestion(item.id) },
       ], { id: item.id, pick: true });
+      // «৩ দিন অপেক্ষমাণ»: a question nobody has answered for a week should look
+      // different from one that arrived this morning, without opening it.
+      const waiting = item.status === 'pending' ? waitedDays(item.created_at) : 0;
+      if (waiting >= 1) {
+        const chip = document.createElement('p');
+        chip.className = 'ad-wait';
+        chip.dataset.days = waiting >= 3 ? 'late' : 'soon';
+        chip.textContent = bnDigits(waiting) + ' দিন ধরে উত্তরহীন';
+        entry.appendChild(chip);
+      }
+      // The reply address is only useful if it can be used: one press puts it on
+      // the clipboard (nothing is written to the site).
+      if (item.contact) {
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'ad-copy';
+        copy.textContent = 'যোগাযোগ কপি করুন';
+        copy.addEventListener('click', () => copyText(item.contact, messageEl));
+        const row = document.createElement('div');
+        row.className = 'ad-copy-row';
+        row.appendChild(copy);
+        entry.appendChild(row);
+      }
       entry.appendChild(answerEditor(item));
       listEl.appendChild(entry);
     }
@@ -1286,8 +1459,8 @@
       row.append(tag, text);
       row.addEventListener('click', () => {
         box.hidden = true;
-        // one router, one call: 'manage' is the panel, the section is the kind
-        window.DawahxConsole?.show?.('manage', hit.section);
+        // The result's own section, loaded — not whatever list was on screen.
+        goToSection(hit.section);
       });
       box.appendChild(row);
     }
@@ -1307,6 +1480,72 @@
         findInput.blur();
       }
     });
+  }
+
+  // --- CSV ------------------------------------------------------------------
+  // A screen is a bad place to decide twenty messages. «CSV নামান» writes the list
+  // on screen to a file — the rows already in memory, no request — so the owner can
+  // read it offline, or hand it to someone. It is a plain file with a BOM so Excel
+  // and Google Sheets read the Bengali correctly, and every cell is quoted.
+  function csvCell(value) {
+    return '"' + String(value == null ? '' : value).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+  }
+
+  function csvFor(section) {
+    if (section === 'comments') {
+      const head = ['id', 'নাম', 'মন্তব্য', 'লেখা', 'অবস্থা', 'সময়'];
+      const rows = latest.comments.map((row) => [row.id, row.name, row.body, row.article, row.status,
+        row.created_at ? new Date(row.created_at * 1000).toISOString() : '']);
+      return [head, ...rows];
+    }
+    if (section === 'questions') {
+      const head = ['id', 'নাম', 'যোগাযোগ', 'বিষয়', 'প্রশ্ন', 'উত্তর', 'অবস্থা', 'জমা', 'উত্তর দেওয়া'];
+      const rows = latest.questions.map((row) => [row.id, row.name, row.contact, row.topic, row.question, row.answer,
+        row.status, row.created_at ? new Date(row.created_at * 1000).toISOString() : '',
+        row.answered_at ? new Date(row.answered_at * 1000).toISOString() : '']);
+      return [head, ...rows];
+    }
+    const head = ['id', 'নাম', 'শিরোনাম', 'লেখা', 'অবস্থা', 'জমা'];
+    const rows = latest.writings.map((row) => [row.id, row.name, row.title, row.body, row.status,
+      row.created_at ? new Date(row.created_at * 1000).toISOString() : '']);
+    return [head, ...rows];
+  }
+
+  function downloadCsv(section, button) {
+    const table = csvFor(section);
+    if (table.length < 2) {
+      say(messageEl, 'নামানোর মতো কিছু নেই — এই তালিকাটি খালি।', 'info');
+      return;
+    }
+    const text = '\ufeff' + table.map((line) => line.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    const stamp = new Date().toISOString().slice(0, 10);
+    const name = 'dawahx-' + section + '-' + stamp + '.csv';
+    try {
+      const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // The object URL is held by the download until it starts; releasing it at once
+      // cancels the download in some browsers.
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      say(messageEl, name + ' নামানো হয়েছে (' + bnDigits(table.length - 1) + 'টি সারি)।', 'ok');
+    } catch (_) {
+      say(messageEl, 'ফাইল তৈরি করা যায়নি।', 'error');
+    }
+    if (button) button.blur();
+  }
+
+  for (const button of document.querySelectorAll('[data-admin-csv]')) {
+    button.addEventListener('click', () => downloadCsv(currentSection(), button));
+  }
+
+  function currentSection() {
+    return ['comments', 'questions', 'writings'].includes(mode) ? mode : 'comments';
   }
 
   // --- bulk -----------------------------------------------------------------
@@ -1574,6 +1813,21 @@
   // Coming back to this page in the same tab should not mean typing the secret
   // again. The Worker still decides whether it is valid: if this copy is stale,
   // the first request answers 401 and the gate comes back.
+  // Opening a section from inside a list (a search result, a row of the daily
+  // strip). `DawahxConsole.show` only unhides the panel — it deliberately does not
+  // announce a section, because its other callers have already switched. These two
+  // callers have not, so they must switch first or the panel opens on the list that
+  // happened to be loaded before, which looks like the click did nothing.
+  function goToSection(kind) {
+    window.DawahxConsole?.show?.('manage', kind);
+    if (!FILTERS[kind]) return;
+    if (password) { openSection(kind); return; }
+    mode = kind;
+    status = 'pending';
+    syncSections();
+    renderFilters();
+  }
+
   // --- the «today» strip ------------------------------------------------------
   // One line at the top of the dashboard answering «what needs me now». Every
   // number is a count the Worker just returned; a row with nothing to do says so
@@ -1599,12 +1853,22 @@
       questions: known.questions,
       writings: known.writings,
       drafts: known.drafts,
+      // Kept through the copy above: the question row uses it to say how long the
+      // oldest one has waited.
+      oldestQuestion: known.oldestQuestion,
     };
     const idle = !Number(pending.comments) && !Number(pending.questions) && !Number(pending.writings) && !Number(pending.drafts);
     box.replaceChildren();
     const rows = [
       { key: 'comments', n: pending.comments, tone: 'blue', text: 'মন্তব্য অনুমোদনের অপেক্ষায়', ok: 'কোনো মন্তব্য অপেক্ষায় নেই' },
-      { key: 'questions', n: pending.questions, tone: 'purple', text: 'প্রশ্নের উত্তর হয়নি', ok: 'সব প্রশ্নের উত্তর দেওয়া' },
+      {
+        key: 'questions', n: pending.questions, tone: 'purple', ok: 'সব প্রশ্নের উত্তর দেওয়া',
+        // The Worker also returns when the oldest pending question arrived, so the
+        // strip can say how long it has waited instead of only how many there are.
+        text: pending.questions && waitedDays(pending.oldestQuestion) >= 1
+          ? 'প্রশ্নের উত্তর হয়নি (সবচেয়ে পুরোনো ' + bnDigits(waitedDays(pending.oldestQuestion)) + ' দিন)'
+          : 'প্রশ্নের উত্তর হয়নি',
+      },
       { key: 'writings', n: pending.writings, tone: 'green', text: 'জমা লেখা দেখা হয়নি', ok: 'জমা লেখা বাকি নেই' },
       { key: 'own', n: pending.drafts, tone: 'gold', text: 'খসড়া প্রকাশ হয়নি', ok: 'কোনো খসড়া নেই' },
     ];
@@ -1632,9 +1896,7 @@
       const text = document.createElement('span');
       text.textContent = row.text;
       button.append(badge, text);
-      button.addEventListener('click', () => {
-        window.DawahxConsole?.show?.('manage', row.key);
-      });
+      button.addEventListener('click', () => goToSection(row.key));
       box.appendChild(button);
     }
   }

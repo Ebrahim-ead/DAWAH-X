@@ -62,12 +62,20 @@ const shapeComment = (row) => ({
   status: String(row.status || 'pending'),
 });
 
+// `contact` is the reader's reply address; it is returned to this
+// password-protected route only, exactly as /admin/questions does. Leaving it out
+// here made the panel say «যোগাযোগ দেওয়া হয়নি» about a question that had one, and
+// dropped the published date of an answered question.
 const shapeQuestion = (row) => ({
   id: Number(row.id),
   name: String(row.name || ''),
+  contact: String(row.contact || ''),
+  topic: String(row.topic || ''),
+  religion: String(row.religion || ''),
   question: String(row.question || ''),
   answer: String(row.answer || ''),
   created_at: Number(row.created_at) || 0,
+  answered_at: Number(row.answered_at) || 0,
   status: String(row.status || 'pending'),
 });
 
@@ -112,7 +120,7 @@ export async function ownerDashboard(request, env, origin) {
       'SELECT id, name, body, article, created_at, status FROM comments WHERE status = ? ORDER BY created_at DESC LIMIT ?',
       commentStatus, LIST_MAX),
     rows(store,
-      'SELECT id, name, question, answer, created_at, status FROM questions WHERE status = ? ORDER BY created_at DESC LIMIT ?',
+      'SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status FROM questions WHERE status = ? ORDER BY created_at DESC LIMIT ?',
       questionStatus, LIST_MAX),
     rows(store,
       'SELECT id, name, title, body, created_at, status FROM submissions WHERE status = ? ORDER BY created_at DESC LIMIT ?',
@@ -151,6 +159,12 @@ export async function ownerDashboard(request, env, origin) {
     // An older deployment without the editor route simply has no articles.
   }
 
+  // «একটি প্রশ্ন ৯ দিন অপেক্ষায়» needs the age of the oldest pending one, and that
+  // is a different question from the page of rows on screen (which a filter may
+  // have narrowed to approved). One indexed read answers it.
+  const oldestPending = await rows(store,
+    'SELECT MIN(created_at) AS at FROM questions WHERE status = ?', 'pending');
+
   return json({
     ok: true,
     comments: comments.map(shapeComment),
@@ -171,6 +185,9 @@ export async function ownerDashboard(request, env, origin) {
         questions: pendingQuestions,
         writings: pendingWritings,
         drafts: articles.filter((row) => row && row.status === 'draft').length,
+        // 0 means «কিছু অপেক্ষায় নেই»; a real instant means «the oldest one has
+        // waited since then», which the strip turns into whole days.
+        oldestQuestion: Number(oldestPending[0] && oldestPending[0].at) || 0,
       },
     },
     shown: { comments: commentStatus, questions: questionStatus, writings: writingStatus },

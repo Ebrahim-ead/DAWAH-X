@@ -808,9 +808,18 @@
       const ms = Math.round(performance.now() - started);
       const data = await res.json().catch(() => null);
       add('Worker উত্তর', `${res.status} · ${ms}ms`, res.ok && data ? 'ok' : 'bad');
-      add('বিল্ড', (data && (data.build || data.version)) || '—');
-      add('রুট সংখ্যা', data && Array.isArray(data.routes) ? bn(data.routes.length) : '—');
-      add('নিজের লেখা রুট', data && Array.isArray(data.routes) && data.routes.includes('admin/own') ? 'যুক্ত' : 'পুরোনো ডিপ্লয়');
+      // A build name is a fixed string in the Worker's source, so it can lag behind
+      // the deploy that carries it (one deploy shipped new code under an old name).
+      // What actually proves «this is the build I just pushed» is the route list:
+      // the newest route in the console's own source must be in it.
+      const routes = data && Array.isArray(data.routes) ? data.routes : [];
+      const build = (data && (data.build || data.version)) || '—';
+      const NEWEST_ROUTE = 'owner/dashboard';
+      const fresh = routes.includes(NEWEST_ROUTE);
+      add('বিল্ড', build + (fresh ? ' · নতুন' : ' · পুরোনো নাম'), fresh ? 'ok' : 'warn');
+      add('রুট সংখ্যা', routes.length ? bn(routes.length) : '—');
+      add('সর্বশেষ রুট', fresh ? 'যুক্ত (' + NEWEST_ROUTE + ')' : 'নেই — নতুন ডিপ্লয় বাকি', fresh ? 'ok' : 'bad');
+      add('নিজের লেখা রুট', routes.includes('admin/own') ? 'যুক্ত' : 'পুরোনো ডিপ্লয়', routes.includes('admin/own') ? 'ok' : 'bad');
     } catch (_) {
       add('Worker উত্তর', 'পৌঁছানো যায়নি', 'bad');
     }

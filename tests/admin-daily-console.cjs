@@ -30,9 +30,12 @@ assert(/count\('comments', 'pending'\)/.test(worker)
   && /count\('questions', 'pending'\)/.test(worker)
   && /count\('submissions', 'pending'\)/.test(worker),
   'and counts them with COUNT(*), not by re-listing the rows');
-// A row of the strip opens the section it counts.
-assert(/DawahxConsole\?\.show\?\.\('manage', row\.key\)/.test(admin),
-  'a strip row opens its own section');
+// A row of the strip opens the section it counts — and loads it. Opening the panel
+// alone left whatever list was loaded before on screen, which looked like the click
+// did nothing (a real bug, fixed by goToSection).
+assert(/function goToSection/.test(admin), 'one helper switches the panel and the section together');
+assert(/goToSection\(row\.key\)/.test(admin), 'a strip row opens its own section');
+assert(/goToSection\(hit\.section\)/.test(admin), 'and so does a search result');
 assert(/আজকের হিসাব এখন পাওয়া যাচ্ছে না/.test(admin),
   'a dashboard without counts says so instead of painting zeros');
 
