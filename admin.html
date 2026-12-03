@@ -7,6 +7,13 @@
 <meta content="noindex,nofollow" name="robots"/>
 <meta content="DAWAH X পরিচালকের একক প্যানেল: কনটেন্টের হিসাব, ইউটিউবে ভিডিও যোগ, মন্তব্য ও প্রশ্নের অনুমোদন, জমা পড়া লেখা এবং নিজের লেখা প্রকাশ।" name="description"/>
 <meta content="#08151a" name="theme-color"/>
+<!-- One tap from the phone's home screen. It is a separate manifest from the
+     reader's: the name, the start page and the shortcuts all lead here, and the
+     console is never a shortcut on the reader's manifest. -->
+<link href="admin.webmanifest" rel="manifest"/>
+<link href="icon-192.png" rel="apple-touch-icon"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="পরিচালনা" name="apple-mobile-web-app-title"/>
 <script>/* এক পাতা, কোনো স্ক্রল নেই — the sign-in page is one screen.
   The card is measured before it is shown: if it fits the window it is pinned and
   the page cannot scroll at all (`overflow:clip`, so even a touchpad's rubber
@@ -1059,7 +1066,7 @@ html[data-theme="light"] .ad-quick-list .ad-shortcut:not([data-tone]){background
 .ad-editor-list-title{margin:18px 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ad-muted)}
 .ad-editor-list-title span{color:var(--ad-gold2)}
 .ad-own-list{display:grid;gap:8px}
-.ad-own-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 13px;
+.ad-own-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 13px;
  border:1px solid var(--ad-line2);border-radius:11px;background:rgba(255,255,255,.022)}
 .ad-own-item.is-current{border-color:rgba(245,184,28,.45);background:rgba(245,184,28,.07)}
 .ad-own-main{min-width:0;display:grid;gap:2px}
@@ -1081,8 +1088,10 @@ html[data-theme="light"] .ad-editor-bar,html[data-theme="light"] .ad-preview,htm
 html[data-theme="light"] .ad-preview-body code{background:rgba(12,40,56,.08)}
 @media(max-width:820px){
  .ad-field-row{grid-template-columns:minmax(0,1fr)}
- .ad-own-item{grid-template-columns:minmax(0,1fr)}
- .ad-own-actions{justify-content:flex-start}
+ /* the checkbox keeps its own column on a phone too; the words and the buttons
+    stack under it rather than squeezing the tick out of reach */
+ .ad-own-item{grid-template-columns:auto minmax(0,1fr)}
+ .ad-own-item .ad-own-actions{grid-column:2;justify-content:flex-start}
  .ad-editor-actions{margin-left:0;width:100%}
  .ad-editor-actions .ad-btn{flex:1 1 auto}
  .ad-editor textarea{min-height:220px}
@@ -1584,6 +1593,19 @@ html[data-admin-page="scroll"] .ad-main{place-items:start center;padding-block:8
    the editor that survives a closed tab. */
 
 /* 1. today ---------------------------------------------------------------- */
+/* «আজকের অগ্রগতি» — the numbers are a day's work, so they are quiet: one line,
+   then up to four small counts. Every count comes from a timestamp the Worker
+   stored; an empty day says so. */
+.ad-progress{margin:0 0 14px;padding:12px 15px;border-radius:13px;border:1px solid var(--ad-line);
+ background:linear-gradient(180deg,rgba(34,211,166,.07),rgba(0,0,0,0))}
+.ad-progress-head{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--ad-text)}
+.ad-progress-rows{display:flex;flex-wrap:wrap;gap:6px 8px}
+.ad-progress-item{padding:4px 10px;border-radius:999px;border:1px solid var(--ad-line);
+ font-size:11.5px;color:var(--ad-muted);background:rgba(255,255,255,.02)}
+.ad-progress-item[data-has="yes"]{border-color:rgba(34,211,166,.4);color:#c9ffee;background:rgba(34,211,166,.1)}
+.ad-progress-item b{font-size:13px;color:#fff}
+html[data-theme="light"] .ad-progress-item[data-has="yes"]{color:#0c5a45;background:rgba(34,211,166,.14)}
+html[data-theme="light"] .ad-progress-item b{color:#0b3a2f}
 .ad-today{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
  padding:12px 14px;border:1px solid var(--ad-line);border-radius:14px;
  background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012))}
@@ -1653,6 +1675,48 @@ html[data-theme="light"] .ad-undo{background:#f1faf5;border-color:#b8e6d2;color:
 .cm-kv-row[data-tone="warn"] b{color:#ffb4a2}
 html[data-theme="light"] .cm-kv-row{border-bottom-color:#eae4d4;color:#4a5a62}
 html[data-theme="light"] .cm-kv-row b{color:#122530}
+
+/* «সাইট বানানো হয়েছে?» — one sentence, two tones ---------------------------- */
+.ad-build{margin:0 0 8px;font-size:11.5px;min-height:16px}
+.ad-build-state{display:inline-flex;align-items:center;gap:6px;color:var(--ad-muted)}
+.ad-build-state[data-tone="warn"]{color:#ffb4a2}
+.ad-build-state[data-tone="ok"]{color:#7ff0c4}
+.ad-build-state[data-tone="warn"]::before{content:"⚠ "}
+html[data-theme="light"] .ad-build-state[data-tone="warn"]{color:#a2361f}
+html[data-theme="light"] .ad-build-state[data-tone="ok"]{color:#12603f}
+
+/* the owner's private note on a question ----------------------------------- */
+.ad-note{margin:8px 0 0}
+.ad-note-toggle{padding:5px 10px;border-radius:8px;border:1px dashed var(--ad-line);background:transparent;
+ color:var(--ad-muted);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;max-width:100%;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-note-toggle[data-has="yes"]{border-style:solid;border-color:rgba(246,196,83,.45);color:#ffe6ad}
+.ad-note-toggle:hover,.ad-note-toggle:focus-visible{border-color:var(--ad-gold)}
+.ad-note-box{margin-top:7px}
+.ad-note-field{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;border:1px solid var(--ad-line);
+ background:rgba(3,12,11,.5);color:var(--ad-text);font:inherit;font-size:12.5px;resize:vertical}
+.ad-note-field:focus-visible{outline:2px solid var(--ad-gold);outline-offset:1px}
+.ad-note-row{display:flex;gap:8px;margin-top:6px}
+.ad-note-save,.ad-note-clear{padding:6px 12px;border-radius:8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.ad-note-save{border:1px solid rgba(34,211,166,.5);background:rgba(34,211,166,.12);color:#c8ffee}
+.ad-note-clear{border:1px solid var(--ad-line);background:transparent;color:var(--ad-muted)}
+html[data-theme="light"] .ad-note-field{background:#fff;color:#122530}
+html[data-theme="light"] .ad-note-toggle[data-has="yes"]{color:#6b4a08;border-color:rgba(162,112,10,.5)}
+
+/* the editor's history: a short list, opened on demand ---------------------- */
+.ad-history-toggle{margin-inline-start:auto;padding:4px 10px;border-radius:8px;border:1px solid var(--ad-line);
+ background:transparent;color:var(--ad-muted);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.ad-history-toggle[aria-expanded="true"]{border-color:var(--ad-gold);color:#ffd56a}
+.ad-history-toggle:hover,.ad-history-toggle:focus-visible{border-color:var(--ad-gold)}
+.ad-history{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:0;max-height:240px;overflow:auto}
+.ad-history-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 2px;
+ border-bottom:1px solid rgba(255,255,255,.06);font-size:11.5px}
+.ad-history-row:last-child{border-bottom:0}
+.ad-history-what{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ad-text)}
+.ad-history-when{flex:none;color:var(--ad-muted);font-variant-numeric:tabular-nums}
+.ad-history-empty{margin:6px 0 0;font-size:11.5px;color:var(--ad-muted)}
+html[data-theme="light"] .ad-history-row{border-bottom-color:#eae4d4}
+html[data-theme="light"] .ad-history-what{color:#122530}
 
 /* the list's own toolbar: filter chips on the left, the file button on the right */
 .ad-list-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
@@ -2178,6 +2242,12 @@ html,body{max-width:100%;overflow-x:hidden}
 <span class="ad-today-loading">আজকের কাজ দেখা হচ্ছে…</span>
 </section>
 
+<!-- «আজকের অগ্রগতি» — আজ কী কী সারা হয়েছে, শুধু সংরক্ষিত সময় থেকে গোনা।
+     কোনো আন্দাজের সংখ্যা নেই, দর্শকের পরিসংখ্যানও নেই। -->
+<section class="ad-progress" aria-label="আজকের অগ্রগতি" data-admin-progress>
+<p class="ad-progress-head">আজকের অগ্রগতি দেখা হচ্ছে…</p>
+</section>
+
 <section class="ad-welcome" aria-labelledby="console-welcome-title">
 <div>
 <p class="ad-welcome-kicker">DAWAH X · পরিচালক</p>
@@ -2384,6 +2454,7 @@ html,body{max-width:100%;overflow-x:hidden}
      from the rows already loaded, so it costs no request. -->
 <button class="ad-csv" type="button" data-admin-csv>CSV নামান</button>
 </div>
+<p class="ad-build" data-admin-build role="status" aria-live="polite"></p>
 <p class="cm-count">এই তালিকায় <b data-admin-count="visible">—</b></p>
 <div id="admin-list"></div>
 <div class="ad-undo" data-admin-undo role="status" hidden></div>
@@ -2451,8 +2522,20 @@ html,body{max-width:100%;overflow-x:hidden}
 </details>
 </form>
 
-<h3 class="ad-editor-list-title">সংরক্ষিত লেখা <span data-own-total></span></h3>
+<h3 class="ad-editor-list-title">সংরক্ষিত লেখা <span data-own-total></span>
+<!-- The history the Worker was already sending: what was saved, published or
+     withdrawn, newest first. Painted by the console from the same answer. -->
+<button class="ad-csv" type="button" data-admin-csv>CSV নামান</button>
+<button class="ad-history-toggle" type="button" data-own-history-toggle aria-expanded="false">ইতিহাস</button></h3>
+<div class="ad-bulk ad-own-bulk" data-own-bulk hidden>
+<span class="ad-bulk-count" data-own-bulk-count></span>
+<button type="button" data-own-bulk-do="published">সব প্রকাশ</button>
+<button type="button" data-own-bulk-do="draft">সব প্রত্যাহার</button>
+<button type="button" data-own-bulk-do="archived">সব সংরক্ষণ</button>
+<button type="button" data-own-bulk-clear>বাছাই বাতিল</button>
+</div>
 <div class="ad-own-list" data-own-list></div>
+<ul class="ad-history" data-own-history hidden></ul>
 </div>
 </section>
 </section>

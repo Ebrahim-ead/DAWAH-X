@@ -127,6 +127,14 @@ export async function ownerDashboard(request, env, origin) {
       writingStatus, LIST_MAX),
   ]);
 
+  // The owner's private note on each listed question. One extra read on an
+  // indexed table; it belongs to the same request so a card never paints with a
+  // note missing and then fills itself in a second later.
+  // `rows` already treats a missing table as an empty list, so a database created
+  // before this one simply has no notes yet.
+  const notes = await rows(store, 'SELECT question_id, note, updated_at FROM owner_notes');
+  const noteById = new Map(notes.map((row) => [Number(row.question_id), row]));
+
   // The «today» strip needs the pending numbers whatever filters are on screen:
   // counts are cheap (`COUNT(*)` on an indexed status) and the alternatives are a
   // second request or a stale badge.
@@ -168,7 +176,10 @@ export async function ownerDashboard(request, env, origin) {
   return json({
     ok: true,
     comments: comments.map(shapeComment),
-    questions: questions.map(shapeQuestion),
+    questions: questions.map((row) => {
+      const note = noteById.get(Number(row.id)) || {};
+      return Object.assign(shapeQuestion(row), { note: String(note.note || ''), note_at: Number(note.updated_at) || 0 });
+    }),
     submissions: writings.map(shapeWriting),
     articles,
     events,

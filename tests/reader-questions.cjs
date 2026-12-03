@@ -27,6 +27,8 @@ const source = common + '\n' + fs.readFileSync(path.join(root, 'ai-worker/questi
 // throws on anything else so a changed query cannot pass unnoticed.
 function makeDb() {
   const rows = [];
+  // প্রশ্নপ্রতি পরিচালকের নিজের নোট, আলাদা টেবিলে (owner_notes)।
+  const notes = new Map();
   let nextId = 1;
   const prepare = sql => {
     const text = sql.replace(/\s+/g, ' ').trim();
@@ -51,6 +53,15 @@ function makeDb() {
           if (row) row.status = status;
           return { success: true };
         }
+        if (/^INSERT INTO owner_notes/i.test(text)) {
+          const [question_id, note, updated_at] = args;
+          notes.set(Number(question_id), { question_id: Number(question_id), note, updated_at });
+          return { success: true };
+        }
+        if (/^DELETE FROM owner_notes/i.test(text)) {
+          notes.delete(Number(args[0]));
+          return { success: true };
+        }
         if (/^DELETE FROM questions/i.test(text)) {
           const i = rows.findIndex(r => r.id === Number(args[0]));
           if (i >= 0) rows.splice(i, 1);
@@ -59,6 +70,9 @@ function makeDb() {
         throw Error('unexpected statement: ' + text.slice(0, 60));
       },
       async all() {
+        if (/^SELECT question_id, note, updated_at FROM owner_notes/i.test(text)) {
+          return { results: [...notes.values()] };
+        }
         if (/^SELECT id FROM questions WHERE ip_hash/i.test(text)) {
           const [hash, question, since] = args;
           return { results: rows.filter(r => r.ip_hash === hash && r.question === question && r.created_at > since) };
@@ -81,7 +95,7 @@ function makeDb() {
     };
     return statement;
   };
-  return { rows, prepare };
+  return { rows, notes, prepare };
 }
 
 const sandbox = {
@@ -244,5 +258,38 @@ const call = async (fn, req, env) => {
   assert.equal(again.data.duplicate, true);
   assert.equal(db.rows.length, 2);
 
-  console.log('reader questions: stored pending, private until answered, published on approval with the name and without the contact, withdrawable, and password-gated');
+  // ---- the owner's own note on a question -------------------------------
+  const noteWritten = await call(reviewQuestions, request('/admin/questions', {
+    method: 'POST', body: { password: 'disposable-secret', action: 'note', id, note: 'উত্তর খুঁজছি — তিরমিযী দেখতে হবে' },
+  }), env);
+  assert.equal(noteWritten.status, 200, 'a note can be written on an answered question');
+  let noted = await call(reviewQuestions, request('/admin/questions', {
+    // It was withdrawn above, so it is listed under `pending` — the note travels
+    // with the row whatever its status.
+    method: 'POST', body: { password: 'disposable-secret', action: 'list', status: 'pending' },
+  }), env);
+  const notedRow = noted.data.questions.find((row) => row.id === id);
+  assert(notedRow, 'the question is listed under its own status');
+  assert.equal(notedRow.note, 'উত্তর খুঁজছি — তিরমিযী দেখতে হবে', 'and it comes back with the row');
+  assert(notedRow.note_at > 0, 'with the moment it was written');
+  // It is the owner's: the reader's route never carries it.
+  const publicAfterNote = await call(questions, request('/questions'), env);
+  assert.equal(JSON.stringify(publicAfterNote.data).includes('তিরমিযী'), false, 'a note never reaches the reader');
+
+  // An empty note clears it rather than storing a blank row.
+  const cleared = await call(reviewQuestions, request('/admin/questions', {
+    method: 'POST', body: { password: 'disposable-secret', action: 'note', id, note: '   ' },
+  }), env);
+  assert.equal(cleared.status, 200);
+  assert.equal(db.notes.size, 0, 'an emptied note is deleted, not kept as blank text');
+
+  await call(reviewQuestions, request('/admin/questions', {
+    method: 'POST', body: { password: 'disposable-secret', action: 'note', id, note: 'আবার লিখলাম' },
+  }), env);
+  await call(reviewQuestions, request('/admin/questions', {
+    method: 'POST', body: { password: 'disposable-secret', action: 'delete', id },
+  }), env);
+  assert.equal(db.notes.size, 0, 'deleting the question takes its note with it');
+
+  console.log('reader questions: stored pending, private until answered, published on approval with the name and without the contact, withdrawable, and password-gated, and the owner\'s note on a question stays the owner\'s');
 })().catch(error => { console.error(error); process.exitCode = 1; });

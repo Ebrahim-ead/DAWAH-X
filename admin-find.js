@@ -23,6 +23,10 @@
     questions: { label: 'প্রশ্ন', fields: ['name', 'question', 'answer'] },
     writings: { label: 'জমা লেখা', fields: ['name', 'title', 'body'] },
     own: { label: 'নিজের লেখা', fields: ['title', 'excerpt', 'body'] },
+    // The site itself, from the index the page already loads: a text or a video the
+    // owner wants to cite in an answer. These carry a link instead of an id.
+    texts: { label: 'সাইটের লেখা', fields: ['title', 'kind'] },
+    videos: { label: 'ভিডিও', fields: ['title', 'channel'] },
   };
 
   // What a Bengali reader types and what the text holds differ by these marks: a
@@ -49,7 +53,10 @@
     for (const section of Object.keys(SECTIONS)) {
       const list = Array.isArray(rows && rows[section]) ? rows[section] : [];
       for (const row of list) {
-        if (!row || row.id == null) continue;
+        if (!row) continue;
+        // A console row is identified by its id; a site row by its link. Anything
+        // with neither could not be acted on, so it is not indexed.
+        if (row.id == null && !row.href) continue;
         const fields = SECTIONS[section].fields;
         const haystack = fold(fields.map((field) => row[field]).filter(Boolean).join(' \u0001 '));
         if (!haystack) continue;
@@ -60,6 +67,7 @@
           body: String(row.body || row.question || row.answer || row.excerpt || '').slice(0, 160),
           at: Number(row.created_at || row.updated_at) || 0,
           status: String(row.status || ''),
+          href: String(row.href || ''),
           haystack,
         });
       }

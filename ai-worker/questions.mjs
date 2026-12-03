@@ -12,6 +12,7 @@
 // The reader's contact (e-mail or phone) is used only to reply: it is returned
 // to the password-protected review route and never to a public caller.
 import {json, preflight, readJson, withinLimit, hashedIp, cleanText, looksLikeSpam} from './feedback-common.mjs';
+import {ensureTables} from './ensure-tables.mjs';
 
 const QUESTION_MAX = 4000;
 const ANSWER_MAX = 8000;
@@ -151,9 +152,18 @@ export async function reviewQuestions(request, env, origin) {
   for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
   if (diff) return json({ error: 'incorrect' }, 401, origin);
 
+  // The owner's notes table is created on first use, like every other table this
+  // panel needs — no terminal step. Guarded by `typeof` so the module still runs
+  // where it is loaded without its neighbours (the regression test does that).
+  if (typeof ensureTables === 'function') await ensureTables(db);
+
   try {
     if (input.action === 'list') {
       const status = ['pending', 'approved', 'rejected'].includes(input.status) ? input.status : 'pending';
+      // A note is the owner's own working text; it never reaches the public route.
+      const notes = await db.prepare('SELECT question_id, note, updated_at FROM owner_notes')
+        .all().then(({ results }) => results || []).catch(() => []);
+      const noteById = new Map(notes.map((row) => [Number(row.question_id), row]));
       const { results } = await db.prepare(
         `SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status
            FROM questions WHERE status = ? ORDER BY created_at ASC, id ASC LIMIT 200`,
@@ -163,6 +173,8 @@ export async function reviewQuestions(request, env, origin) {
         // Older rows, or a row written before an answer existed, are still
         // readable: the browser never receives undefined.
         answer: String(r.answer || ''),
+        note: String((noteById.get(Number(r.id)) || {}).note || ''),
+        note_at: Number((noteById.get(Number(r.id)) || {}).updated_at) || 0,
       })) }, 200, origin);
     }
     // One call publishes an answer: the text and the decision travel together so
@@ -193,10 +205,27 @@ export async function reviewQuestions(request, env, origin) {
       await db.prepare(`UPDATE questions SET status = ? WHERE id = ?`).bind(status, id).run();
       return json({ ok: true }, 200, origin);
     }
+    if (input.action === 'note') {
+      const id = Number(input.id);
+      const note = cleanText(input.note, 1000);
+      if (!Number.isInteger(id) || id <= 0) return json({ error: 'invalid' }, 400, origin);
+      const now = Math.floor(Date.now() / 1000);
+      if (!note) await db.prepare('DELETE FROM owner_notes WHERE question_id = ?').bind(id).run();
+      else {
+        await db.prepare(
+          `INSERT INTO owner_notes (question_id, note, updated_at) VALUES (?, ?, ?)
+             ON CONFLICT(question_id) DO UPDATE SET note = excluded.note, updated_at = excluded.updated_at`,
+        ).bind(id, note, now).run();
+      }
+      return json({ ok: true, note }, 200, origin);
+    }
     if (input.action === 'delete') {
       const id = Number(input.id);
       if (!Number.isInteger(id) || id <= 0) return json({ error: 'invalid' }, 400, origin);
       await db.prepare(`DELETE FROM questions WHERE id = ?`).bind(id).run();
+      // The note belonged to that question; leaving it would attach the owner's
+      // text to whatever row reuses the id.
+      await db.prepare('DELETE FROM owner_notes WHERE question_id = ?').bind(id).run().catch(() => {});
       return json({ ok: true }, 200, origin);
     }
     return json({ error: 'invalid_action' }, 400, origin);
