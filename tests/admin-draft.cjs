@@ -6,8 +6,9 @@
 // promises this file holds:
 //
 //   1. a draft is written and read back exactly, title and body;
-//   2. it lives in sessionStorage only — the same life as the password, gone when
-//      the tab closes, never in localStorage where it would outlive the session;
+//   2. it lives in both storages — the tab's own copy and the one that survives the
+//      tab closing — but the password never does: a draft is text, and text is what
+//      the owner would otherwise lose to an accidental close;
 //   3. it expires: text older than twelve hours is not offered back;
 //   4. clearing means clearing — an empty write removes the key;
 //   5. the age is said in Bengali words («২ মিনিট আগে»), not a bare timestamp.
@@ -18,9 +19,12 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'admin-draft.js'), 'utf8');
-// The header explains the choice; the code must not carry it out.
-assert(!/localStorage\s*\./.test(source), 'the draft never leaves the tab (no localStorage use)');
-assert(/sessionStorage/.test(source), 'the draft uses the tab\'s own storage');
+// The text outlives the tab; the password does not, and nothing here may reach for
+// it. Both storages are used on purpose — a closed tab takes sessionStorage with it.
+assert(/localStorage/.test(source), 'the draft survives a closed tab');
+assert(/sessionStorage/.test(source), 'and is still read from this tab first');
+assert(!/dawahx-admin-session|ADMIN_PASSWORD|password/i.test(source),
+  'the draft module never touches the password');
 
 // A storage shaped like the browser's, and nothing else: the module must not need
 // a real window to do its work.
@@ -35,10 +39,12 @@ function storage() {
 }
 
 const store = storage();
+const longStore = storage(); // the copy that would outlive the tab
 let now = 1764000000000;
 const sandbox = {
   window: {},
   sessionStorage: store,
+  localStorage: longStore,
   Intl,
   Date: class extends Date { static now() { return now; } },
   JSON,
@@ -64,9 +70,10 @@ assert.equal(read.id, 5, 'the article it belongs to travels with it');
 assert(Draft.pending, 'the module can say whether a draft is waiting');
 
 // --- 2. it is in this tab only ----------------------------------------------
-assert.equal(store.map.size, 1, 'exactly one key is stored');
+assert.equal(store.map.size, 1, 'exactly one key in the tab');
 const key = [...store.map.keys()][0];
 assert(/dawahx-own-draft/.test(key), 'the key names what it holds (' + key + ')');
+assert.equal(longStore.map.get(key), store.map.get(key), 'and the same text is in the longer-lived storage');
 
 // --- 3. the age, in Bengali --------------------------------------------------
 assert.equal(Draft.age(read.at), 'এইমাত্র', 'a draft just written says so');
@@ -86,6 +93,7 @@ assert(Draft.read(), 'a fresh draft is held again');
 Draft.write({ title: '   ', body: '   ' });
 assert.equal(Draft.read(), null, 'writing nothing removes the draft instead of storing blanks');
 assert.equal(store.map.size, 0, 'the key is gone, not left empty');
+assert.equal(longStore.map.size, 0, 'in both storages');
 
 Draft.write({ title: 'খসড়া', body: 'পাঠ' });
 Draft.clear();
@@ -115,4 +123,4 @@ assert(html.indexOf('admin-draft.js') < html.indexOf('src="admin.js"'),
   'the draft module is registered before admin.js uses it');
 assert(/data-admin-draft/.test(html), 'the page has the line that offers the draft');
 
-console.log('admin draft: a draft is written and read back, lives in this tab only, expires after twelve hours, an empty write clears it, and the console offers it back pass');
+console.log('admin draft: a draft is written and read back, lives in both storages and still reads the tab\'s copy first, expires after twelve hours, an empty write clears it, and the console offers it back pass');

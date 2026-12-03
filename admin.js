@@ -43,8 +43,20 @@
     return Number.isFinite(at) && at > 0 ? timeFormat.format(new Date(at)) : '';
   };
 
+  // Every status line in the console goes through here, so this is the one place
+  // that can add the truth the browser already knows: with no connection, «আবার
+  // চেষ্টা করুন» is advice that cannot work, and the owner would press it five
+  // times before guessing why. `navigator.onLine` is a hint, not a promise (a
+  // connected machine can still be offline), so it only ever adds a sentence and
+  // never replaces the one the failing request wrote.
+  const OFFLINE = 'ইন্টারনেট সংযোগ নেই বলে মনে হচ্ছে — সংযোগ ফিরলে আবার চেষ্টা করুন।';
+
   function say(target, text, tone) {
     if (!target) return;
+    if (text && tone === 'error' && navigator.onLine === false) {
+      // `includes` keeps a sentence that already says so from being said twice.
+      if (!text.includes('ইন্টারনেট সংযোগ নেই')) text = text + ' ' + OFFLINE;
+    }
     target.textContent = text || '';
     target.dataset.tone = tone || '';
     // Re-run the entrance animation so a repeated message still reads as new.
@@ -683,6 +695,22 @@
   // `closeOn401()` drops the secret; the strip must not keep showing yesterday's
   // numbers under a locked page.
   document.addEventListener('dawahx:locked', () => { lastCounts = null; });
+
+  // The connection coming back is the moment «আবার চেষ্টা করুন» becomes true, so
+  // the console says so itself and re-reads the list that failed, once.
+  window.addEventListener('online', async () => {
+    if (!password) return;
+    say(messageEl, 'সংযোগ ফিরেছে — তালিকা আবার পড়া হচ্ছে…', 'info');
+    // Said after the reload, because load() clears the line when it succeeds and a
+    // «সংযোগ ফিরেছে» that vanished in the same second reads as if nothing happened.
+    try { await load(); } finally {
+      if (navigator.onLine !== false) say(messageEl, 'সংযোগ ফিরেছে — তালিকা আবার পড়া হয়েছে।', 'ok');
+    }
+  });
+  window.addEventListener('offline', () => {
+    if (!password) return;
+    say(messageEl, 'ইন্টারনেট সংযোগ বিচ্ছিন্ন হয়েছে — যা লেখা হয়েছে তা এই ট্যাবে রক্ষিত আছে।', 'info');
+  });
 
   async function refreshToday() {
     try {

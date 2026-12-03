@@ -5,12 +5,18 @@
  * gone. This module keeps the editor's text in this tab, a second after typing
  * stops, and offers it back the next time the editor opens.
  *
+ * The text is kept in BOTH storages, and that is the point: sessionStorage is the
+ * fast in-tab copy, localStorage is the one that survives the tab being closed or
+ * the browser restarting. Only the text, the title and the article id — the secret
+ * that unlocks the panel is not here at all: it lives in sessionStorage and dies
+ * with the tab (admin-session.js makes that choice for the same reason).
+ *
  * What it deliberately does NOT do:
  *   · no request — a draft is not saved to the Worker behind the owner's back;
- *   · no localStorage — the text stays in the tab and disappears with it, like the
- *     password does (admin-session.js makes the same choice, for the same reason);
  *   · no silent overwrite — a restored draft never replaces text the owner is
- *     typing; it is offered, and taking it is one click.
+ *     typing; it is offered, and taking it is one click;
+ *   · nothing is written to either storage until the editor is actually used, so
+ *     opening the console and locking it leaves nothing on the machine.
  */
 (() => {
   'use strict';
@@ -30,15 +36,55 @@
   };
   const MAX_AGE = 12 * 60 * 60 * 1000; // half a day: older text is not a draft any more
 
+  // Both stores answer the same three questions. sessionStorage is read first
+  // because it is the copy this tab was typing into a moment ago; localStorage is
+  // what a closed tab left behind. A browser in private mode can throw on either,
+  // so every call is guarded and a missing store is simply an empty one.
+  function store(name) {
+    try {
+      const found = window[name];
+      if (!found || typeof found.getItem !== 'function') return null;
+      return found;
+    } catch (_) {
+      return null;
+    }
+  }
+  function get(key) {
+    for (const name of ['sessionStorage', 'localStorage']) {
+      const found = store(name);
+      if (!found) continue;
+      try {
+        const raw = found.getItem(key);
+        if (raw) return raw;
+      } catch (_) { /* private mode, or a quota answer */ }
+    }
+    return null;
+  }
+  // Written to both: if either storage is refused the other still keeps the text.
+  function put(key, value) {
+    for (const name of ['sessionStorage', 'localStorage']) {
+      const found = store(name);
+      if (!found) continue;
+      try { found.setItem(key, value); } catch (_) { /* one store failing is not a failure */ }
+    }
+  }
+  function drop(key) {
+    for (const name of ['sessionStorage', 'localStorage']) {
+      const found = store(name);
+      if (!found) continue;
+      try { found.removeItem(key); } catch (_) { /* nothing to remove, or no store */ }
+    }
+  }
+
   function read(which) {
     const key = keyFor(which);
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = get(key);
       if (!raw) return null;
       const value = JSON.parse(raw);
       if (!value || typeof value !== 'object') return null;
       if (!value.at || Date.now() - value.at > MAX_AGE) {
-        sessionStorage.removeItem(key);
+        drop(key);
         return null;
       }
       const text = String(value.body || '');
@@ -60,10 +106,10 @@
         at: Date.now(),
       };
       if (!value.title.trim() && !value.body.trim()) {
-        sessionStorage.removeItem(key);
+        drop(key);
         return;
       }
-      sessionStorage.setItem(key, JSON.stringify(value));
+      put(key, JSON.stringify(value));
     } catch (_) {
       // no sessionStorage (private mode): the editor still works, it just cannot
       // promise to remember. Nothing is reported, because nothing is broken.
@@ -71,8 +117,7 @@
   }
 
   function clear(which) {
-    const key = keyFor(which);
-    try { sessionStorage.removeItem(key); } catch (_) {}
+    drop(keyFor(which));
   }
 
   /** How long ago it was typed, in whole minutes, for the offer line. */
