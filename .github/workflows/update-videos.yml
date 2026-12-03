@@ -13,7 +13,11 @@ on:
     # GitHub-এর ক্রন কঠোরভাবে সময় মানে না: *-এর ঘন সূচি (প্রতি ৫ মিনিট) কর্মী ব্যস্ত থাকলে
     # বাদ পড়ে, আর শেষ পর্যন্ত কয়েক ঘণ্টার ফাঁক পড়ল (২০২৬-১২-০১-এ ১৮ ঘণ্টা)। তাই ক্রন এখন
     # প্রতি ১০ মিনিটে — আর ফিডের জানালা সরে গেলেও tools/video-catchup.cjs হারানো ভিডিও আনে।
-    - cron: '5,15,25,35,45,55 * * * *'
+    # Back to every five minutes. It is no longer the only clock: the Worker
+    # answers /new-videos from YouTube's own feed the moment a reader opens the
+    # gallery, so a new upload shows even if GitHub skips a slot. The cron is the
+    # backstop that keeps the static catalogue and the sitemap current.
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
     - cron: '15 */6 * * *'  # পুরোনো ভিডিওর উপলভ্যতা পালাক্রমে যাচাই
   workflow_dispatch:
   repository_dispatch:

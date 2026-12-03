@@ -19,10 +19,12 @@ const start = source.indexOf('const instantOf=video=>');
 const end = source.indexOf('videos=merged;') + 'videos=merged;'.length;
 assert(start > 0 && end > start, 'the merge block is still where this test looks for it');
 
-function merge(own, extras) {
+function merge(own, extras, fresh = []) {
   const block = source.slice(start, end);
   const seen = new Set(own.map((video) => video.id));
-  return new Function('own', 'extras', 'seen', block + '; return merged;')(own, extras, seen);
+  // `fresh` is the newest uploads the Worker answers (/new-videos); an empty list
+  // is the old behaviour, so the rest of this file still runs as it did.
+  return new Function('own', 'extras', 'fresh', 'seen', block + '; return merged;')(own, extras, fresh, seen);
 }
 
 const at = (iso) => Date.parse(iso) / 1000;
@@ -56,6 +58,13 @@ const instants = merged.map((video) => {
 for (let i = 1; i < instants.length; i += 1) {
   assert(instants[i - 1] >= instants[i], 'the merged list is newest first at position ' + i);
 }
+
+// 1b. the live feed: a video published minutes ago is placed by its own date
+const live = merge(catalogue, panel, [
+  { id: 'ZZZZZZZZZZZ', publishedAt: '2026-12-02T18:40:00Z', title: 'সদ্য প্রকাশিত' },
+]);
+assert.equal(live[0].id, 'ZZZZZZZZZZZ', 'the newest upload is first, by its published instant');
+assert.equal(live.length, 7, 'and it is added once');
 
 // 2. the card prints the date it has, or says the video was added — never a fake date
 const cardDate = /if\(video\.publishedAt\)\{[\s\S]*?\}else if\(video\.ownerAdded&&video\.addedAt\)\{[\s\S]*?যোগ হয়েছে[\s\S]*?\}/;

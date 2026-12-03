@@ -96,7 +96,11 @@ assert(/animation:none!important/.test(reduced), 'the management views stop anim
 assert(/transition:none!important/.test(reduced), 'and their transitions stop too');
 const declared = new Set([...cmsStyle.matchAll(/@keyframes\s+([\w-]+)/g)].map((match) => match[1]));
 const used = new Set([...cmsStyle.matchAll(/animation:\s*([\w-]+)/g)].map((match) => match[1]).filter((name) => name !== 'none'));
-assert.deepEqual([...used].filter((name) => !declared.has(name) && name !== 'admRise'), [], 'every animation used has a keyframe');
+// AdmRise and adGateIn are declared in the page's earlier sheet; the console's own
+// block may use them without repeating the keyframes.
+const fromEarlierSheet = new Set(['admRise', 'adGateIn']);
+assert.deepEqual([...used].filter((name) => !declared.has(name) && !fromEarlierSheet.has(name)), [],
+  'every animation used has a keyframe');
 assert(/@media\(max-width:820px\)/.test(cmsStyle), 'the layout folds for phones');
 const wide = [...cmsStyle.matchAll(/grid-template-columns:\s*([^;}]+)/g)]
   .map((match) => match[1])

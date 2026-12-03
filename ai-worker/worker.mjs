@@ -7,6 +7,7 @@ import {submitWriting,reviewWritings} from './submit-writing.mjs';
 import {questions,reviewQuestions} from './questions.mjs';
 import {publicVideos,reviewVideos} from './videos.mjs';
 import {ownerDashboard} from './owner-dashboard.mjs';
+import {publicNewVideos} from './new-videos.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
 import {searchScripture,articleCandidate,topics,score,near,fold as foldForSearch} from './topic-search.mjs';
@@ -452,8 +453,8 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','questions','videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard'];
-const BUILD = '2026-12-03-one-call';
+const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard'];
+const BUILD = '2026-12-04-live-uploads';
 
 export default {
  async fetch(request, env, ctx) {
@@ -481,6 +482,10 @@ export default {
   // Videos the owner adds from the console by pasting a link. The public list
   // needs no secret; the add/delete route does.
   if(path==='/videos')return publicVideos(request,env,origin);
+  // The newest uploads, asked of YouTube when the page is opened — so a video
+  // published five minutes ago is on the site without waiting for the GitHub
+  // cron, which is not a clock (see new-videos.mjs).
+  if(path==='/new-videos')return publicNewVideos(request,env,origin,ctx);
   if(path==='/admin/videos')return reviewVideos(request,env,origin);
   if(path==='/submit-writing')return submitWriting(request,env,origin);
   if(path==='/admin/comments')return moderateComments(request,env,origin);

@@ -20,6 +20,12 @@
   var rainCanvas = gate.querySelector('.ad-gate-rain');
   var motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var reduce = function () { return Boolean(motion && motion.matches); };
+  /* The sign-in scene is a still picture now (the owner asked for the motion to
+     go). `still()` is the one switch every loop asks: with it on, the canvases
+     draw a single frame and their loops exit, so an idle console costs no CPU at
+     all. It is deliberately not the reduced-motion flag: a reader who never
+     asked for reduced motion still gets a still door. */
+  var still = function () { return true; };
   var frames = { rain: 0, burst: 0, globe: 0 };
 
   /* --- show / hide the password ------------------------------------------- */
@@ -268,7 +274,7 @@
     };
     var globeTick = function () {
       if (frames.globe) { window.cancelAnimationFrame(frames.globe); frames.globe = 0; }
-      if (reduce() || document.hidden) { drawGlobeStill(); return; }
+      if (reduce() || still() || document.hidden) { drawGlobeStill(); return; }
       drawGlobe();
     };
     var drawGlobeStill = function () {
@@ -352,17 +358,15 @@
       frames.rain = window.setTimeout(function () { frames.rain = 0; rainTick(); }, 90);
     };
     sizeRain();
-    if (!reduce()) rainTick();
+    /* One frame of digital rain, drawn once, and the timer loop never starts. */
+    if (still()) drawRain();
+    else if (!reduce()) rainTick();
     if (motion && motion.addEventListener) {
       motion.addEventListener('change', function () {
         if (reduce() && frames.rain) { window.clearTimeout(frames.rain); frames.rain = 0; }
-        else if (!reduce() && !frames.rain) rainTick();
+        else if (!reduce() && !frames.rain && !still()) rainTick();
       });
     }
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden && frames.rain) { window.clearTimeout(frames.rain); frames.rain = 0; }
-      if (!document.hidden && !frames.rain && !reduce()) rainTick();
-    });
     window.addEventListener('resize', function () { sizeRain(); if (reduce()) drawRain(); }, { passive: true });
     if (reduce()) drawRain();
   }

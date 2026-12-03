@@ -199,4 +199,38 @@ assert(/globeCanvas\.clientWidth \? window\.requestAnimationFrame\(drawGlobe\) :
   'a globe with no box does not keep painting');
 assert(/resize', function \(\) \{\s*side = sizeGlobe\(\);/.test(fx), 'the globe is measured again when the window grows');
 
+// --- 9. a still door, and a page that cannot scroll (2026-12) --------------
+// «অ্যানিমেশন নাই বললেই চলে» and «সম্পূর্ণ পেজই স্ক্রল ডাউন করা যাচ্ছে».
+// Every looping layer is stopped, the two canvas loops draw one frame and exit,
+// and the screen is owned by one element that clips what does not fit.
+const gateCss = page.slice(page.indexOf('4. a still door'));
+for (const layer of ['.ad-gate-floor', '.ad-gate-fog', '.ad-gate-globe', '.ad-gate-shield',
+  '.ad-gate-dust', '.ad-gate-vault', '.ad-gate-stars', '.ad-gate-orrery', '.ad-gate-shards',
+  '.ad-gate-cube', '.ad-cube', '.ad-gate-beams', '.ad-gate-scan', '.ad-gate-pedestal',
+  '.ad-gate-lock', '.ad-gate-rain']) {
+  assert(gateCss.includes(layer), 'the still door names ' + layer);
+}
+assert(/animation:none!important\}\n\/\* one frame of the scene/.test(gateCss), 'and stops them together');
+// the two one-off cues that answer something the owner did are kept
+assert(/html:not\(\[data-admin-auth="in"\]\) \.admin-gate\{animation:adGateIn \.3s ease-out both\}/.test(gateCss),
+  'the card still arrives once');
+assert(/\.admin-gate\.is-error\{border-color:#ff9685;animation:admNudge/.test(page)
+  || /animation:admNudge/.test(page), 'a wrong password still shakes once');
+
+// the page cannot scroll where the card fits, and can where it does not
+assert(/html\[data-admin-page="fixed"\]/ .test(page), 'the page has a fixed state');
+assert(/html\[data-admin-page="fixed"\] \.ad-main\{overflow:clip;height:100%;max-height:100dvh\}/.test(page),
+  'and clips every scroll range');
+assert(/html\[data-admin-page="scroll"\] \.ad-main\{place-items:start center/.test(page),
+  'a short window starts at the top instead of hiding the field');
+// the decision is made before the first paint, and again on resize
+assert(/data-admin-page/.test(page) && /function fit\(\)/.test(page), 'one inline function decides it');
+assert(/window.addEventListener\('resize', fit/.test(page), 'and re-decides on resize');
+assert(/orientationchange', fit/.test(page), 'and on a rotation');
+
+// the loops are switched off in the script, not only in the stylesheet
+assert(/var still = function \(\) \{ return true; \}/.test(fx), 'the script has one still switch');
+assert(/if \(still\(\)\) drawRain\(\);/.test(fx), 'the rain draws one frame and stops');
+assert(/if \(reduce\(\) \|\| still\(\) \|\| document\.hidden\)/.test(fx), 'the globe draws one frame and stops');
+
 console.log('admin gate 3-D: layers, keyframes, pointer depth, reduced motion, phone and the secret boundary pass');
