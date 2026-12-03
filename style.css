@@ -1677,6 +1677,14 @@ html[data-theme="light"] .submit-consent:has(input:checked) span{color:#125f36}
 .answers-status[hidden]{display:none}
 .answers-list{display:flex;flex-direction:column;gap:12px;min-width:0}
 .answers-empty{margin:0;padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:14.5px}
+/* «আরও প্রশ্নোত্তর দেখুন» — one press loads the next page of answers; it is
+   hidden by the script whenever the Worker says there is nothing more. */
+.answers-more{display:block;margin:14px auto 0;min-height:44px;padding:10px 22px;border-radius:12px;
+ border:1px solid var(--line);background:rgba(246,196,83,.1);color:inherit;font:inherit;font-size:14px;
+ font-weight:700;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+.answers-more:hover,.answers-more:focus-visible{border-color:rgba(246,196,83,.7);background:rgba(246,196,83,.18)}
+.answers-more[hidden]{display:none}
+.answers-more:disabled{opacity:.6;cursor:progress}
 .answer-card{min-width:0;padding:15px 17px 16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
 .answer-q{margin:0 0 6px;font-size:16.5px;line-height:1.6;font-weight:600;color:var(--text);overflow-wrap:anywhere}
 .answer-q::before{content:"প্রশ্ন: ";color:var(--gold2);font-weight:600}

@@ -146,6 +146,34 @@ const request = (body, headers = {}, url = 'https://worker.test/owner/dashboard'
   assert.deepEqual(Object.keys(body.submissions[0]).sort(),
     ['body', 'created_at', 'id', 'name', 'status', 'title'], 'and a submitted writing');
 
+  // --- 2b. the backup asks for everything, and only when asked --------------
+  // The console can download the rows on screen as CSV; that is a working file.
+  // A backup has to be all of it, or it is not a backup: every table, every
+  // status, no page. Asking is one flag, and the flag is not free — it reads seven
+  // tables, so a dashboard load that did not ask must not pay for it.
+  assert.equal(body.backup, undefined, 'a normal dashboard carries no backup');
+  const backupDb = makeD1();
+  const backupAnswer = await ownerDashboard(request({ password: 'owner-secret', backup: true }),
+    { ...env(), COMMENTS: backupDb }, origin);
+  assert.equal(backupAnswer.status, 200);
+  const withBackup = await backupAnswer.json();
+  const backup = withBackup.backup;
+  assert.equal(backup.format, 'dawahx-backup', 'the file says what it is');
+  assert.equal(backup.version, 1);
+  assert(/^\d{4}-\d{2}-\d{2}T/.test(backup.taken_at), 'and when it was taken');
+  assert.deepEqual(Object.keys(backup.tables).sort(),
+    ['comments', 'own_articles', 'own_events', 'owner_notes', 'questions', 'submissions', 'videos'],
+    'every table the panel writes to is in it');
+  assert.equal(backup.counts.comments, 1, 'with the count of each');
+  assert.equal(backup.counts.questions, 1);
+  assert.equal(backup.counts.submissions, 1);
+  assert.equal(backup.counts.own_articles, 1);
+  assert.equal(backup.tables.questions[0].answer, '', 'and the rows themselves, undeleted and unfiltered');
+  assert.equal(backupDb.writes.length, 0, 'a backup reads; it never writes');
+  // The first page still arrives beside the backup, so one press gives the owner
+  // both the file and a working page.
+  assert.equal(withBackup.comments.length, 1, 'the dashboard itself still answers');
+
   // --- 3. the route exists in the deployed Worker ---------------------------
   const fs = require('node:fs');
   const worker = fs.readFileSync(path.join(root, 'ai-worker/worker.mjs'), 'utf8');

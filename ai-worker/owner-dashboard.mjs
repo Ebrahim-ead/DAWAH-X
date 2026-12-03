@@ -213,6 +213,16 @@ export async function ownerDashboard(request, env, origin) {
   const oldestPending = await rows(store,
     'SELECT MIN(created_at) AS at FROM questions WHERE status = ?', 'pending');
 
+  // A full copy of everything stored, on request (`backup: true`).
+  //
+  // The console can already download the hundred rows on screen as CSV; that is a
+  // working file, not a backup, and the databases here have no other copy the owner
+  // can reach. This asks the same route for every row of every table — no status
+  // filter, no limit — so one press leaves the owner holding a file that could
+  // rebuild the site's written content. It is still a read: nothing is written,
+  // nothing is deleted, and the same password and limiter guard it as the rest.
+  const backup = input.backup === true ? await fullBackup(store) : null;
+
   return json({
     ok: true,
     comments: comments.map(shapeComment),
@@ -251,12 +261,46 @@ export async function ownerDashboard(request, env, origin) {
     shown: { comments: commentStatus, questions: questionStatus, writings: writingStatus },
     // What a «আরও দেখুন» press sends back, per section. `more: false` means this
     // list really ends here — the console must not offer a button that cannot work.
+    ...(backup ? { backup } : {}),
     paging: {
       comments: { more: commentPage.more, before: comments.length ? Number(comments[comments.length - 1].created_at) || 0 : 0 },
       questions: { more: questionPage.more, before: questions.length ? Number(questions[questions.length - 1].created_at) || 0 : 0 },
       writings: { more: writingPage.more, before: writings.length ? Number(writings[writings.length - 1].created_at) || 0 : 0 },
     },
   }, 200, origin);
+}
+
+// Every row of every table the panel writes to, with its real column names.
+// `SELECT *` would have been shorter, but a column added later would then appear
+// with no promise about its name or type; naming them keeps the file readable and
+// the restore honest. A table that does not exist yet is simply absent.
+const BACKUP_TABLES = {
+  comments: 'SELECT id, name, body, article, created_at, status FROM comments ORDER BY id',
+  questions: 'SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status FROM questions ORDER BY id',
+  submissions: 'SELECT id, name, title, body, created_at, status FROM submissions ORDER BY id',
+  own_articles: 'SELECT id, title, kind, excerpt, body, source_url, created_at, updated_at, publish_at, status FROM own_articles ORDER BY id',
+  own_events: 'SELECT id, article_id, action, created_at FROM own_events ORDER BY id',
+  owner_notes: 'SELECT question_id, note, updated_at FROM owner_notes ORDER BY question_id',
+  videos: 'SELECT id, title, channel, published_at, added_at FROM videos ORDER BY added_at',
+};
+
+async function fullBackup(store) {
+  const tables = {};
+  const counts = {};
+  for (const [name, sql] of Object.entries(BACKUP_TABLES)) {
+    const list = await rows(store, sql);
+    tables[name] = list;
+    counts[name] = list.length;
+  }
+  return {
+    // The file says what it is and when it was taken, so a copy found on a phone
+    // months later is still identifiable without opening it.
+    format: 'dawahx-backup',
+    version: 1,
+    taken_at: new Date().toISOString(),
+    counts,
+    tables,
+  };
 }
 
 // The same limiter as the other owner routes. A missing binding is a refusal, as

@@ -1830,6 +1830,11 @@ html[data-theme="light"] .ad-history-what{color:#122530}
 .ad-csv{flex:none;padding:9px 13px;border-radius:11px;border:1px solid var(--ad-line);
  background:rgba(255,255,255,.04);color:var(--ad-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .ad-csv:hover,.ad-csv:focus-visible{border-color:var(--ad-gold);background:rgba(245,184,28,.1)}
+/* The backup reads the whole database, so it is a quieter, wider press than the
+   CSV beside it: a full-width row of its own under the list tools. */
+.ad-list-tools{flex-wrap:wrap}
+[data-admin-backup]{flex:1 1 100%;justify-content:center;text-align:center}
+[data-admin-backup][data-busy]{cursor:progress;opacity:.7}
 html[data-theme="light"] .ad-csv{background:#fff;color:#122530;border-color:#e4dfd0}
 
 /* a question that has waited: quiet after one day, loud after three */
@@ -2562,6 +2567,9 @@ html,body{max-width:100%;overflow-x:hidden}
 <!-- The list on screen, as a file: read it offline, or hand it to someone. Built
      from the rows already loaded, so it costs no request. -->
 <button class="ad-csv" type="button" data-admin-csv>CSV নামান</button>
+<!-- The whole database, not the screen: every comment, question, writing, article
+     and note in one readable file — the one copy that survives losing D1. -->
+<button class="ad-csv" type="button" data-admin-backup>সব বিষয়ের ব্যাকআপ</button>
 </div>
 <p class="ad-build" data-admin-build role="status" aria-live="polite"></p>
 <p class="cm-count">এই তালিকায় <b data-admin-count="visible">—</b></p>

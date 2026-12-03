@@ -382,7 +382,13 @@
       button.type = 'button';
       button.textContent = action.label;
       if (action.className) button.className = action.className;
-      button.addEventListener('click', action.run);
+      // `warn` is the second half of a two-step press: the button arms itself
+      // instead of a browser dialog asking the same question every time.
+      if (action.warn) button.dataset.warn = action.warn;
+      button.addEventListener('click', () => {
+        if (action.confirm) confirmOnce(button, action.confirm, action.run);
+        else action.run();
+      });
       row.appendChild(button);
     }
     wrap.append(head, info, body, row);
@@ -705,8 +711,8 @@
     }
   }
 
+  // The card's own button asked first (two presses), so this runs straight away.
   async function deleteComment(id) {
-    if (!confirm('এই মন্তব্যটি সম্পূর্ণ মুছে ফেলবেন?')) return;
     say(messageEl, 'মুছে ফেলা হচ্ছে…', 'info');
     try {
       await call('/admin/comments', { action: 'delete', id });
@@ -752,7 +758,7 @@
       listEl.appendChild(card(item.name || 'অতিথি', meta, item.body, [
         item.status !== 'approved' ? { label: 'অনুমোদন করুন', className: 'ok', run: () => setComment(item.id, 'approved', item.status) } : null,
         item.status !== 'rejected' ? { label: 'বাতিল করুন', className: 'no', run: () => setComment(item.id, 'rejected', item.status) } : null,
-        { label: 'মুছুন', run: () => deleteComment(item.id) },
+        { label: 'মুছুন', run: () => deleteComment(item.id), confirm: 'নিশ্চিত? আবার চাপুন' },
       ], { id: item.id, pick: true, link: where }));
     }
   }
@@ -1202,7 +1208,6 @@
   }
 
   async function deleteQuestion(id) {
-    if (!confirm('এই প্রশ্নটি সম্পূর্ণ মুছে ফেলবেন?')) return;
     say(messageEl, 'মুছে ফেলা হচ্ছে…', 'info');
     try {
       await call('/admin/questions', { action: 'delete', id });
@@ -1236,7 +1241,7 @@
       // before it is initialised and throw at runtime.
       const entry = card(item.question, meta, item.answer || 'উত্তর এখনো লেখা হয়নি।', [
         item.status !== 'rejected' ? { label: 'বাতিল', className: 'no', run: () => setQuestionStatus(item.id, 'rejected', item.status) } : null,
-        { label: 'প্রশ্নটি মুছুন', run: () => deleteQuestion(item.id) },
+        { label: 'প্রশ্নটি মুছুন', run: () => deleteQuestion(item.id), confirm: 'নিশ্চিত? আবার চাপুন' },
       ], { id: item.id, pick: true });
       // «৩ দিন অপেক্ষমাণ»: a question nobody has answered for a week should look
       // different from one that arrived this morning, without opening it.
@@ -1536,7 +1541,7 @@
       remove.type = 'button';
       remove.className = 'danger';
       remove.textContent = 'মুছুন';
-      remove.addEventListener('click', () => deleteOwn(item));
+      remove.addEventListener('click', () => confirmOnce(remove, 'নিশ্চিত? আবার চাপুন', () => deleteOwn(item)));
       actions.appendChild(remove);
 
       // The same checkbox the review cards carry: ten drafts published one by one
@@ -1700,7 +1705,8 @@
   }
 
   async function deleteOwn(article) {
-    if (!window.confirm('«' + article.title + '» সম্পূর্ণ মুছে ফেলবেন? এটি ফেরানো যাবে না।')) return;
+    // The button armed itself already; the article's title went by before the
+    // press, so nothing here re-asks in a dialog nobody reads.
     setOwnButtons(true);
     sayOwn('মোছা হচ্ছে…', 'info');
     try {
@@ -2059,6 +2065,60 @@
     return [head, ...rows];
   }
 
+  // --- two-step confirm ------------------------------------------------------
+  // `confirm()` is a browser dialog: easy to dismiss by reflex, impossible to
+  // style, and it asks the same question whether one row or a hundred are ticked.
+  // For the actions that cannot be undone, the button asks here in the page —
+  // first press arms it and says exactly what will happen and to how many, second
+  // press does it. Anything else (a different action, Escape, a click elsewhere, a
+  // tick changing) disarms it, so an armed button is never carried into another
+  // moment.
+  const armed = new WeakMap();
+  // The words an armed bulk button needs: the decision, not the code name.
+  const bulkWords = { approved: 'অনুমোদিত', rejected: 'বাতিল', published: 'প্রকাশিত', draft: 'খসড়া', archived: 'সংরক্ষিত' };
+
+  function disarm(button) {
+    if (!button || !armed.has(button)) return;
+    const state = armed.get(button);
+    armed.delete(button);
+    button.textContent = state.label;
+    button.removeAttribute('data-armed');
+    button.classList.remove('is-armed');
+    if (state.timer) window.clearTimeout(state.timer);
+  }
+
+  function disarmAll() {
+    for (const button of document.querySelectorAll('[data-armed]')) disarm(button);
+  }
+
+  // label: what the button says at rest; warning: what the second press will do.
+  function confirmOnce(button, warning, run) {
+    if (!button) { run(); return; }
+    if (armed.has(button)) {
+      disarm(button);
+      run();
+      return;
+    }
+    const label = button.textContent;
+    button.setAttribute('data-armed', 'yes');
+    button.classList.add('is-armed');
+    // `warning` may be a function, so the sentence can count the rows ticked at
+    // the moment of the press rather than at the moment of the click.
+    button.textContent = typeof warning === 'function' ? warning() : warning;
+    // Long enough to read the sentence twice, short enough not to strand an
+    // armed button on a page the owner walked away from.
+    const timer = window.setTimeout(() => disarm(button), 12000);
+    armed.set(button, { label, timer });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') disarmAll();
+  });
+  document.addEventListener('click', (event) => {
+    const here = event.target && event.target.closest ? event.target.closest('[data-armed]') : null;
+    for (const button of document.querySelectorAll('[data-armed]')) if (button !== here) disarm(button);
+  }, true);
+
   function downloadCsv(section, button) {
     const table = csvFor(section);
     if (table.length < 2) {
@@ -2091,6 +2151,57 @@
   for (const button of document.querySelectorAll('[data-admin-csv]')) {
     button.addEventListener('click', () => downloadCsv(currentSection(), button));
   }
+
+  // --- the whole database, as one file -------------------------------------
+  // Everything on this site that a reader wrote, and everything the owner wrote,
+  // lives in one D1 database with no other copy anyone can reach. The CSV above is
+  // a working list of the rows on screen; this is the file that could rebuild the
+  // site's writing if the database were lost, so it asks the Worker for all of it —
+  // every status, no limit — and names the file with the day it was taken.
+  async function downloadBackup(button) {
+    if (button.dataset.busy) return;
+    button.dataset.busy = 'yes';
+    button.textContent = 'ব্যাকআপ তৈরি হচ্ছে…';
+    say(messageEl, 'সব বিষয়ের ব্যাকআপ তৈরি হচ্ছে — ডাটাবেস বড় হলে কিছুক্ষণ লাগতে পারে।', 'info');
+    try {
+      const data = await call('/owner/dashboard', { backup: true });
+      const backup = data && data.backup;
+      if (!backup || !backup.tables) throw Object.assign(Error('failed'), { code: 'failed' });
+      const text = JSON.stringify(backup, null, 1);
+      const stamp = String(backup.taken_at || new Date().toISOString()).slice(0, 10);
+      const name = 'dawahx-backup-' + stamp + '.json';
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      // The numbers come from the file's own counts, so the sentence and the file
+      // can never disagree.
+      const counts = backup.counts || {};
+      const pieces = [
+        [counts.comments, 'মন্তব্য'], [counts.questions, 'প্রশ্ন'], [counts.submissions || counts.writings, 'জমা লেখা'],
+        [counts.own_articles, 'নিজের লেখা'], [counts.owner_notes, 'নোট'],
+      ].filter(([n]) => Number(n) > 0).map(([n, word]) => bnDigits(n) + 'টি ' + word);
+      say(messageEl, name + ' নামানো হয়েছে' + (pieces.length ? ' — ' + pieces.join(', ') + '।' : '।'), 'ok');
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      say(messageEl, error.code === 'rate_limit'
+        ? 'সার্ভার একটু অপেক্ষা করতে বলেছে — কয়েক সেকেন্ড পরে আবার চাপুন।'
+        : 'ব্যাকআপ তৈরি করা যায়নি — আবার চেষ্টা করুন।', 'error');
+    } finally {
+      delete button.dataset.busy;
+      button.textContent = 'সব বিষয়ের ব্যাকআপ';
+    }
+  }
+
+  document.querySelector('[data-admin-backup]')?.addEventListener('click', (event) => {
+    downloadBackup(event.currentTarget);
+  });
 
   function currentSection() {
     return ['comments', 'questions', 'writings', 'own'].includes(mode) ? mode : 'comments';
@@ -2179,7 +2290,11 @@
   }
 
   for (const button of document.querySelectorAll('[data-own-bulk-do]')) {
-    button.addEventListener('click', () => runOwnBulk(button.dataset.ownBulkDo));
+    button.addEventListener('click', () => {
+      const next = button.dataset.ownBulkDo;
+      confirmOnce(button, () => bnDigits(pickedOwn().length) + 'টি লেখা ' + (bulkWords[next] || 'বদলে') + ' হবে — নিশ্চিত?',
+        () => runOwnBulk(next));
+    });
   }
   document.querySelector('[data-own-bulk-clear]')?.addEventListener('click', () => {
     for (const box of document.querySelectorAll('.ad-own-pick:checked')) box.checked = false;
@@ -2216,10 +2331,19 @@
   }
 
   document.addEventListener('change', (event) => {
-    if (event.target && event.target.classList && event.target.classList.contains('admin-pick')) renderBulk();
+    if (!event.target || !event.target.classList) return;
+    if (!event.target.classList.contains('admin-pick') && !event.target.classList.contains('ad-own-pick')) return;
+    // The armed sentence counted the ticks that were there a second ago; a
+    // different set needs a different sentence, so it is disarmed.
+    disarmAll();
+    renderBulk();
   });
   for (const button of document.querySelectorAll('[data-bulk-do]')) {
-    button.addEventListener('click', () => runBulk(button.dataset.bulkDo));
+    button.addEventListener('click', () => {
+      const next = button.dataset.bulkDo;
+      confirmOnce(button, () => bnDigits(picked().length) + 'টি মন্তব্য ' + (bulkWords[next] || 'বদলে') + ' হবে — নিশ্চিত?',
+        () => runBulk(next));
+    });
   }
   document.addEventListener('click', (event) => {
     const clear = event.target && event.target.closest && event.target.closest('[data-bulk-clear]');
