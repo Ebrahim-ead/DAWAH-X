@@ -38,7 +38,8 @@
     wrongPassword: 'পাসওয়ার্ড মিলছে না (ADMIN_PASSWORD)',
     emptyTable: 'তালিকা খালি — ডাটাবেসে কোনো সারি নেই',
     rows: n => (n === null ? '' : `${n}টি সারি পাওয়া গেছে`),
-    unreachable: 'Worker-এ পৌঁছানো গেল না (নেটওয়ার্ক/CORS)',
+    unreachable: 'Worker-এ পৌঁছানো গেল না (নেটওয়ার্ক)',
+    unreadable: 'Worker উত্তর দিয়েছে, কিন্তু ব্রাউজার তা পড়তে দেয়নি (CORS হেডার নেই)',
     offline: 'ইন্টারনেট সংযোগ নেই',
   };
 
@@ -64,23 +65,39 @@
   };
 
   async function call(path, init) {
-    try {
-      const res = await fetch(BASE + path, { mode: 'cors', credentials: 'omit', ...init });
-      // A status alone cannot be trusted for a GET: some proxies answer 200 with
-      // an HTML error page. Only a parsed JSON object counts as an answer.
-      let data = null;
-      try { data = await res.json(); } catch (_) { data = null; }
-      const json = !!data && typeof data === 'object';
-      return { status: res.status, data, json, failed: false };
-    } catch (_) {
-      return { status: 0, data: null, json: false, failed: true };
+    // A direct request is tried first; a second one without CORS is the fallback.
+    // `mode:'no-cors'` uses no preflight and no allow-list, so when the Worker is
+    // simply not sending a CORS header the second call still gets an answer — an
+    // opaque one, but its status is real. Without this the panel called a healthy
+    // deployment «পৌঁছানো গেল না» over a missing header.
+    for (const mode of ['cors', 'no-cors']) {
+      try {
+        const res = await fetch(BASE + path, { mode, credentials: 'omit', ...init });
+        // A status alone cannot be trusted for a GET: some proxies answer 200 with
+        // an HTML error page. Only a parsed JSON object counts as an answer.
+        let data = null;
+        try { data = await res.json(); } catch (_) { data = null; }
+        const json = !!data && typeof data === 'object';
+        // An opaque answer (status 0 under no-cors) tells us only that the request
+        // was made; say so honestly instead of claiming a Worker verdict.
+        if (mode === 'no-cors') return { status: 0, data: null, json: false, failed: false, opaque: true };
+        return { status: res.status, data, json, failed: false };
+      } catch (_) {
+        // A CORS refusal is the only reason to try again without it.
+        if (mode === 'no-cors') break;
+      }
     }
+    return { status: 0, data: null, json: false, failed: true };
   }
 
   // A single place that turns a status into the one sentence that matters.
   function verdict(result, kind) {
     const { status, data } = result;
     if (result.failed) return { text: navigator.onLine === false ? TEXTS.offline : TEXTS.unreachable, tone: 'bad' };
+    // The Worker answered, but the browser will not let this page read a
+    // cross-origin reply without the CORS header. That is not the Worker being
+    // down, and saying so sends the owner looking in the wrong place.
+    if (result.opaque) return { text: TEXTS.unreadable, tone: 'warn' };
     if (status === 200 && !result.json) return { text: TEXTS.notJson, tone: 'bad' };
     if (status === 200) {
       if (kind === 'service') {
@@ -156,6 +173,8 @@
     const stale = service.status === 404 || (service.status === 200 && !service.json);
     if (stale) {
       bodyEl.appendChild(line('মূল সমস্যা', 'এই ঠিকানায় নতুন Worker চলছে না — হয় পুরোনো সংস্করণ ডিপ্লয় হয়ে আছে, নয় ঠিকানাটি ভুল। নতুন ডিপ্লয় না হওয়া পর্যন্ত মন্তব্য জমা হবে না।', 'bad'));
+    } else if (service.opaque) {
+      bodyEl.appendChild(line('মূল সমস্যা', 'Worker উত্তর দিচ্ছে, শুধু /version-এর উত্তরে CORS হেডার নেই — এটি পুরোনো বিল্ডের ঘাটতি। নতুন ডিপ্লয় হলে এই লাইনটি নিজে থেকেই সরে যাবে; তার আগে নিচের দুটি রুটের ফলাফলই আসল সত্য।', 'warn'));
     } else if (service.status === 403 || comments.status === 403) {
       bodyEl.appendChild(line('মূল সমস্যা', 'Worker এই পাতার ঠিকানাকে অনুমোদন করছে না। Cloudflare-এ ALLOWED_ORIGINS-এ সাইটের ঠিকানা যোগ করুন; এটিই মন্তব্য জমা না হওয়ার কারণ।', 'bad'));
     } else if (comments.status === 503 || (questionsReview && questionsReview.status === 503)) {

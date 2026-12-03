@@ -61,7 +61,7 @@ assert(/NEWEST_ROUTE = 'owner\/dashboard'/.test(cms),
   'the health card knows the newest route it should expect');
 assert(/নতুন ডিপ্লয় বাকি/.test(cms), 'and says plainly when that route is missing');
 assert(/routes\.includes\('admin\/own'\)/.test(cms), 'the older route check stays');
-assert(/const BUILD = '2026-12-07-admin-shortcuts'/.test(read('ai-worker/worker.mjs')),
+assert(/const BUILD = '2026-12-08-version-cors'/.test(read('ai-worker/worker.mjs')),
   'the Worker names this deploy something the owner can recognise');
 
 // --- 5. the page a comment belongs to --------------------------------------
@@ -102,6 +102,6 @@ for (const source of [admin, cms, draft, read('admin-find.js')]) {
   assert(!/\.innerHTML\s*=/.test(source), 'the console still builds text, never markup');
 }
 assert(/prefers-reduced-motion/.test(html), 'the page still honours reduced motion');
-assert(/v122/.test(read('sw.js')), 'the service worker cache moved on with these files');
+assert(/v123/.test(read('sw.js')), 'the service worker cache moved on with these files');
 
 console.log('daily console, round two: complete question rows, the age of the oldest question, an answer that survives the tab, a build proven by its routes, comments that open their page, one-press reply address, a Bengali-safe CSV, and an accepted writing that lands in the editor pass');
