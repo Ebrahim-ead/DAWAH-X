@@ -7,6 +7,33 @@
 <meta content="noindex,nofollow" name="robots"/>
 <meta content="DAWAH X পরিচালকের একক প্যানেল: কনটেন্টের হিসাব, ইউটিউবে ভিডিও যোগ, মন্তব্য ও প্রশ্নের অনুমোদন, জমা পড়া লেখা এবং নিজের লেখা প্রকাশ।" name="description"/>
 <meta content="#08151a" name="theme-color"/>
+<script>/* এক পাতা, কোনো স্ক্রল নেই — the sign-in page is one screen.
+  The card is measured before it is shown: if it fits the window it is pinned and
+  the page cannot scroll at all (`overflow:clip`, so even a touchpad's rubber
+  band has nowhere to go); if the window is shorter than the card the page is
+  told to scroll from the top instead, because a hidden password field would be
+  worse than a scrollbar. The attribute is flipped on resize, so turning a phone
+  or opening a toolbar can never lock the card out of reach. */
+(function () {
+  var root = document.documentElement;
+  function fit() {
+    // signed in, the console is a long dashboard: it always scrolls
+    if (root.getAttribute('data-admin-auth') === 'in') { root.removeAttribute('data-admin-page'); return; }
+    var card = document.querySelector('.admin-gate-wrap');
+    var room = window.innerHeight - 16;
+    var tall = card ? card.getBoundingClientRect().height : 0;
+    // a card that has not been laid out yet reports 0: treat that as "fits"
+    root.setAttribute('data-admin-page', tall && tall > room ? 'scroll' : 'fixed');
+  }
+  fit();
+  window.addEventListener('resize', fit, { passive: true });
+  window.addEventListener('orientationchange', fit, { passive: true });
+  document.addEventListener('dawahx:unlocked', fit);
+  document.addEventListener('dawahx:locked', fit);
+  // the lock icon settles a fraction after the first frame; measure again then
+  window.addEventListener('load', fit);
+  setTimeout(fit, 120);
+})();</script>
 <script>/* The console follows the site's day/night choice, decided before the first
 paint so a light preference never flashes a dark panel. dawahx-theme is the key
 effects.js already uses; a missing choice follows the device. */
@@ -1465,9 +1492,89 @@ html[data-theme="light"] .ad-top{background:rgba(255,253,248,.96)}
    containment would collapse it and the burst would never be seen) */
 .ad-gate-burst{contain:layout paint}
 
-/* 4. reduced motion: the scene stays, the movement does not -------------- */
+/* 4. a still door, and a page that cannot scroll -------------------------
+   The owner, twice: «অ্যানিমেশন একদম কমাই দাও … অ্যানিমেশন নাই বললেই চলে» and
+   «সম্পূর্ণ পেজই স্ক্রল ডাউন করা যাচ্ছে — শুধু একটা পেজ থাকবে».
+
+   So the sign-in page stops moving: every looping layer stays exactly where it
+   was drawn — the floor, the fog, the globe, the shield, the dust, the vault, the
+   lattice, the stars, the orrery, the monoliths, the shards, the cubes, the
+   beams, the scan, the pedestal, the rings, the lock, the conic edge. The scene
+   is a picture, not a film. Only two one-off cues remain, because they answer
+   something the owner did: the card's own entrance, and the shake on a wrong
+   password. Both are declared further up, both run once, and both are off for a
+   reader who asked for reduced motion.
+
+   With no animation left there is nothing to animate, so the canvases are drawn
+   once and their loops exit (admin-gate-fx.js), which is also why the console is
+   no longer heavy. */
+html:not([data-admin-auth="in"]) .ad-gate-floor,
+html:not([data-admin-auth="in"]) .ad-gate-fog,
+html:not([data-admin-auth="in"]) .ad-gate-globe,
+html:not([data-admin-auth="in"]) .ad-gate-shield,
+html:not([data-admin-auth="in"]) .ad-gate-dust,
+html:not([data-admin-auth="in"]) .ad-gate-burst,
+html:not([data-admin-auth="in"]) .ad-gate-depth,
+html:not([data-admin-auth="in"]) .ad-gate-vault,
+html:not([data-admin-auth="in"]) .ad-gate-nodes,
+html:not([data-admin-auth="in"]) .ad-gate-stars,
+html:not([data-admin-auth="in"]) .ad-gate-orrery,
+html:not([data-admin-auth="in"]) .ad-gate-monoliths,
+html:not([data-admin-auth="in"]) .ad-gate-shards,
+html:not([data-admin-auth="in"]) .ad-gate-cubes,
+html:not([data-admin-auth="in"]) .ad-cube,
+html:not([data-admin-auth="in"]) .ad-gate-beams,
+html:not([data-admin-auth="in"]) .ad-gate-scan,
+html:not([data-admin-auth="in"]) .ad-gate-pedestal,
+html:not([data-admin-auth="in"]) .ad-gate-lock,
+html:not([data-admin-auth="in"]) .ad-lock-ring,
+html:not([data-admin-auth="in"]) .ad-gate-grid,
+html:not([data-admin-auth="in"]) .ad-gate-rain{animation:none!important}
+/* one frame of the scene, and no transition left running on it either */
+html:not([data-admin-auth="in"]) .ad-depth-ring,
+html:not([data-admin-auth="in"]) .ad-depth-core,
+html:not([data-admin-auth="in"]) .ad-depth-spark,
+html:not([data-admin-auth="in"]) .ad-gate-dust i,
+html:not([data-admin-auth="in"]) .ad-gate-shards i,
+html:not([data-admin-auth="in"]) .ad-gate-shards i b,
+html:not([data-admin-auth="in"]) .ad-gate-pedestal i,
+html:not([data-admin-auth="in"]) .ad-gate-vault i,
+html:not([data-admin-auth="in"]) .ad-gate-nodes b,
+html:not([data-admin-auth="in"]) .ad-gate-stars i,
+html:not([data-admin-auth="in"]) .ad-cube b,
+html:not([data-admin-auth="in"]) .ad-gate-beams i{animation:none!important}
+html:not([data-admin-auth="in"]) .admin-gate-wrap,
+html:not([data-admin-auth="in"]) .admin-gate-wrap::before,
+html:not([data-admin-auth="in"]) .admin-gate-wrap::after{animation:none!important}
+/* the entrance is kept, but it is the only motion on the page */
+html:not([data-admin-auth="in"]) .admin-gate{animation:adGateIn .3s ease-out both}
+html:not([data-admin-auth="in"]) .ad-gate-dust{opacity:.9}
+
+/* 5. one page, and it does not scroll ------------------------------------
+   The screen belongs to `.ad-main` alone; the wrapper keeps its gutter and is
+   not a second screen. On any window where the card fits, the page cannot be
+   scrolled at all — with `overflow:clip` the browser has no scroll range to
+   offer, which is the only reliable way to stop the rubber-band scroll a
+   touchpad and a phone still produce with `overflow:hidden`. The case that must
+   keep scrolling is a window shorter than the card: there the card is a column
+   that starts at the top and scrolls, because hiding the password field would
+   be worse than a scrollbar. */
+html[data-admin-page="fixed"],
+html[data-admin-page="fixed"] body,
+html[data-admin-page="fixed"] .ad-shell,
+html[data-admin-page="fixed"] .ad-main{overflow:clip;height:100%;max-height:100dvh}
+html[data-admin-page="fixed"] body{overscroll-behavior:none}
+/* the card must fit inside that screen, so its own gaps tighten a little */
+html[data-admin-page="fixed"] .ad-wrap{padding:clamp(10px,2.4vh,26px) 16px}
+html[data-admin-page="fixed"] .admin-gate{gap:10px;padding:20px 22px 18px}
+html[data-admin-page="fixed"] .ad-gate-lock{height:112px;margin-top:2px}
+/* and on a window too short for the card, the page scrolls from the top */
+html[data-admin-page="scroll"] .ad-main{place-items:start center;padding-block:8px}
+
+/* 6. reduced motion: the scene stays, the movement does not -------------- */
 @media(prefers-reduced-motion:reduce){
   .ad-gate-beams,.ad-gate-scan{animation:none!important}
+  html:not([data-admin-auth="in"]) .admin-gate{animation:none!important}
 }
 
 /* --- দিনের আলো: the site's own light tokens, not the console's navy --------

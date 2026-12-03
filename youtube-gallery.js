@@ -341,6 +341,25 @@
         }));
     })
     .catch(()=>[]);
+  /* সদ্য প্রকাশিত ভিডিও: GitHub-এর ক্রন ঘড়ি নয়, তাই ভিডিও ছাড়ার কয়েক মিনিটের
+     মধ্যে সব সময় আসে না। Worker নিজেই ইউটিউবের ফিড থেকে নতুন আপলোড আনে
+     (/new-videos, চার মিনিট ক্যাশ) — সেটি এখানে যোগ হয়। ব্যর্থ হলে নিজের
+     ক্যাটালগই আগের মতো দেখায়, কিছু ভাঙে না। */
+  const freshUrl=(window.DAWAHX_API||'https://dawahx-assistant.www-mdrazu55555.workers.dev')+'/new-videos';
+  const freshVideos=fetch(freshUrl,{cache:'no-cache'})
+    .then(response=>response.ok?response.json():null)
+    .then(data=>{
+      if(!Array.isArray(data?.videos))return [];
+      return data.videos
+        .filter(entry=>entry&&/^[\w-]{11}$/.test(entry.id||''))
+        .map(entry=>({
+          id:entry.id,
+          title:String(entry.title||'শিরোনামহীন ভিডিও').slice(0,300),
+          channelTitle:String(entry.channelTitle||''),
+          publishedAt:String(entry.publishedAt||''),
+        }));
+    })
+    .catch(()=>[]);
   const catalogUrl=new URL('youtube-videos.json',baseUrl);
   fetch(catalogUrl.href,{cache:'no-cache'})
     .then(response=>{if(!response.ok)throw new Error(`Catalogue request failed (${response.status})`);return response.json();})
@@ -351,6 +370,7 @@
       /* প্যানেল থেকে যোগ করা ভিডিও সবার আগে, তার নিজের ক্রমে; ক্যাটালগে আগেই থাকলে
          দ্বিতীয়বার দেখানো হয় না। */
       const extras=await ownerVideos;
+      const fresh=await freshVideos;
       const seen=new Set(own.map(video=>video.id));
       /* তালিকা তারিখ অনুযায়ী সাজানো (নতুন আগে), তাই প্যানেল থেকে যোগ করা ভিডিওও
          শুধু উপরে নয় — তার নিজের প্রকাশের তারিখের জায়গাতেই বসে। তারিখ না থাকলে
@@ -361,13 +381,18 @@
         return video.addedAt?video.addedAt*1000:0;
       };
       const merged=own.slice();
-      for(const extra of extras){
-        if(seen.has(extra.id))continue;
+      const place=(extra)=>{
+        if(!extra||seen.has(extra.id))return;
+        seen.add(extra.id);
         const at=instantOf(extra);
         let index=0;
         while(index<merged.length&&instantOf(merged[index])>=at)index++;
         merged.splice(index,0,extra);
-      }
+      };
+      /* সদ্য আপলোড হওয়া ভিডিও আগে বসানো হয়: এগুলোই সবচেয়ে নতুন, আর এদের নিজের
+         প্রকাশের তারিখ আছে — কোনো বানানো তারিখ নয়। */
+      fresh.forEach(place);
+      extras.forEach(place);
       videos=merged;
       page=1;
       drawFilters();

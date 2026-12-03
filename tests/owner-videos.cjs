@@ -194,7 +194,10 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/v
   const gallery = read('youtube-gallery.js');
   assert(/ownerVideos/.test(gallery), 'the gallery asks for the owner list');
   const compact = gallery.replace(/\s+/g, '');
-  assert(compact.includes('if(seen.has(extra.id))continue;'), 'an id already in the catalogue is not shown twice');
+  // The merge lives in one `place()` now, so the newest uploads and the owner's
+  // picks are deduplicated by the same line.
+  assert(compact.includes('if(!extra||seen.has(extra.id))return;'), 'an id already in the catalogue is not shown twice');
+  assert(compact.includes('seen.add(extra.id);'), 'and a merged id is remembered');
   assert(compact.includes('videos=merged;'), 'the owner videos are merged into the catalogue list');
   /* The whole site is sorted by date, so a video added from the panel takes the
      place of its own published date, not the top of the list (2026-12). */
@@ -203,7 +206,8 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/v
   assert(compact.includes("Date.parse(video.publishedAt||'')"), 'the published date decides the place');
   assert(compact.includes('video.addedAt*1000'), 'with no published date the add time decides it instead');
   const routes = read('ai-worker/worker.mjs');
-  assert(/'videos','admin\/videos'/.test(routes), 'both routes are advertised by /version');
+  // /new-videos was added between the two, so the list is checked by membership.
+  assert(/'videos'/.test(routes) && /'admin\/videos'/.test(routes), 'both routes are advertised by /version');
 
   // --- 4. no channel name reaches the page --------------------------------
   // The owner adds videos, not channels (2026-12). This pins the whole path:
