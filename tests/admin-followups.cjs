@@ -94,6 +94,6 @@ assert(!/visitor|pageview|analytics/i.test(progress), 'no visitor numbers anywhe
 
 // --- the rules that still hold -------------------------------------------
 for (const source of [admin, find]) assert(!/\.innerHTML\s*=/.test(source), 'still text, never markup');
-assert(/v123/.test(sw), 'the service worker cache moved on with these files');
+assert(/v124/.test(sw), 'the service worker cache moved on with these files');
 
 console.log('the seven follow-ups: an article history, a build that can be checked, a search over the site\'s own texts and videos, CSV and bulk for own articles, a private note on a question, one-tap console install with shortcuts that open the right section, and a day counted from stored timestamps pass');
