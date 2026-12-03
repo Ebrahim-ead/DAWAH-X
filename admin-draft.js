@@ -16,17 +16,29 @@
   'use strict';
   if (window.DawahxDraft) return;
 
+  // One key per place a draft can be typed. «own» is the article editor; «answer»
+  // is the reply box on a question. They are separate slots so signing out of one
+  // (or saving an article) can never erase the other's text.
   const KEY = 'dawahx-own-draft:v1';
+  const keys = { own: KEY, answer: 'dawahx-answer-draft:v1' };
+  // «answer:7» is question 7's own draft. A slot name that is not a key is looked
+  // up in `keys`; anything else becomes part of a key of its own, so one question's
+  // draft can never overwrite another's or the article's.
+  const keyFor = (which) => {
+    const name = String(which || 'own');
+    return keys[name] || (name.startsWith('answer:') ? 'dawahx-answer-draft:' + name.slice(7) + ':v1' : keys.own);
+  };
   const MAX_AGE = 12 * 60 * 60 * 1000; // half a day: older text is not a draft any more
 
-  function read() {
+  function read(which) {
+    const key = keyFor(which);
     try {
-      const raw = sessionStorage.getItem(KEY);
+      const raw = sessionStorage.getItem(key);
       if (!raw) return null;
       const value = JSON.parse(raw);
       if (!value || typeof value !== 'object') return null;
       if (!value.at || Date.now() - value.at > MAX_AGE) {
-        sessionStorage.removeItem(KEY);
+        sessionStorage.removeItem(key);
         return null;
       }
       const text = String(value.body || '');
@@ -38,7 +50,8 @@
     }
   }
 
-  function write(fields) {
+  function write(fields, which) {
+    const key = keyFor(which);
     try {
       const value = {
         title: String((fields && fields.title) || ''),
@@ -47,18 +60,19 @@
         at: Date.now(),
       };
       if (!value.title.trim() && !value.body.trim()) {
-        sessionStorage.removeItem(KEY);
+        sessionStorage.removeItem(key);
         return;
       }
-      sessionStorage.setItem(KEY, JSON.stringify(value));
+      sessionStorage.setItem(key, JSON.stringify(value));
     } catch (_) {
       // no sessionStorage (private mode): the editor still works, it just cannot
       // promise to remember. Nothing is reported, because nothing is broken.
     }
   }
 
-  function clear() {
-    try { sessionStorage.removeItem(KEY); } catch (_) {}
+  function clear(which) {
+    const key = keyFor(which);
+    try { sessionStorage.removeItem(key); } catch (_) {}
   }
 
   /** How long ago it was typed, in whole minutes, for the offer line. */
@@ -75,17 +89,37 @@
   // `pending` is what the last `write()` stored, so the pagehide flush below can
   // write again without the caller having to hand it back.
   let pending = null;
-  function keep(fields) {
-    pending = { title: String((fields && fields.title) || ''), body: String((fields && fields.body) || ''), id: Number(fields && fields.id) || 0 };
-    write(fields);
+  let pendingSlot = 'own';
+  function keep(fields, which) {
+    const next = String(which || 'own');
+    pendingSlot = (keys[next] || next.startsWith('answer:')) ? next : 'own';
+    pending = {
+      title: String((fields && fields.title) || ''),
+      body: String((fields && fields.body) || ''),
+      id: Number(fields && fields.id) || 0,
+    };
+    write(fields, pendingSlot);
   }
 
-  const api = { read, write: keep, clear, age, KEY, MAX_AGE, get pending() { return pending; } };
+  const api = {
+    read,
+    write: keep,
+    clear,
+    age,
+    keys,
+    KEYS: keys,
+    MAX_AGE,
+    get pending() { return pending; },
+    get slot() { return pendingSlot; },
+    /** Which key holds the draft for a slot — tests read it, the page never needs to. */
+    keyFor,
+  };
+
 
   // The tab is closing or being hidden: write once more, so the last few words
   // are not lost to whatever throttled the typing.
   if (typeof window.addEventListener === 'function') {
-    window.addEventListener('pagehide', () => { if (pending) write(pending); });
+    window.addEventListener('pagehide', () => { if (pending) write(pending, pendingSlot); });
   }
 
   window.DawahxDraft = api;

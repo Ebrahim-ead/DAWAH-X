@@ -91,6 +91,19 @@ Draft.write({ title: 'খসড়া', body: 'পাঠ' });
 Draft.clear();
 assert.equal(Draft.read(), null, 'clearing the draft is final');
 
+// --- 5b. the answer box has its own slot ------------------------------------
+// An article and a half-written answer are two different pieces of work: saving
+// one must never be able to delete the other.
+now = 1764000000000;
+Draft.write({ body: 'অসমাপ্ত উত্তর', id: 7 }, 'answer:7');
+Draft.write({ title: 'নিবন্ধ', body: 'লেখা' });
+assert.equal(Draft.read().body, 'লেখা', 'the article draft is its own slot');
+assert.equal(Draft.read('answer:7').body, 'অসমাপ্ত উত্তর', 'and the answer survives it');
+assert.equal(Draft.read('answer:8'), null, 'each question has its own draft');
+Draft.clear('answer:7');
+assert.equal(Draft.read('answer:7'), null, 'an answer draft is cleared on its own');
+assert(Draft.read(), 'without touching the article');
+
 // --- 6. the console offers it, and the page ships it ------------------------
 const admin = fs.readFileSync(path.join(root, 'admin.js'), 'utf8');
 assert(/DawahxDraft/.test(admin), 'the editor writes the draft');

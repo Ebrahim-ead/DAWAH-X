@@ -22,7 +22,10 @@ const origin = 'https://ebrahim-ead.github.io';
 function makeD1() {
   const tables = {
     comments: [{ id: 1, name: 'পাঠক', body: 'মন্তব্য', article: 'a', created_at: 1764000000, status: 'pending' }],
-    questions: [{ id: 2, name: 'প্রশ্নকর', question: 'প্রশ্ন?', answer: '', created_at: 1764000000, status: 'pending' }],
+    questions: [{
+      id: 2, name: 'প্রশ্নকর', contact: 'পাঠক@example.com', topic: 'নামাজ', religion: 'ইসলাম',
+      question: 'প্রশ্ন?', answer: '', created_at: 1764000000, answered_at: 0, status: 'pending',
+    }],
     submissions: [{ id: 3, name: 'লেখক', title: 'শিরোনাম', body: 'লেখা', created_at: 1764000000, status: 'pending' }],
     own_articles: [
       { id: 4, title: 'খসড়া', kind: '', excerpt: '', source_url: '', body: 'লেখা', created_at: 1764000000, updated_at: 1764000000, publish_at: 0, status: 'draft' },
@@ -130,8 +133,14 @@ const request = (body, headers = {}, url = 'https://worker.test/owner/dashboard'
   // The shapes match the routes this replaced, so the page needs no second shape.
   assert.deepEqual(Object.keys(body.comments[0]).sort(),
     ['article', 'body', 'created_at', 'id', 'name', 'status'], 'a comment row is the same shape as the review list');
+  // A question row carries what the panel prints: the reply address, the topic and
+  // religion it was filed under, and when it was answered. Without them the panel
+  // said «যোগাযোগ দেওয়া হয়নি» about a reader who had left one.
   assert.deepEqual(Object.keys(body.questions[0]).sort(),
-    ['answer', 'created_at', 'id', 'name', 'question', 'status'], 'so is a question row');
+    ['answer', 'answered_at', 'contact', 'created_at', 'id', 'name', 'question', 'religion', 'status', 'topic'],
+    'so is a question row, with the fields the panel shows');
+  assert(typeof body.counts.pending.oldestQuestion === 'number',
+    'and the age of the oldest unanswered question, for the daily strip');
   assert.deepEqual(Object.keys(body.submissions[0]).sort(),
     ['body', 'created_at', 'id', 'name', 'status', 'title'], 'and a submitted writing');
 
