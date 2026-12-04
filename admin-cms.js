@@ -818,11 +818,15 @@
   // The review sections themselves are admin.js's: it owns the tabs, the
   // filters, the list and the actions. This page only needs their names — for
   // the top-bar pill — and one place to record what the owner did here.
+  // The sections the review half of the console can open. «ব্যর্থ প্রশ্ন» is one of
+  // them: it is a queue of its own, not a card on the dashboard, and admin.js paints
+  // it when the rail names it.
   const MANAGE = {
     comments: { title: 'মন্তব্য পর্যালোচনা' },
     questions: { title: 'প্রশ্নোত্তর' },
     writings: { title: 'জমা পড়া লেখা' },
     own: { title: 'নিজের লেখা' },
+    failed: { title: 'ব্যর্থ প্রশ্ন' },
   };
 
   // The bell, the rail badges and the count cards are written by admin.js: it is
@@ -856,10 +860,10 @@
       // the newest route in the console's own source must be in it.
       const routes = data && Array.isArray(data.routes) ? data.routes : [];
       const build = (data && (data.build || data.version)) || '—';
-      // The newest route this console expects. A deploy that predates
-      // «টিমকে সরাসরি জিজ্ঞাসা» is named honestly, so the owner knows the live
-      // answer switch cannot work until the Worker is deployed again.
-      const NEWEST_ROUTE = 'questions/live';
+      // The newest route this console expects: the one that carries the whole
+      // dashboard in a single request. A deploy that predates it is named
+      // honestly, so the owner knows the console is talking to an older Worker.
+      const NEWEST_ROUTE = 'owner/dashboard';
       const fresh = routes.includes(NEWEST_ROUTE);
       add('বিল্ড', build + (fresh ? ' · নতুন' : ' · পুরোনো নাম'), fresh ? 'ok' : 'warn');
       add('রুট সংখ্যা', routes.length ? bn(routes.length) : '—');

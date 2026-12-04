@@ -30,8 +30,12 @@ const syncModule = read('ai-worker/owner-sync.mjs');
 const worker = read('ai-worker/worker.mjs');
 
 // --- 1. supply: the questions nobody answered -------------------------------
-assert(/unanswered/.test(dashboard) && /UNANSWERED_QUESTIONS/.test(dashboard),
-  'the dashboard reads the questions the instant answer could not handle');
+// The list is a section of its own now («ব্যর্থ প্রশ্ন»), read through the same
+// dashboard request but only when that section is opened.
+assert(/readFailed/.test(dashboard) && /input\.failed === true/.test(dashboard),
+  'the dashboard reads the failed questions only when the section asks for them');
+assert(/export async function readFailed/.test(read('ai-worker/unanswered.mjs')),
+  'and the one reader lives beside the code that writes the records');
 assert(/RETENTION_SECONDS|30 days|৩০ দিন/.test(read('ai-worker/unanswered.mjs')) || /30 days/.test(read('ai-worker/unanswered.mjs')),
   'and the file that writes them states how long they live');
 assert(/৩০ দিন/.test(html), 'the panel says the records expire, so nobody reads an old list as complete');

@@ -109,12 +109,13 @@ for (const hook of ['class="admin-gate-wrap"', 'class="admin-gate"', 'class="ad-
   assert(admin.includes(bare), 'admin.html has ' + bare);
 }
 // The rail mirrors the same sections as the tabs, so both carry data-mode.
-assert((admin.match(/class="ad-link" data-cms-view="manage" data-manage=/g) || []).length === 4, 'the rail has one entry per review section, including the owner\'s own writing');
-// The four-chip tab strip is gone: the rail's four entries are the only
-// navigation, at the owner's request.
+assert((admin.match(/class="ad-link" data-cms-view="manage" data-manage=/g) || []).length === 5, 'the rail has one entry per review section: the four queues plus «ব্যর্থ প্রশ্ন»');
+// The four-chip tab strip is gone: the rail's entries are the only navigation,
+// at the owner's request; «ব্যর্থ প্রশ্ন» joined it as its own queue.
 assert.equal((admin.match(/data-mode="/g) || []).length, 0, 'no tab strip repeats the rail');
-assert.equal((admin.match(/class="ad-link" data-cms-view="manage" data-manage=/g) || []).length, 4, 'the rail alone names the four sections');
+assert.equal((admin.match(/class="ad-link" data-cms-view="manage" data-manage=/g) || []).length, 5, 'the rail alone names the five sections');
 assert(/data-manage="(comments|questions|writings|own)"/.test(admin), 'the rail now speaks to the section code in admin.js');
+assert(/data-manage="failed"/.test(admin), '«ব্যর্থ প্রশ্ন» is a rail entry of its own, not a card on the dashboard');
 // Counts are written by admin.js into every node that carries the hook.
 assert(/setCount\('comments'/.test(adminJs) && /setCount\('questions'/.test(adminJs) && /setCount\('writings'/.test(adminJs), 'each section reports its own count');
 // The editor lives in the console and can write, publish and remove articles.
