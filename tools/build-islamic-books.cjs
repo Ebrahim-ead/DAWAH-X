@@ -2,7 +2,7 @@
 'use strict';
 // ইসলামিক বই পাতা বানায় — দুই উৎস একসাথে:
 //   ১. tools/islamic-books-source.json (তাওহীদ লাইব্রেরী ফ্লিপবুক, সরাসরি PDF — নিজের রিডারে পড়া যায়)
-//   ২. books-source/islamicboisomahar/*.tsv (islamicboisomahar.in-এর ১৩টি ক্যাটাগরি পাতা, Google Drive)
+//   ২. books-source/islamicboisomahar/*.tsv (islamicboisomahar.in-এর ১৫টি ক্যাটাগরি পাতা, Google Drive)
 // Drive ফাইলে ব্রাউজার থেকে সরাসরি PDF আনা যায় না (CORS/ভাইরাস-স্ক্যান পর্দা), তাই সেগুলোর
 // পাঠ দুই ধাপে: সাইটে গুছানো পাতা (নাম, লেখক, উৎস, ডাউনলোড) + Drive-এর নিজের প্রিভিউ (iframe)।
 const fs=require('node:fs'),path=require('node:path');
@@ -33,7 +33,8 @@ const SITES=[
  {file:'muzaffor-bin-muhsin-books',id:'ibmuzaffor',prefix:'mz',name:'মুযাফফর বিন মুহসিন',kind:'হাদিস',total:13},
  {file:'muhammad-nasiruddin-al-albani-books',id:'ibalbani',prefix:'al',name:'মুহাম্মাদ নাসিরুদ্দীন আল-আলবানী',kind:'হাদিস',total:18},
  {file:'mohammad-bin-saleh-al-uthaimin-books',id:'ibuthaimin',prefix:'um',name:'মুহাম্মাদ বিন সালেহ আল-উসাইমীন',kind:'আকীদা ও ফিকহ',total:42},
- {file:'imam-ibn-taymiyyah-books',id:'ibtaymiyyah',prefix:'tm',name:'ইমাম ইবনে তাইমিয়া',kind:'আকীদা ও ফিকহ',total:11}
+ {file:'imam-ibn-taymiyyah-books',id:'ibtaymiyyah',prefix:'tm',name:'ইমাম ইবনে তাইমিয়া',kind:'আকীদা ও ফিকহ',total:11},
+ {file:'saleh-al-fawzan-books',id:'ibfawzan',prefix:'fw',name:'ড. সালেহ ইবন ফাওযান',kind:'আকীদা ও ফিকহ',total:11}
 ];
 
 const DRIVE_ID=/^[A-Za-z0-9_-]{20,}$/;

@@ -1,5 +1,5 @@
 'use strict';
-// ইসলামিক বই: দুই উৎস — তাওহীদ লাইব্রেরীর ১০২টি ফ্লিপবুক PDF + ইসলামিক বই সমাহারের ১৩টি
+// ইসলামিক বই: দুই উৎস — তাওহীদ লাইব্রেরীর ১০২টি ফ্লিপবুক PDF + ইসলামিক বই সমাহারের ১৫টি
 // ক্যাটাগরি পাতার সব বই। উৎসের ফাইল (books-source/islamicboisomahar/*.tsv) না বদলে ক্যাটালগ
 // বদলালে এই পরীক্ষা ব্যর্থ হবে।
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
@@ -18,7 +18,7 @@ assert.equal(ids.size,102);assert.deepEqual(tauhid.map(x=>x.items.length),[14,21
 assert.deepEqual(tauhid.find(x=>x.id==='usmani').items.map(x=>x.id),['tafsir-usmani-1-pdf','tafsir-usmani-2-pdf','tafsir-usmani-7-pdf']);
 
 /* ---- ২. ইসলামিক বই সমাহার: উৎসের TSV-এর প্রতিটি লাইন ক্যাটালগে থাকতে হবে ---- */
-const SITES=[['ibquran','al-quran-and-tafsir-books',209],['ibhadith','bangla-hadith-books',196],['ibzakaria','dr-abu-bakar-muhammad-jakariya-books',7],['ibrazzak','abdur-razzak-bin-yousuf-books',11],['ibbinbaz','abdul-aziz-bin-abdullah-bin-baz-books',30],['ibfaizi','abdul-hamid-faiji-al-madani-books',115],['ibgalib','muhammad-asadullah-al-galib-books',22],['ibjahangir','dr-khondoker-abdullah-jahangir-books',22],['ibzakir','dr-zakir-naik-books',49],['ibzakiren','dr-zakir-naik-english-books',7],['ibmuzaffor','muzaffor-bin-muhsin-books',13],['ibalbani','muhammad-nasiruddin-al-albani-books',18],['ibuthaimin','mohammad-bin-saleh-al-uthaimin-books',42],['ibtaymiyyah','imam-ibn-taymiyyah-books',11]];
+const SITES=[['ibquran','al-quran-and-tafsir-books',209],['ibhadith','bangla-hadith-books',196],['ibzakaria','dr-abu-bakar-muhammad-jakariya-books',7],['ibrazzak','abdur-razzak-bin-yousuf-books',11],['ibbinbaz','abdul-aziz-bin-abdullah-bin-baz-books',30],['ibfaizi','abdul-hamid-faiji-al-madani-books',115],['ibgalib','muhammad-asadullah-al-galib-books',22],['ibjahangir','dr-khondoker-abdullah-jahangir-books',22],['ibzakir','dr-zakir-naik-books',49],['ibzakiren','dr-zakir-naik-english-books',7],['ibmuzaffor','muzaffor-bin-muhsin-books',13],['ibalbani','muhammad-nasiruddin-al-albani-books',18],['ibuthaimin','mohammad-bin-saleh-al-uthaimin-books',42],['ibtaymiyyah','imam-ibn-taymiyyah-books',11],['ibfawzan','saleh-al-fawzan-books',11]];
 assert.equal(drive.length,SITES.length);
 const driveIds=[];let rows=0;
 for(const [id,slug,count] of SITES){
@@ -36,14 +36,14 @@ for(const [id,slug,count] of SITES){
   else {assert(!item.drive);assert.equal(item.link,file);assert.match(file,/^https:\/\/(www\.)?islamicboisomahar\.(in|blogspot\.com)\//);}
  });
 }
-assert.equal(rows,752);assert.equal(driveIds.length,742);assert.equal(drive.flatMap(g=>g.items).filter(x=>x.link).length,10);
+assert.equal(rows,763);assert.equal(driveIds.length,753);assert.equal(drive.flatMap(g=>g.items).filter(x=>x.link).length,10);
 /* একই ফাইল একাধিক শিরোনামে থাকলে দুটোই থাকতে হবে (নীরবে বাদ নয়) — উৎসের মতোই */
 const repeats=driveIds.filter((id,i)=>driveIds.indexOf(id)!==i).length;
-assert.equal(new Set(driveIds).size,742-repeats);
+assert.equal(new Set(driveIds).size,753-repeats);
 const duplicated=drive.flatMap(g=>g.items).filter(it=>it.drive==='1-9bVfTuLMdTOkNXwlukJi1RPRIh2HEV8');
 assert.equal(duplicated.length,2,'একই Drive ফাইলের দুই শিরোনাম দুটোই থাকতে হবে');
-assert.equal(new Set(groups.flatMap(g=>g.items.map(i=>i.id))).size,854);
-assert.equal(groups.reduce((n,g)=>n+g.items.length,0),854);
+assert.equal(new Set(groups.flatMap(g=>g.items.map(i=>i.id))).size,865);
+assert.equal(groups.reduce((n,g)=>n+g.items.length,0),865);
 /* প্রতিটি বইয়ের ডাউনলোড আর পড়ার পথ থাকতেই হবে */
 for(const group of groups)for(const item of group.items){
  assert(item.id&&item.name,'item needs id and name');
