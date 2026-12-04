@@ -27,6 +27,9 @@ const origin=value(prodVars,'ALLOWED_ORIGINS');assert.equal(origin,'https://ebra
 assert(!previewVars.includes('*'),'preview does not broaden CORS');
 assert.equal(value(prodVars,'GEMINI_ENABLED'),'true');
 assert(!/^\s*GEMINI_ENABLED\s*=/m.test(previewVars),'preview must not enable Gemini');
+assert.equal(value(prodVars,'GEMINI_MODEL'),'gemini-2.5-flash-lite,gemini-2.0-flash-lite','production names its Gemini model chain');
+assert(!/^\s*GEMINI_MODEL\s*=/m.test(previewVars),'preview must not name a Gemini model either');
+assert(!/^\s*[A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD)\s*=/m.test(prodVars),'vars hold names only, never a credential');
 const prodKV=block('kv_namespaces',true);
 assert.equal(prodKV.length,1,'exactly one production KV namespace is expected');
 assert.equal(value(prodKV[0],'binding'),'UNANSWERED_QUESTIONS');

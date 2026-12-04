@@ -6,7 +6,8 @@ const assert=require('node:assert/strict');
  let gemCalls=[],cfCalls=[],gemResults=[],cfResults=[];
  const env={ALLOWED_ORIGINS:origin,GEMINI_ENABLED:'true',gem:secret,RATE_LIMITER:{limit:async()=>({success:true})},AI:{run:async(model,args)=>{cfCalls.push({model,args});const v=cfResults.shift();if(v instanceof Error)throw v;return v}}};
  global.fetch=async(input,options)=>{
-  if(String(input)===googleURL){gemCalls.push({url:String(input),headers:options.headers,body:JSON.parse(options.body)});const v=gemResults.shift();if(v instanceof Error)throw v;return v}
+  // Any Gemini model may be asked: the adapter walks a chain when one quota runs out.
+  if(String(input).startsWith('https://generativelanguage.googleapis.com/v1beta/models/')){gemCalls.push({url:String(input),headers:options.headers,body:JSON.parse(options.body)});const v=gemResults.shift();if(v instanceof Error)throw v;return v}
   return Response.json({'034d218703d000':{t:'নামাজের উৎস',h:'<p>সালাত সম্পর্কিত উৎসের পাঠ।</p>'}});
  };
  const response=(text,finish='STOP')=>Response.json({candidates:[{finishReason:finish,content:{parts:[{text}]}}]});
@@ -22,6 +23,16 @@ const assert=require('node:assert/strict');
   reset();gemResults=[Response.json({candidates:[{finishReason:'SAFETY',content:{parts:[{text:'unsafe [1]'}]}}]})];r=await ask();assert.equal(r.status,502);assert.equal(cfCalls.length,0);assert(!JSON.stringify(r).includes('unsafe'));
   reset();gemResults=[Response.json({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'hidden reasoning [1]'},{text:'উত্তর [1]'}]}}]})];r=await ask();assert.equal(r.body.answer,'উত্তর [1]');assert(!JSON.stringify(r).includes('hidden reasoning'));
   reset();gemResults=[new Error('sensitive network error')];cfResults=[{response:'বিকল্প [1]'}];r=await ask();assert.equal(r.body.answer,'বিকল্প [1]');assert(!JSON.stringify(r).includes('sensitive'));
+  // A used-up daily quota on one Gemini model must not end the answer: the
+  // chain tries the neighbouring model before Workers AI, and an outage on a
+  // later model still lets the earlier model's answer through.
+  reset();gemResults=[new Response('',{status:429}),response('দ্বিতীয় মডেল [1]')];r=await ask();assert.equal(r.body.answer,'দ্বিতীয় মডেল [1]');assert.equal(gemCalls.length,2);assert.match(gemCalls[1].url,/gemini-2\.0-flash-lite/);assert.equal(cfCalls.length,0,'quota on one model is not a reason to leave Gemini');
+  reset();gemResults=[new Response('',{status:429}),new Response('',{status:429})];cfResults=[{response:'ওয়ার্কার্স এআই [1]'}];r=await ask();assert.equal(r.body.answer,'ওয়ার্কার্স এআই [1]');assert.equal(cfCalls[0].model,'@cf/openai/gpt-oss-120b','whole Gemini quota moves to Workers AI');
+  reset();gemResults=[response('','STOP'),response('','STOP')];r=await ask();assert.equal(gemCalls.length,2,'an empty answer is not an answer');assert.equal(r.status,502);
+  reset();gemResults=[new Response('{"error":"leaked"}',{status:400}),response('প্রথম সফল [1]')];r=await ask();assert.equal(r.body.answer,'প্রথম সফল [1]');assert(!JSON.stringify(r).includes('leaked'));
+  // A failed continuation must not lose the partial answer, and must not keep
+  // retrying other models for the same continuation request.
+  reset();gemResults=[response('অংশ [1] ', 'MAX_TOKENS'),new Response('',{status:429})];r=await ask();assert(r.body.answer.includes('অংশ [1]'),'a failed continuation keeps the partial answer');assert.match(gemCalls[1].url,/gemini-2\.5-flash-lite/,'continuation asks the model that started the answer');
   reset();cfResults=[{response:'পুরোনো মডেল [1]'}];r=await ask({...env,GEMINI_ENABLED:'false'});assert.equal(gemCalls.length,0);assert.equal(cfCalls[0].model,'@cf/meta/llama-3.3-70b-instruct-fp8-fast');
   reset();cfResults=[{response:'পুরোনো মডেল [1]'}];r=await ask({...env,gem:undefined});assert.equal(gemCalls.length,0);assert.equal(r.status,200);
   reset();cfResults=[{response:'পুরোনো মডেল [1]'}];r=await ask(env,null);assert.equal(gemCalls.length,0,'old clients without disclosure cannot invoke Gemini');assert.equal(r.status,200);

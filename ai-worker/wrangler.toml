@@ -93,6 +93,11 @@ id = "c2a366fb051244d5a21878990e62458d"
 ALLOWED_ORIGINS = "https://ebrahim-ead.github.io"
 # Active only for clients showing the Google privacy notice; previews stay off.
 GEMINI_ENABLED = "true"
+# Gemini is the default answering engine. The adapter walks this list when one
+# model's daily quota runs out (comma-separated, at most four names) and falls
+# back to Workers AI only when every Gemini model is unavailable. See
+# ai-worker/gemini-setup.md. Names only — never a key here.
+GEMINI_MODEL = "gemini-2.5-flash-lite,gemini-2.0-flash-lite"
 
 # Preview settings do not inherit production bindings. Use an isolated rate
 # limit namespace; AI inference still uses the account's Workers AI quota.
