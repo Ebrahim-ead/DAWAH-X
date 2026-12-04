@@ -168,17 +168,29 @@ function modelText(result){if(typeof result?.response==='string'&&result.respons
 async function generateAnswer(ai,messages,limit,grounded){
  let first,model=MODEL,text='',quotaFailures=0,failures=0;
  for(const candidate of [MODEL,FALLBACK_MODEL]){
-  try{const result=await ai.run(candidate,{messages,max_tokens:limit});const value=modelText(result);if(!value.trim())continue;first=result;text=value;model=candidate;break}catch(error){
+  // A busy engine is not a spent one: ask the same model once more before
+  // moving on. A quota refusal or a provider safety block is final.
+  const attempt=async()=>{for(let n=0;n<2;n++){
+   try{return await ai.run(candidate,{messages,max_tokens:limit})}
+   catch(error){if(error?.safetyBlocked||error?.reason==='quota'||error?.code===4006||error?.retry===false||n===1)throw error;await new Promise(r=>setTimeout(r,900));}
+  }};
+  let lastError=null;
+  try{const result=await attempt();const value=modelText(result);if(!value.trim())continue;first=result;text=value;model=candidate;break}catch(error){
    if(error?.safetyBlocked)throw error; // Do not shop around provider safety blocks.
    // Disclose only this fixed category, never provider exception text or user
    // content. Every failed attempt must report a quota, so a transient outage is
    // never shown to the reader as an exhausted quota (or the other way round).
-   failures++;
+   failures++;lastError=error;
    const message=typeof error?.message==='string'?error.message:'';
-   if(error?.reason==='quota'||[3036,4006].includes(Number(error?.code))||/you have used up your daily free allocation of [\d,]+ neurons/i.test(message))quotaFailures++;
+   if(error?.reason==='quota'||[3036,4006].includes(Number(error?.code))||/you have used up your daily free allocation of [\d,]+ neurons/i.test(message)){quotaFailures++;error.retry=false;error.reason='quota';}
   }
  }
- if(!text.trim()){const error=Error('Model unavailable');if(failures>0&&quotaFailures===failures)error.reason='quota';throw error}
+ if(!text.trim()){
+  const error=Error('Model unavailable');
+  // Carry only the fixed category, never the provider's own message.
+  if(failures>0&&quotaFailures===failures)error.reason='quota';
+  throw error;
+ }
  if(!lengthLimited(first,limit))return {text,incomplete:false,model};
  // Keep costs and context bounded; do not continue an abstention or oversized text.
  if(text.includes('NOT_ENOUGH_INFORMATION')||text.length>12000)return {text,incomplete:true,model};
@@ -580,6 +592,32 @@ const ROUTES = ['comments','submit-writing','questions','videos','new-videos','a
 // name is what the owner recognises in the Cloudflare deploy list.
 const BUILD = '2026-12-01-owner-supply';
 
+const TOPIC_FALLBACK=[
+ {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
+ {words:['যাকাত','জাকাত','সদকা','সাদাকা'],title:'যাকাত ও সদকা',href:'fatwa.html',hint:'যাকাত কাদের দেওয়া যায়'},
+ {words:['রোজা','রোযা','সিয়াম','সাওম','ইফতার','সেহরি'],title:'রোজা',href:'fatwa.html',hint:'রোজার নিয়ম ও ভঙ্গের কারণ'},
+ {words:['ওজু','অজু','উজু','গোসল','তায়াম্মুম'],title:'ওজু ও পবিত্রতা',href:'fatwa.html',hint:'ওজুর ফরজ ও নিয়ম'},
+ {words:['নামাজ','নামায','সালাত','তাহাজ্জুদ','তারাবি','জুমা','জুমআ'],title:'নামাজ',href:'fatwa.html',hint:'নামাজের নিয়ম ও ফজিলত'},
+ {words:['কুরআন','কোরআন','তিলাওয়াত','তাফসীর','তাফসির'],title:'কুরআন',href:'index.html',hint:'কুরআন পাঠ ও অনুবাদ'},
+ {words:['হাদিস','হাদীস'],title:'হাদিস সংকলন',href:'index.html',hint:'কিতাব ও হাদিস নম্বর'},
+ {words:['তাওহিদ','তাওহীদ','আকিদা','আকীদা','ঈমান','শিরক'],title:'তাওহিদ ও আকিদা',href:'fatwa.html',hint:'তাওহীদের গুরুত্ব'},
+ {words:['হজ','হজ্জ','উমরাহ','কুরবানি','কোরবানি'],title:'হজ ও কুরবানি',href:'fatwa.html',hint:'হজের নিয়ম'},
+ {words:['বিয়ে','বিবাহ','তালাক','মোহর','মাহর'],title:'বিবাহ ও পরিবার',href:'fatwa.html',hint:'বিবাহ-সংক্রান্ত প্রশ্নোত্তর'},
+ {words:['জান্নাত','জাহান্নাম','আখিরাত','কিয়ামত','কবর'],title:'আখিরাত',href:'fatwa.html',hint:'আখিরাত বিষয়ক প্রশ্নোত্তর'},
+ {words:['দোয়া','দুআ','দোআ','যিকির','তাসবিহ'],title:'দোয়া ও যিকির',href:'fatwa.html',hint:'দোয়ার নিয়ম'},
+ {words:['বাবা','মা','পিতা','মাতা','সন্তান','পরিবার'],title:'পরিবার ও আত্মীয়',href:'fatwa.html',hint:'পিতামাতার হক'},
+ {words:['হারাম','হালাল','সুদ','ঘুষ','মিথ্যা','গুনাহ','পাপ'],title:'হালাল ও হারাম',href:'fatwa.html',hint:'হালাল-হারাম বিষয়ক প্রশ্নোত্তর'},
+];
+function topicFallbackQuestion(question){
+ const f=fold(question),words=f.match(/[\p{L}\p{M}\p{N}]+/gu)||[];
+ // A short word must be a whole word: 'মা' occurs inside 'নামাজ'.
+ const has=w=>{const form=fold(w);return [...form].length<=4?words.includes(form):f.includes(form)};
+ const hits=TOPIC_FALLBACK.filter(t=>t.words.some(has));
+ if(!hits.length)return null;
+ const label=hits.slice(0,3).map(t=>t.title).join(' · ');
+ return {message:'এই মুহূর্তে উত্তর তৈরির ইঞ্জিনগুলো ব্যস্ত বা সীমা শেষ। প্রশ্নটি ' + label + ' বিষয়ে হওয়ায় সাইটের সংশ্লিষ্ট অংশ থেকে পড়া যেতে পারে। সাইটের অনুসন্ধান বা নিচের পাতা থেকে মূল লেখা দেখুন; ব্যক্তিগত বিষয়ে যোগ্য আলেমের পরামর্শ নিন।',links:[...new Set(hits.map(t=>t.href))].slice(0,2)};
+}
+
 export default {
  async fetch(request, env, ctx) {
   const origin=request.headers.get('Origin'), allowed=origins(env);
@@ -799,11 +837,13 @@ export default {
    const messages=[{role:'system',content:GROUNDED_SAFETY},{role:'user',content:context+'\n\nEarlier questions (context only):\n'+prior+'\n\nLatest question: '+body.message.trim()}];
    let result;
    try{result=await generateAnswer(answerModel,messages,ANSWER_TOKENS,true)}catch(error){
-    // Preserve clickable candidates during inference outages, but never label
-    // them as verified answers or return source excerpts as a ruling.
-    return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(error?.reason==='quota'?{model_reason:'quota'}:{}),candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),partial,search_limited:true,...(partial?{search_failures:failures}:{})},502,origin,allowed);
+    // A busy or exhausted engine must not leave the reader with a technical
+    // error: point at the published text for this kind of question, and keep
+    // the clickable candidates. Nothing here is presented as a verified answer.
+    const route=topicFallbackQuestion(body.message.trim());
+    return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(error?.reason==='quota'?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),partial,search_limited:true,...(partial?{search_failures:failures}:{})},502,origin,allowed);
    }
-// The rejected shape decides how the one retry is asked for. A fixed list of
+   // The rejected shape decides how the one retry is asked for. A fixed list of
 // instructions; it never repeats the rejected answer and never adds new evidence.
 function retryReminder(reason,refs){
  const base='Answer again only from the supplied excerpts, citing each substantive claim with an excerpt number in square brackets. Do not repeat your previous wording and do not add new facts. If the excerpts cannot support an answer, output exactly NOT_ENOUGH_INFORMATION. ';
@@ -830,6 +870,11 @@ function retryReminder(reason,refs){
  };
  return base+(map[reason]||'Previous answer failed a citation or wording check; use only what the excerpts state. ')+(types.has('quran')?'':'No direct Quran text was retrieved, so do not cite a verse. ')+(types.has('hadith')?'':'No direct hadith text was retrieved, so do not cite a hadith number. ');
 }
+// When every answer engine refuses (all free quotas spent, or an outage), the
+// question still deserves a route to the site's own text. This is a fixed list
+// of common everyday questions matched by folded substrings: it never generates
+// a ruling and never invents a source, it only points at a published page whose
+// content the visitor reads for themselves. Keep entries few and broad.
 // A rejected answer is never shown, and a bare "could not verify" is a dead end.
 // Quoting a source verbatim, labelled as an unverified quotation of the source,
 // keeps the reader's question connected to the actual text.
@@ -893,6 +938,16 @@ function verifiedFallbackQuote(articles,question){
    // A spelling the server had to correct is disclosed, never silent.
    const spellingCorrection=corpusRefs.correction&&body.searchCorrection?.to!==corpusRefs.correction.to?corpusRefs.correction:null;
    return reply({answer:answer+(camelUrine(query)?'\n\n'+CAMEL_URINE_WARNING:''),sources:cited,...(spellingCorrection?{searchCorrection:spellingCorrection}:{}),grounded:true,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(sourceCoverage?{source_coverage:sourceCoverage}:{}),...(limited?{search_limited:true}:{}),...(result.incomplete?{incomplete:true}:{})},200,origin,allowed);
-  } catch (_) { return reply({error:'Assistant unavailable',error_code:'processing_failed'},502,origin,allowed); }
+  } catch (error) {
+   // A failure inside the answer path must keep its public reason (a spent free
+   // quota is not the same as an outage), and must still give the reader a route
+   // to the published text instead of a bare technical error.
+   if (error?.code === 'processing_failed') throw error;
+   // Inside this block a ReferenceError would hide the real reason behind
+   // 'processing_failed', so the lookup is guarded.
+   let route = null;
+   try { route = typeof topicFallbackQuestion === 'function' ? topicFallbackQuestion(String(body.message || '')) : null; } catch (_) { route = null; }
+   return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(error?.reason==='quota'?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),partial:false,search_limited:true},502,origin,allowed);
+  }
  }
 };
