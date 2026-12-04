@@ -42,10 +42,7 @@ function blocksOf(html) {
     const end = i + 1 < cuts.length ? cuts[i + 1].at : html.length;
     out.push({ id: cuts[i].id, html: html.slice(cuts[i].at, end) });
   }
-  // একই ব্লকে বইয়ের লিংক একাধিকবার আসে (শিরোনাম + আইকন); আইডি ধরে একবারই
-  const seen = new Set(), unique = [];
-  for (const b of out) { if (seen.has(b.id)) continue; seen.add(b.id); unique.push(b); }
-  return unique;
+  return out;
 }
 
 (async () => {
@@ -66,13 +63,18 @@ function blocksOf(html) {
       const found = html.match(DISPLAY_COUNT);
       displayCount = found ? Number(found[1].replace(/,/g, '')) : 0;
     }
-    const blocks = blocksOf(html);
+    const raw = blocksOf(html);
+    // ⚠ একটি বইয়ের ব্লকে বইয়ের লিংক একাধিকবার (শিরোনাম + আইকন + বিস্তারিত অংশ),
+    // তাই একই আইডির ব্লক জোড়া লাগানো হয় — নইলে লেখকের বই-সংখ্যা দ্বিগুণ দেখায়
+    const merged = new Map();
+    for (const b of raw) merged.set(b.id, (merged.get(b.id) || '') + b.html);
+    const blocks = [...merged.entries()].map(([id, h]) => ({ id, html: h }));
     // সীমার বাইরের পাতা হলে সাইট নিজের মূল পাতা ফেরত দেয় — বই-লিংকের ধরনেই চেনা যায়
     if (!blocks.length) { pageReport.push({ page, empty: true }); break; }
     const fresh = blocks.filter(b => !books.has(b.id));
     pageReport.push({ page, blocks: blocks.length, fresh: fresh.length });
-    for (const b of blocks) {
-      if (!books.has(b.id)) books.set(b.id, { page });
+    for (const b of fresh) {
+      books.set(b.id, { page });
       AUTHOR_LINK.lastIndex = 0;
       let m;
       while ((m = AUTHOR_LINK.exec(b.html))) {
