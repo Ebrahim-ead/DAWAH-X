@@ -40,8 +40,14 @@ const slug = argOf('--slug') || process.env.ISLAMHOUSE_SLUG || ('author-' + auth
 const OUT = path.join(ROOT, 'books-source/islamhouse/' + slug + '.tsv');
 const META = path.join(__dirname, 'islamhouse-authors.json');
 
+const BENGALI_DIGITS = '০১২৩৪৫৬৭৮৯';
+const bnDigits = v => String(v).replace(/[0-9]/g, d => BENGALI_DIGITS[Number(d)]);
+const bnNumber = v => String(v).split('').map(ch => (/[0-9]/.test(ch) ? BENGALI_DIGITS[Number(ch)] : ch)).join('');
+// করণিক ভূমিকা থেকে তালিকার পেছনের সংখ্যা বাদ: «প্রতিটি…» নয়, «প্রতিটি… ২য় খণ্ড» রাখা হয়
+
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function get(url, tries = 3) {
+async function get(url, tries = 4) {
   for (let i = 1; i <= tries; i++) {
     try {
       const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': UA } });
@@ -49,7 +55,7 @@ async function get(url, tries = 3) {
       return await r.json();
     } catch (e) {
       if (i === tries) throw new Error(url + ' → ' + e.message);
-      await sleep(2000 * i);
+      await sleep(3000 * i);
     }
   }
 }
@@ -95,25 +101,42 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
       seenTitles.set(title, (seenTitles.get(title) || 0) + 1);
     }
     process.stdout.write(`\rপাতা ${page}/${usePages} · পড়া ${fetched} · PDF ${rows.size}`);
-    if (page < usePages) await sleep(400);   // উৎসের সার্ভারে ভদ্রভাবে
+    if (page < usePages) await sleep(900);   // উৎসের সার্ভারে ভদ্রভাবে
   }
   process.stdout.write('\n');
 
   if (!rows.size) throw new Error('একটিও PDF-ঠিকানা পাওয়া যায়নি — থেমে গেলাম');
   const lines = Array.from(rows.values()).map(cells => cells.join('\t')).join('\n') + '\n';
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, lines);
+  // পুরোনো তালিকা থাকলে হারায় না: আগের সারি রেখে নতুনগুলো যোগ হয়, পরে ক্রম সাজানো হয়
+  const oldRows = fs.existsSync(OUT)
+    ? fs.readFileSync(OUT, 'utf8').split('\n').filter(l => l.trim() && l.includes('\t'))
+    : [];
+  const merged = new Map();
+  for (const line of oldRows.concat(lines.split('\n').filter(Boolean))) {
+    const cells = line.split('\t');
+    const pdf = cells[4];
+    if (pdf) merged.set(pdf, line);
+  }
+  fs.writeFileSync(OUT, Array.from(merged.values()).join('\n') + '\n');
 
   const meta = JSON.parse(fs.existsSync(META) ? fs.readFileSync(META, 'utf8') : '{}');
+  const previous = meta[String(authorId)] || {};
   meta[String(authorId)] = {
     authorId, slug, file: 'books-source/islamhouse/' + slug + '.tsv',
     apiTotal: total, pagesRead: usePages, fetched, withPdf: rows.size, withoutPdf: noPdf,
     roleFilter, roleCounts,
     duplicateFiles: duplicates,
     repeatedTitles: [...seenTitles.entries()].filter(([, n]) => n > 1).map(([title, times]) => ({ title, times })),
+    totalOnDisk: merged.size,
+    previousApiTotal: previous.apiTotal || null,
+    // উৎসের সংখ্যা কমে গেলে (আইটেম সরানো/একত্র করা) সেটি স্পষ্ট দেখা যাবে
+    totalChanged: previous.apiTotal && previous.apiTotal !== total ? `${previous.apiTotal} → ${total}` : '',
     updated: new Date().toISOString(),
   };
   fs.writeFileSync(META, JSON.stringify(meta, null, 2) + '\n');
   console.log(`লেখা হলো ${rows.size}টি বই · PDF ছাড়া ${noPdf} · একই ফাইল ${duplicates} · উৎসে মোট ${total}`);
+  console.log(`  ফাইলে এখন ${merged.size}টি সারি (আগের ${oldRows.length} + নতুন)`);
+  if (meta[String(authorId)].totalChanged) console.log('  ⚠ উৎসের বই-সংখ্যা বদলেছে: ' + meta[String(authorId)].totalChanged);
   console.log('  ভূমিকা: ' + Object.entries(roleCounts).map(([k, n]) => k + ' ' + n).join(' · '));
 })().catch(e => { console.error(e.message || e); process.exit(1); });
