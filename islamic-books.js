@@ -41,7 +41,7 @@
       document.querySelectorAll('.books-card').forEach(function(card){
         var group=byGroup.get(card.dataset.group),matches=group.items.filter(function(item){return !q||normalize(group.name+' '+(item.writer||'')+' '+(item.imprint||'')+' '+item.name).indexOf(q)!==-1;}), matchesGroup=q&&normalize(group.name).indexOf(q)!==-1;
         var show=(filter==='all'||group.kind===filter)&&(!q||matchesGroup||matches.length>0),box=card.querySelector('.books-match-list');card.hidden=!show;box.hidden=true;box.textContent='';
-        if(!show)return;visible++;matchedItems+=(!q||matchesGroup)?group.items.length:matches.length;
+        if(!show)return;visible++;matchedItems+=q&&!matchesGroup?matches.length:group.items.length;
         if(q&&!matchesGroup&&matches.length){box.hidden=false;matches.slice(0,3).forEach(function(item){box.appendChild(aLink(item.name,bookURL(item),'books-match-link'));});if(matches.length>3)box.appendChild(element('p','books-match-more','আরও '+(matches.length-3)+'টি মিল এই সংগ্রহে'));}
       });
       $('books-count').textContent=visible+'টি সংগ্রহ · '+matchedItems+'টি বই / খণ্ড';$('books-empty').hidden=visible>0;
