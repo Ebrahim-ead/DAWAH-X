@@ -18,116 +18,365 @@
     "duplicateFiles": 0,
     "repeatedTitles": [],
     "totalOnDisk": 46,
+    "uniqueBooks": 46,
     "uniqueItems": 232,
     "htmlIds": 64,
     "htmlPages": [
       {
         "page": 1,
-        "ids": 13
+        "ids": 13,
+        "all": [
+          727910,
+          438771,
+          386978,
+          332930,
+          2816973,
+          2801681,
+          728378,
+          556711,
+          488432,
+          469142,
+          398655,
+          391967,
+          334264
+        ]
       },
       {
         "page": 2,
-        "ids": 14
+        "ids": 14,
+        "all": [
+          171294,
+          60297,
+          2816940,
+          2812560,
+          2803918,
+          804331,
+          461899,
+          452783,
+          407725,
+          393768,
+          373421,
+          353690,
+          332946,
+          263558
+        ]
       },
       {
         "page": 3,
-        "ids": 19
+        "ids": 19,
+        "all": [
+          175749,
+          2816963,
+          2809289,
+          2809287,
+          2808492,
+          2800973,
+          678980,
+          426518,
+          401710,
+          397492,
+          379411,
+          379409,
+          379401,
+          376487,
+          373492,
+          368365,
+          357411,
+          338957,
+          180631
+        ]
       },
       {
         "page": 4,
-        "ids": 20
+        "ids": 20,
+        "all": [
+          2806328,
+          2837322,
+          438771,
+          828186,
+          332930,
+          410093,
+          340528,
+          344608,
+          172432,
+          2829719,
+          2653,
+          2792340,
+          2847119,
+          2846724,
+          2846474,
+          2846159,
+          2845267,
+          385551,
+          344626,
+          309744
+        ]
       }
     ],
     "gapReport": [
       {
+        "id": 727910,
+        "status": "in-feed"
+      },
+      {
+        "id": 438771,
+        "status": "in-feed"
+      },
+      {
+        "id": 386978,
+        "status": "in-feed"
+      },
+      {
+        "id": 332930,
+        "status": "in-feed"
+      },
+      {
+        "id": 2816973,
+        "status": "in-feed"
+      },
+      {
+        "id": 2801681,
+        "status": "in-feed"
+      },
+      {
+        "id": 728378,
+        "status": "in-feed"
+      },
+      {
+        "id": 556711,
+        "status": "in-feed"
+      },
+      {
+        "id": 488432,
+        "status": "in-feed"
+      },
+      {
+        "id": 469142,
+        "status": "in-feed"
+      },
+      {
+        "id": 398655,
+        "status": "in-feed"
+      },
+      {
+        "id": 391967,
+        "status": "in-feed"
+      },
+      {
+        "id": 334264,
+        "status": "in-feed"
+      },
+      {
+        "id": 171294,
+        "status": "in-feed"
+      },
+      {
+        "id": 60297,
+        "status": "in-feed"
+      },
+      {
+        "id": 2816940,
+        "status": "in-feed"
+      },
+      {
+        "id": 2812560,
+        "status": "in-feed"
+      },
+      {
+        "id": 2803918,
+        "status": "in-feed"
+      },
+      {
+        "id": 804331,
+        "status": "in-feed"
+      },
+      {
+        "id": 461899,
+        "status": "in-feed"
+      },
+      {
+        "id": 452783,
+        "status": "in-feed"
+      },
+      {
+        "id": 407725,
+        "status": "in-feed"
+      },
+      {
+        "id": 393768,
+        "status": "in-feed"
+      },
+      {
+        "id": 373421,
+        "status": "in-feed"
+      },
+      {
+        "id": 353690,
+        "status": "in-feed"
+      },
+      {
+        "id": 332946,
+        "status": "in-feed"
+      },
+      {
+        "id": 263558,
+        "status": "in-feed"
+      },
+      {
+        "id": 175749,
+        "status": "in-feed"
+      },
+      {
+        "id": 2816963,
+        "status": "in-feed"
+      },
+      {
+        "id": 2809289,
+        "status": "in-feed"
+      },
+      {
+        "id": 2809287,
+        "status": "in-feed"
+      },
+      {
+        "id": 2808492,
+        "status": "in-feed"
+      },
+      {
+        "id": 2800973,
+        "status": "in-feed"
+      },
+      {
+        "id": 678980,
+        "status": "in-feed"
+      },
+      {
+        "id": 426518,
+        "status": "in-feed"
+      },
+      {
+        "id": 401710,
+        "status": "in-feed"
+      },
+      {
+        "id": 397492,
+        "status": "in-feed"
+      },
+      {
+        "id": 379411,
+        "status": "in-feed"
+      },
+      {
+        "id": 379409,
+        "status": "in-feed"
+      },
+      {
+        "id": 379401,
+        "status": "in-feed"
+      },
+      {
+        "id": 376487,
+        "status": "in-feed"
+      },
+      {
+        "id": 373492,
+        "status": "in-feed"
+      },
+      {
+        "id": 368365,
+        "status": "in-feed"
+      },
+      {
+        "id": 357411,
+        "status": "in-feed"
+      },
+      {
+        "id": 338957,
+        "status": "in-feed"
+      },
+      {
+        "id": 180631,
+        "status": "in-feed"
+      },
+      {
         "id": 2806328,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 2837322,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
+      },
+      {
+        "id": 438771,
+        "status": "in-feed"
       },
       {
         "id": 828186,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
+      },
+      {
+        "id": 332930,
+        "status": "in-feed"
       },
       {
         "id": 410093,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 340528,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 344608,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 172432,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 2829719,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 2653,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 2792340,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 2847119,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 2846724,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 2846474,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 2846159,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 2845267,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 385551,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 344626,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       },
       {
         "id": 309744,
-        "status": "not-mine",
-        "type": "books"
+        "status": "not-mine"
       }
     ],
     "repeatedIds": [
@@ -1904,6 +2153,6 @@
     ],
     "previousApiTotal": 59,
     "totalChanged": "",
-    "updated": "2026-12-04T08:56:59.626Z"
+    "updated": "2026-12-04T08:58:36.155Z"
   }
 }
