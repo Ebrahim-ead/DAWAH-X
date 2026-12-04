@@ -243,7 +243,11 @@ async function lemnosDates(ids) {
 }
 
 /* এই রানের শুরুর দিকে পাওয়া dateCreated মানে RYD-র নিজের রেকর্ড তৈরি হয়েছে এখনই —
-   ভিডিওর প্রকাশের তারিখ নয়। এমন মান বাদ দেওয়া হয়। */
+   ভিডিওর প্রকাশের তারিখ নয়। এমন মান বাদ দেওয়া হয়।
+   ⚠ ২০২৬-১২-০৪: বড় ব্যাকফিলে একই ফাঁদের আরেক রূপ ধরা পড়ে — একসাথে ৪০–৭০টি ভিডিওর
+   dateCreated হুবহু এক-দুই মিনিটে ফিরে আসে (মিলিসেকেন্ডসহ), অর্থাৎ ওই রেকর্ডও этот
+   রানেই তৈরি হয়েছে, ভিডিওর তারিখ নয়। তাই পরে `clusteredDates()` দিয়ে একই চ্যানেলের
+   একই মিনিটে ৩টি বা তার বেশি মিলিসেকেন্ড-নির্ভুল তারিখ বাদ দেওয়া হয়। */
 const RUN_START = Date.now() - 15 * 60000;
 /* এক-বারের জন্য জানালা বদলানোর সুযোগ (আগের রানের ভুয়া তারিখ ধরতে) */
 const SUSPECT_FROM = Date.parse(process.env.BACKFILL_SUSPECT_FROM || '') || RUN_START;
@@ -251,6 +255,24 @@ const SUSPECT_TO = Date.parse(process.env.BACKFILL_SUSPECT_TO || '') || Date.now
 const rydStats = { ok: 0, miss: 0, suspect: 0, err: 0 };
 let unknownIds = new Set();
 try { unknownIds = new Set(JSON.parse(fs.readFileSync(UNKNOWN, 'utf8'))); } catch (e) {}
+/* একই চ্যানেলের একই মিনিটে (মিলিসেকেন্ডসহ) ৩টি বা বেশি প্রকাশ-তারিখ প্রাকৃতিক নয় —
+   ওগুলো RYD-র নতুন রেকর্ড, ভিডিওর প্রকাশের সময় নয়। এমন সারির তারিখ ফাঁকা করা হয়
+   (মিথ্যা তারিখ দেখানোর চেয়ে «তারিখ অজানা» সৎ), আর ওই id-গুলো ভবিষ্যতের জন্য
+   video-dates-unknown.json-এ যায়। */
+function clusteredDates(rows, threshold = 3) {
+  const groups = new Map();
+  for (const row of rows) {
+    if (!row.publishedAt || !/\.\d{3}Z$/.test(row.publishedAt) || /\.000Z$/.test(row.publishedAt)) continue;
+    const minute = row.publishedAt.slice(0, 16);
+    const key = (row.channelTitle || '') + '|' + minute;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  const suspect = [];
+  for (const bucket of groups.values()) if (bucket.length >= threshold) suspect.push(...bucket);
+  return suspect;
+}
+
 async function rydDate(id) {
   if (unknownIds.has(id)) return '';
 
@@ -297,7 +319,7 @@ function compact(videos) {
   }
 }
 
-(async () => {
+if (require.main === module) (async () => {
   const config = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
   const videos = JSON.parse(fs.readFileSync(LIST, 'utf8'));
   if (!Array.isArray(videos) || videos.length < 1000) throw new Error('youtube-videos.json ঠিক নেই');
@@ -408,9 +430,17 @@ function compact(videos) {
   }
   console.log('  RYD: পাওয়া ' + rydStats.ok + ' · এন্ট্রি নেই ' + rydStats.miss + ' · সন্দেহজনক (আজকের) ' + rydStats.suspect + ' · এরর ' + rydStats.err);
 
+  /* ভুয়া «আজকের» তারিখ: এই রানের নতুন সারি এবং তালিকায় আগেই থাকা সারি — দুটোই দেখা হয় */
+  const suspect = clusteredDates(fresh.concat(videos.filter(v => v.publishedAt)));
+  for (const row of suspect) {
+    unknownIds.add(row.id);
+    if (row.publishedAt) { row.publishedAt = ''; }
+  }
+  if (suspect.length) console.log('  সন্দেহজনক (একই মিনিটে স্তূপ) তারিখ ফাঁকা করা হলো ' + suspect.length + 'টি');
+  const datesChanged = suspect.length > 0;
   if (unknownIds.size) fs.writeFileSync(UNKNOWN, JSON.stringify(Array.from(unknownIds).sort()) + '\n');
   console.log('\nযোগ হবে মোট ' + fresh.length + 'টি · এখন তালিকায় ' + videos.length + 'টি' + (DRY ? ' (dry run)' : ''));
-  if (DRY || !fresh.length) return;
+  if (DRY || (!fresh.length && !datesChanged)) return;
 
   /* নতুন → পুরোনো ক্রমে ঢোকানো (তারিখ না থাকলে শেষে) */
   fresh.sort((a, b) => (b.time || 0) - (a.time || 0));
@@ -440,3 +470,5 @@ function compact(videos) {
   console.log('লেখা হলো · মোট ' + videos.length + 'টি ভিডিও');
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'added=' + fresh.length + '\n');
 })().catch(e => { console.error(e); process.exit(1); });
+
+module.exports = { clusteredDates };
