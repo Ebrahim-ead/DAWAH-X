@@ -67,7 +67,15 @@ const checkOverflow=async(page,label)=>{
    const visit=async name=>{await page.goto(base+name,{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),theme==='light'?'#f6f5ef':'#08151a',name+' browser theme color');await checkOverflow(page,`${theme} ${width} ${name}`)};
    const checkAssistant=async()=>{
     const trigger=page.locator('.dxa-trigger'),panel=page.locator('#dxa-panel');
-    await trigger.waitFor();assert.equal(await panel.isVisible(),false);
+    /* The widget is injected after app.js finishes. A timeout here used to say
+       only «not visible»; the collected page errors say why. */
+    try{await trigger.waitFor()}catch(error){
+     const diagnosis=await page.evaluate(()=>({
+      note:document.getElementById('assistant-unavailable')?document.getElementById('assistant-unavailable').textContent:null,
+      scripts:[...document.scripts].map(s=>s.getAttribute('src')).filter(Boolean),
+     })).catch(()=>null);
+     throw new Error(`assistant overlay missing (${JSON.stringify(diagnosis)}; page errors: ${JSON.stringify(errors)})`);
+    }assert.equal(await panel.isVisible(),false);
     await trigger.click();assert.equal(await panel.isVisible(),true,'assistant panel should open');
     assert.equal(await trigger.getAttribute('aria-expanded'),'true');
     assert.equal(await panel.evaluate(e=>getComputedStyle(e).position),'fixed');
@@ -75,9 +83,23 @@ const checkOverflow=async(page,label)=>{
     await page.keyboard.press('Escape');assert.equal(await panel.isVisible(),false);
     assert.equal(await trigger.getAttribute('aria-expanded'),'false');
    };
-   await visit('search-all.html');await page.locator('#unified-query').fill('উসমানী');await page.locator('#unified-form button').click();await page.waitForFunction(()=>document.querySelector('#unified-status').textContent.includes('সম্পন্ন'),null,{timeout:30000});assert.equal(await page.locator('#unified-books a').count(),3);await checkOverflow(page,`${theme} ${width} unified search results`);
+   await visit('search-all.html');
+   // Count the Quran rows for one word and prove the sharded index actually
+   // fetched shards: the page used to read a single 3.5 MB file.
+   await page.evaluate(()=>{window.__quranShards=[];const original=window.fetch;window.fetch=function(url){const name=String(url&&url.url||url);if(name.includes('unified-search/quran/'))window.__quranShards.push(name);return original.apply(this,arguments)}});
+   for(const input of await page.locator('#unified-form fieldset input').all())await input.setChecked(await input.getAttribute('value')==='quran');
+   await page.locator('#unified-query').fill('আল্লাহ');
+   await page.locator('#unified-form button').click();
+   await page.waitForFunction(()=>document.querySelector('#unified-status').textContent.includes('সম্পন্ন'),null,{timeout:30000});
+   assert.equal(await page.locator('#unified-quran a').count(),8,'a common word fills all eight Quran rows');
+   const shards=await page.evaluate(()=>window.__quranShards.slice());
+   assert(shards.length>0,'the Quran index is read as shards');
+   assert(shards.length<=12,'one search never reads more than the first batch of shards');
+   await checkOverflow(page,`${theme} ${width} unified search results`);
    await visit('islamic-books.html');
-   assert.equal(await page.locator('.books-card').count(),10);
+   await page.waitForFunction(()=>document.querySelectorAll('.books-card').length===24,null,{timeout:15000});assert.equal(await page.locator('.books-card').count(),24,'both book sources are listed');
+   assert.match(await page.locator('#books-count').textContent(),/854/);
+   await checkOverflow(page,`${theme} ${width} books catalogue`);
    await page.locator('.books-card-main').first().click();
    assert(page.url().includes('islamic-book-collection.html?collection='));await page.locator('.books-volume').first().waitFor();assert.equal(await page.locator('.books-volume').count(),14);
    await checkOverflow(page,`${theme} ${width} book collection`);
@@ -86,6 +108,20 @@ const checkOverflow=async(page,label)=>{
    await page.waitForFunction(()=>document.querySelector('#books-status').textContent.includes('পৃষ্ঠা 1 / 10'));
    await checkOverflow(page,`${theme} ${width} book reader`);await page.locator('#books-next').click();await page.waitForFunction(()=>document.querySelector('#books-status').textContent.includes('পৃষ্ঠা 2 / 10'));
    await page.locator('#books-back').click();assert(page.url().includes('islamic-book-collection.html?collection='));
+   // দ্বিতীয় উৎস: Google Drive সংগ্রহ — ডাউনলোড লিংক আছে, নিজের রিডার নেই, পৃষ্ঠা-স্মৃতি নেই
+   await visit('islamic-book-collection.html?collection=ibzakir');
+   await page.locator('.books-volume').first().waitFor();assert.equal(await page.locator('.books-volume').count(),49,'Drive collection lists every file');
+   assert.equal(await page.locator('.books-volume-download').count(),49,'each Drive row downloads');
+   await checkOverflow(page,`${theme} ${width} drive collection`);
+   await page.locator('.books-volume').first().click();assert(page.url().includes('islamic-book-read.html?book=zn0'));
+   // পৃষ্ঠাটি domcontentloaded-এ ফেরে, তাই স্ক্রিপ্ট চালানোর আগেই দৃশ্যমানতার দাবি করা যাবে না
+   await page.locator('#books-drive-block').waitFor({state:'visible'});
+   assert.match(await page.locator('#books-drive-frame').getAttribute('src'),/^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]{20,}\/preview$/,'Drive preview is a Drive URL');
+   assert.equal(await page.locator('#books-pdf-block').isVisible(),false,'no PDF.js pane for Drive files');
+   assert(await page.locator('#books-download').isVisible());
+   assert.equal(await page.locator('#books-bookmark').isVisible(),false,'no page memory for Drive files');
+   await checkOverflow(page,`${theme} ${width} drive reader`);
+   await visit('islamic-books.html');
    await visit('index.html');await checkAssistant();
    assert(await page.locator('.home-scripture').isVisible(),'home Quran/Hadith section must be visible');
    assert(await page.locator('.home-scripture .scripture-card[href="quran.html"]').isVisible());

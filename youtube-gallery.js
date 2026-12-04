@@ -20,6 +20,14 @@
   let page=1;
   let requestedId=new URLSearchParams(location.search).get('v')||'';
   if(!/^[\w-]{11}$/.test(requestedId))requestedId='';
+  /* তালিকার অবস্থা (বিষয়, চ্যানেল, খোঁজা, পৃষ্ঠা) ঠিকানার অংশ — বন্ধুকে লিংক
+     পাঠালে সে ঠিক একই তালিকা দেখে, আর পেছনের বোতামেও আগের অবস্থায় ফেরা যায়। */
+  const boot=new URLSearchParams(location.search);
+  const bootText=value=>String(value||'').slice(0,60);
+  let topicState=bootText(boot.get('t'));
+  let channelState=bootText(boot.get('ch'));
+  const bootQuery=bootText(boot.get('q'));
+  let userTouched=false; // লিংকের অবস্থা তখনই খাটে, যখন ব্যবহারকারী নিজে কিছু বদলাননি
 
   /* ===== বিষয় ও চ্যানেলের বোতাম (ফতোয়ার পাতার বিভাগ-বোতামের মতো) =====
      ভিডিওর তালিকায় (youtube-videos.json) কোনো বিভাগ নেই, তাই বিষয় ঠিক হয় শিরোনামের শব্দ মিলিয়ে।
@@ -71,8 +79,8 @@
     if(!list){const t=vtFold(video.title);list=vtRules.filter(rule=>rule.re.test(t)).map(rule=>rule.label);topicsOf.set(video,list);}
     return list;
   };
-  let topic='';   // '' = সব বিষয়
-  let channel=''; // '' = সব চ্যানেল (মান: channelTitle)
+  let topic=topicState;     // '' = সব বিষয়
+  let channel=channelState; // '' = সব চ্যানেল (মান: channelTitle)
   const channelName=title=>(VIDEO_CHANNELS.find(row=>row[0]===title)||[0,title])[1];
 
   /* বোতামের সারি: পাতায় #video-filters না থাকলে সার্চ-বক্সের ঠিক পরে তৈরি হয় */
@@ -148,9 +156,11 @@
     const b=event.target.closest('button.chip');if(!b)return;
     const kind=b.closest('[data-kind]')?.dataset.kind,value=b.dataset.value||'';
     requestedId='';
+    userTouched=true;
     if(kind==='topic')topic=value;else if(kind==='channel')channel=value;else return;
     b.parentElement.querySelectorAll('button.chip').forEach(other=>{const on=other===b;other.classList.toggle('on',on);other.setAttribute('aria-pressed',String(on));});
     page=1;
+    sync();
     if(videos.length)render(); // তালিকা লোডের আগে চাপলে বাছাইটি মনে থাকে, লোড হলে খাটে
   });
   drawFilters();
@@ -271,8 +281,82 @@
         button.append(badge);
       }
     }
+    /* শেয়ার — এক চাপে ভিডিওর লিংক WhatsApp-এ, বা Facebook-এ। গ্যালারির ভেতরে
+       ভিডিওর নিজের ঠিকানা নেই (এক পাতায় হাজারো ভিডিও), তাই লিংকটি ইউটিউবের
+       ভিডিওর; শিরোনামসহ। নতুন জানালা, noopener — কোনো ট্র্যাকিং যোগ হয় না। */
+    const share=document.createElement('div');
+    share.className='video-share';
+    const shareLabel=document.createElement('span');
+    shareLabel.textContent='শেয়ার:';
+    const link='https://www.youtube.com/watch?v='+encodeURIComponent(video.id);
+    const text=encodeURIComponent(video.title+'\n'+link);
+    const wa=document.createElement('a');
+    wa.className='video-share-btn';
+    wa.href='https://wa.me/?text='+text;
+    wa.target='_blank';wa.rel='noopener noreferrer';
+    wa.textContent='WhatsApp';
+    const fb=document.createElement('a');
+    fb.className='video-share-btn';
+    fb.href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link);
+    fb.target='_blank';fb.rel='noopener noreferrer';
+    fb.textContent='Facebook';
+    share.append(shareLabel,wa,fb);
+    info.append(share);
     article.append(button,info);
     return article;
+  }
+
+  /* ছোট একটি ঘর: «একই তালিকা বন্ধুকে পাঠান» আর «যেখানে ছিলেন সেখানে ফিরুন»।
+     তালিকা বাছাই/খোঁজার পরেই দেখানো হয় — শুরুর খালি তালিকার জন্য নয়। */
+  const actionsRow=document.createElement('p');
+  actionsRow.className='video-actions';
+  actionsRow.hidden=true;
+  const shareButton=document.createElement('button');
+  shareButton.type='button';
+  shareButton.className='video-action-btn';
+  shareButton.textContent='এই তালিকার লিংক কপি করুন';
+  const clearButton=document.createElement('button');
+  clearButton.type='button';
+  clearButton.className='video-action-btn';
+  clearButton.textContent='বাছাই মুছে সব দেখুন';
+  actionsRow.append(shareButton,clearButton);
+  status.after(actionsRow);
+
+  function refreshActions(){
+    const filtered=Boolean(topic||channel||String(search?.value||'').trim()||page>1);
+    actionsRow.hidden=!filtered;
+    clearButton.hidden=!(topic||channel||String(search?.value||'').trim());
+  }
+  shareButton.addEventListener('click',async()=>{
+    sync();
+    const url=location.href;
+    try{
+      if(navigator.share){await navigator.share({title:'DAWAH X — ভিডিও তালিকা',url});return}
+      await navigator.clipboard.writeText(url);
+      shareButton.textContent='লিংক কপি হয়েছে ✓';
+      setTimeout(()=>{shareButton.textContent='এই তালিকার লিংক কপি করুন'},2200);
+    }catch(_){
+      /* ক্লিপবোর্ড না থাকলে লিংকটি লিখে দেখানো হয় — চুপচাপ কিছু না-ঘটা নয় */
+      status.textContent='লিংকটি হাতে কপি করুন: '+url;
+    }
+  });
+  clearButton.addEventListener('click',()=>{
+    userTouched=true;topic='';channel='';page=1;
+    if(search)search.value='';
+    drawFilters();render();sync();
+    scrollTo({top:document.getElementById('video-gallery')?.offsetTop||0,behavior:'smooth'});
+  });
+
+  /* ঠিকানায় তালিকার অবস্থা লিখি — অথচ পাতা লাফায় না, নতুন ইতিহাস-এন্ট্রিও জমে না */
+  function sync(){
+    const p=new URLSearchParams(location.search),q=String(search?.value||'').trim().slice(0,60);
+    if(topic)p.set('t',topic);else p.delete('t');
+    if(channel)p.set('ch',channel);else p.delete('ch');
+    if(q)p.set('q',q);else p.delete('q');
+    if(page>1)p.set('p',String(page));else p.delete('p');
+    if(requestedId)p.set('v',requestedId);else p.delete('v');
+    const url=location.pathname+(p.toString()?'?'+p.toString():'')+location.hash;
+    try{history.replaceState(history.state,'',url)}catch(_){/* পুরোনো ব্রাউজারে ঠিকানা বদলাবে না, তালিকা ঠিক থাকবে */}
   }
 
   function render(){
@@ -300,9 +384,12 @@
     if(prev)prev.disabled=page<=1;
     if(next)next.disabled=page>=pages;
     if(pageGo)pageGo.disabled=pages<=1;
+    refreshActions();
+    sync();
   }
 
   function goToPage(value,scroll=false){
+    userTouched=true;
     const target=Number.parseInt(value,10);
     if(!Number.isFinite(target)){if(pageInput)pageInput.value=String(page);return;}
     page=target; // render() clamps to the valid range
@@ -310,8 +397,13 @@
     if(scroll)document.getElementById('video-gallery')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
 
+  /* লিংক থেকে আসা খোঁজা ঘরে বসানো হয় — ব্যবহারকারীর নিজের লেখা কোনোদিন ঢেকে যায় না */
+  if(bootQuery&&search&&!search.value)search.value=bootQuery;
+  const bootPage=Math.max(1,Number.parseInt(boot.get('p'),10)||1);
+  if(bootPage>1)page=bootPage;
+
   let searchTimer;
-  search?.addEventListener('input',()=>{requestedId='';clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=1;render();},140);});
+  search?.addEventListener('input',()=>{requestedId='';userTouched=true;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=1;render();sync();},140);});
   prev?.addEventListener('click',()=>goToPage(page-1,true));
   next?.addEventListener('click',()=>goToPage(page+1,true));
   pageGo?.addEventListener('click',()=>goToPage(pageInput?.value,true));
@@ -365,7 +457,14 @@
     .then(response=>{if(!response.ok)throw new Error(`Catalogue request failed (${response.status})`);return response.json();})
     .then(async data=>{
       if(!Array.isArray(data)||!data.length)throw new Error('Catalogue is empty or malformed');
-      const own=data.filter(video=>video&&/^[\w-]{11}$/.test(video.id||'')&&typeof video.title==='string');
+      // The catalogue file also carries fields this gallery never reads (duration,
+      // a thumbnail override, owner extras). They are dropped once, here, so the
+      // thousands of card records held in memory stay small.
+      const slim=data.map(video=>video&&{
+        id:video.id,title:video.title,channelTitle:video.channelTitle,publishedAt:video.publishedAt,
+        thumbnail:video.thumbnail,ownerAdded:video.ownerAdded,addedAt:video.addedAt
+      }).filter(Boolean);
+      const own=slim.filter(video=>/^[\w-]{11}$/.test(video.id||'')&&typeof video.title==='string');
       if(!own.length)throw new Error('No valid video records');
       /* প্যানেল থেকে যোগ করা ভিডিও সবার আগে, তার নিজের ক্রমে; ক্যাটালগে আগেই থাকলে
          দ্বিতীয়বার দেখানো হয় না। */
@@ -394,7 +493,13 @@
       fresh.forEach(place);
       extras.forEach(place);
       videos=merged;
-      page=1;
+      /* লিংক থেকে আসা পৃষ্ঠা/বাছাই আগে খাটানো হয়; ব্যবহারকারী এর মধ্যে নিজে কিছু
+         বদলে ফেললে সেটিই প্রাধান্য পায়। */
+      if(!userTouched){
+        if(bootPage>1)page=bootPage;
+        const wanted=channelState&&merged.some(video=>video.channelTitle===channelState)?channelState:'';
+        if(wanted!==channel){channel=wanted;if(!wanted)channelState='';}
+      }
       drawFilters();
       render();
       prepareTopics();

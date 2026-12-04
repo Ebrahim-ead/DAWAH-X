@@ -376,16 +376,39 @@ async function references(ids,query,mirrors) {
 async function bookCatalog(mirrors){
  const raw=await siteText('islamic-books-catalog.js',mirrors);
  const m=raw.match(/window\.ISLAMIC_BOOKS\s*=\s*(\[[\s\S]*\])\s*;\s*$/);if(!m)throw Error('Invalid book catalogue');
- const groups=JSON.parse(m[1]);if(!Array.isArray(groups)||!groups.length||groups.length>50)throw Error('Invalid book catalogue');
- const seen=new Set();let total=0;const lines=[];
+ const groups=JSON.parse(m[1]);if(!Array.isArray(groups)||!groups.length||groups.length>60)throw Error('Invalid book catalogue');
+ const seen=new Set();let total=0,fromDrive=0;const lines=[];
  for(const group of groups){
-  if(!group||typeof group.id!=='string'||!/^[a-z0-9-]{1,80}$/.test(group.id)||seen.has(group.id)||typeof group.name!=='string'||!group.name.trim()||group.name.length>160||!Array.isArray(group.items)||!group.items.length||group.items.length>100)throw Error('Invalid book catalogue');
-  seen.add(group.id);total+=group.items.length;if(total>500)throw Error('Book catalogue too large');
-  const names=group.items.map(item=>{if(!item||typeof item.name!=='string'||!item.name.trim()||item.name.length>180||typeof item.pdf!=='string')throw Error('Invalid book volume');let pdf;try{pdf=new URL(item.pdf)}catch(_){throw Error('Invalid book PDF')}if(pdf.origin!=='https://book.tauhiderdak.com'||!/^\/wp-content\/uploads\/.+\.pdf$/i.test(pdf.pathname)||pdf.search||pdf.hash)throw Error('Invalid book PDF');return item.name.replace(/[\r\n]+/g,' ')});
-  lines.push(group.name.replace(/[\r\n]+/g,' ')+' — '+names.length+'টি উৎসে তালিকাভুক্ত ফাইল: '+names.join(' | '));
+  if(!group||typeof group.id!=='string'||!/^[a-z0-9-]{1,80}$/.test(group.id)||seen.has(group.id)||typeof group.name!=='string'||!group.name.trim()||group.name.length>160||!Array.isArray(group.items)||!group.items.length||group.items.length>400)throw Error('Invalid book catalogue');
+  if(group.reader!=='pdf'&&group.reader!=='drive')throw Error('Invalid book collection');
+  seen.add(group.id);total+=group.items.length;if(total>1200)throw Error('Book catalogue too large');
+  const names=group.items.map(item=>{
+   if(!item||typeof item.name!=='string'||!item.name.trim()||item.name.length>180)throw Error('Invalid book volume');
+   if(group.reader==='pdf'){
+    if(typeof item.pdf!=='string')throw Error('Invalid book volume');let pdf;try{pdf=new URL(item.pdf)}catch(_){throw Error('Invalid book PDF')}
+    if(pdf.origin!=='https://book.tauhiderdak.com'||!/^\/wp-content\/uploads\/.+\.pdf$/i.test(pdf.pathname)||pdf.search||pdf.hash)throw Error('Invalid book PDF');
+   }else{
+    // islamicboisomahar.in-এর বই: হয় Drive ফাইলের আইডি, হয় ওই সাইটের নিজের পাতা।
+    if(item.drive!==undefined){if(typeof item.drive!=='string'||!/^[A-Za-z0-9_-]{20,}$/.test(item.drive))throw Error('Invalid book volume');fromDrive++;}
+    else{let link;try{link=new URL(item.link)}catch(_){throw Error('Invalid book link')}if(!/^https:\/\/(?:www\.)?islamicboisomahar\.(?:in|blogspot\.com)$/.test(link.origin))throw Error('Invalid book link');}
+   }
+   const writer=typeof item.writer==='string'&&item.writer.length<=120?item.writer.replace(/[\r\n]+/g,' ').trim():'';
+   return item.name.replace(/[\r\n]+/g,' ')+(writer?' — '+writer:'');
+  });
+  lines.push({name:group.name.replace(/[\r\n]+/g,' '),names});
  }
- const text='ইসলামিক বই বিভাগে '+groups.length+'টি সংগ্রহ ও '+total+'টি উৎসে তালিকাভুক্ত খণ্ড বা ফাইল আছে। PDF তাওহীদ লাইব্রেরীর সার্ভার থেকে অনলাইনে লোড হয়; ফাইল DAWAH X-এ কপি করা হয়নি। এই তালিকা বইয়ের ভেতরের পাঠ নয়; পূর্ণতা বা সব খণ্ডের প্রমাণ নয়। আলাদা সংস্করণ আলাদা রাখা হয়েছে।\n'+lines.join('\n');
- if(text.length>30000)throw Error('Book catalogue too large');return {text,groups,total};
+ // প্রতিটি বইয়ের নাম রাখা ভালো, কিন্তু প্রমাণের আকার সীমিত। বড় সংগ্রহে প্রতিটি নাম
+ // ছোট করা হয় (কোনো নাম বাদ দেওয়া হয় না) — বানানো নামও নেই।
+ const HEADER='ইসলামিক বই বিভাগে '+groups.length+'টি সংগ্রহ ও '+total+'টি উৎসে তালিকাভুক্ত খণ্ড বা ফাইল আছে। '+fromDrive+'টি বই ইসলামিক বই সমাহারের Google Drive ফাইলে, বাকিগুলো সাইটের নিজের PDF পাঠকে অনলাইনে লোড হয়; কোনো ফাইল DAWAH X-এ কপি করা হয়নি। এই তালিকা বইয়ের ভেতরের পাঠ নয়; পূর্ণতা বা সব খণ্ডের প্রমাণ নয়। আলাদা সংস্করণ আলাদা রাখা হয়েছে।';
+ const FOOTER='(নামগুলো সংক্ষিপ্ত; পূর্ণ নাম ও ডাউনলোডের ঠিকানা islamic-books.html-এ)';
+ const budget=30000-HEADER.length-2;
+ const render=(list,cut)=>list.map(g=>g.name+' — '+g.names.length+'টি ফাইল: '+g.names.map(n=>cut&&n.length>cut?n.slice(0,cut)+'…':n).join(' | ')).join('\n');
+ let rendered=render(lines,0);
+ for(const cut of [120,80,60,42,30]){if(rendered.length<=budget)break;rendered=render(lines,cut);}
+ if(rendered.length>budget)throw Error('Book catalogue too large');
+ rendered=rendered+ (rendered===render(lines,0)?'':'\n'+FOOTER);
+ const text=HEADER+'\n'+rendered;
+ if(text.length>32000)throw Error('Book catalogue too large');return {text,groups,total,fromDrive};
 }
 async function sitePages(paths,query,mirrors){
  const results=await Promise.allSettled([...new Set(paths)].map(async path=>{
@@ -415,7 +438,7 @@ function directBookInventory(message,ref){
   const group=groups.find(g=>g.id==='usmani');if(!group)return null;
   return 'উৎসে তাফসীরে উসমানীর তালিকাভুক্ত খণ্ড / ফাইল: [1]\n\n'+group.items.map(x=>'• '+x.name).join('\n')+'\n\nএই তালিকা বইটির সব খণ্ড সম্পূর্ণ থাকার দাবি নয়।';
  }
- if(q==='ইসলামিক বইয়ের pdf কোথা থেকে আসে'.normalize('NFC'))return 'ইসলামিক বইয়ের PDF তাওহীদ লাইব্রেরীর সার্ভার থেকে অনলাইনে লোড হয়; ফাইল DAWAH X-এ কপি করা হয়নি। [1]';
+ if(q==='ইসলামিক বইয়ের pdf কোথা থেকে আসে'.normalize('NFC'))return 'ইসলামিক বইয়ের PDF দুই উৎস থেকে আসে: তাওহীদ লাইব্রেরী (সাইটের নিজের পাঠক) ও ইসলামিক বই সমাহারের Google Drive (Drive-এর প্রিভিউ)। ফাইল DAWAH X-এ কপি করা হয়নি। [1]';
  return null;
 }
 

@@ -76,6 +76,25 @@
   </div>
 </div>
 
+<!-- আয়াতের ছবি: ৯০০×৯০০ কার্ড, পুরোটাই এই ব্রাউজারে আঁকা (canvas) — কোনো
+     সার্ভারে কিছু যায় না, তাই ছবিতে থাকা লেখা কোথাও জমা হয় না। -->
+<dialog class="ayah-image-dialog" id="ayahImageDialog" aria-labelledby="ayahImageHeading">
+  <div class="ayah-image-head">
+    <div>
+      <h2 id="ayahImageHeading">আয়াতের ছবি</h2>
+      <p class="ayah-image-ref" id="ayahImageRef"></p>
+    </div>
+    <button type="button" class="act-btn" data-action="close-ayah-image" aria-label="ছবির জানালা বন্ধ করুন" title="বন্ধ">✕</button>
+  </div>
+  <canvas class="ayah-image-canvas" id="ayahImageCanvas" width="900" height="900" role="img" aria-label="আয়াত, বাংলা অনুবাদ ও সূত্রসহ তৈরি করা কার্ড"></canvas>
+  <p class="ayah-image-note" id="ayahImageNote" role="status" aria-live="polite"></p>
+  <div class="ayah-image-actions">
+    <button type="button" class="ayah-image-save" id="ayahImageDownload" data-action="ayah-image-download" disabled>ছবিটি সংরক্ষণ করুন</button>
+    <button type="button" class="ayah-image-cancel" data-action="close-ayah-image">বন্ধ করুন</button>
+  </div>
+  <p class="ayah-image-fine">ছবিটি আপনার ফোন/কম্পিউটারেই তৈরি হয় · অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া · QuranEnc.com</p>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p class="noscript">এই পাঠক চালাতে JavaScript এবং প্রথমবার ইন্টারনেট সংযোগ প্রয়োজন।</p></noscript>
 
@@ -86,7 +105,8 @@
 <script defer src="scripture-quran-data.js"></script>
 <script defer src="scripture-quran-meta.js"></script>
 <script defer src="scripture-bn-index.js"></script>
-<script defer src="scripture-hadith-index.js"></script>
+<!-- হাদিসের সূচি (৪৫১ KB) এখন এখানে ডিফল্টে লোড হয় না; কেউ হাদিস খুললে
+     scripture-app.js নিজেই এনে দেয় (ensureHadithIndex)। -->
 <script defer src="scripture-tafsir-ibn-kathir-index.js"></script>
 <script defer src="scripture-app.js"></script>
 <script defer src="reader-assistant-search.js"></script>

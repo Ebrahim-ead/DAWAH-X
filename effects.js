@@ -104,7 +104,10 @@
  /* কোনো পছন্দ না থাকলে ফোন/কম্পিউটারের নিজের সেটিং মেনে চলা — সেটিং বদলালে সাথেই বদলায় */
  const mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: light)'):null;
  const stored=()=>{try{return localStorage.getItem(KEY)}catch(e){return null}};
- const followSystem=()=>{if(!stored()&&mq)paint(mq.matches)};
+ /* পছন্দ না থাকলে সিস্টেমের সেটিং, আর তারপরও কিছু না জানা গেলে ঘড়ির আলো
+    (৫টা–৬টা আলো, বাকিটা অন্ধকার)। সব হিসাব এই ব্রাউজারেই — কোনো সার্ভারে যায় না। */
+ const dayLight=()=>{const h=new Date().getHours();return h>=6&&h<18};
+ const followSystem=()=>{if(!stored())paint(mq?mq.matches:dayLight())};
  followSystem();
  try{mq?.addEventListener('change',followSystem)}catch(e){}
  /* অন্য ট্যাবে থিম বদলালে (বা পছন্দ মুছে ফেললে) এখানেও বদলাক */

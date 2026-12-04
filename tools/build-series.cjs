@@ -17,7 +17,11 @@ const indexSection=`<section id="series" style="padding-top:0"><div class="wrap"
 </div></section>`;
 const indexUrl=SITE+'series.html';
 const indexLd={'@context':'https://schema.org','@type':'CollectionPage',name:'লেখার সিরিজ — DAWAH X',description:'DAWAH X-এর ধারাবাহিক লেখা ও পর্বের সূচি।',url:indexUrl,inLanguage:'bn',mainEntity:{'@type':'ItemList',numberOfItems:list.length,itemListElement:list.map((sr,i)=>({'@type':'ListItem',position:i+1,name:sr.t,url:SITE+'series-'+sr.id+'.html'}))}};
-save('series.html',fromQuestions({sectionId:'series',section:indexSection,title:'লেখার সিরিজ — DAWAH X',description:'ধারাবাহিক লেখা ও পর্বের সূচি — DAWAH X। আগের ও পরের পর্বসহ সব লেখা এক জায়গায় পড়ুন।',url:indexUrl,pageId:'series',structuredData:indexLd}));
+/* সূচির পাতা সবচেয়ে লম্বা তালিকা (২১২টি সিরিজ), তাই সেখানেই খোঁজা-বাছাই-পৃষ্ঠা
+   দরকার। পুরোটা series.js-এ হয়; স্ক্রিপ্ট না চললে তালিকা অক্ষত থাকে। */
+const indexPage=fromQuestions({sectionId:'series',section:indexSection,title:'লেখার সিরিজ — DAWAH X',description:'ধারাবাহিক লেখা ও পর্বের সূচি — DAWAH X। আগের ও পরের পর্বসহ সব লেখা এক জায়গায় পড়ুন।',url:indexUrl,pageId:'series',structuredData:indexLd})
+ .replace('</body>','<script defer src="series.js"></script></body>');
+save('series.html',indexPage);
 let pages=0,totalParts=0;
 const valid=new Set(list.map(sr=>'series-'+sr.id+'.html'));
 for(const f of fs.readdirSync(ROOT))if(/^series-[0-9a-f]{10}\.html$/.test(f)&&!valid.has(f))fs.unlinkSync(path.join(ROOT,f));

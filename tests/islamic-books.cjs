@@ -1,15 +1,66 @@
 'use strict';
+// ইসলামিক বই: দুই উৎস — তাওহীদ লাইব্রেরীর ১০২টি ফ্লিপবুক PDF + ইসলামিক বই সমাহারের ১৩টি
+// ক্যাটাগরি পাতার সব বই। উৎসের ফাইল (books-source/islamicboisomahar/*.tsv) না বদলে ক্যাটালগ
+// বদলালে এই পরীক্ষা ব্যর্থ হবে।
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=JSON.parse(fs.readFileSync('tools/islamic-books-source.json','utf8'));assert.deepEqual(source.errors,[]);
 const context={window:{}};vm.runInNewContext(fs.readFileSync('islamic-books-catalog.js','utf8'),context);
-const groups=JSON.parse(JSON.stringify(context.window.ISLAMIC_BOOKS));assert.equal(groups.length,10);const ids=new Set();
-for(let i=0;i<groups.length;i++){
- const [g,s]=[groups[i],source.categories[i]];assert.equal(g.id,s.id);assert.equal(g.items.length,s.expected);
- g.items.forEach((item,j)=>{assert.deepEqual({name:item.name,page:item.page,pdf:item.pdf},s.items[j]);assert(!ids.has(item.id));ids.add(item.id);const p=new URL(item.pdf),link=new URL(item.page);assert.equal(p.origin,'https://book.tauhiderdak.com');assert.equal(link.origin,p.origin);assert.match(p.pathname,/^\/wp-content\/uploads\/.+\.pdf$/i);assert.match(link.pathname,/^\/flipbook\//);});
+const groups=JSON.parse(JSON.stringify(context.window.ISLAMIC_BOOKS));
+const tauhid=groups.filter(g=>g.reader==='pdf'),drive=groups.filter(g=>g.reader==='drive');
+
+/* ---- ১. তাওহীদ লাইব্রেরী: আগের মতোই হুবহু ---- */
+assert.equal(tauhid.length,10);const ids=new Set();
+for(let i=0;i<tauhid.length;i++){
+ const [g,s]=[tauhid[i],source.categories[i]];assert.equal(g.id,s.id);assert.equal(g.items.length,s.expected);
+ g.items.forEach((item,j)=>{assert.deepEqual({name:item.name,page:item.page,pdf:item.pdf,download:item.download},Object.assign({download:item.pdf},s.items[j]));assert(!ids.has(item.id));ids.add(item.id);const p=new URL(item.pdf),link=new URL(item.page);assert.equal(p.origin,'https://book.tauhiderdak.com');assert.equal(link.origin,p.origin);assert.match(p.pathname,/^\/wp-content\/uploads\/.+\.pdf$/i);assert.match(link.pathname,/^\/flipbook\//);});
 }
-assert.equal(ids.size,102);assert.deepEqual(groups.map(x=>x.items.length),[14,21,22,3,7,8,3,10,12,2]);
-assert.deepEqual(groups.find(x=>x.id==='usmani').items.map(x=>x.id),['tafsir-usmani-1-pdf','tafsir-usmani-2-pdf','tafsir-usmani-7-pdf']);
-const html=fs.readFileSync('islamic-books.html','utf8'),js=fs.readFileSync('islamic-books.js','utf8');
-assert.match(html,/ফাইল এই সাইটে সংরক্ষিত নয়/);assert.match(html,/aria-live="polite"/);assert.match(js,/lib\.getDocument\(\{url:item\.pdf,isEvalSupported:false\}\)/);assert.match(js,/বইটি লোড করা যায়নি/);assert.match(html,/islamic-books-credits\.md/);
-for(const file of ['islamic-book-collection.html','islamic-book-read.html']){const page=fs.readFileSync(file,'utf8');assert.match(page,/name="robots" content="noindex,follow"/);assert.match(page,/islamic-books-catalog\.js/);assert.match(page,/islamic-books\.js/);}assert.match(html,/islamic-book-collection\.html\?collection=/);assert.match(js,/location\.hash\.slice\(1\)/);assert.match(js,/location\.replace\(bookURL/);
-console.log('Islamic books: 10 series and 102 source-matched volume links, editions, gaps and disclosure verified');
+assert.equal(ids.size,102);assert.deepEqual(tauhid.map(x=>x.items.length),[14,21,22,3,7,8,3,10,12,2]);
+assert.deepEqual(tauhid.find(x=>x.id==='usmani').items.map(x=>x.id),['tafsir-usmani-1-pdf','tafsir-usmani-2-pdf','tafsir-usmani-7-pdf']);
+
+/* ---- ২. ইসলামিক বই সমাহার: উৎসের TSV-এর প্রতিটি লাইন ক্যাটালগে থাকতে হবে ---- */
+const SITES=[['ibquran','al-quran-and-tafsir-books',209],['ibhadith','bangla-hadith-books',196],['ibzakaria','dr-abu-bakar-muhammad-jakariya-books',7],['ibrazzak','abdur-razzak-bin-yousuf-books',11],['ibbinbaz','abdul-aziz-bin-abdullah-bin-baz-books',30],['ibfaizi','abdul-hamid-faiji-al-madani-books',115],['ibgalib','muhammad-asadullah-al-galib-books',22],['ibjahangir','dr-khondoker-abdullah-jahangir-books',22],['ibzakir','dr-zakir-naik-books',49],['ibzakiren','dr-zakir-naik-english-books',7],['ibmuzaffor','muzaffor-bin-muhsin-books',13],['ibalbani','muhammad-nasiruddin-al-albani-books',18],['ibuthaimin','mohammad-bin-saleh-al-uthaimin-books',42],['ibtaymiyyah','imam-ibn-taymiyyah-books',11]];
+assert.equal(drive.length,SITES.length);
+const driveIds=[];let rows=0;
+for(const [id,slug,count] of SITES){
+ const group=drive.find(g=>g.id===id);assert(group,'missing collection '+id);
+ assert.equal(group.source,'https://www.islamicboisomahar.in/'+slug+'/');
+ assert.match(group.reader,/^drive$/);
+ const lines=fs.readFileSync('books-source/islamicboisomahar/'+slug+'.tsv','utf8').split('\n').filter(l=>l.trim());
+ assert.equal(lines.length,count);assert.equal(group.items.length,count);
+ lines.forEach((line,i)=>{
+  rows++;
+  const [imprint,title,writer,file]=line.split('\t');
+  const item=group.items[i];
+  assert.equal(item.name,title);assert.equal(item.writer||'',writer);assert.equal(item.imprint||'',imprint);
+  if(/^[A-Za-z0-9_-]{20,}$/.test(file)){assert.equal(item.drive,file);driveIds.push(file);}
+  else {assert(!item.drive);assert.equal(item.link,file);assert.match(file,/^https:\/\/(www\.)?islamicboisomahar\.(in|blogspot\.com)\//);}
+ });
+}
+assert.equal(rows,752);assert.equal(driveIds.length,742);assert.equal(drive.flatMap(g=>g.items).filter(x=>x.link).length,10);
+/* একই ফাইল একাধিক শিরোনামে থাকলে দুটোই থাকতে হবে (নীরবে বাদ নয়) — উৎসের মতোই */
+const repeats=driveIds.filter((id,i)=>driveIds.indexOf(id)!==i).length;
+assert.equal(new Set(driveIds).size,742-repeats);
+const duplicated=drive.flatMap(g=>g.items).filter(it=>it.drive==='1-9bVfTuLMdTOkNXwlukJi1RPRIh2HEV8');
+assert.equal(duplicated.length,2,'একই Drive ফাইলের দুই শিরোনাম দুটোই থাকতে হবে');
+assert.equal(new Set(groups.flatMap(g=>g.items.map(i=>i.id))).size,854);
+assert.equal(groups.reduce((n,g)=>n+g.items.length,0),854);
+/* প্রতিটি বইয়ের ডাউনলোড আর পড়ার পথ থাকতেই হবে */
+for(const group of groups)for(const item of group.items){
+ assert(item.id&&item.name,'item needs id and name');
+ if(group.reader==='pdf'){assert.match(item.pdf,/\.pdf$/i);assert.equal(item.download,item.pdf);}
+ else if(item.drive){assert(!item.download,'download URL is derived from the Drive id');}
+ else {assert.match(item.link,/^https:\/\/(www\.)?islamicboisomahar\.(in|blogspot\.com)\//);assert(!item.drive);}
+}
+
+/* ---- ৩. পাতা ও স্ক্রিপ্ট ---- */
+const html=fs.readFileSync('islamic-books.html','utf8'),js=fs.readFileSync('islamic-books.js','utf8'),read=fs.readFileSync('islamic-book-read.html','utf8');
+assert.match(html,/ফাইল মূল উৎস/);assert.match(html,/aria-live="polite"/);assert.match(html,/islamic-books-credits\.md/);
+assert.match(js,/lib\.getDocument\(\{url:item\.pdf,isEvalSupported:false\}\)/);assert.match(js,/বইটি লোড করা যায়নি/);
+assert.match(js,/drive\.google\.com\/file\/d\/'\+item\.drive\+'\/preview/);assert.match(js,/\$\('books-download'\)\.href=downloadURL\(entry\)/);assert.match(js,/uc\?export=download&id='\+item\.drive/);
+assert.match(js,/if\(mode==='drive'\)/);assert.match(js,/\$\('books-pdf-block'\)\.hidden=true/);
+assert.match(read,/id="books-download"/);assert.match(read,/id="books-drive-frame"/);assert.match(read,/id="books-pdf-block"/);
+assert.match(js,/location\.hash\.slice\(1\)/);assert.match(js,/location\.replace\(bookURL/);
+for(const file of ['islamic-book-collection.html','islamic-book-read.html']){const page=fs.readFileSync(file,'utf8');assert.match(page,/name="robots" content="noindex,follow"/);assert.match(page,/islamic-books-catalog\.js/);assert.match(page,/islamic-books\.js/);}
+assert.match(html,/islamic-book-collection\.html\?collection=/);
+const collection=fs.readFileSync('islamic-book-collection.html','utf8');assert.match(collection,/id="collection-reader-mode"/);
+console.log('Islamic books: 10 Tauhid flipbook series (102 volumes) + '+SITES.length+' islamicboisomahar.in collections ('+rows+' books, '+driveIds.length+' Drive files, '+repeats+' duplicate Drive id kept), download and read paths verified');
