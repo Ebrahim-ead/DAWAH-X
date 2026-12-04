@@ -25,8 +25,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('n
   assert.equal(await res.text(),'পরীক্ষা [1]');
   assert.equal(seen.length,2,'one exhausted model hands over to the next');
   assert(seen.every(x=>x.key==='disposable-test-key'),'the key travels with the chain');
-  assert.match(seen[0].url,/gemini-2\.5-flash-lite/);
-  assert.match(seen[1].url,/gemini-2\.0-flash-lite/);
+  // The chain may be edited as Google retires free models; what must hold is
+  // that the first model is asked once, then a different one takes over.
+  assert.match(seen[0].url,/gemini-[a-z0-9.-]+:generateContent/);
+  assert.notEqual(seen[1].url,seen[0].url,'a spent model hands over to the next different model');
   assert.equal(seen[1].payload.contents[0].parts[0].text,'test question');
   assert.equal(seen[1].payload.systemInstruction.parts[0].text,'test system');
   console.log('Gemini adapter: actual workerd fetch, quota hand-over and response parsing pass (local mock only)');
