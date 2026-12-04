@@ -472,6 +472,15 @@
         id:video.id,title:video.title,channelTitle:video.channelTitle,publishedAt:video.publishedAt,
         thumbnail:video.thumbnail,ownerAdded:video.ownerAdded,addedAt:video.addedAt
       }).filter(Boolean);
+      /* ফাইল নিজেই নতুন→পুরোনো; তবু একবার নিজে সাজানো হয় — ব্যাকফিলের পরে কোনো
+         সারির তারিখ মুছে গেলে সে যেন লুকিয়ে কার্ডের মাথায় না বসে (তারিখহীন সব
+         সারি শেষে, নিজেদের ক্রম অটুট)। */
+      const orderOf=new Map(slim.map((video,index)=>[video,index]));
+      slim.sort((a,b)=>{
+        const ta=a.publishedAt?Date.parse(a.publishedAt):0;
+        const tb=b.publishedAt?Date.parse(b.publishedAt):0;
+        return (tb||0)-(ta||0)||orderOf.get(a)-orderOf.get(b);
+      });
       const own=slim.filter(video=>/^[\w-]{11}$/.test(video.id||'')&&typeof video.title==='string');
       if(!own.length)throw new Error('No valid video records');
       /* প্যানেল থেকে যোগ করা ভিডিও সবার আগে, তার নিজের ক্রমে; ক্যাটালগে আগেই থাকলে

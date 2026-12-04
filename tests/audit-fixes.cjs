@@ -44,6 +44,13 @@ for(const v of videoRows){if(!v.publishedAt||!/\.(?!000)\d{3}Z$/.test(v.publishe
 const worst=[...clumped.values()].sort((a,b)=>b-a)[0]||0;
 assert(worst<3,`the catalogue itself holds no clump of fake dates (worst: ${worst} in one minute)`);
 assert(!videoRows.some(v=>v.publishedAt&&Date.parse(v.publishedAt)>Date.now()+86400000),'no catalogue date is in the future');
+/* The catalogue's own rule: newest first, and every dateless row after every dated
+   one. Clearing fake dates must re-sort, or the first card carries no date at all
+   and the browser check has nothing to read. */
+let previous=Infinity,outOfOrder=-1;
+videoRows.forEach((v,i)=>{const t=v.publishedAt?Date.parse(v.publishedAt):0;if(t>previous&&outOfOrder<0)outOfOrder=i;previous=t;});
+assert.equal(outOfOrder,-1,`the catalogue stays newest-first after a date cleanup (row ${outOfOrder} breaks it)`);
+assert(videoRows[0].publishedAt,'the first card always carries a real published date');
 const gallery=read('youtube-gallery.js');const formatter=gallery.match(/const dateFormat=(new Intl\.DateTimeFormat\([^;]+\));/);assert(formatter);
 const dateFormat=vm.runInNewContext(formatter[1],{Intl});assert.match(dateFormat.format(new Date('2026-11-19T20:00:00Z')),/20 নভেম্বর, 2026/);
 const app=read('app.js');const step=app.match(/const step=now=>\{const t=(.+?),eased=1-Math\.pow\(1-t,3\);/);assert(step);
