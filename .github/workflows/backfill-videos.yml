@@ -64,8 +64,8 @@ jobs:
         run: |
           node tools/backfill-videos.cjs --minutes 100 2>&1 | tee tools/backfill-report.txt
           exit "${PIPESTATUS[0]}"
-      # প্রতিবেদনটি Actions রানের সারসংক্ষেপেও যায় — আর্টিফ্যাক্ট না খুলেই দেখা যায়
-      # কোন চ্যানেলে কী হলো, কতটি নতুন ভিডিও পাওয়া গেল।
+      # প্রতিবেদনটি Actions রানের সারসংক্ষেপেও যায় — লগ বা আর্টিফ্যাক্ট না খুলেই
+      # দেখা যায় কোন চ্যানেলে কী হলো, কতটি নতুন ভিডিও পাওয়া গেল।
       - name: Publish the report to the run summary
         if: always()
         run: |
