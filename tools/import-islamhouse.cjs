@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+'use strict';
+// ইসলামহাউস (islamhouse.com)-এর নিজের প্রকাশ API থেকে একজন লেখকের বইয়ের তালিকা আনে।
+//   node tools/import-islamhouse.cjs 60077 --slug mohammad-manzure-elahi
+//   node tools/import-islamhouse.cjs 60077 --pages 3          # প্রথম ৩টি পাতা (যাচাইয়ের জন্য)
+//   node tools/import-islamhouse.cjs 60077 --role translator  # শুধু অনুবাদ
+// লেখা হয় books-source/islamhouse/<slug>.tsv-এ (bibliography ⇥ শিরোনাম ⇥ লেখক ⇥ ভূমিকা ⇥
+// PDF ঠিকানা ⇥ উৎস-পাতা) এবং tools/islamhouse-authors.json-এ হিসাব।
+//
+// API-তে key ছাড়াই চলে; প্রতিটি বইয়ের attachments-এ PDF/DOCX-এর সরাসরি ঠিকানা থাকে।
+// এখানে কিছুই ডাউনলোড বা কপি হয় না — শুধু ঠিকানা রাখা হয়, সাইট নিজের PDF পাঠকে
+// islamhouse-এর সার্ভার থেকেই পড়ে (ওই সার্ভার CORS ও Range দুটোই দেয়)।
+//
+// ভূমিকা (author/translator/reviewer) আলাদা করে রাখা হয়, কারণ লেখকের পাতায় তাঁর
+// অনূদিত ও সম্পাদিত বইও থাকে — সবগুলোকে «তাঁর লেখা» বলা মিথ্যা হবে।
+const fs = require('node:fs');
+const path = require('node:path');
+const ROOT = path.join(__dirname, '..');
+const API = 'https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main';
+const UA = 'DAWAH-X-book-index/1';
+const ROLES = ['all', 'author', 'translator', 'reviewer'];
+
+const authorId = Number(process.argv[2]);
+if (!Number.isSafeInteger(authorId) || authorId <= 0) {
+  console.error('ব্যবহার: node tools/import-islamhouse.cjs <authorId> [--slug NAME] [--pages N] [--role all|author|translator|reviewer]');
+  process.exit(1);
+}
+const argOf = name => {
+  const at = process.argv.indexOf(name);
+  return at > 0 ? String(process.argv[at + 1] || '') : '';
+};
+const roleFilter = argOf('--role') || 'all';
+if (!ROLES.includes(roleFilter)) {
+  console.error('--role শুধু ' + ROLES.join(' | ') + ' হতে পারে');
+  process.exit(1);
+}
+const pageLimit = Number(argOf('--pages')) || 0;
+const slug = argOf('--slug') || process.env.ISLAMHOUSE_SLUG || ('author-' + authorId);
+
+const OUT = path.join(ROOT, 'books-source/islamhouse/' + slug + '.tsv');
+const META = path.join(__dirname, 'islamhouse-authors.json');
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function get(url, tries = 3) {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      const r = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': UA } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } catch (e) {
+      if (i === tries) throw new Error(url + ' → ' + e.message);
+      await sleep(2000 * i);
+    }
+  }
+}
+
+const PDF_URL = /^https:\/\/d1\.islamhouse\.com\/data\/[^"'\s]*\.pdf$/i;
+const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\r\n]+/g, ' ').trim();
+
+(async () => {
+  const first = await get(`${API}/get-author-items/${authorId}/books/bn/bn/1/50/json`);
+  const total = Number(first.links && first.links.total_items) || (first.data || []).length;
+  const lastPage = Number(first.links && first.links.pages_number) || Math.ceil(total / 50);
+  const usePages = pageLimit > 0 ? Math.min(pageLimit, lastPage) : lastPage;
+  const rows = new Map();      // PDF ঠিকানা → সারি (একই ফাইল দুবার নয়)
+  const roleCounts = {};       // ভূমিকা অনুযায়ী সংখ্যা — সৎ হিসাবের জন্য
+  const seenTitles = new Map(); // একই শিরোনাম কয়বার (উৎসের নিজের পুনরাবৃত্তি)
+  let fetched = 0, noPdf = 0, duplicates = 0;
+
+  for (let page = 1; page <= usePages; page++) {
+    const data = page === 1 ? first : await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/50/json`);
+    for (const item of data.data || []) {
+      fetched++;
+      const title = clean(item.title);
+      if (!title) continue;
+      /* এই লেখকের ভূমিকা — একই বইয়ে তিনি লেখকও হতে পারেন, অনুবাদকও */
+      const mine = (item.prepared_by || []).filter(p => Number(p.id) === authorId);
+      const myRoles = [...new Set(mine.map(p => String(p.kind || 'author')))];
+      const role = myRoles.includes('author') ? 'author' : (myRoles[0] || 'author');
+      if (roleFilter !== 'all' && role !== roleFilter) continue;
+      const attachments = item.attachments || [];
+      const pdf = attachments.find(a => a && PDF_URL.test(String(a.url || '')) && /pdf/i.test(a.extension_type || ''));
+      if (!pdf) { noPdf++; continue; }
+      const url = String(pdf.url);
+      if (rows.has(url)) { duplicates++; continue; }
+      const writers = (item.prepared_by || [])
+        .filter(p => p.kind === 'author' || p.kind === 'writer')
+        .map(p => clean(p.title))
+        .filter(Boolean);
+      const writer = writers.length <= 3 ? writers.join(', ') : writers.slice(0, 3).join(', ') + ' প্রমুখ';
+      const source = `https://islamhouse.com/bn/books/${item.id}/`;
+      const imprint = pdf.description ? clean(pdf.description).slice(0, 120) : '';
+      rows.set(url, [imprint === title ? '' : imprint, title, writer, role, url, source]);
+      roleCounts[role] = (roleCounts[role] || 0) + 1;
+      seenTitles.set(title, (seenTitles.get(title) || 0) + 1);
+    }
+    process.stdout.write(`\rপাতা ${page}/${usePages} · পড়া ${fetched} · PDF ${rows.size}`);
+    if (page < usePages) await sleep(400);   // উৎসের সার্ভারে ভদ্রভাবে
+  }
+  process.stdout.write('\n');
+
+  if (!rows.size) throw new Error('একটিও PDF-ঠিকানা পাওয়া যায়নি — থেমে গেলাম');
+  const lines = Array.from(rows.values()).map(cells => cells.join('\t')).join('\n') + '\n';
+  fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  fs.writeFileSync(OUT, lines);
+
+  const meta = JSON.parse(fs.existsSync(META) ? fs.readFileSync(META, 'utf8') : '{}');
+  meta[String(authorId)] = {
+    authorId, slug, file: 'books-source/islamhouse/' + slug + '.tsv',
+    apiTotal: total, pagesRead: usePages, fetched, withPdf: rows.size, withoutPdf: noPdf,
+    roleFilter, roleCounts,
+    duplicateFiles: duplicates,
+    repeatedTitles: [...seenTitles.entries()].filter(([, n]) => n > 1).map(([title, times]) => ({ title, times })),
+    updated: new Date().toISOString(),
+  };
+  fs.writeFileSync(META, JSON.stringify(meta, null, 2) + '\n');
+  console.log(`লেখা হলো ${rows.size}টি বই · PDF ছাড়া ${noPdf} · একই ফাইল ${duplicates} · উৎসে মোট ${total}`);
+  console.log('  ভূমিকা: ' + Object.entries(roleCounts).map(([k, n]) => k + ' ' + n).join(' · '));
+})().catch(e => { console.error(e.message || e); process.exit(1); });
