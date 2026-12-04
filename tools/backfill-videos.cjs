@@ -10,6 +10,7 @@
    ব্যবহার:
      node tools/backfill-videos.cjs                     # সব backfill:true চ্যানেল
      node tools/backfill-videos.cjs --channel @attahreektv
+     node tools/backfill-videos.cjs --channel UCd1RxRQKzgh4tEvZ8K7fnLQ   # As Salafi (হ্যান্ডেল নেই)
      node tools/backfill-videos.cjs --limit 400         # এক রানে সর্বোচ্চ ৪০০টি নতুন
      node tools/backfill-videos.cjs --minutes 45        # সময়-বাজেট (ডিফল্ট ৫০)
      node tools/backfill-videos.cjs --dry
