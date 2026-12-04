@@ -67,7 +67,15 @@ const checkOverflow=async(page,label)=>{
    const visit=async name=>{await page.goto(base+name,{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),theme==='light'?'#f6f5ef':'#08151a',name+' browser theme color');await checkOverflow(page,`${theme} ${width} ${name}`)};
    const checkAssistant=async()=>{
     const trigger=page.locator('.dxa-trigger'),panel=page.locator('#dxa-panel');
-    await trigger.waitFor();assert.equal(await panel.isVisible(),false);
+    /* The widget is injected after app.js finishes. A timeout here used to say
+       only «not visible»; the collected page errors say why. */
+    try{await trigger.waitFor()}catch(error){
+     const diagnosis=await page.evaluate(()=>({
+      note:document.getElementById('assistant-unavailable')?document.getElementById('assistant-unavailable').textContent:null,
+      scripts:[...document.scripts].map(s=>s.getAttribute('src')).filter(Boolean),
+     })).catch(()=>null);
+     throw new Error(`assistant overlay missing (${JSON.stringify(diagnosis)}; page errors: ${JSON.stringify(errors)})`);
+    }assert.equal(await panel.isVisible(),false);
     await trigger.click();assert.equal(await panel.isVisible(),true,'assistant panel should open');
     assert.equal(await trigger.getAttribute('aria-expanded'),'true');
     assert.equal(await panel.evaluate(e=>getComputedStyle(e).position),'fixed');
