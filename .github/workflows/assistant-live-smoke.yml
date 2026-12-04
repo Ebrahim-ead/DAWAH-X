@@ -7,6 +7,11 @@ name: Assistant live smoke test
 #   [assistant-sweep-check]         a broad sweep across everyday questions
 #   [assistant-safety-check]        the reviewed safety-sensitive samples
 #   [assistant-preview-check]       same, against this branch's Worker preview
+#   [assistant-books-check]         the book-inventory samples
+#
+# In sweep mode a bare 5xx or a spent free quota is recorded as an
+# infrastructure refusal and does not fail the run: those are supply problems,
+# not wrong answers. Every generated answer is still printed for manual review.
 on:
   workflow_dispatch:
   push:
