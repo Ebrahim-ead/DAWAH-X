@@ -777,7 +777,7 @@ export default {
    }
    // Explicit single numbered lookups return the source's original text rather
    // than letting a model reconstruct sacred text or assign a reference number.
-   const mirrors=new Set();mirrors.diagnostics=[];
+   const mirrors=new Set();mirrors.diagnostics=[];mirrors.fetches=0;
    const specific=plainSpecific(body.message.trim(),history);
    if(specific){
     if(sourceFilter!=='all'&&((sourceFilter==='hadith'&&specific.kind!=='hadith')||(sourceFilter==='quran'&&!['quran','surah'].includes(specific.kind))))return reply({answer:'নির্বাচিত উৎসের সঙ্গে নির্দিষ্ট পাঠটি মেলে না। উৎস পরিবর্তন করে আবার চেষ্টা করুন।',sources:[],grounded:false},200,origin,allowed);

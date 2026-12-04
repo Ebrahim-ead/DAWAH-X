@@ -38,6 +38,21 @@ const assert=require('node:assert/strict');
   const down={ALLOWED_ORIGINS:origin,RATE_LIMITER:{limit:async()=>{throw new Error('down')}},AI:{run:async()=>({response:'উৎসের তথ্য [1]'})}};
   const served=await worker.fetch(new Request('https://worker.test/',{method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},body:JSON.stringify({message:'নামাজ কী?',ids:['034d218703d000'],history:[],lookupComplete:true})}),down);
   assert.equal(served.status,200,'a rate-limit outage is not reported as a service failure');
+  // The per-request upstream budget: whole-site search must report a bounded
+  // result rather than let Cloudflare refuse the whole request.
+  {
+   const {sourceBytes}=await import('../ai-worker/source-fetch.mjs');
+   const mirrors=new Set();mirrors.fetches=0;
+   const fetchOld=global.fetch;let upstream=0;
+   global.fetch=async()=>{upstream++;return new Response('{}',{status:200,headers:{'content-type':'application/json'}})};
+   try{
+    for(let i=0;i<10;i++)await sourceBytes('https://ebrahim-ead.github.io/DAWAH-X/search/meta.json',1024*1024,mirrors);
+    assert(upstream<=44,'upstream reads stay inside the fixed budget');
+    mirrors.fetches=44;let blocked=null;
+    try{await sourceBytes('https://ebrahim-ead.github.io/DAWAH-X/search/meta.json',1024,mirrors)}catch(e){blocked=e}
+    assert(blocked&&blocked.budget===true,'a spent budget is reported as a bounded search, not a crash');
+   }finally{global.fetch=fetchOld}
+  }
   console.log('assistant outage guidance: quota is not retried, outages are, and a route is always offered');
  }finally{global.fetch=old}
 })().catch(e=>{console.error(e);process.exitCode=1});

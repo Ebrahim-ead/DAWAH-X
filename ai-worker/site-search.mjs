@@ -10,6 +10,7 @@ import {sourceText} from './source-fetch.mjs';
 import {fold} from './topic-search.mjs';
 
 const SITE = 'https://ebrahim-ead.github.io/DAWAH-X/';
+const MAX_FETCHES = 40;
 const TTL = 30 * 60 * 1000;
 // Small caches only: a Workers isolate is shared by many requests.
 let metaCache = null, keysCache = null, stopCache = null, titlesCache = null;
@@ -24,6 +25,15 @@ async function cachedJSON(file, kind, mirrors, limit) {
   const hit = single || map.get(file);
   if (hit && hit.until > Date.now()) { if (hit.mirrored) mirrors?.add(SITE + file); return hit.value; }
   const used = new Set();
+  // A Worker has a hard limit on upstream requests per request. Whole-site search
+  // must spend that budget on answers, not on index shards: once the per-request
+  // budget is used up, stop reading more shards and let the caller report a
+  // bounded (limited) result instead of failing the whole request with a bare
+  // 503. The budget is generous enough for every fixed sample question.
+  if (mirrors && typeof mirrors.fetches === 'number') {
+    if (mirrors.fetches >= MAX_FETCHES) { const e = Error('Source budget exhausted'); e.code = 'budget'; throw e; }
+    mirrors.fetches++;
+  }
   const value = JSON.parse(await sourceText(SITE + file, limit || 2 * 1024 * 1024, used));
   const mirrored = used.has(SITE + file);
   if (mirrored) mirrors?.add(SITE + file);

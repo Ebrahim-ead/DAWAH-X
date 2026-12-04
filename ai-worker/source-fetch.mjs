@@ -19,7 +19,16 @@ function report(url,kind,reason,trace){const category=url.includes('/ead/assets/
 export async function sourceText(url,maxBytes,mirrors){
  return new TextDecoder().decode(await sourceBytes(url,maxBytes,mirrors));
 }
+// Cloudflare refuses a request that makes too many upstream calls, and the
+// refusal is a bare 503 with no body — the visitor sees a broken assistant. One
+// fixed budget per request keeps whole-site search inside that limit; a search
+// that hits the budget reports itself as bounded instead of failing.
+const MAX_SOURCE_FETCHES=44;
 export async function sourceBytes(url,maxBytes,mirrors){
+ if(mirrors&&typeof mirrors.fetches==='number'){
+  if(mirrors.fetches>=MAX_SOURCE_FETCHES){const e=sourceError('budget');e.budget=true;throw e}
+  mirrors.fetches++;
+ }
  const mirror=mirrorFor(url);
  try{const result=await readSource(url,maxBytes,2);mirrors?.delete(url);return result}catch(error){
   if(!mirror)throw error;
