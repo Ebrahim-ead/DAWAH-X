@@ -211,6 +211,9 @@ export function verifyAnswer(raw,refs,question){
 // cut an answer mid-sentence. Continue at most once when the provider signals
 // a length stop or its documented usage reaches our limit. No signal does not
 // guarantee completeness, so this is a best-effort safeguard, not a detector.
+// Keep the optional catalogue sweep inside the request's own time budget, so a
+// heavy question degrades to a bounded search instead of a bare 503.
+const SEARCH_BUDGET_MS=6000;
 const ANSWER_TOKENS=2048, CHAT_TOKENS=1536, CONTINUATION_TOKENS=1536;
 function lengthLimited(result,limit){
  const reason=result?.finish_reason||result?.stop_reason||result?.choices?.[0]?.finish_reason;
@@ -797,7 +800,7 @@ export default {
    }
    // Explicit single numbered lookups return the source's original text rather
    // than letting a model reconstruct sacred text or assign a reference number.
-   const mirrors=new Set();mirrors.diagnostics=[];mirrors.fetches=0;
+   const started=Date.now(),mirrors=new Set();mirrors.diagnostics=[];mirrors.fetches=0;let budgetSkipped=false;
    const specific=plainSpecific(body.message.trim(),history);
    if(specific){
     if(sourceFilter!=='all'&&((sourceFilter==='hadith'&&specific.kind!=='hadith')||(sourceFilter==='quran'&&!['quran','surah'].includes(specific.kind))))return reply({answer:'নির্বাচিত উৎসের সঙ্গে নির্দিষ্ট পাঠটি মেলে না। উৎস পরিবর্তন করে আবার চেষ্টা করুন।',sources:[],grounded:false},200,origin,allowed);
@@ -826,7 +829,16 @@ export default {
    // Whole-site article search for source-shaped questions: the browser's ids
    // are only a starting point, never the limit of what the site contains.
    const wantSiteArticles=body.allSources===true&&sourceFilter==='all';
-   const siteRefs=sourceFilter==='all'?await sitePages(selectedPages,query,mirrors):{items:[],failed:false},articleRefs=sourceFilter==='all'?await references(body.ids,query,mirrors):{items:[],failed:false},corpusRefs=wantSiteArticles?await siteArticleRefs(query,mirrors):{items:[],failed:false},wideRefs=wantSiteArticles?await siteWideRefs(query,terms,mirrors):{items:[],failed:[],limited:false};
+   const siteRefs=sourceFilter==='all'?await sitePages(selectedPages,query,mirrors):{items:[],failed:false},articleRefs=sourceFilter==='all'?await references(body.ids,query,mirrors):{items:[],failed:false},corpusRefs=wantSiteArticles?await siteArticleRefs(query,mirrors):{items:[],failed:false};
+   // A Worker has a hard CPU/time limit per request, and exceeding it returns a
+   // bare 503 with no body — the reader gets nothing at all. The catalogue sweep
+   // (hadith reader rows, video titles, book names) is the most expensive and the
+   // least specific part of the search, so it is skipped when the request has
+   // already spent its budget. That is disclosed as a bounded search, never
+   // presented as a completed one.
+   const budgetSpent=Date.now()-started>SEARCH_BUDGET_MS;
+   if(wantSiteArticles&&budgetSpent){budgetSkipped=true;}
+   const wideRefs=wantSiteArticles&&!budgetSpent?await siteWideRefs(query,terms,mirrors):{items:[],failed:[],limited:wantSiteArticles};
    let record=null,directFailed=false;
    if(ref&&sourceFilter!=='all'&&((sourceFilter==='hadith'&&ref.kind!=='hadith')||(sourceFilter==='quran'&&!['quran','surah'].includes(ref.kind))))return reply({answer:'নির্বাচিত উৎসের সঙ্গে নির্দিষ্ট পাঠটি মেলে না। উৎস পরিবর্তন করে আবার চেষ্টা করুন।',sources:[],grounded:false},200,origin,allowed);
    if(ref){try{record=await lookupScripture(ref,mirrors)}catch(error){if(body.allSources!==true)throw error;directFailed=true}}
@@ -858,7 +870,7 @@ export default {
    // A page count is not a verdict on the question; keep the caveat visible.
    if(corpusRefs.limited)limited=true;
    // The whole-site catalogue search is bounded too: say so plainly.
-   if(wideRefs.limited)limited=true;
+   if(wideRefs.limited||budgetSkipped)limited=true;
    const articles=candidates.filter(x=>!AUTO_EVIDENCE_EXCLUDED.has(x.key));if(excluded)limited=true;
    const same=(a,b)=>a.type===b.type&&(a.type==='quran'?a.surah===b.surah&&a.verse===b.verse:a.type==='hadith'?a.book===b.book&&a.hadith===b.hadith:false);
    const refs=[...(direct?[direct]:[]),...scriptureRefs.items.filter(r=>(sourceFilter==='all'||r.type===sourceFilter)&&(!direct||!same(r,direct))),...siteRefs.items,...articles];

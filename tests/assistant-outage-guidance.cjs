@@ -53,6 +53,17 @@ const assert=require('node:assert/strict');
     assert(blocked&&blocked.budget===true,'a spent budget is reported as a bounded search, not a crash');
    }finally{global.fetch=fetchOld}
   }
+  // A request that has already spent its time budget skips the optional
+  // catalogue sweep and says so, instead of dying on the Worker's time limit.
+  {
+   const slowOld=Date.now;let tick=0;
+   Date.now=()=>{tick+=7000;return slowOld()+tick};
+   try{
+    const req=new Request('https://worker.test/',{method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},body:JSON.stringify({message:'জুমার দিনের ফজিলত কী',ids:['034d218703d000'],history:[],lookupComplete:true,allSources:true,scriptureSearch:true})});
+    const limited=await (await worker.fetch(req,{ALLOWED_ORIGINS:origin,RATE_LIMITER:{limit:async()=>({success:true})},AI:{run:async()=>({response:'উৎসের তথ্য [1]'})}})).json();
+    assert.equal(limited.search_limited,true,'a skipped catalogue sweep is disclosed as a limited search');
+   }finally{Date.now=slowOld}
+  }
   console.log('assistant outage guidance: quota is not retried, outages are, and a route is always offered');
  }finally{global.fetch=old}
 })().catch(e=>{console.error(e);process.exitCode=1});
