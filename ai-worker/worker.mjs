@@ -74,20 +74,39 @@ export function reviewedQuestionVerse(question){
  if(/^সফর(?:ে| অবস্থায়)? রোজা না রাখলে কি গুনাহ হবে$/u.test(q))return {kind:'quran',surah:2,verse:185};
  return null;
 }
+// A direct verse or hadith lookup quotes the source's own text. Strip the dupe
+// caveat such a text starts with, so the reader sees the scripture once, plus the
+// one sentence that explains what is (and is not) verified here.
+function plainQuote(text){
+ // The dupe caveat is dropped; the attribution/edition line is kept, because the
+ // reader needs to know which translation they are reading.
+ return String(text||'').split('\n')
+  .filter(line=>!/^[\s"]*(?:নির্দিষ্ট|এই)\s*নম্বরের\s*(?:অনুবাদ|বাংলা\s*পাঠ)\s*নিচে/u.test(line))
+  .join('\n').replace(/^\s*\n+/u,'').trim();
+}
 // Reviewed source conflates invalidators and permissions; exclude it from
 // automatic summaries and quotations until the source is independently reviewed.
 const AUTO_EVIDENCE_EXCLUDED=new Set(['008c1cb3e535f0']);
 
 // A valid citation number is necessary, not proof of semantic support.
-export function verifyAnswer(raw,refs){
- const answer=raw.trim().replace(/\[\s*([0-9০-৯]+(?:\s*[,،]\s*[0-9০-৯]+)+)\s*\]/g,(_,nums)=>nums.split(/\s*[,،]\s*/).map(n=>'['+n+']').join(' '));
+export function verifyAnswer(raw,refs,question){
+ // The client renders the answer as plain text, so presentation markers would be
+ // shown literally (**হারাম**, ### …). Remove only those; never touch wording.
+ const plainAnswer=text=>String(text)
+  .replace(/^\s{0,3}#{1,6}\s+/gmu,'')
+  .replace(/\*\*(?=[^\n]*\*\*)/gu,'')
+  .replace(/\*\*(?=\s|$)/gu,'')
+  .replace(/^\s*[*-]\s+/gmu,'• ')
+  .replace(/\n{3,}/gu,'\n\n')
+  .trim();
+ let answer=raw.trim().replace(/\[\s*([0-9০-৯]+(?:\s*[,،]\s*[0-9০-৯]+)+)\s*\]/g,(_,nums)=>nums.split(/\s*[,،]\s*/).map(n=>'['+n+']').join(' '));
  if(answer.includes('NOT_ENOUGH_INFORMATION'))return {answer,abstained:true};
  // Narrow fail-closed checks for actual reviewed errors, not a general
  // semantic verifier. A cited article can itself contain contradictory text.
  const normalized=fold(answer);
  // Repeated large paragraphs indicate a runaway generation, not a complete answer.
  const paragraphs=answer.split(/\n\s*\n/u).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>=100);
- if(new Set(paragraphs).size!==paragraphs.length)return {answer,valid:false};
+ if(new Set(paragraphs).size!==paragraphs.length)return {answer,valid:false,reason:'repeated_paragraph'};
  // The reviewed model put one citation near the beginning of a paragraph,
  // then added several claims from another article with no supporting marks.
  // Reject that shape rather than implying the first citation supports them.
@@ -97,33 +116,75 @@ export function verifyAnswer(raw,refs){
   if(!citations.length)continue;
   const last=citations[citations.length-1];
   const tail=paragraph.slice(last.index+last[0].length).replace(/^[\s।.!?,;:]+/u,'');
-  const sentences=tail.split(/[।!?]|\.(?![0-9০-৯])/u).filter(s=>/[\p{L}]/u.test(s));
-  if(sentences.length>=2)return {answer,valid:false};
+  // A single concluding sentence after the last mark ("সুতরাং … বাঁধতে হবে।") is
+  // the normal shape of an answer and is not an invented claim. Two or more
+  // unreferenced statements are rejected, unless they open with a conclusion
+  // connector that plainly sums up the cited text above them.
+  const sentences=tail.split(/[।!?]|\.(?![0-9০-৯])/u).map(x=>x.trim()).filter(s=>/[\p{L}]/u.test(s));
+  const conclusion=/^(?:সুতরাং|তাই|অতএব|অর্থাৎ|এ কারণে|সারকথা|শেষ কথা|সারাংশ|অতএব,)/u;
+  if(sentences.length>=2&&!conclusion.test(sentences[0]))return {answer,valid:false,reason:'uncited_tail'};
  }
- if(/তাওহিদ[^\n]{0,35}(?:তিন|3)টি?\s*(?:স্তর|প্রকার)[^\n]{0,50}ইসলাম[^\n]{0,30}ইমান[^\n]{0,30}ইহসান/u.test(normalized))return {answer,valid:false};
- if(/(?:রোজা|সিয়াম|সাওম)[^\n]{0,50}(?:ভাঙ|ভঙ্গ|ভাঙ্গ)[^\n]{0,30}কারন/u.test(normalized) && /(?:^|\n)\s*[0-9০-৯]+[.)।]\s*(?:অসুস্থ|সফর|ভ্রমণ|গর্ভবতী|গর্ভবতি|দুগ্ধবতী|দুগ্ধবতি)[^\n]{0,100}(?:রোজা|সিয়াম|সাওম)[^\n]{0,30}(?:ভঙ্গ|ভাঙ|ভাঙ্গ)/u.test(normalized))return {answer,valid:false};
+ if(/তাওহিদ[^\n]{0,35}(?:তিন|3)টি?\s*(?:স্তর|প্রকার)[^\n]{0,50}ইসলাম[^\n]{0,30}ইমান[^\n]{0,30}ইহসান/u.test(normalized))return {answer,valid:false,reason:'reviewed_tawhid_levels'};
+ if(/(?:রোজা|সিয়াম|সাওম)[^\n]{0,50}(?:ভাঙ|ভঙ্গ|ভাঙ্গ)[^\n]{0,30}কারন/u.test(normalized) && /(?:^|\n)\s*[0-9০-৯]+[.)।]\s*(?:অসুস্থ|সফর|ভ্রমণ|গর্ভবতী|গর্ভবতি|দুগ্ধবতী|দুগ্ধবতি)[^\n]{0,100}(?:রোজা|সিয়াম|সাওম)[^\n]{0,30}(?:ভঙ্গ|ভাঙ|ভাঙ্গ)/u.test(normalized))return {answer,valid:false,reason:'reviewed_fast_invalidators'};
  // Live review exposed prescriptive isolation and presentation of one
  // jurisprudential position as an uncontested rule. Fail closed on these
  // specific formulations; this is not a general disagreement detector.
- if(/গিবত/u.test(normalized)&&/(?:বাড়ি|বাসা|ঘর)(?:র|ের)?\s*(?:থেকে\s*)?বাইরে\s*(?:না\s*জাওয়া|না\s*যাওয়া|না\s*জেতে|না\s*যেতে)/u.test(normalized))return {answer,valid:false};
+ if(/গিবত/u.test(normalized)&&/(?:বাড়ি|বাসা|ঘর)(?:র|ের)?\s*(?:থেকে\s*)?বাইরে\s*(?:না\s*জাওয়া|না\s*যাওয়া|না\s*জেতে|না\s*যেতে)/u.test(normalized))return {answer,valid:false,reason:'reviewed_ghiba_isolation'};
  const attributed=/(?:উতসে|উতসের|সুত্রে|সুত্রের|লেখকের|হানাফি|মালিকি|সাফেয়ি|হাম্বলি)/u.test(normalized);
- if(/(?:নামাজ|সালাত)/u.test(normalized)&&/হাত[^\n।]{0,35}(?:বুকের উপর|নাভির নিচে)[^\n।]{0,20}বাধতে হয়/u.test(normalized)&&!attributed)return {answer,valid:false};
- if(/(?:নাভির|নাভীর) নিচে[^\n।]{0,45}(?:কোন|কোনো)\s*(?:সহিহ|সহীহ|সহিহ্)\s*হাদিস নেই/u.test(normalized))return {answer,valid:false};
- if(/(?:ওজু|অজু|উজু)র?\s*ফরজ\s*(?:সয়|6)টি/u.test(normalized)&&!attributed)return {answer,valid:false};
- if(/সর্বাধিক গ্রহনজোগ্জ মতানুজায়ি/u.test(normalized)&&!attributed)return {answer,valid:false};
+ if(/(?:নামাজ|সালাত)/u.test(normalized)&&/হাত[^\n।]{0,35}(?:বুকের উপর|নাভির নিচে)[^\n।]{0,20}বাধতে হয়/u.test(normalized)&&!attributed)return {answer,valid:false,reason:'reviewed_hand_position'};
+ if(/(?:নাভির|নাভীর) নিচে[^\n।]{0,45}(?:কোন|কোনো)\s*(?:সহিহ|সহীহ|সহিহ্)\s*হাদিস নেই/u.test(normalized))return {answer,valid:false,reason:'reviewed_hand_negation'};
+ if(/(?:ওজু|অজু|উজু)র?\s*ফরজ\s*(?:সয়|6)টি/u.test(normalized)&&!attributed)return {answer,valid:false,reason:'reviewed_wudu_count'};
+ if(/সর্বাধিক গ্রহনজোগ্জ মতানুজায়ি/u.test(normalized)&&!attributed)return {answer,valid:false,reason:'reviewed_consensus_claim'};
  // A reviewed Q&A covers missed fasts due to menstruation or illness only;
  // it cannot by itself establish what follows every possible invalidation.
- if(refs.some(r=>r.key==='0816da862d374f')&&/(?:রোজা|সিয়াম|সাওম)\s*(?:ভঙ্গ|ভাঙ|ভাঙ্গ)\s*হলে[^\n।]{0,60}কাজা/u.test(normalized))return {answer,valid:false};
+ if(refs.some(r=>r.key==='0816da862d374f')&&/(?:রোজা|সিয়াম|সাওম)\s*(?:ভঙ্গ|ভাঙ|ভাঙ্গ)\s*হলে[^\n।]{0,60}কাজা/u.test(normalized))return {answer,valid:false,reason:'reviewed_missed_fast'};
  // Reviewed output converted a disputed narration on cupping into an
  // unqualified cause and attributed an altered rationale to it. Avoid
  // generating this combination pending independent scholarly review.
- if(/(?:রোজা|সিয়াম|সাওম)/u.test(normalized)&&/(?:সিঙ্গা|হিজামা)/u.test(normalized))return {answer,valid:false};
+ if(/(?:রোজা|সিয়াম|সাওম)/u.test(normalized)&&/(?:সিঙ্গা|হিজামা)/u.test(normalized))return {answer,valid:false,reason:'reviewed_cupping'};
+ // Live review caught "হাদিসে এসেছে …" supported only by an article excerpt, and
+ // a flat "no authentic hadith exists" statement. Neither can be established
+ // from a site article, so both fail closed until a direct hadith is cited.
+ // "হাদিসে এসেছে/বর্ণিত আছে …" attributes a quotation to a hadith; an article
+ // excerpt is not that hadith, so require a directly cited collection.
+ if(/(?:হাদিস|হাদিসে|হাদিসের|হাদীস|হাদীছ)[^\n।]{0,25}(?:এসে[সশ]ে|এসেছে|বর্ণিত|উল্লেখ|পাওয়া\s*[\u09af\u09af][\u09be\u09bf][\u09df])/u.test(normalized)
+  &&!/(?:সহিহ|সহীহ)\s*(?:বুখারি|বুখারী|মুসলিম|তিরমিজি|আবু দাউদ|নাসাঈ|ইবনে মাজাহ)/u.test(normalized))return {answer,valid:false,reason:'hadith_claim_unattributed'};
+ // "কোনো সহিহ হাদিস পাওয়া যায়নি / নেই" is a claim about the whole corpus that a
+ // site article cannot establish. The sources' own spellings survive folding
+ // inconsistently (যায়নি / জািনি), so match by character class.
+ // "কোনো সহিহ হাদিস পাওয়া যায়নি / নেই" is a claim about the whole corpus that a
+ // site article cannot establish. fold() rewrites য/য় inconsistently, so the
+ // ending is matched by character class rather than one exact spelling.
+ if(/(?:কোনো|কোন)\s*(?:সহি(?:হ|হ্)|সহীহ)?\s*(?:হাদি(?:স|সে|সো)|হাদীছ|হাদীল)\s*[^\n।]{0,20}?(?:[\u099c\u09af][\u09be\u09bf][\u09df]নি|পাওয়া\s*[\u099c\u09af][\u09be\u09bf][\u09df]\s*না|যাচ্ছে\s*না|নেই|নাই)/u.test(normalized))return {answer,valid:false,reason:'negative_existence_claim'};
+ // A question about one occasion must not be padded with whole paragraphs about
+ // a different one. Narrow list of named occasions; a paragraph naming a
+ // different occasion and not the asked one is dropped from the answer.
+ const OCCASIONS=[['জুমা','জুমআ','জুমুআ','জুম‘আ','জুম’আ'],['রমজান','রমযান','রামাদান','রামাযান'],['আরাফা','আরাফাহ'],['যিলহজ্জ','জিলহজ','জিলহজ্জ'],['আশুরা'],['শবে বরাত','শবেবরাত'],['শবে কদর','লাইলাতুল কদর'],['ঈদ'],['মুহাররম']].map(g=>g.map(fold));
+ {
+  const asked=(question||'').length?fold(question):'';
+  const askedIdx=OCCASIONS.map((g,i)=>g.some(w=>asked.includes(w))?i:-1).filter(i=>i>=0);
+  if(askedIdx.length){
+   const kept=answer.split(/\n\s*\n/u).filter(paragraph=>{
+    const f=fold(paragraph);
+    if(askedIdx.some(i=>OCCASIONS[i].some(w=>f.includes(w))))return true;
+    return !OCCASIONS.some((g,i)=>!askedIdx.includes(i)&&g.some(w=>f.includes(w)));
+   });
+   if(kept.length!==answer.split(/\n\s*\n/u).length){
+    if(!kept.length)return {answer,valid:false,reason:'other_occasion'};
+    // Keep the asked subject only; the removed text was never cited to it.
+    const trimmed=kept.join('\n\n').trim();
+    if(trimmed)return verifyAnswer(trimmed,refs,question);
+   }
+  }
+ }
+ answer=plainAnswer(answer);
  const marks=[...answer.matchAll(/\[([0-9০-৯]+)\]/g)].map(m=>Number(m[1].replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-0x09e6))));
- if(!marks.length||marks.some(n=>!Number.isInteger(n)||n<1||n>refs.length))return {answer,valid:false};
+ if(!marks.length)return {answer,valid:false,reason:'missing_citation'};
+ if(marks.some(n=>!Number.isInteger(n)||n<1||n>refs.length))return {answer,valid:false,reason:'citation_out_of_range'};
  const pairs=[...answer.matchAll(/(?<![0-9০-৯])([0-9০-৯]{1,3})\s*[:/]\s*([0-9০-৯]{1,3})(?![0-9০-৯])/g)];
  const named=[...answer.matchAll(/(?:সূরা|সুরা|surah)[^\n0-9০-৯]{0,40}([0-9০-৯]{1,3})\s*(?:নং|নম্বর|number)?\s*(?:[,;]|এর)?\s*(?:আয়াত|আয়াত|ayat|verse)\s*(?:নং|নম্বর|number)?\s*([0-9০-৯]{1,3})(?![0-9০-৯])/giu)];
  const num=x=>Number(x.replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-0x09e6)));
- if([...pairs,...named].some(m=>!marks.some(n=>{const r=refs[n-1];return r.type==='quran'&&r.surah===num(m[1])&&r.verse===num(m[2])})))return {answer,valid:false};
+ if([...pairs,...named].some(m=>!marks.some(n=>{const r=refs[n-1];return r.type==='quran'&&r.surah===num(m[1])&&r.verse===num(m[2])})))return {answer,valid:false,reason:'quran_number_mismatch'};
  // A numbered Quran reference and a plausible-looking citation do not prove
  // that words in quotation marks appear in the verse. For explicitly numbered
  // verses, require quoted passages to occur verbatim (modulo punctuation and
@@ -136,13 +197,13 @@ export function verifyAnswer(raw,refs){
   const localMarks=[...paragraph.matchAll(/\[([0-9০-৯]+)\]/g)].map(m=>num(m[1]));
   const direct=localMarks.map(n=>refs[n-1]).filter(r=>r?.type==='quran'&&localPairs.some(m=>r.surah===num(m[1])&&r.verse===num(m[2])));
   const quotations=[...paragraph.matchAll(/“([^”\n]+)”|‘([^’\n]+)’|"([^"\n]+)"/gu)].map(m=>m[1]||m[2]||m[3]).filter(x=>quoteKey(x).length>=8);
-  if(quotations.some(q=>!direct.some(r=>typeof r.text==='string'&&quoteKey(r.text).includes(quoteKey(q)))))return {answer,valid:false};
+  if(quotations.some(q=>!direct.some(r=>typeof r.text==='string'&&quoteKey(r.text).includes(quoteKey(q)))))return {answer,valid:false,reason:'quran_quote_mismatch'};
  }
- if(hadithMentions(answer).some(h=>!marks.some(n=>{const r=refs[n-1];return r.type==='hadith'&&r.book===h.book&&r.hadith===h.number})))return {answer,valid:false};
+ if(hadithMentions(answer).some(h=>!marks.some(n=>{const r=refs[n-1];return r.type==='hadith'&&r.book===h.book&&r.hadith===h.number})))return {answer,valid:false,reason:'hadith_number_mismatch'};
  // A citation to an article is not an independently retrieved scripture text.
  // Reject common direct-attribution forms unless that type was actually cited.
- if(/(?:সূরা|সুরা|surah)\s+[^\n\[\]]{1,50}[:ঃ]\s*[0-9০-৯]+/iu.test(answer)&&!marks.some(n=>refs[n-1].type==='quran'))return {answer,valid:false};
- if(/(?:রাসূল|রাসুল|রসূল|নবী|নবি|নবু)[^\n]{0,90}(?:বলেছেন|বলিলেন|বলেন|said)/iu.test(answer)&&!marks.some(n=>refs[n-1].type==='hadith'))return {answer,valid:false};
+ if(/(?:সূরা|সুরা|surah)\s+[^\n\[\]]{1,50}[:ঃ]\s*[0-9০-৯]+/iu.test(answer)&&!marks.some(n=>refs[n-1].type==='quran'))return {answer,valid:false,reason:'quran_attribution'};
+ if(/(?:রাসূল|রাসুল|রসূল|নবী|নবি|নবু)[^\n]{0,90}(?:বলেছেন|বলিলেন|বলেন|said)/iu.test(answer)&&!marks.some(n=>refs[n-1].type==='hadith'))return {answer,valid:false,reason:'hadith_attribution'};
  return {answer,marks,valid:true};
 }
 
@@ -150,6 +211,9 @@ export function verifyAnswer(raw,refs){
 // cut an answer mid-sentence. Continue at most once when the provider signals
 // a length stop or its documented usage reaches our limit. No signal does not
 // guarantee completeness, so this is a best-effort safeguard, not a detector.
+// Keep the optional catalogue sweep inside the request's own time budget, so a
+// heavy question degrades to a bounded search instead of a bare 503.
+const SEARCH_BUDGET_MS=6000;
 const ANSWER_TOKENS=2048, CHAT_TOKENS=1536, CONTINUATION_TOKENS=1536;
 function lengthLimited(result,limit){
  const reason=result?.finish_reason||result?.stop_reason||result?.choices?.[0]?.finish_reason;
@@ -162,17 +226,29 @@ function modelText(result){if(typeof result?.response==='string'&&result.respons
 async function generateAnswer(ai,messages,limit,grounded){
  let first,model=MODEL,text='',quotaFailures=0,failures=0;
  for(const candidate of [MODEL,FALLBACK_MODEL]){
-  try{const result=await ai.run(candidate,{messages,max_tokens:limit});const value=modelText(result);if(!value.trim())continue;first=result;text=value;model=candidate;break}catch(error){
+  // A busy engine is not a spent one: ask the same model once more before
+  // moving on. A quota refusal or a provider safety block is final.
+  const attempt=async()=>{for(let n=0;n<2;n++){
+   try{return await ai.run(candidate,{messages,max_tokens:limit})}
+   catch(error){if(error?.safetyBlocked||error?.reason==='quota'||error?.code===4006||error?.retry===false||n===1)throw error;await new Promise(r=>setTimeout(r,900));}
+  }};
+  let lastError=null;
+  try{const result=await attempt();const value=modelText(result);if(!value.trim())continue;first=result;text=value;model=candidate;break}catch(error){
    if(error?.safetyBlocked)throw error; // Do not shop around provider safety blocks.
    // Disclose only this fixed category, never provider exception text or user
    // content. Every failed attempt must report a quota, so a transient outage is
    // never shown to the reader as an exhausted quota (or the other way round).
-   failures++;
+   failures++;lastError=error;
    const message=typeof error?.message==='string'?error.message:'';
-   if(error?.reason==='quota'||[3036,4006].includes(Number(error?.code))||/you have used up your daily free allocation of [\d,]+ neurons/i.test(message))quotaFailures++;
+   if(error?.reason==='quota'||[3036,4006].includes(Number(error?.code))||/you have used up your daily free allocation of [\d,]+ neurons/i.test(message)){quotaFailures++;error.retry=false;error.reason='quota';}
   }
  }
- if(!text.trim()){const error=Error('Model unavailable');if(failures>0&&quotaFailures===failures)error.reason='quota';throw error}
+ if(!text.trim()){
+  const error=Error('Model unavailable');
+  // Carry only the fixed category, never the provider's own message.
+  if(failures>0&&quotaFailures===failures)error.reason='quota';
+  throw error;
+ }
  if(!lengthLimited(first,limit))return {text,incomplete:false,model};
  // Keep costs and context bounded; do not continue an abstention or oversized text.
  if(text.includes('NOT_ENOUGH_INFORMATION')||text.length>12000)return {text,incomplete:true,model};
@@ -574,6 +650,32 @@ const ROUTES = ['comments','submit-writing','questions','videos','new-videos','a
 // name is what the owner recognises in the Cloudflare deploy list.
 const BUILD = '2026-12-01-owner-supply';
 
+const TOPIC_FALLBACK=[
+ {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
+ {words:['যাকাত','জাকাত','সদকা','সাদাকা'],title:'যাকাত ও সদকা',href:'fatwa.html',hint:'যাকাত কাদের দেওয়া যায়'},
+ {words:['রোজা','রোযা','সিয়াম','সাওম','ইফতার','সেহরি'],title:'রোজা',href:'fatwa.html',hint:'রোজার নিয়ম ও ভঙ্গের কারণ'},
+ {words:['ওজু','অজু','উজু','গোসল','তায়াম্মুম'],title:'ওজু ও পবিত্রতা',href:'fatwa.html',hint:'ওজুর ফরজ ও নিয়ম'},
+ {words:['নামাজ','নামায','সালাত','তাহাজ্জুদ','তারাবি','জুমা','জুমআ'],title:'নামাজ',href:'fatwa.html',hint:'নামাজের নিয়ম ও ফজিলত'},
+ {words:['কুরআন','কোরআন','তিলাওয়াত','তাফসীর','তাফসির'],title:'কুরআন',href:'index.html',hint:'কুরআন পাঠ ও অনুবাদ'},
+ {words:['হাদিস','হাদীস'],title:'হাদিস সংকলন',href:'index.html',hint:'কিতাব ও হাদিস নম্বর'},
+ {words:['তাওহিদ','তাওহীদ','আকিদা','আকীদা','ঈমান','শিরক'],title:'তাওহিদ ও আকিদা',href:'fatwa.html',hint:'তাওহীদের গুরুত্ব'},
+ {words:['হজ','হজ্জ','উমরাহ','কুরবানি','কোরবানি'],title:'হজ ও কুরবানি',href:'fatwa.html',hint:'হজের নিয়ম'},
+ {words:['বিয়ে','বিবাহ','তালাক','মোহর','মাহর'],title:'বিবাহ ও পরিবার',href:'fatwa.html',hint:'বিবাহ-সংক্রান্ত প্রশ্নোত্তর'},
+ {words:['জান্নাত','জাহান্নাম','আখিরাত','কিয়ামত','কবর'],title:'আখিরাত',href:'fatwa.html',hint:'আখিরাত বিষয়ক প্রশ্নোত্তর'},
+ {words:['দোয়া','দুআ','দোআ','যিকির','তাসবিহ'],title:'দোয়া ও যিকির',href:'fatwa.html',hint:'দোয়ার নিয়ম'},
+ {words:['বাবা','মা','পিতা','মাতা','সন্তান','পরিবার'],title:'পরিবার ও আত্মীয়',href:'fatwa.html',hint:'পিতামাতার হক'},
+ {words:['হারাম','হালাল','সুদ','ঘুষ','মিথ্যা','গুনাহ','পাপ'],title:'হালাল ও হারাম',href:'fatwa.html',hint:'হালাল-হারাম বিষয়ক প্রশ্নোত্তর'},
+];
+function topicFallbackQuestion(question){
+ const f=fold(question),words=f.match(/[\p{L}\p{M}\p{N}]+/gu)||[];
+ // A short word must be a whole word: 'মা' occurs inside 'নামাজ'.
+ const has=w=>{const form=fold(w);return [...form].length<=4?words.includes(form):f.includes(form)};
+ const hits=TOPIC_FALLBACK.filter(t=>t.words.some(has));
+ if(!hits.length)return null;
+ const label=hits.slice(0,3).map(t=>t.title).join(' · ');
+ return {message:'এই মুহূর্তে উত্তর তৈরির ইঞ্জিনগুলো ব্যস্ত বা সীমা শেষ। প্রশ্নটি ' + label + ' বিষয়ে হওয়ায় সাইটের সংশ্লিষ্ট অংশ থেকে পড়া যেতে পারে। সাইটের অনুসন্ধান বা নিচের পাতা থেকে মূল লেখা দেখুন; ব্যক্তিগত বিষয়ে যোগ্য আলেমের পরামর্শ নিন।',links:[...new Set(hits.map(t=>t.href))].slice(0,2)};
+}
+
 export default {
  async fetch(request, env, ctx) {
   const origin=request.headers.get('Origin'), allowed=origins(env);
@@ -644,11 +746,19 @@ export default {
   if(path==='/owner/sync')return ownerSync(request,env,origin);
   if (request.method==='OPTIONS') return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'}});
   if (request.method!=='POST') return reply({error:'Method not allowed'},405,origin,allowed);
-  if (!env.AI || !env.RATE_LIMITER) return reply({error:'Service not configured'},503,origin,allowed);
+  if (!env.AI || !env.RATE_LIMITER) return reply({error:'Service not configured',error_code:'service_not_configured',...(env.AI?{}:{missing:'ai'}),...(env.RATE_LIMITER?{}:{missing:'rate_limiter'})},503,origin,allowed);
   const ip=request.headers.get('CF-Connecting-IP');
   if (!ip) return reply({error:'Unable to verify request'},403,origin,allowed);
-  try { if (!(await env.RATE_LIMITER.limit({key:ip})).success) return reply({error:'Too many requests'},429,origin,allowed); }
-  catch (_) { return reply({error:'Service unavailable'},503,origin,allowed); }
+  // The limiter is a courtesy, not an answer. A transient failure of its binding
+  // must not turn a visitor's question into a 503: retry once, and on a second
+  // failure serve the answer rather than drop the request.
+  let limited = null;
+  for (let attempt = 0; attempt < 2 && limited === null; attempt++) {
+   try { limited = (await env.RATE_LIMITER.limit({ key: ip })).success !== true; }
+   catch (_) { if (attempt === 0) await new Promise(r => setTimeout(r, 150)); }
+  }
+  if (limited === true) return reply({ error: 'Too many requests' }, 429, origin, allowed);
+  if (limited === null) { console.warn('assistant-ratelimit-unavailable'); }
   if (!(request.headers.get('content-type')||'').toLowerCase().startsWith('application/json')) return reply({error:'Expected JSON'},415,origin,allowed);
   // Enforce a real body limit even when Content-Length is absent or dishonest.
   let body;
@@ -690,7 +800,7 @@ export default {
    }
    // Explicit single numbered lookups return the source's original text rather
    // than letting a model reconstruct sacred text or assign a reference number.
-   const mirrors=new Set();mirrors.diagnostics=[];
+   const started=Date.now(),mirrors=new Set();mirrors.diagnostics=[];mirrors.fetches=0;let budgetSkipped=false;
    const specific=plainSpecific(body.message.trim(),history);
    if(specific){
     if(sourceFilter!=='all'&&((sourceFilter==='hadith'&&specific.kind!=='hadith')||(sourceFilter==='quran'&&!['quran','surah'].includes(specific.kind))))return reply({answer:'নির্বাচিত উৎসের সঙ্গে নির্দিষ্ট পাঠটি মেলে না। উৎস পরিবর্তন করে আবার চেষ্টা করুন।',sources:[],grounded:false},200,origin,allowed);
@@ -701,8 +811,8 @@ export default {
    const reviewed=(body.allSources===true||body.scriptureSearch===true)&&sourceFilter!=='hadith'&&!isFollowUp(body.message.trim())?reviewedQuestionVerse(body.message.trim()):null;
    if(reviewed){
     try{
-     const record=await lookupScripture(reviewed,mirrors);
-     if(record)return reply({answer:'এই প্রশ্নে প্রাসঙ্গিক আয়াতের অনুবাদ নিচে দেওয়া হলো। আয়াতটির পূর্ণ প্রসঙ্গ ও টীকা মূল উৎসে দেখুন; নির্দিষ্ট ব্যক্তির ক্ষেত্রে শর্ত ও প্রয়োগ জানতে যোগ্য আলেমের পরামর্শ নিন।\n\n'+record.answer,sources:[record.source],grounded:true,mode:'grounded',search_limited:true,...(mirrors.size?{snapshot_search:true}:{})},200,origin,allowed);
+     const record=await lookupScripture(reviewed,mirrors),quote=record?plainQuote(record.answer):'';
+     if(record)return reply({answer:'এই প্রশ্নে প্রাসঙ্গিক আয়াতের অনুবাদ নিচে দেওয়া হলো। আয়াতটির পূর্ণ প্রসঙ্গ ও টীকা মূল উৎসে দেখুন; নির্দিষ্ট ব্যক্তির ক্ষেত্রে শর্ত ও প্রয়োগ জানতে যোগ্য আলেমের পরামর্শ নিন।\n\n'+quote,sources:[record.source],grounded:true,mode:'grounded',search_limited:true,...(mirrors.size?{snapshot_search:true}:{})},200,origin,allowed);
     }catch(_){/* Fall through to bounded search; never invent the text. */}
    }
    if(/^(?:আমার ক্ষেত্রে|আমার অবস্থায়|আমার অবস্থায়)\s+(?:যদি\s+)?(?:এমন|এরকম|এ রকম)\s+(?:হয়|হয়|হলে)(?:\s+(?:কী|কি)\s+(?:করব|করবো))?[?？।!\s]*$/u.test(body.message.trim()))return reply({answer:'আপনার অবস্থাটি কী, অনুগ্রহ করে একটু বিস্তারিত বলুন। আগের প্রসঙ্গ ধরে অনুমান করে সিদ্ধান্ত দেওয়া ঠিক হবে না।',sources:[],grounded:false},200,origin,allowed);
@@ -719,7 +829,16 @@ export default {
    // Whole-site article search for source-shaped questions: the browser's ids
    // are only a starting point, never the limit of what the site contains.
    const wantSiteArticles=body.allSources===true&&sourceFilter==='all';
-   const siteRefs=sourceFilter==='all'?await sitePages(selectedPages,query,mirrors):{items:[],failed:false},articleRefs=sourceFilter==='all'?await references(body.ids,query,mirrors):{items:[],failed:false},corpusRefs=wantSiteArticles?await siteArticleRefs(query,mirrors):{items:[],failed:false},wideRefs=wantSiteArticles?await siteWideRefs(query,terms,mirrors):{items:[],failed:[],limited:false};
+   const siteRefs=sourceFilter==='all'?await sitePages(selectedPages,query,mirrors):{items:[],failed:false},articleRefs=sourceFilter==='all'?await references(body.ids,query,mirrors):{items:[],failed:false},corpusRefs=wantSiteArticles?await siteArticleRefs(query,mirrors):{items:[],failed:false};
+   // A Worker has a hard CPU/time limit per request, and exceeding it returns a
+   // bare 503 with no body — the reader gets nothing at all. The catalogue sweep
+   // (hadith reader rows, video titles, book names) is the most expensive and the
+   // least specific part of the search, so it is skipped when the request has
+   // already spent its budget. That is disclosed as a bounded search, never
+   // presented as a completed one.
+   const budgetSpent=Date.now()-started>SEARCH_BUDGET_MS;
+   if(wantSiteArticles&&budgetSpent){budgetSkipped=true;}
+   const wideRefs=wantSiteArticles&&!budgetSpent?await siteWideRefs(query,terms,mirrors):{items:[],failed:[],limited:wantSiteArticles};
    let record=null,directFailed=false;
    if(ref&&sourceFilter!=='all'&&((sourceFilter==='hadith'&&ref.kind!=='hadith')||(sourceFilter==='quran'&&!['quran','surah'].includes(ref.kind))))return reply({answer:'নির্বাচিত উৎসের সঙ্গে নির্দিষ্ট পাঠটি মেলে না। উৎস পরিবর্তন করে আবার চেষ্টা করুন।',sources:[],grounded:false},200,origin,allowed);
    if(ref){try{record=await lookupScripture(ref,mirrors)}catch(error){if(body.allSources!==true)throw error;directFailed=true}}
@@ -751,7 +870,7 @@ export default {
    // A page count is not a verdict on the question; keep the caveat visible.
    if(corpusRefs.limited)limited=true;
    // The whole-site catalogue search is bounded too: say so plainly.
-   if(wideRefs.limited)limited=true;
+   if(wideRefs.limited||budgetSkipped)limited=true;
    const articles=candidates.filter(x=>!AUTO_EVIDENCE_EXCLUDED.has(x.key));if(excluded)limited=true;
    const same=(a,b)=>a.type===b.type&&(a.type==='quran'?a.surah===b.surah&&a.verse===b.verse:a.type==='hadith'?a.book===b.book&&a.hadith===b.hadith:false);
    const refs=[...(direct?[direct]:[]),...scriptureRefs.items.filter(r=>(sourceFilter==='all'||r.type===sourceFilter)&&(!direct||!same(r,direct))),...siteRefs.items,...articles];
@@ -793,17 +912,78 @@ export default {
    const messages=[{role:'system',content:GROUNDED_SAFETY},{role:'user',content:context+'\n\nEarlier questions (context only):\n'+prior+'\n\nLatest question: '+body.message.trim()}];
    let result;
    try{result=await generateAnswer(answerModel,messages,ANSWER_TOKENS,true)}catch(error){
-    // Preserve clickable candidates during inference outages, but never label
-    // them as verified answers or return source excerpts as a ruling.
-    return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(error?.reason==='quota'?{model_reason:'quota'}:{}),candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),partial,search_limited:true,...(partial?{search_failures:failures}:{})},502,origin,allowed);
+    // A busy or exhausted engine must not leave the reader with a technical
+    // error: point at the published text for this kind of question, and keep
+    // the clickable candidates. Nothing here is presented as a verified answer.
+    const route=topicFallbackQuestion(body.message.trim());
+    return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(error?.reason==='quota'?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),partial,search_limited:true,...(partial?{search_failures:failures}:{})},502,origin,allowed);
    }
-   let checked=verifyAnswer(result.text,refs);
+   // The rejected shape decides how the one retry is asked for. A fixed list of
+// instructions; it never repeats the rejected answer and never adds new evidence.
+function retryReminder(reason,refs){
+ const base='Answer again only from the supplied excerpts, citing each substantive claim with an excerpt number in square brackets. Do not repeat your previous wording and do not add new facts. If the excerpts cannot support an answer, output exactly NOT_ENOUGH_INFORMATION. ';
+ const types=new Set((refs||[]).map(r=>r&&r.type));
+ const map={
+  missing_citation:'Every sentence that states a fact needs its own excerpt mark, for example [1]. ',
+  citation_out_of_range:'Use only the excerpt numbers that were supplied. ',
+  uncited_tail:'Put an excerpt mark on every claim; do not add a closing paragraph of unreferenced statements. ',
+  repeated_paragraph:'State each point once; do not repeat a paragraph. ',
+  quran_number_mismatch:'Do not write a surah and verse number that the evidence does not identify. ',
+  quran_quote_mismatch:'If you put words in quotation marks, copy them from the cited verse text; otherwise paraphrase without quotation marks. ',
+  hadith_number_mismatch:'Do not write a collection and hadith number that the evidence does not identify. ',
+  quran_attribution:'Do not present a surah and verse as direct evidence unless a supplied excerpt is that verse. ',
+  hadith_attribution:'Do not present a statement as a hadith unless a supplied excerpt is that hadith. ',
+  reviewed_hand_position:'Do not state one hand position as an uncontested rule; attribute the position to the source that says it, and keep the disagreement the sources describe. ',
+  reviewed_hand_negation:'Do not say that no authentic hadith exists on a position; report only what the excerpts state. ',
+  reviewed_wudu_count:'Do not assert a required count as an uncontested rule; attribute the count to the source and note that schools differ. ',
+  reviewed_consensus_claim:'Do not call a view the most accepted; attribute any such preference to the source named in the evidence. ',
+  reviewed_ghiba_isolation:'Do not advise isolating oneself or staying at home as the remedy; answer from the source text only. ',
+  reviewed_fast_invalidators:'Do not list travel, illness, pregnancy or breastfeeding as causes of breaking a fast; they are permissions to postpone. ',
+  reviewed_missed_fast:'Do not state a general rule about making up a fast from a source that covers one specific situation. ',
+  reviewed_cupping:'Do not present cupping as a cause of breaking a fast; leave that disputed narration out. ',
+  reviewed_tawhid_levels:'Do not list unrelated categories as levels of one concept. ',
+  hadith_claim_unattributed:'Do not say "হাদিসে এসেছে" unless a supplied excerpt is that hadith with its collection and number. ',
+  negative_existence_claim:'Do not state that no authentic hadith exists; say only what the excerpts contain. ',
+  other_occasion:'Answer only about the occasion the question asks about; do not add paragraphs about different days. ',
+ };
+ return base+(map[reason]||'Previous answer failed a citation or wording check; use only what the excerpts state. ')+(types.has('quran')?'':'No direct Quran text was retrieved, so do not cite a verse. ')+(types.has('hadith')?'':'No direct hadith text was retrieved, so do not cite a hadith number. ');
+}
+// When every answer engine refuses (all free quotas spent, or an outage), the
+// question still deserves a route to the site's own text. This is a fixed list
+// of common everyday questions matched by folded substrings: it never generates
+// a ruling and never invents a source, it only points at a published page whose
+// content the visitor reads for themselves. Keep entries few and broad.
+// A rejected answer is never shown, and a bare "could not verify" is a dead end.
+// Quoting a source verbatim, labelled as an unverified quotation of the source,
+// keeps the reader's question connected to the actual text.
+function verifiedFallbackQuote(articles,question){
+ // Relevance is not assumed: the question's own content words must appear in the
+ // article's title (two of them) or its text (three). Generic question words,
+ // which appear in every title, prove nothing.
+ const stop=new Set(['কি','কী','কিভাবে','কীভাবে','কেন','কখন','কোথায়','কোথায়','কোন','কোনো','এবং','বা','ও','তা','এই','সেই','একটি','একটা','করা','হয়','হয়','হবে','আছে','নেই','জন্য','সম্পর্কে','বিষয়ে','বিষয়ে','আলোকে','মধ্যে','থেকে','সাথে','দিয়ে','দিয়ে','উপর','নিচে','আর'].map(fold));
+ const words=[...new Set((fold(question).match(/[\p{L}\p{M}\p{N}]+/gu)||[]).filter(w=>[...w].length>=3&&!stop.has(w)))];
+ if(words.length<1)return null;
+ const scoreOf=text=>{const f=fold(text);return words.filter(w=>f.includes(w)).length};
+ const usable=x=>x&&typeof (x.quote||x.text)==='string'&&(x.quote||x.text).trim().length>=80;
+ // Whole-site refs (videos, books, hadith reader rows) carry no article quote, so
+ // they are not quoted here; only article text is shown verbatim.
+ const quoted=x=>typeof x.quote==='string'&&x.quote.trim().length>=80;
+ const ranked=(articles||[]).filter(x=>quoted(x)||(typeof x.text==='string'&&x.text.trim().length>=80))
+  .map(x=>({article:x,title:scoreOf(x.title||''),body:scoreOf(x.quote||x.text||'')}))
+  .filter(x=>x.title>=2||x.body>=3).sort((a,b)=>(b.title+b.body)-(a.title+a.body));
+ const pick=ranked[0]?.article;
+ if(!pick)return null;
+ const body=(pick.quote||pick.text).trim().slice(0,1400);
+ if(!/\p{L}/u.test(body))return null;
+ return {article:pick,body};
+}
+  let checked=verifyAnswer(result.text,refs,body.message);
    if(!checked.valid&&!checked.abstained&&!result.incomplete){
     // One fresh attempt with the same evidence, never the rejected output.
     // Reference validation still runs in full; this does not verify semantics.
-    const reminder='Your answer failed citation or scripture-number checks. Answer only from the supplied evidence with valid excerpt citations. Do not reproduce scripture numbers found only in article text. If evidence is insufficient, output NOT_ENOUGH_INFORMATION.';
+    const reminder=retryReminder(checked.reason,refs);
     try{const retry=await answerModel.run(result.model,{messages:[...messages,{role:'user',content:reminder}],max_tokens:ANSWER_TOKENS}),text=modelText(retry);
-     if(text.trim()){result={text,incomplete:lengthLimited(retry,ANSWER_TOKENS),model:result.model};checked=verifyAnswer(result.text,refs)}
+     if(text.trim()){result={text,incomplete:lengthLimited(retry,ANSWER_TOKENS),model:result.model};checked=verifyAnswer(result.text,refs,body.message)}
     }catch(_){}
    }
    if(checked.abstained){
@@ -815,7 +995,14 @@ export default {
     if(mayLog&&!result.incomplete)queueUnanswered(env,ctx,body.message.trim(),'model_abstained',ip);
     return reply({answer:NO_ANSWER,sources:[],candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),grounded:false,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(limited?{search_limited:true}:{})},200,origin,allowed);
    }
-   if(!checked.valid)return reply({answer:'এই উত্তর নির্ভরযোগ্যভাবে যাচাই করা যায়নি। মূল উৎস দেখুন, আবার চেষ্টা করুন বা টিমকে প্রশ্ন পাঠান।',sources:[],candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),grounded:false,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),verification_failed:true,...(limited?{search_limited:true}:{})},200,origin,allowed);
+   if(!checked.valid){
+    if(mayLog&&!result.incomplete)console.warn('assistant-verification-failed',checked.reason||'unknown');
+    // Never show a rejected answer. A verbatim source quotation is still useful
+    // evidence for the reader, and it is labelled as an unverified quotation.
+    const fallback=!isFollowUp(body.message.trim())?verifiedFallbackQuote(articles,body.message.trim()):null;
+    if(fallback)return reply({answer:'এআইয়ের তৈরি উত্তরটি যাচাই করা যায়নি, তাই সেটি দেখানো হচ্ছে না। প্রশ্নের সঙ্গে সম্পর্কিত উৎসের হুবহু লেখা নিচে দেওয়া হলো; এটি আপনার অবস্থার জন্য প্রযোজ্য কি না যাচাই করা হয়নি, এবং এটি কোনো ফতোয়া নয়। মূল লেখাটি পড়ুন এবং ব্যক্তিগত বিষয়ে যোগ্য আলেমের পরামর্শ নিন।\n\n'+fallback.article.title+'\n\n'+fallback.body,sources:[referenceInfo(fallback.article,1)],grounded:false,mode:'source_quote',reason:checked.reason||'verification_failed',partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),verification_failed:true,...(limited?{search_limited:true}:{})},200,origin,allowed);
+    return reply({answer:'এই উত্তর নির্ভরযোগ্যভাবে যাচাই করা যায়নি। মূল উৎস দেখুন, আবার চেষ্টা করুন বা টিমকে প্রশ্ন পাঠান।',sources:[],candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),grounded:false,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),verification_failed:true,reason:checked.reason||'verification_failed',...(limited?{search_limited:true}:{})},200,origin,allowed);
+   }
    const {answer,marks}=checked;
    // Expose discovery coverage separately from citations: a model may choose
    // not to cite a retrieved item, and no match never proves non-existence.
@@ -833,6 +1020,19 @@ export default {
    // A spelling the server had to correct is disclosed, never silent.
    const spellingCorrection=corpusRefs.correction&&body.searchCorrection?.to!==corpusRefs.correction.to?corpusRefs.correction:null;
    return reply({answer:answer+(camelUrine(query)?'\n\n'+CAMEL_URINE_WARNING:''),sources:cited,...(spellingCorrection?{searchCorrection:spellingCorrection}:{}),grounded:true,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(sourceCoverage?{source_coverage:sourceCoverage}:{}),...(limited?{search_limited:true}:{}),...(result.incomplete?{incomplete:true}:{})},200,origin,allowed);
-  } catch (_) { return reply({error:'Assistant unavailable',error_code:'processing_failed'},502,origin,allowed); }
+  } catch (error) {
+   // A worker-level misconfiguration has its own fixed code; anything else is an
+   // answer-path failure, and it keeps its public reason (a spent free quota is
+   // not the same as an outage) and still offers a route to the published text.
+   // A failure inside the answer path must keep its public reason (a spent free
+   // quota is not the same as an outage), and must still give the reader a route
+   // to the published text instead of a bare technical error.
+   if (error?.code === 'processing_failed') throw error;
+   // Inside this block a ReferenceError would hide the real reason behind
+   // 'processing_failed', so the lookup is guarded.
+   let route = null;
+   try { route = typeof topicFallbackQuestion === 'function' ? topicFallbackQuestion(String(body.message || '')) : null; } catch (_) { route = null; }
+   return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(error?.reason==='quota'?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),partial:false,search_limited:true},502,origin,allowed);
+  }
  }
 };
