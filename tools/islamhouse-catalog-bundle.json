@@ -1,0 +1,3088 @@
+{
+  "source": "https://islamhouse.com/bn/books/bn/1",
+  "authors": [
+    {
+      "id": 25506,
+      "name": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "site": "ibzakaria"
+    },
+    {
+      "id": 60077,
+      "name": "মোহাম্মদ মানজুরে ইলাহী",
+      "site": "ihmanzure"
+    },
+    {
+      "id": 6842,
+      "name": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "site": "ibuthaimin"
+    },
+    {
+      "id": 6865,
+      "name": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "site": "ibbinbaz"
+    },
+    {
+      "id": 309064,
+      "name": "আব্দুল হামীদ ফাইযী",
+      "site": "ibfaizi"
+    },
+    {
+      "id": 6829,
+      "name": "সালেহ ইবন ফাওযান আল-ফাওযান",
+      "site": "ibfawzan"
+    },
+    {
+      "id": 7585,
+      "name": "মুহাম্মদ নাসিরুদ্দীন আল-আলবানী",
+      "site": "ibalbani"
+    },
+    {
+      "id": 68180,
+      "name": "আসাদুল্লাহ আল গালিব",
+      "site": "ibgalib"
+    },
+    {
+      "id": 316920,
+      "name": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "site": "ibjahangir"
+    }
+  ],
+  "report": {
+    "fetched": 333,
+    "onSite": [
+      {
+        "id": 2779928,
+        "title": "মহা উপদেশ"
+      },
+      {
+        "id": 2768691,
+        "title": "সূরা আন-নাবা-এর তাফসীর"
+      },
+      {
+        "id": 2768506,
+        "title": "মুমিন নারীদের বিশেষ বিধান"
+      },
+      {
+        "id": 895934,
+        "title": "মুসলিম উম্মাহর জন্য গুরুত্বপূর্ণ দরসের সাথে সংশ্লিষ্ট বিধান"
+      },
+      {
+        "id": 727910,
+        "title": "কুরআন ও সুন্নাহর আলোকে ঈমানের মৌলিক বিষয়সমূহ"
+      },
+      {
+        "id": 470706,
+        "title": "বিদ‘আত ও এর মন্দ প্রভাব"
+      },
+      {
+        "id": 460991,
+        "title": "আল্লাহ তা‘আলার নান্দনিক নাম ও গুণসমগ্র: কিছু আদর্শিক নীতিমালা"
+      },
+      {
+        "id": 452791,
+        "title": "আমরা কি উদযাপন করব?"
+      },
+      {
+        "id": 450506,
+        "title": "কালেমা ‘লা ইলাহা ইল্লাল্লাহ’ এর অর্থ, শর্তসমূহ এবং ব্যক্তি ও সমাজ জীবনে তার প্রভাব"
+      },
+      {
+        "id": 438417,
+        "title": "রমযান মাসের ৩০ আসর"
+      },
+      {
+        "id": 399353,
+        "title": "ইসলামে সুন্নাহ’র অবস্থান"
+      },
+      {
+        "id": 396606,
+        "title": "আল-কুরআনের অভিধান"
+      },
+      {
+        "id": 396098,
+        "title": "জানাযার বিধিবিধান সংক্রান্ত ৭০টি প্রশ্ন"
+      },
+      {
+        "id": 386978,
+        "title": "তাওহীদ পরিচিতি"
+      },
+      {
+        "id": 385563,
+        "title": "সহিহ হাদিসে কুদসি"
+      },
+      {
+        "id": 383816,
+        "title": "আলেমগণের মধ্যে মতভেদ, কারণ এবং আমাদের অবস্থান"
+      },
+      {
+        "id": 383814,
+        "title": "মহিলাদের স্রাব ও প্রসূতি অবস্থার বিধিবিধান সংক্রান্ত ৬০টি প্রশ্ন"
+      },
+      {
+        "id": 376487,
+        "title": "হজ্জের মর্মার্থ ও শিক্ষা"
+      },
+      {
+        "id": 373492,
+        "title": "হজ্জ, উমরা ও যিয়ারতের পদ্ধতি [মাসনূন দো’আ সহ]"
+      },
+      {
+        "id": 373421,
+        "title": "ইসলামী আইন না মানার বিধান"
+      },
+      {
+        "id": 368365,
+        "title": "আল-কুরআন ও সহীহ হাদীসের আলোকে রামাদান মাসে একজন মুমিনের দায়িত্ব ও কর্তব্য"
+      },
+      {
+        "id": 357411,
+        "title": "কুরআন ও সুন্নার আলোকে এইচআইভি/ এইডস প্রতিরোধে তরুণদের করণীয়"
+      },
+      {
+        "id": 353690,
+        "title": "কীভাবে আপনি জান্নাত লাভ করবেন"
+      },
+      {
+        "id": 344610,
+        "title": "জানাযার কিছু বিধান"
+      },
+      {
+        "id": 334264,
+        "title": "জাদুকর্ম, জ্যোতিষ ও দৈবকর্ম এবং এতদসংক্রান্ত অন্যান্য বিষয় সম্পর্কে ইসলামের বিধান"
+      },
+      {
+        "id": 334120,
+        "title": "ঈদ-ই-মিলাদুন্নবী প্রবর্তন ও প্রবর্তক: একটি ঐতিহাসিক পর্যালোচনা"
+      },
+      {
+        "id": 332946,
+        "title": "প্রত্যেক মুসলিম নর-নারীর জন্য যা জানা একান্ত কর্তব্য"
+      },
+      {
+        "id": 332930,
+        "title": "ইসলামী নীতিমালার আলোকে বরকত অর্জন"
+      },
+      {
+        "id": 309746,
+        "title": "কালেমা ’লা ইলাহা ইল্লল্লাহ’"
+      },
+      {
+        "id": 263558,
+        "title": "আল কুরআনুল কারীম সরল অর্থানুবাদ"
+      },
+      {
+        "id": 175749,
+        "title": "বিদ্আত পরিচিতির মূলনীতি"
+      },
+      {
+        "id": 1101,
+        "title": "সূরা আল-ফাতিহা-এর তাফসীর"
+      },
+      {
+        "id": 2816973,
+        "title": "নবী সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম যেভাবে পবিত্রতা অর্জন করতেন"
+      },
+      {
+        "id": 2816963,
+        "title": "আত্মীয়তার বন্ধন ছিন্ন করার ভয়াবহ পরিণতি"
+      },
+      {
+        "id": 2816940,
+        "title": "আল্লাহর রাসূলের কয়েকটি গুরুত্বপূর্ণ আদর্শ"
+      },
+      {
+        "id": 2812560,
+        "title": "কুরআন ও সহীহ হাদীসের আলোকে জামা‘আতে সালাত আদায় [বিধান, ফযীলত, ফায়েদা ও নিয়ম-কানূন]"
+      },
+      {
+        "id": 2809289,
+        "title": "মেহমানের মেহমানদারি"
+      },
+      {
+        "id": 2809287,
+        "title": "আদর্শ মুসলিম পরিবার"
+      },
+      {
+        "id": 2808492,
+        "title": "কতিপয় দীনী বিষয়: যা একজন মুসলিমের জানা প্রয়োজন"
+      },
+      {
+        "id": 2803918,
+        "title": "সাহাবীগণের হক ও ফযীলত সম্পর্কে যথাযথ করণীয়"
+      },
+      {
+        "id": 2801681,
+        "title": "কুরআন ও সহীহ হাদীসের আলোকে ব্যভিচার ও সমকামিতার ভয়াবহ পরিণতি"
+      },
+      {
+        "id": 2800973,
+        "title": "কুরআন ও সহীহ হাদীসের আলোকে সদকা-খায়রাত"
+      },
+      {
+        "id": 804331,
+        "title": "জুম‘আর দিনের বিধান"
+      },
+      {
+        "id": 728378,
+        "title": "আল্লাহর দিকে দাওয়াতের সম্বল"
+      },
+      {
+        "id": 678980,
+        "title": "ইসলামী শরী‘য়াহর বাস্তবায়ন ও উম্মাহর উপর এর প্রভাব"
+      },
+      {
+        "id": 556711,
+        "title": "কুরআন ও হাদীসের আলোকে মহাসাফল্য ও বড় ব্যর্থতা"
+      },
+      {
+        "id": 488432,
+        "title": "ইত্তেবা‘য়ে রাসূল"
+      },
+      {
+        "id": 469142,
+        "title": "সূন্নাহের গুরুত্ব ও প্রয়োজনীয়তা"
+      },
+      {
+        "id": 461899,
+        "title": "আল্লাহর নৈকট্য লাভের অনন্য উপায়: তাওবা"
+      },
+      {
+        "id": 452783,
+        "title": "কুরআন আপনার পক্ষের কিংবা বিপক্ষের দলিল"
+      },
+      {
+        "id": 438771,
+        "title": "রাসূল [সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের] গৃহে একদিন"
+      },
+      {
+        "id": 426518,
+        "title": "যুব সমাজের অবক্ষয় ও তার প্রতিকার"
+      },
+      {
+        "id": 407725,
+        "title": "কুরআন ও সূন্নাহের আলোকে মসজিদের ফযিলত, বিধি-বিধান ও আদাব"
+      },
+      {
+        "id": 401710,
+        "title": "ইসলামের সমালোচনা ও তার জবাব"
+      },
+      {
+        "id": 398655,
+        "title": "কুরআন ও সুন্নাহ্‌র আলোকে জান্নাত ও জাহান্নাম"
+      },
+      {
+        "id": 397492,
+        "title": "ফজরের সালাত ও কিয়ামুল লাইলের জন্য সহায়ক উপকরণ"
+      },
+      {
+        "id": 393768,
+        "title": "সাহাবীদের পেয়েছি, কিন্তু আহলে-বাইতকে হারাই নি"
+      },
+      {
+        "id": 391967,
+        "title": "ইসলাম প্রচারক ভাই! প্রথমে তাওহীদের দাওয়াত দিন"
+      },
+      {
+        "id": 379411,
+        "title": "রাতে দ্রুত ঘুমানোর উপকারিতা"
+      },
+      {
+        "id": 379409,
+        "title": "কুরআন ও সুন্নার আলোকে রাতের সালাত"
+      },
+      {
+        "id": 379401,
+        "title": "কুরবানীর ইতিহাস, উদ্দেশ্য ও কতিপয় বিধান"
+      },
+      {
+        "id": 338957,
+        "title": "হিল্লা বিয়ে"
+      },
+      {
+        "id": 180631,
+        "title": "প্রশ্নোত্তরে হজ ও উমরা"
+      },
+      {
+        "id": 171294,
+        "title": "সুন্নাতে রাসূলুল্লাহ আঁকড়ে ধরা ও বিদ‘আত থেকে সতর্ক থাকা"
+      },
+      {
+        "id": 60297,
+        "title": "হারাম শরীফের দেশ, ফজিলত ও আহকাম"
+      },
+      {
+        "id": 292590,
+        "title": "কুরআন ও সুন্নাহর আলোকে পর্দা"
+      },
+      {
+        "id": 219048,
+        "title": "বিদ‘আত থেকে সাবধান!"
+      },
+      {
+        "id": 899793,
+        "title": "সূরাতুস স্বালাহ"
+      },
+      {
+        "id": 436755,
+        "title": "ব্যাংকের সূদ কি হালাল"
+      },
+      {
+        "id": 436636,
+        "title": "রমযানের ফাযায়েল ও রোযার মাসায়েল"
+      },
+      {
+        "id": 436633,
+        "title": "রমযান স্বাগতম"
+      },
+      {
+        "id": 436630,
+        "title": "রাযায়েলে আমাল"
+      },
+      {
+        "id": 436627,
+        "title": "পথের সন্ধান"
+      },
+      {
+        "id": 436624,
+        "title": "অধিকারীর অধিকার"
+      },
+      {
+        "id": 436618,
+        "title": "মহানবীর আদর্শ জীবন"
+      },
+      {
+        "id": 436616,
+        "title": "যুল হজ্জের তের দিন"
+      },
+      {
+        "id": 436612,
+        "title": "জীবন-দর্পণ"
+      },
+      {
+        "id": 436610,
+        "title": "জানাযা দর্পণ"
+      },
+      {
+        "id": 436608,
+        "title": "দ্বীনে ইসলামের সৌন্দর্য ও বৈশিষ্ট্য"
+      },
+      {
+        "id": 436604,
+        "title": "আদর্শ রমণী"
+      },
+      {
+        "id": 436602,
+        "title": "বর্কতময় দিনগুলি"
+      },
+      {
+        "id": 398691,
+        "title": "তাওহীদ"
+      },
+      {
+        "id": 398681,
+        "title": "পথের সম্বল"
+      },
+      {
+        "id": 397494,
+        "title": "হারাম রুযী ও রোযগার"
+      },
+      {
+        "id": 395883,
+        "title": "জিভের আপদ"
+      },
+      {
+        "id": 395881,
+        "title": "বিদআত দর্পণ"
+      },
+      {
+        "id": 395879,
+        "title": "আদর্শ বিবাহ ও দাম্পত্য"
+      },
+      {
+        "id": 395877,
+        "title": "ইসলামী জীবন-ধারা"
+      },
+      {
+        "id": 395875,
+        "title": "দেনা-পাওনা"
+      },
+      {
+        "id": 395873,
+        "title": "বারো মাসে তেরো পরব"
+      },
+      {
+        "id": 806574,
+        "title": "কুরআন-সুন্নাহর আলোকে ইসলামী আকীদা"
+      }
+    ],
+    "onCatalog": [],
+    "noPdf": [],
+    "noSiteAuthor": [],
+    "errors": []
+  },
+  "rows": [
+    {
+      "imprint": "নবী صلى الله عليه وسلم-এর সালাত আদায়ের পদ্ধতি",
+      "title": "নবী এর সালাত আদায়ের পদ্ধতি",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায, আব্দুননূর ইবন আব্দুল জাব্বার, আবু বকর মুহাম্মাদ যাকারিয়া প্রমুখ",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn-sefat-salaat-elnaby.pdf",
+      "source": "https://islamhouse.com/bn/books/2835600/",
+      "itemId": 2835600
+    },
+    {
+      "imprint": "",
+      "title": "মুখতাসারুল ফাওয়ায়েদ",
+      "writer": "আহমাদ ইবন উসমান আল-মাযইয়াদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_mukhtasarul_fawayed.pdf",
+      "source": "https://islamhouse.com/bn/books/2814984/",
+      "itemId": 2814984
+    },
+    {
+      "imprint": "",
+      "title": "খ্রিস্টান বানানোর অপকৌশল থেকে সাবধান",
+      "writer": "ইলমী গবেষণা ও ফতোয়া বিষয়ক স্থায়ী কমিটি",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_kristan_bananur_opokoushol_theke_sabdhan.pdf",
+      "source": "https://islamhouse.com/bn/books/2812003/",
+      "itemId": 2812003
+    },
+    {
+      "imprint": "",
+      "title": "হজে প্রদত্ত নবী সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের ফাতাওয়া",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_hajje_prodotto_nabir_fatawa.pdf",
+      "source": "https://islamhouse.com/bn/books/2811642/",
+      "itemId": 2811642
+    },
+    {
+      "imprint": "",
+      "title": "হজের সাথে সংশ্লিষ্ট আকীদাগত ভুল-ভ্রান্তিসমূহ",
+      "writer": "আহমাদ ইবন উসমান আল-মাযইয়াদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_hojer_sathe_songshlisto_aqidagoto.pdf",
+      "source": "https://islamhouse.com/bn/books/2811300/",
+      "itemId": 2811300
+    },
+    {
+      "imprint": "",
+      "title": "ফাতওয়া আরকানুল ইসলাম-৫ (হজ)",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, আবদুল্লাহ ইবন শাহেদ আল-মাদানী প্রমুখ",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Fatawa_ArkanulIislam_haj.pdf",
+      "source": "https://islamhouse.com/bn/books/2811298/",
+      "itemId": 2811298
+    },
+    {
+      "imprint": "",
+      "title": "উম্মতের ওপর সাহাবীদের অধিকারসমূহ",
+      "writer": "সালেহ আস-সিন্দী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_ummater_upor_sahabider_odhikarsomuho.pdf",
+      "source": "https://islamhouse.com/bn/books/2809992/",
+      "itemId": 2809992
+    },
+    {
+      "imprint": "",
+      "title": "সালাতের গুরুত্ব ও ফযীলত",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মুহাম্মাদ আব্দুর রব আফফান, আব্দুল্লাহ বিন সাআদ আল ফালেহ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_salater_gurutto_o_fojilot.pdf",
+      "source": "https://islamhouse.com/bn/books/2809711/",
+      "itemId": 2809711
+    },
+    {
+      "imprint": "",
+      "title": "পর্দা একটি ইবাদত",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মুহাম্মাদ আব্দুর রব আফফান, মাদারুল ওয়াত্বান, শিক্ষা বিভাগ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_porda_akti_ibadat.pdf",
+      "source": "https://islamhouse.com/bn/books/2809705/",
+      "itemId": 2809705
+    },
+    {
+      "imprint": "",
+      "title": "রূহ সম্পর্কিত সংক্ষিপ্ত মাসআলাসমূহ",
+      "writer": "সুলাইমান ইবন সালেহ আল খারাশী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_ruh_somporkito_sonkhipto_masalahsomuho.pdf",
+      "source": "https://islamhouse.com/bn/books/2808494/",
+      "itemId": 2808494
+    },
+    {
+      "imprint": "",
+      "title": "রমযানের দায়িত্ব-কর্তব্য",
+      "writer": "ইবনু রজব আল হাম্বলী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_romjaner_dayitto_kortobbo.pdf",
+      "source": "https://islamhouse.com/bn/books/2807697/",
+      "itemId": 2807697
+    },
+    {
+      "imprint": "",
+      "title": "ফাতাওয়া আরকানুল ইসলাম-১ (ঈমান)",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, আবদুল্লাহ ইবন শাহেদ আল-মাদানী প্রমুখ",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_fatawa_arkanul_islam.pdf",
+      "source": "https://islamhouse.com/bn/books/2806996/",
+      "itemId": 2806996
+    },
+    {
+      "imprint": "",
+      "title": "সাওম বিষয়ক আধুনিক কিছু মাসআলা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_saom_bisoyok_adhunik_kichu_masalah.pdf",
+      "source": "https://islamhouse.com/bn/books/2806992/",
+      "itemId": 2806992
+    },
+    {
+      "imprint": "",
+      "title": "কুরআন ও হাদীসের আলোকে সহজ আকীদা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, জাকের উল্লাহ আবুল খায়ের, আহমাদ ইবন আব্দুর রহমান আল-কাযী প্রমুখ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_el3akeda_elmoeasara.pdf",
+      "source": "https://islamhouse.com/bn/books/2806328/",
+      "itemId": 2806328
+    },
+    {
+      "imprint": "",
+      "title": "ফাতাওয়া আরকানুল ইসলাম-৩ যাকাত",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, আবদুল্লাহ ইবন শাহেদ আল-মাদানী প্রমুখ",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_fatawa_arkanul_islam_elzakat.pdf",
+      "source": "https://islamhouse.com/bn/books/2806242/",
+      "itemId": 2806242
+    },
+    {
+      "imprint": "",
+      "title": "ফাতাওয়া আরকানুল ইসলাম-৪ সাওম",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_fatawa_arkanul_islam_elsoum.pdf",
+      "source": "https://islamhouse.com/bn/books/2806240/",
+      "itemId": 2806240
+    },
+    {
+      "imprint": "",
+      "title": "যাকাত বিধানের সারসংক্ষেপ",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_zakat_bidhaner_sarsongkep.pdf",
+      "source": "https://islamhouse.com/bn/books/2806147/",
+      "itemId": 2806147
+    },
+    {
+      "imprint": "",
+      "title": "খলিফা মুয়াবিয়া রাদিয়াল্লাহু আনহু সম্পর্কে ইনসাফপন্থীদের বাণী",
+      "writer": "আব্দুল মুহসিন ইবন হামাদ আল-আব্বাদ আলে-বদর",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_khalifa_muawia_radiallahu_anhu_somporke_insafpontider_bani.pdf",
+      "source": "https://islamhouse.com/bn/books/2804205/",
+      "itemId": 2804205
+    },
+    {
+      "imprint": "",
+      "title": "ঈমানের মৌলিক নীতিমালা সংক্রান্ত মণিমুক্তা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আমিনুল ইসলাম, মুহাম্মাদ ইয়োসরী ইবরাহীম",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_imaner_moulik_nitimala_songkranto_moni_mukta.pdf",
+      "source": "https://islamhouse.com/bn/books/2800978/",
+      "itemId": 2800978
+    },
+    {
+      "imprint": "",
+      "title": "কবর যিয়ারত ও কবরবাসীর কাছে সাহায্যের আবেদন",
+      "writer": "আহমদ ইবন আব্দুল হালীম ইবন তাইমিয়্যাহ, আবু বকর মুহাম্মাদ যাকারিয়া, মো: আব্দুল কাদের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_kobor_ziarot_o_koborbasir_dara_sahajjer_abedon.pdf",
+      "source": "https://islamhouse.com/bn/books/2800454/",
+      "itemId": 2800454
+    },
+    {
+      "imprint": "",
+      "title": "হাফেয ইবন কাসীরের তাফসীর থেকে সংক্ষেপিত সূরা আল-আনফালের তাফসীর",
+      "writer": "আহমদ মুহাম্মদ শাকের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_hafej_ibn_kasirer_tafsir.pdf",
+      "source": "https://islamhouse.com/bn/books/2797466/",
+      "itemId": 2797466
+    },
+    {
+      "imprint": "",
+      "title": "অতি গুরুত্বপূর্ণ কতিপয় প্রশ্নোত্তর",
+      "writer": "আব্দুর রহমান ইবন নাসের আস-সা‘দী, আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল্লাহ আল-মামুন আল-আযহারী",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_oti_guruttopurno.pdf",
+      "source": "https://islamhouse.com/bn/books/2797461/",
+      "itemId": 2797461
+    },
+    {
+      "imprint": "",
+      "title": "সহজ ফিকহ শিক্ষা",
+      "writer": "সালেহ বিন গানেম আস সাদলান, আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল্লাহ আল-মামুন আল-আযহারী",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sohoz_fiqh_shikka.pdf",
+      "source": "https://islamhouse.com/bn/books/2793502/",
+      "itemId": 2793502
+    },
+    {
+      "imprint": "",
+      "title": "তাওহীদের কালেমা: লা-ইলাহা ইল্লাল্লাহ এর ফযীলত, অর্থ, শর্ত ও পরিপন্থী বিষয়",
+      "writer": "আব্দুর রাযযাক ইবন আব্দুল মুহসিন আল-আব্বাদ আলে-বদর, আবু বকর মুহাম্মাদ যাকারিয়া, সানাউল্লাহ নজির আহমদ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_tawhider_kalema_la_ilaha_illallah.pdf",
+      "source": "https://islamhouse.com/bn/books/2792340/",
+      "itemId": 2792340
+    },
+    {
+      "imprint": "",
+      "title": "মসজিদে গমন: শিষ্টাচার ও প্রভাব",
+      "writer": "সালেহ বিন হামেদ আর রেফায়ী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_masjide_gomon_shistchar_o_provab.pdf",
+      "source": "https://islamhouse.com/bn/books/2792110/",
+      "itemId": 2792110
+    },
+    {
+      "imprint": "",
+      "title": "সহীহ হাদীস সম্বলিত অহী ও ঈমান বিশ্বকোষ",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sohi_hadith_sombolito_ohi_o_iman_biswokish.pdf",
+      "source": "https://islamhouse.com/bn/books/2788131/",
+      "itemId": 2788131
+    },
+    {
+      "imprint": "",
+      "title": "কুরআন ও সহীহ হাদীসের আলোকে মদপান ও ধূমপানের অপকারিতা",
+      "writer": "মোস্তাফিজুর রহমান ইবন আব্দুল আযীয আল-মাদানী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_quran_o_sohih_hadither_aloke_modpan_o_dhumpaneopokarita.pdf",
+      "source": "https://islamhouse.com/bn/books/2787484/",
+      "itemId": 2787484
+    },
+    {
+      "imprint": "",
+      "title": "একমাত্র বার্তা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, সানাউল্লাহ নজির আহমদ, নাজি ইব্রাহীম আল-আরফাজ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Akmatro_barta.pdf",
+      "source": "https://islamhouse.com/bn/books/2783393/",
+      "itemId": 2783393
+    },
+    {
+      "imprint": "",
+      "title": "সালাতের আদায়ের জন্য আসো",
+      "writer": "খালেদ আবু সালেহ, আবু বকর মুহাম্মাদ যাকারিয়া, মো: আমিনুল ইসলাম",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_salat_adayer_jonn_aso.pdf",
+      "source": "https://islamhouse.com/bn/books/2783391/",
+      "itemId": 2783391
+    },
+    {
+      "imprint": "",
+      "title": "নবী সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের মহিমান্বিত জীবনের শেষ একশ দিনের অসিয়্যতসমূহ",
+      "writer": "সালেহ ইবন আবদুর রহমান আল-হুসাইন, আবদুল আযীয ইবন আবদুল্লাহ আল-হাজ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_nabi_sallallahu_alaihi_wasallam_er_jiboner_shesh_100_diner_osiot.pdf",
+      "source": "https://islamhouse.com/bn/books/2782992/",
+      "itemId": 2782992
+    },
+    {
+      "imprint": "",
+      "title": "শরী‘আতের স্বয়ংসম্পূর্ণতা ও বিদ‘আতের ভয়াবহতা",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, জাকের উল্লাহ আবুল খায়ের",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_shariat_er_soyongsompornota_o_bidat_er_boyabohota.pdf",
+      "source": "https://islamhouse.com/bn/books/2782703/",
+      "itemId": 2782703
+    },
+    {
+      "imprint": "",
+      "title": "দীনের ওপর অবিচল থাকার উপায়",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_diner_opor_obichol_thakar_upay.pdf",
+      "source": "https://islamhouse.com/bn/books/2782699/",
+      "itemId": 2782699
+    },
+    {
+      "imprint": "",
+      "title": "সৌন্দর্য প্রদর্শন ও বেপর্দা প্রসঙ্গে মুমিন নারীদের জন্য কতিপয় নির্দেশনা",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sundorjzo_prodorson_o_beporda_prosonge_mumin_narider_jonno_kotipoy_nirdeshona.pdf",
+      "source": "https://islamhouse.com/bn/books/2777468/",
+      "itemId": 2777468
+    },
+    {
+      "imprint": "",
+      "title": "দীনের ফিক্‌হ তথা জ্ঞানই ফিতনা থেকে বাঁচার সঠিক উপায়",
+      "writer": "সালেহ ইবন ফাওযান আল-ফাওযান, আবু বকর মুহাম্মাদ যাকারিয়া, জাকের উল্লাহ আবুল খায়ের",
+      "role": "author",
+      "owner": 6829,
+      "ownerName": "সালেহ ইবন ফাওযান আল-ফাওযান",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Diner_fiqh_totha_geyanoy_fitna_theke_basar_sothik_upay.pdf",
+      "source": "https://islamhouse.com/bn/books/2777464/",
+      "itemId": 2777464
+    },
+    {
+      "imprint": "কুরআনুল কারীম",
+      "title": "কুরআনুল কারীম (বাংলা অনুবাদ ও সংক্ষিপ্ত তাফসীর)",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Quran_Bengal.pdf",
+      "source": "https://islamhouse.com/bn/books/2776621/",
+      "itemId": 2776621
+    },
+    {
+      "imprint": "",
+      "title": "ব্যবসা-বাণিজ্য: করনীয় ও বর্জনীয়",
+      "writer": "জাকের উল্লাহ আবুল খায়ের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_bebsa_banijjo_koronio_o_borjonio.pdf",
+      "source": "https://islamhouse.com/bn/books/2776579/",
+      "itemId": 2776579
+    },
+    {
+      "imprint": "",
+      "title": "কবর যিয়ারত সংক্রান্ত কতিপয় জাল ও দুর্বল হাদীস",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, সানাউল্লাহ নজির আহমদ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_kabor_jiarat_somporke_kotipoy_jal_hadith.pdf",
+      "source": "https://islamhouse.com/bn/books/2773579/",
+      "itemId": 2773579
+    },
+    {
+      "imprint": "",
+      "title": "হজ সফরে সহজ গাইড",
+      "writer": "মোহাম্মাদ মোশফিকুর রহমান",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_hajj_sofore_sohoj_guide.pdf",
+      "source": "https://islamhouse.com/bn/books/2773175/",
+      "itemId": 2773175
+    },
+    {
+      "imprint": "",
+      "title": "জুমু‘আ: ফযীলত ও বিধি-বিধান",
+      "writer": "আব্দুল আযীয ইবন আহমাদ আল-উমায়ের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_jumua_fojilot_o_bidhi_bidhan.pdf",
+      "source": "https://islamhouse.com/bn/books/2770699/",
+      "itemId": 2770699
+    },
+    {
+      "imprint": "",
+      "title": "ন্যায়ের আদেশ ও অন্যায়ের নিষেধ অত্যাবশ্যক",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_nay_er_adesh_o_onnayer_nished_ottabosshok.pdf",
+      "source": "https://islamhouse.com/bn/books/2769950/",
+      "itemId": 2769950
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামের রুকনসমূহের সংক্ষিপ্ত ব্যাখ্যা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল্লাহ আল-মামুন আল-আযহারী",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_islamer_rukonsomuher_sonkhipto_bekkha.pdf",
+      "source": "https://islamhouse.com/bn/books/2768836/",
+      "itemId": 2768836
+    },
+    {
+      "imprint": "",
+      "title": "আত-তাফসীর আল-মুইয়াসসার (দ্বিতীয় পারা)",
+      "writer": "একদল বিজ্ঞ আলেম",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_02_tafsir_muiassar.pdf",
+      "source": "https://islamhouse.com/bn/books/2768599/",
+      "itemId": 2768599
+    },
+    {
+      "imprint": "",
+      "title": "আল-কুরআন তিলাওয়াতের নিয়ম-কানুন",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_alquran_tilawater_niom_kanun.pdf",
+      "source": "https://islamhouse.com/bn/books/899830/",
+      "itemId": 899830
+    },
+    {
+      "imprint": "",
+      "title": "সাহাবায়ে কেরামের অবস্থান ও মর্যাদার বিষয়ে আহলে সুন্নাতের আকীদা-বিশ্বাস",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আমিনুল ইসলাম",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sahabaye_keramer_obostan_o_morjadar_bishoye_ahle_sunanater_akida_biswash.pdf",
+      "source": "https://islamhouse.com/bn/books/898897/",
+      "itemId": 898897
+    },
+    {
+      "imprint": "",
+      "title": "কবরের শাস্তি ও শান্তি সম্পর্কে কতিপয় মাসআলা বারযাখী জীবন",
+      "writer": "খালেদ ইবন আব্দুর রাহমান আশ-শায়ে‘",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Barjakhi_jibon.pdf",
+      "source": "https://islamhouse.com/bn/books/895938/",
+      "itemId": 895938
+    },
+    {
+      "imprint": "",
+      "title": "সহীহ হাদীসের আলোকে সাওম বিশ্বকোষ",
+      "writer": "আব্দুল্লাহ আল-মামুন আল-আযহারী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sohih_hadither_aloke_saom_bissokush.pdf",
+      "source": "https://islamhouse.com/bn/books/890606/",
+      "itemId": 890606
+    },
+    {
+      "imprint": "",
+      "title": "বৈধ ও অবৈধ অসীলা",
+      "writer": "আব্দুল ‘আযীয ইবন আব্দুল্লাহ আল-জুহানী, আবু বকর মুহাম্মাদ যাকারিয়া, মো: আব্দুল কাদের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_boidho_oboidho_osila_.pdf",
+      "source": "https://islamhouse.com/bn/books/886905/",
+      "itemId": 886905
+    },
+    {
+      "imprint": "",
+      "title": "সূরা আত-তাওবার তাফসীর",
+      "writer": "ইসমা‘ঈল ইবন উমার ইবন কাসীর",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_surah_at_tawbar_tafsir.pdf",
+      "source": "https://islamhouse.com/bn/books/886903/",
+      "itemId": 886903
+    },
+    {
+      "imprint": "",
+      "title": "সালাতুল আউওয়াবীন",
+      "writer": "আব্দুল্লাহ আল-মামুন আল-আযহারী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Salatul_Awabin.pdf",
+      "source": "https://islamhouse.com/bn/books/885441/",
+      "itemId": 885441
+    },
+    {
+      "imprint": "",
+      "title": "আবু বকর ও উমর রাদিয়াল্লাহু আনহুমার জীবনের কিছু ঘটনা",
+      "writer": "হুমায়রা বানু",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_abubakar_o_umar_er_jiboner_kichu_ghotona.pdf",
+      "source": "https://islamhouse.com/bn/books/828190/",
+      "itemId": 828190
+    },
+    {
+      "imprint": "",
+      "title": "বৈধ অবৈধের মানদণ্ডে পবিত্র মক্কার বিভিন্ন স্থানসমূহের সম্মাননা",
+      "writer": "সা‘দ ইবন আলী ইবন মুহাম্মাদ আশ-শাহরানী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_boidho_oboidher_mandonde_pobitro_makkar_bivinno_sthaner_sommanona.pdf",
+      "source": "https://islamhouse.com/bn/books/828188/",
+      "itemId": 828188
+    },
+    {
+      "imprint": "",
+      "title": "আকীদাহ্ সম্পর্কিত কতিপয় গুরুত্বপূর্ণ মাস’আলাহ্",
+      "writer": "আব্দুননূর ইবন আব্দুল জাব্বার",
+      "role": "translator",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-other-matters.pdf",
+      "source": "https://islamhouse.com/bn/books/828186/",
+      "itemId": 828186
+    },
+    {
+      "imprint": "",
+      "title": "কুরআন ও সুন্নাহর আলোকে মুসলিম জীবনের আদব-কায়দা",
+      "writer": "মো: আমিনুল ইসলাম",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_quran_o_sunnar_aloke_muslim_jiboner_adab.pdf",
+      "source": "https://islamhouse.com/bn/books/823066/",
+      "itemId": 823066
+    },
+    {
+      "imprint": "",
+      "title": "প্রচলিত বিভিন্ন খতম: তাৎপর্য ও পর্যালোচনা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_procholito_bivinno_khotom_tatprozo_o_porzalochona.pdf",
+      "source": "https://islamhouse.com/bn/books/807700/",
+      "itemId": 807700
+    },
+    {
+      "imprint": "",
+      "title": "প্রশ্নোত্তরে তাওহীদ",
+      "writer": "ইবরাহীম ইবন সালেহ আল-খুদাইরী, আবু বকর মুহাম্মাদ যাকারিয়া, সর্দার জিয়াউল হক ইবন সর্দার",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_proshno_uttore_Tawheed.pdf",
+      "source": "https://islamhouse.com/bn/books/804327/",
+      "itemId": 804327
+    },
+    {
+      "imprint": "",
+      "title": "কুরআনে কারীম ও সহীহ সুন্নাহর আলোকে গুনাহ্ মাফের আমল",
+      "writer": "সালীম ইবন ঈদ আল-হিলালী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_quran_o_sohi_sunnar_aloke_gunah_map_er_amol_somuho.pdf",
+      "source": "https://islamhouse.com/bn/books/779154/",
+      "itemId": 779154
+    },
+    {
+      "imprint": "",
+      "title": "ইখলাস",
+      "writer": "আব্দুল্লাহ আল-মামুন আল-আযহারী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_ikhlas.pdf",
+      "source": "https://islamhouse.com/bn/books/779150/",
+      "itemId": 779150
+    },
+    {
+      "imprint": "",
+      "title": "হাদীসের আলোকে আদর্শ স্বামী",
+      "writer": "আব্দুল্লাহ আল-মামুন আল-আযহারী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_hadither_aloke_adorsho_shami.pdf",
+      "source": "https://islamhouse.com/bn/books/741676/",
+      "itemId": 741676
+    },
+    {
+      "imprint": "",
+      "title": "কারবালায় কী ঘটেছিল? কে হুসাইনকে হত্যা করেছে?",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_karbalay_ki_ghotechilo_ar_Ke_hossain_ke_hotta_korechilo.pdf",
+      "source": "https://islamhouse.com/bn/books/735787/",
+      "itemId": 735787
+    },
+    {
+      "imprint": "",
+      "title": "বারো ইমামের অনুসারী শিয়াদের দৃষ্টিতে চার ইমাম",
+      "writer": "খালেদ ইবন আহমাদ আয যাহরানী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_baro_imami_shia_der_dristi_te_char_imam.pdf",
+      "source": "https://islamhouse.com/bn/books/735785/",
+      "itemId": 735785
+    },
+    {
+      "imprint": "",
+      "title": "কুরআনের অর্থ বুঝার সহজ অভিধান",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, আলী হাসান তৈয়ব",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_quran_buzar_sohoj_obhidhan.pdf",
+      "source": "https://islamhouse.com/bn/books/734980/",
+      "itemId": 734980
+    },
+    {
+      "imprint": "",
+      "title": "দল, সংগঠন, ইমারত ও বায়‘আত সম্পর্কে বিশিষ্ট উলামায়ে কেরামের বক্তব্য",
+      "writer": "আব্দুল আলীম বিন কাওসার",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_dol_songothon_imarat_o_boiat_somporke_alemder_ovimot.pdf",
+      "source": "https://islamhouse.com/bn/books/734580/",
+      "itemId": 734580
+    },
+    {
+      "imprint": "",
+      "title": "পিতামাতার অবাধ্যতা: কারণ, কিছু বাহ্যিক চিত্র ও প্রতিকারের উপায়",
+      "writer": "মুহাম্মাদ ইবন ইবরাহীম আল-হামাদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_pita_mata_r_obaddhota_karon_bazzik_chitro_o_protikar_er_upay.pdf",
+      "source": "https://islamhouse.com/bn/books/732274/",
+      "itemId": 732274
+    },
+    {
+      "imprint": "",
+      "title": "সালাত জমা ও কসর করা সম্পর্কে কিছু বিধান",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-ruling-on-combining.pdf",
+      "source": "https://islamhouse.com/bn/books/727759/",
+      "itemId": 727759
+    },
+    {
+      "imprint": "",
+      "title": "সহীহ হাদীসের আলোকে রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের নবুওয়তের প্রমাণ",
+      "writer": "মুকবিল ইবন হাদী আল ওয়াদি‘য়ি",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sohi_hadith_er_aloke_nobout_er_proman_somuho.pdf",
+      "source": "https://islamhouse.com/bn/books/727191/",
+      "itemId": 727191
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামে সার্বভৌমত্বের স্বরূপ",
+      "writer": "মো: আব্দুল কাদের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Islame_sarbovoumotter_shorup.pdf",
+      "source": "https://islamhouse.com/bn/books/724423/",
+      "itemId": 724423
+    },
+    {
+      "imprint": "",
+      "title": "স্বর্ণ ক্রয়-বিক্রয় সংক্রান্ত বিবিধ প্রশ্ন-উত্তর",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_shorno_kroy_bikroy_songkranto_bibidho_proshno_uttor.pdf",
+      "source": "https://islamhouse.com/bn/books/724421/",
+      "itemId": 724421
+    },
+    {
+      "imprint": "",
+      "title": "রোযার ফযীলত ও শিক্ষা : আমাদের করণীয়",
+      "writer": "মো: আব্দুল কাদের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_rojar_fojilot_o_sikkha_amader_koronio.pdf",
+      "source": "https://islamhouse.com/bn/books/718299/",
+      "itemId": 718299
+    },
+    {
+      "imprint": "",
+      "title": "প্রতিবেশীর হক",
+      "writer": "জাকের উল্লাহ আবুল খায়ের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_protibeshir_hoq.pdf",
+      "source": "https://islamhouse.com/bn/books/718297/",
+      "itemId": 718297
+    },
+    {
+      "imprint": "",
+      "title": "নবীর সুন্নতকে আঁকড়ে ধরা ও তার প্রভাব",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল্লাহ আল-মামুন আল-আযহারী",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sunnat_enababi_ke_akre_dhora_o_jibone_er_provab.pdf",
+      "source": "https://islamhouse.com/bn/books/601791/",
+      "itemId": 601791
+    },
+    {
+      "imprint": "",
+      "title": "পর্দাহীনতার পরিণতি",
+      "writer": "জাকের উল্লাহ আবুল খায়ের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_pordahinotar_porinoti.pdf",
+      "source": "https://islamhouse.com/bn/books/601783/",
+      "itemId": 601783
+    },
+    {
+      "imprint": "",
+      "title": "রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের উপর সালাত (দরূদ) পড়ার অর্থ, ফযিলত, পদ্ধতি ও স্থানসমূহ",
+      "writer": "জাকের উল্লাহ আবুল খায়ের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_rasul_sallalahu_alahissalam_ar_upor_drud_porar_bidan.pdf",
+      "source": "https://islamhouse.com/bn/books/563390/",
+      "itemId": 563390
+    },
+    {
+      "imprint": "",
+      "title": "বৈধ ও অবৈধ অসীলা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুস সালাম ইবন বারজিস আলে আব্দুল কারীম, মুহাম্মাদ ইদ্রীস আলী মাদানী",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_boidho_oboidho_osila.pdf",
+      "source": "https://islamhouse.com/bn/books/556707/",
+      "itemId": 556707
+    },
+    {
+      "imprint": "",
+      "title": "বাংলাদেশে প্রচলিত শির্ক বিদ‘আত ও কুসংস্কার পর্যালোচনা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আব্দুল কাদের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_bangladeshe_procholito_shirk_bidat_o_kusongskar_porjalochona.pdf",
+      "source": "https://islamhouse.com/bn/books/478756/",
+      "itemId": 478756
+    },
+    {
+      "imprint": "",
+      "title": "আল-কুরআন ও তার সুমহান মর্যাদা",
+      "writer": "আব্দুল আযীয ইবন আব্দুল্লাহ আলে শাইখ, আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল্লাহ আল-মামুন আল-আযহারী",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Al-quran_o_tar_su-mohan_morzada.pdf",
+      "source": "https://islamhouse.com/bn/books/471778/",
+      "itemId": 471778
+    },
+    {
+      "imprint": "",
+      "title": "জাহেলিয়াতের যে সব রীতিনীতির বিরোধিতা রাসূল করেছেন",
+      "writer": "মুহাম্মাদ ইবন আব্দুল ওয়াহহাব, আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_jahilia-ter_riti_niti.pdf",
+      "source": "https://islamhouse.com/bn/books/470710/",
+      "itemId": 470710
+    },
+    {
+      "imprint": "",
+      "title": "উপার্জন: ইসলামী দৃষ্টিকোণ",
+      "writer": "হাবীবুল্লাহ মুহাম্মাদ ইকবাল",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_uparjon_islami_dristikon.pdf",
+      "source": "https://islamhouse.com/bn/books/469564/",
+      "itemId": 469564
+    },
+    {
+      "imprint": "",
+      "title": "তাওহীদ ও তার প্রমাণাদি",
+      "writer": "মুহাম্মাদ ইবন আব্দুল ওয়াহহাব, আবু বকর মুহাম্মাদ যাকারিয়া, মুহাম্মাদ ইদ্রীস আলী মাদানী প্রমুখ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_tawheed_o_tar_proman.pdf",
+      "source": "https://islamhouse.com/bn/books/468742/",
+      "itemId": 468742
+    },
+    {
+      "imprint": "",
+      "title": "আন্তঃধর্মীয় সংলাপ: ইসলামী দৃষ্টিভঙ্গি",
+      "writer": "মো: আব্দুল কাদের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_anto_dharmio_songlap_Islamic_dristivhongi.pdf",
+      "source": "https://islamhouse.com/bn/books/465625/",
+      "itemId": 465625
+    },
+    {
+      "imprint": "",
+      "title": "সৌভাগ্যময় ঘর ও স্বামী-স্ত্রীর দ্বন্দ্ব",
+      "writer": "সালেহ ইবন আব্দুল্লাহ ইবন হুমাইদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sowbhagger_ghor_o_shawami_strir_dondo.pdf",
+      "source": "https://islamhouse.com/bn/books/465601/",
+      "itemId": 465601
+    },
+    {
+      "imprint": "",
+      "title": "নামাযের দু‘আ ও যিকর",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_namaj-er_dua_o_zikr.pdf",
+      "source": "https://islamhouse.com/bn/books/460997/",
+      "itemId": 460997
+    },
+    {
+      "imprint": "",
+      "title": "নামায ও পবিত্রতা বিষয়ে কয়েকটি বিশেষ প্রবন্ধ",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_namaj_o_pobitrota_bishoye_koyek_probondho.pdf",
+      "source": "https://islamhouse.com/bn/books/460995/",
+      "itemId": 460995
+    },
+    {
+      "imprint": "",
+      "title": "হজ্জ ও উমরার সংক্ষিপ্ত বিবরণ",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_hajj_umrahr_sonkhipto_biboron.pdf",
+      "source": "https://islamhouse.com/bn/books/460993/",
+      "itemId": 460993
+    },
+    {
+      "imprint": "তোমার রব কে",
+      "title": "তোমার রব কে?",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, আলী হাসান তৈয়ব, মুহাম্মাদ ইবন আহমাদ ইবন মুহাম্মাদ আল-আম্মারী",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_tumar_rob_ke.pdf",
+      "source": "https://islamhouse.com/bn/books/453030/",
+      "itemId": 453030
+    },
+    {
+      "imprint": "",
+      "title": "সৎকর্মশীলদের আসর থেকে চারটি আসর",
+      "writer": "আহমাদ আর রূমী আল হানাফী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sot_bekti_der_asor_somoho_theke_charti_asor.pdf",
+      "source": "https://islamhouse.com/bn/books/453026/",
+      "itemId": 453026
+    },
+    {
+      "imprint": "",
+      "title": "যুব সমাজের অবক্ষয়, কারণ ও তার প্রতিকার",
+      "writer": "জাকের উল্লাহ আবুল খায়ের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_jubo_somajer_obkhoy_o_potikar.pdf",
+      "source": "https://islamhouse.com/bn/books/452785/",
+      "itemId": 452785
+    },
+    {
+      "imprint": "",
+      "title": "বিশ্বনবী মুহাম্মাদ সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের জীবনাদর্শ",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, আহমাদ ইবন উসমান আল-মাযইয়াদ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_bisshonobir_jibonadorsho.pdf",
+      "source": "https://islamhouse.com/bn/books/451174/",
+      "itemId": 451174
+    },
+    {
+      "imprint": "",
+      "title": "সোনামনিদের হাদীস শিক্ষা আসর-১",
+      "writer": "আলী হাসান তৈয়ব",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sonamoni_der_hadith_sikkhar_asor_1.pdf",
+      "source": "https://islamhouse.com/bn/books/449979/",
+      "itemId": 449979
+    },
+    {
+      "imprint": "",
+      "title": "সংক্ষেপিত ইযহারুল হক",
+      "writer": "মুহাম্মদ আহমদ মালকাবী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_shonkhipto_izharul_Huq.pdf",
+      "source": "https://islamhouse.com/bn/books/448191/",
+      "itemId": 448191
+    },
+    {
+      "imprint": "",
+      "title": "নারী শিক্ষা সম্পর্কে ইসলামী দৃষ্টিভঙ্গি",
+      "writer": "মো: আব্দুল কাদের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_nari_sikkha_somporke_islami_dristivongi.pdf",
+      "source": "https://islamhouse.com/bn/books/448189/",
+      "itemId": 448189
+    },
+    {
+      "imprint": "",
+      "title": "আত্মীয়তা সম্পর্ক রক্ষা করার গুরুত্ব",
+      "writer": "জাকের উল্লাহ আবুল খায়ের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_atmiotar_somporko_rokkha_korar_gurutto.pdf",
+      "source": "https://islamhouse.com/bn/books/442641/",
+      "itemId": 442641
+    },
+    {
+      "imprint": "",
+      "title": "হজ, উমরা ও যিয়ারত",
+      "writer": "নুমান ইবন আবুল বাশার, আলী হাসান তৈয়ব",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_hajj_umrah_o_jiarot.pdf",
+      "source": "https://islamhouse.com/bn/books/440569/",
+      "itemId": 440569
+    },
+    {
+      "imprint": "",
+      "title": "কুরআন ও সুন্নাহর আলোকে তাওবা ও পাপমোচনকারী কিছু আমল",
+      "writer": "মো: আব্দুল কাদের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_quran_sunnahr_aloke_tawba_o_pap_mochonkari_kichu_amol.pdf",
+      "source": "https://islamhouse.com/bn/books/439530/",
+      "itemId": 439530
+    },
+    {
+      "imprint": "",
+      "title": "কিতাবুল মোকাদ্দস, ইঞ্জিল শরীফ ও ঈসায়ী ধর্ম",
+      "writer": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "role": "author",
+      "owner": 316920,
+      "ownerName": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_kitabul_muqaddas_injil_shorif_o_isaee_dhormo.pdf",
+      "source": "https://islamhouse.com/bn/books/438807/",
+      "itemId": 438807
+    },
+    {
+      "imprint": "রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের সুন্নাহর উপর আমলের আবশ্যকতা আর তার অস্বীকারকারীর কাফ",
+      "title": "রাসূল সা. এর সুন্নাহর উপর আমলের আবশ্যকতা আর তার অস্বীকারকারীর কাফের হওয়া",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায, আবু বকর মুহাম্মাদ যাকারিয়া, জাকের উল্লাহ আবুল খায়ের",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sunnahr_upor_amol_korar_abosshokota_o_tar_ossikarkarir-kafir_howa.pdf",
+      "source": "https://islamhouse.com/bn/books/438765/",
+      "itemId": 438765
+    },
+    {
+      "imprint": "",
+      "title": "ধূমপান সম্পর্কে গুরুত্বপূর্ণ ফাতওয়া",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_dhumpan_somporke_guruttopurno_fatawa.pdf",
+      "source": "https://islamhouse.com/bn/books/438672/",
+      "itemId": 438672
+    },
+    {
+      "imprint": "",
+      "title": "ঈদুল ফিতর ও যাকাতুল ফিতর এর সংক্ষিপ্ত বিধি বিধান",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_eidul_fitr_o_zakatul_fitrer_sonkhipto_bidhi_bidhan.pdf",
+      "source": "https://islamhouse.com/bn/books/438312/",
+      "itemId": 438312
+    },
+    {
+      "imprint": "",
+      "title": "হিযবুল্লাহ সম্পর্কে কী জানেন?",
+      "writer": "আলী আস-সাদেক",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_hizbullah_somporke_ki_janen.pdf",
+      "source": "https://islamhouse.com/bn/books/434032/",
+      "itemId": 434032
+    },
+    {
+      "imprint": "",
+      "title": "জান্নাত ও জাহান্নাম এর সংবাদপ্রাপ্ত নারী-পুরুষগণ",
+      "writer": "জাকের উল্লাহ আবুল খায়ের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_jannat_o_jahannam_er_songbad_prapto_nari_purush.pdf",
+      "source": "https://islamhouse.com/bn/books/434030/",
+      "itemId": 434030
+    },
+    {
+      "imprint": "",
+      "title": "একজন ঈমানদার দা‘ঈর গুণাবলী",
+      "writer": "মুহাম্মদ শাহিদুল ইসলাম",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_ekjon_imandar_daee_er_gunaboli.pdf",
+      "source": "https://islamhouse.com/bn/books/434028/",
+      "itemId": 434028
+    },
+    {
+      "imprint": "",
+      "title": "দুর্নীতি রোধে কর্মকর্তাদের দায়িত্ব ও জবাবদিহিতা: ইসলামী দৃষ্টিকোণ",
+      "writer": "মো. আকতার হোসেন",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Durniti_protirodhe_kormokortader_daitto_o_jobabdihita_islami_dristikon.pdf",
+      "source": "https://islamhouse.com/bn/books/434025/",
+      "itemId": 434025
+    },
+    {
+      "imprint": "",
+      "title": "শিয়া আকীদা সম্পর্কে ইবন তাইমিয়্যার মিনহাজুস সুন্নাহ থেকে নির্বাচিত কিছু কথা",
+      "writer": "শারিফ ইবন আলী আর-রাজিহি",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_shia_aqida_shomporke_ibn_taimiyar_minhajus_sunnah_theke_kicho_kotha.pdf",
+      "source": "https://islamhouse.com/bn/books/430747/",
+      "itemId": 430747
+    },
+    {
+      "imprint": "",
+      "title": "এসো জান্নাতের পথে",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, জাকের উল্লাহ আবুল খায়ের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_eso_jannater_pothe.pdf",
+      "source": "https://islamhouse.com/bn/books/430733/",
+      "itemId": 430733
+    },
+    {
+      "imprint": "",
+      "title": "বাংলাদেশে নাস্তিক্যবাদী অপতৎপরতা : প্রতিরোধের উপায়",
+      "writer": "আলী হাসান তৈয়ব",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_bangldeshe_nastikkobadi_opototporota.pdf",
+      "source": "https://islamhouse.com/bn/books/426308/",
+      "itemId": 426308
+    },
+    {
+      "imprint": "",
+      "title": "বাংলাদেশের অর্থনীতিতে মাদকাসক্তির প্রভাব ও তার সমাধান",
+      "writer": "মুস্তাফিজুর রহমান, মোশাররফ হোসাইন",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_bangladesher_orthonitite_madokashoktir_provab_o_tar_somadhan.pdf",
+      "source": "https://islamhouse.com/bn/books/423336/",
+      "itemId": 423336
+    },
+    {
+      "imprint": "",
+      "title": "হাদিস শাস্ত্রের পরিভাষা পরিচিতি",
+      "writer": "সানাউল্লাহ নজির আহমদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_hadith_shastrer_porivasha_porichiti.pdf",
+      "source": "https://islamhouse.com/bn/books/423203/",
+      "itemId": 423203
+    },
+    {
+      "imprint": "",
+      "title": "নামায বর্জনকারীর বিধান",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, মো: আমিনুল ইসলাম",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_salat_borjonkarir_bidhan.pdf",
+      "source": "https://islamhouse.com/bn/books/420157/",
+      "itemId": 420157
+    },
+    {
+      "imprint": "",
+      "title": "হিল্লা, তালাক ও ফতোয়া : যে কথাগুলো না বললেই নয়",
+      "writer": "আলী হাসান তৈয়ব",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Hilla_talaq_o_fatwa_je_kotha_gulo_na_bollei_noy.pdf",
+      "source": "https://islamhouse.com/bn/books/420061/",
+      "itemId": 420061
+    },
+    {
+      "imprint": "শিরক কী ও কেন? (১ম খণ্ড)",
+      "title": "শিরক কী ও কেন?",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মুহাম্মদ মুয্‌যাম্মিল আলী",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/parts/shirk_ki_o_keno/bn_01_shirk_ki_o_keno.pdf",
+      "source": "https://islamhouse.com/bn/books/415253/",
+      "itemId": 415253
+    },
+    {
+      "imprint": "",
+      "title": "রাসূল সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের সমকালীন আরবের অবস্থা ও তাঁর মক্কী জীবন",
+      "writer": "মো: আব্দুল কাদের",
+      "role": "translator",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_rasul_sallallahu_alaihi_wasallamer_somokalin_arober_obostha_o_tar_makki_jibon.pdf",
+      "source": "https://islamhouse.com/bn/books/414531/",
+      "itemId": 414531
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামী দা‘ওয়াহ প্রসারে গণমাধ্যমের অবদান",
+      "writer": "মো: আব্দুল কাদের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_islami_dawah_proshare_gonomaddhomer_obodan.pdf",
+      "source": "https://islamhouse.com/bn/books/411591/",
+      "itemId": 411591
+    },
+    {
+      "imprint": "প্রশ্নোত্তরে সহজ তাওহীদ শিক্ষা চার ইমামের আক্বীদা অবলম্বনে",
+      "title": "প্রশ্নোত্তরে সহজ তাওহীদ শিক্ষা",
+      "writer": "একদল বিজ্ঞ আলেম, আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল আলীম বিন কাওসার",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_proshnottore_sohoj_tawhid_sikkhah.pdf",
+      "source": "https://islamhouse.com/bn/books/410093/",
+      "itemId": 410093
+    },
+    {
+      "imprint": "",
+      "title": "প্রকৃতি ও শরীয়ত স্বীকৃত অধিকার",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, মুহাম্মাদ আব্দুল মতিন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_prokriti_o_shoriot_shikrito_odhikar.pdf",
+      "source": "https://islamhouse.com/bn/books/409130/",
+      "itemId": 409130
+    },
+    {
+      "imprint": "",
+      "title": "সহীহ সুন্নাহ’র আলোকে জান্নাতের বৈশিষ্ট্য",
+      "writer": "অহীদ ইবন আব্দুস সালাম বালী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_sahih_sunnaher_aloke_jannater_boishisto.pdf",
+      "source": "https://islamhouse.com/bn/books/409054/",
+      "itemId": 409054
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামী মিডিয়ার স্বরূপ ও তাৎপর্য",
+      "writer": "মো: আব্দুল কাদের",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_islami_media_er_shorup_o_tatporjo.pdf",
+      "source": "https://islamhouse.com/bn/books/409050/",
+      "itemId": 409050
+    },
+    {
+      "imprint": "",
+      "title": "‘রাফ‘উল মালাম’ : সম্মানিত ঈমামগণের সমালোচনার জবাব",
+      "writer": "আহমদ ইবন আব্দুল হালীম ইবন তাইমিয়্যাহ",
+      "role": "translator",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_raful_malam_sommanito_imamgoner_somalochonar_jobab.pdf",
+      "source": "https://islamhouse.com/bn/books/409013/",
+      "itemId": 409013
+    },
+    {
+      "imprint": "",
+      "title": "নুসাইরিয়া সম্প্রদায়",
+      "writer": "গালেব ইবন আলী আওয়াজী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Nusairiyya_al-alawiya.pdf",
+      "source": "https://islamhouse.com/bn/books/409011/",
+      "itemId": 409011
+    },
+    {
+      "imprint": "",
+      "title": "হাদিসের প্রামাণিকতা",
+      "writer": "সানাউল্লাহ নজির আহমদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_hadither_promanikota.pdf",
+      "source": "https://islamhouse.com/bn/books/409005/",
+      "itemId": 409005
+    },
+    {
+      "imprint": "",
+      "title": "শাফা‘আত এবং শাফা‘আতকারীদের বর্ণনা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আমিনুল ইসলাম, ইবরাহীম ইবন আব্দুল্লাহ্ আল-হাযেমী",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_shafayat_abong_shafayatkari.pdf",
+      "source": "https://islamhouse.com/bn/books/402384/",
+      "itemId": 402384
+    },
+    {
+      "imprint": "",
+      "title": "বিরুদ্ধবাদীদের সাথে মুহাম্মদ সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের আচরণ",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আব্দুল কাদের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_biroddobadider_sathe_mohammad_sallallahu_alaihi_wasllam_er_achoron.pdf",
+      "source": "https://islamhouse.com/bn/books/402085/",
+      "itemId": 402085
+    },
+    {
+      "imprint": "",
+      "title": "কুরআনের আলোকে জান্নাত ও জাহান্নাম",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আব্দুল কাদের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Quraner_aloke_jannat_o_jahannam.pdf",
+      "source": "https://islamhouse.com/bn/books/402081/",
+      "itemId": 402081
+    },
+    {
+      "imprint": "",
+      "title": "সালাম ও তার বিধি-বিধান",
+      "writer": "আবদুল্লাহ ইবন জারুল্লাহ ইবন ইবরাহীম আলে জারুল্লাহ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_salam_o_tar_bidhi_bihdan.pdf",
+      "source": "https://islamhouse.com/bn/books/401712/",
+      "itemId": 401712
+    },
+    {
+      "imprint": "",
+      "title": "হজ্জ ও ওমরা পালনকারীকে এতদুভয়ের বিধিবিধান সম্পর্কে অবগতকরণ",
+      "writer": "আব্দুল মুহসিন ইবন হামাদ আল-আব্বাদ আলে-বদর",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_hajj_o_umrah_er_bidhi_bidhan_obogotikoron.pdf",
+      "source": "https://islamhouse.com/bn/books/401708/",
+      "itemId": 401708
+    },
+    {
+      "imprint": "",
+      "title": "সৎ কাজের আদেশ ও অসৎ কাজের নিষেধ: গুরুত্ব ও তাৎপর্য",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আব্দুল কাদের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_soth_kajer_adesh_o_oshoth_kajer_nished.pdf",
+      "source": "https://islamhouse.com/bn/books/401520/",
+      "itemId": 401520
+    },
+    {
+      "imprint": "",
+      "title": "নবী সাল্লাল্লাহু ‘আলাইহি ওয়াসাল্লামের গুণাবলী",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, মো: আমিনুল ইসলাম",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_nabi_sallallahu_alaihi_wa_sallam_er_gunaboli.pdf",
+      "source": "https://islamhouse.com/bn/books/401306/",
+      "itemId": 401306
+    },
+    {
+      "imprint": "",
+      "title": "কাশ্‌ফুশ্‌ শুবহাত (সংশয় নিরসন)",
+      "writer": "মুহাম্মাদ ইবন আব্দুল ওয়াহহাব",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_kashfush_shubhat_songsoy_niroson.pdf",
+      "source": "https://islamhouse.com/bn/books/397949/",
+      "itemId": 397949
+    },
+    {
+      "imprint": "",
+      "title": "সিয়াম বিষয়ক নির্বাচিত ফাতওয়া",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_siam_bishoyok_nirbachito_fatawa.pdf",
+      "source": "https://islamhouse.com/bn/books/397498/",
+      "itemId": 397498
+    },
+    {
+      "imprint": "",
+      "title": "ছাত্র-ছাত্রীদের জন্য নির্বাচিত ফতোয়া",
+      "writer": "মিরফাত বিনতে কামেল উসরাহ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_chatra_chatrider_jonno_nirbachito_fatawa.pdf",
+      "source": "https://islamhouse.com/bn/books/396309/",
+      "itemId": 396309
+    },
+    {
+      "imprint": "",
+      "title": "বলুন এটাই শেষ সিগারেট",
+      "writer": "আব্দুল মুহসিন আল কাসেম",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_shesh_sigarett.pdf",
+      "source": "https://islamhouse.com/bn/books/395668/",
+      "itemId": 395668
+    },
+    {
+      "imprint": "",
+      "title": "কেন ধূমপান করেন?",
+      "writer": "মুহাম্মাদ ইবন ইবরাহীম আল-হামাদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_keno_dhompan_koren.pdf",
+      "source": "https://islamhouse.com/bn/books/395666/",
+      "itemId": 395666
+    },
+    {
+      "imprint": "",
+      "title": "সুন্নাতের প্রসারিত ঝাণ্ডা : আল্লাহর সাহায্যপ্রাপ্ত দলের আকীদা",
+      "writer": "হাফেয ইবন আহমাদ আল-হাকামী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Sunnater_prosharito_Jhanda_allahr_sahajjo_prapto_doler_akida.pdf",
+      "source": "https://islamhouse.com/bn/books/395309/",
+      "itemId": 395309
+    },
+    {
+      "imprint": "",
+      "title": "তাক্বদীর: আল্লাহ্‌র এক গোপন রহস্য",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল আলীম বিন কাওসার",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Taqdeer_allah_er_ek_gopon_rohosyo.pdf",
+      "source": "https://islamhouse.com/bn/books/393770/",
+      "itemId": 393770
+    },
+    {
+      "imprint": "",
+      "title": "আয়াতে তাতহীর ও হাদিসে কিসার অর্থ",
+      "writer": "সানাউল্লাহ নজির আহমদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_ayate_tathir_name_shia_der_Mitthachar.pdf",
+      "source": "https://islamhouse.com/bn/books/392816/",
+      "itemId": 392816
+    },
+    {
+      "imprint": "",
+      "title": "যে চৌদ্দটি আমলে রিজিক বাড়ে",
+      "writer": "আলী হাসান তৈয়ব",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_ze_14_ti_amole_rijik_bare.pdf",
+      "source": "https://islamhouse.com/bn/books/391909/",
+      "itemId": 391909
+    },
+    {
+      "imprint": "",
+      "title": "মুহাম্মদ সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের আগমনের প্রেক্ষাপট, উদ্দেশ্য, তাঁর দাওয়াতের পদ্ধতি ও",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আব্দুল কাদের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_mohammad_s_a_er_agomoner_uddissho_dawater_poddhoti_o_koushol.pdf",
+      "source": "https://islamhouse.com/bn/books/391905/",
+      "itemId": 391905
+    },
+    {
+      "imprint": "",
+      "title": "ইলম হাসিল সম্পর্কে পূর্বসুরীদের কিছু বাণী",
+      "writer": "হুসামুদ্দীন সালীম কিলানী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_elm_hasil_somporke_purbosori_der_ukti.pdf",
+      "source": "https://islamhouse.com/bn/books/391901/",
+      "itemId": 391901
+    },
+    {
+      "imprint": "",
+      "title": "সাহাবায়ে কেরামের প্রতি আমাদের কর্তব্য",
+      "writer": "আব্দুর রাযযাক ইবন আব্দুল মুহসিন আল-আব্বাদ আলে-বদর, আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল আলীম বিন কাওসার",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-385560-wajbuna-nahwa-alsahabah.pdf",
+      "source": "https://islamhouse.com/bn/books/385560/",
+      "itemId": 385560
+    },
+    {
+      "imprint": "",
+      "title": "পরিবেশ বিপর্যয় রোধে ইসলাম",
+      "writer": "মাওলাই মোস্তাফা বারজাওয়ী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_poribesh_biporjoy_rodhe_islam.pdf",
+      "source": "https://islamhouse.com/bn/books/385558/",
+      "itemId": 385558
+    },
+    {
+      "imprint": "",
+      "title": "একগুচ্ছ মুক্তাদানা : ইসলামী জীবনব্যবস্থার সৌন্দর্য",
+      "writer": "আব্দুর রহমান ইবন নাসের আস-সা‘দী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_ekguccho_muktadana_Islami_jibonbabostha_r_soundorjo.pdf",
+      "source": "https://islamhouse.com/bn/books/385551/",
+      "itemId": 385551
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামের কিছু আলোচিত বিষয়ে অগ্রহণযোগ্য বিভ্রান্তি",
+      "writer": "সালেহ ইবন আব্দুল্লাহ ইবন হুমাইদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_islamer_alochito_bishoye_ogrohonjogga_bivranti.pdf",
+      "source": "https://islamhouse.com/bn/books/384020/",
+      "itemId": 384020
+    },
+    {
+      "imprint": "",
+      "title": "ইসলাম: একমাত্র পরিপূর্ণ দীন",
+      "writer": "মুহাম্মদ আল আমীন আশ শানকিতী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-islam-the-perfectly.pdf",
+      "source": "https://islamhouse.com/bn/books/379397/",
+      "itemId": 379397
+    },
+    {
+      "imprint": "",
+      "title": "সংক্ষিপ্ত হজ, উমরা ও যিয়ারত",
+      "writer": "নুমান ইবন আবুল বাশার, আলী হাসান তৈয়ব",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Sonkipto_hajj_umra_o_ziarot.pdf",
+      "source": "https://islamhouse.com/bn/books/373500/",
+      "itemId": 373500
+    },
+    {
+      "imprint": "",
+      "title": "শী‘আ মতবাদের বিস্তৃতি",
+      "writer": "আব্দুল্লাহ আল-মাত্বরাফী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Shia_motobad_er_bistrity.pdf",
+      "source": "https://islamhouse.com/bn/books/373484/",
+      "itemId": 373484
+    },
+    {
+      "imprint": "",
+      "title": "কুরআন শিক্ষা: বিধান, পদ্ধতি ও ফযীলত",
+      "writer": "হাবীবুল্লাহ মুহাম্মাদ ইকবাল",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_quran_shikkha-bidhan_poddhoti_fojilat.pdf",
+      "source": "https://islamhouse.com/bn/books/373482/",
+      "itemId": 373482
+    },
+    {
+      "imprint": "",
+      "title": "শিয়া আকিদার অসারতা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মুহাম্মাদ আব্দুস সাত্তার আত-তুনসাবী, মো: আমিনুল ইসলাম",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_shia_aqidar_osharota.pdf",
+      "source": "https://islamhouse.com/bn/books/370147/",
+      "itemId": 370147
+    },
+    {
+      "imprint": "",
+      "title": "রমযানের বিষয়ভিত্তিক হাদিস : শিক্ষা ও মাসায়েল",
+      "writer": "ইবরাহীম ইবন মুহাম্মাদ আল হুকাইল",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_romjaner_bisoyvittik_hadith_shikka_o_masayel.pdf",
+      "source": "https://islamhouse.com/bn/books/368367/",
+      "itemId": 368367
+    },
+    {
+      "imprint": "",
+      "title": "সিয়াম, তারাবীহ ও যাকাত বিষয়ে কয়েকটি অধ্যায়",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, সানাউল্লাহ নজির আহমদ",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_siam_taraweeh_o_zakat_bisoye_koyekti_oddhay.pdf",
+      "source": "https://islamhouse.com/bn/books/364838/",
+      "itemId": 364838
+    },
+    {
+      "imprint": "",
+      "title": "শিয়া আলেম ও অধিকাংশ মুসলিম আলেমের মধ্যে বিরোধের বাস্তব চিত্র",
+      "writer": "সায়ীদ ইসমাঈল",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_shia_alem_o_muslim_alemder_birodher_bastob_chitro.pdf",
+      "source": "https://islamhouse.com/bn/books/364836/",
+      "itemId": 364836
+    },
+    {
+      "imprint": "",
+      "title": "ইসলাম ও বাস্তবতার আলোকে আরব জাতীয়তাবাদ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_islam_o_bastobotar_aloke_arob_jatiyotabad.pdf",
+      "source": "https://islamhouse.com/bn/books/364813/",
+      "itemId": 364813
+    },
+    {
+      "imprint": "",
+      "title": "কুরআন ও সুন্নাহর আলোকে উমরাহ করার নিয়ম",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Quran_sunnar_aloke_Umrah.pdf",
+      "source": "https://islamhouse.com/bn/books/364810/",
+      "itemId": 364810
+    },
+    {
+      "imprint": "",
+      "title": "নবী সা. যেভাবে হজ করেছেন (জাবের রা. যেমন বর্ণনা করেছেন)",
+      "writer": "মুহাম্মদ নাসিরুদ্দীন আল-আলবানী, আবু বকর মুহাম্মাদ যাকারিয়া, নুমান ইবন আবুল বাশার",
+      "role": "author",
+      "owner": 7585,
+      "ownerName": "মুহাম্মদ নাসিরুদ্দীন আল-আলবানী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_nobi_Hajj_jevabe_korechen_albanee.pdf",
+      "source": "https://islamhouse.com/bn/books/357770/",
+      "itemId": 357770
+    },
+    {
+      "imprint": "",
+      "title": "সালাতের সময়সূচি",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_namaj_er_waqt_uthaimeen.pdf",
+      "source": "https://islamhouse.com/bn/books/357417/",
+      "itemId": 357417
+    },
+    {
+      "imprint": "",
+      "title": "রমযান বিষয়ে জাল ও দুর্বল হাদিসসমূহ",
+      "writer": "সানাউল্লাহ নজির আহমদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Ramadan_bishoye_jal_durbol_hadith.pdf",
+      "source": "https://islamhouse.com/bn/books/357178/",
+      "itemId": 357178
+    },
+    {
+      "imprint": "",
+      "title": "আযান ও ইকামত",
+      "writer": "সা‘ঈদ ইবন আলী ইবন ওয়াহাফ আল-ক্বাহত্বানী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_ajan_o_eqamat.pdf",
+      "source": "https://islamhouse.com/bn/books/356834/",
+      "itemId": 356834
+    },
+    {
+      "imprint": "",
+      "title": "আল্লাহর দিকে রাসূলুল্লাহ্‌ সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম এর দাওয়াতের বাস্তব কিছু নমুনা",
+      "writer": "সা‘ঈদ ইবন আলী ইবন ওয়াহাফ আল-ক্বাহত্বানী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Allahor_Dike_rasul_sallallahu_alai_wasallamer_daowater_kicu_nomuna.pdf",
+      "source": "https://islamhouse.com/bn/books/356832/",
+      "itemId": 356832
+    },
+    {
+      "imprint": "কাদিয়ানীরা নিন্দনীয় কেন",
+      "title": "কাদিয়ানীরা নিন্দনীয় কেন?",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, রফী উনলা বাসীরী আল-ইজীবু্ঈ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_kadianira_nindonio_keno.pdf",
+      "source": "https://islamhouse.com/bn/books/353688/",
+      "itemId": 353688
+    },
+    {
+      "imprint": "",
+      "title": "নাজাফ সম্মেলন",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আমিনুল ইসলাম, আব্দুল্লাহ আস-সুয়াইদী",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_najaf_sommelon.pdf",
+      "source": "https://islamhouse.com/bn/books/353681/",
+      "itemId": 353681
+    },
+    {
+      "imprint": "",
+      "title": "সালাত আদায়ের পদ্ধতি",
+      "writer": "সা‘ঈদ ইবন আলী ইবন ওয়াহাফ আল-ক্বাহত্বানী, আবু বকর মুহাম্মাদ যাকারিয়া, সানাউল্লাহ নজির আহমদ প্রমুখ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_salat_adayer_poddhoti.pdf",
+      "source": "https://islamhouse.com/bn/books/353666/",
+      "itemId": 353666
+    },
+    {
+      "imprint": "",
+      "title": "নবী জীবনী",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Nobi_jiboni.pdf",
+      "source": "https://islamhouse.com/bn/books/344662/",
+      "itemId": 344662
+    },
+    {
+      "imprint": "",
+      "title": "আয়াতুল কুরসী ও তাওহীদের প্রমাণ",
+      "writer": "আব্দুর রাযযাক ইবন আব্দুল মুহসিন আল-আব্বাদ আলে-বদর",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Ayatul_kurci_o_tawhider_promanadi.pdf",
+      "source": "https://islamhouse.com/bn/books/344658/",
+      "itemId": 344658
+    },
+    {
+      "imprint": "",
+      "title": "আহলে সুন্নাত ওয়াল জামা‘আতের আকীদা",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন, আবু বকর মুহাম্মাদ যাকারিয়া, আবুল কালাম মুহাম্মাদ আব্দুর রশীদ",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_aqida_of_ahle_sunnat_wal_jamaat_othaymeen_01.pdf",
+      "source": "https://islamhouse.com/bn/books/344626/",
+      "itemId": 344626
+    },
+    {
+      "imprint": "",
+      "title": "সৌভাগ্যময় জীবনের পূর্ণাঙ্গ উপায়",
+      "writer": "আব্দুর রহমান ইবন নাসের আস-সা‘দী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_souvaggomoy_jiboner_purnango_upay_saadi.pdf",
+      "source": "https://islamhouse.com/bn/books/344608/",
+      "itemId": 344608
+    },
+    {
+      "imprint": "",
+      "title": "কতিপয় প্রশ্ন, শিয়া যুবকদের যা সত্যের দিকে ধাবিত করেছে",
+      "writer": "সুলাইমান ইবন সালেহ আল খারাশী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_kotipoy_prosno_ja_shia_jubokder_sotter_dike_dhabito_koreche.pdf",
+      "source": "https://islamhouse.com/bn/books/340530/",
+      "itemId": 340530
+    },
+    {
+      "imprint": "",
+      "title": "আন্‌-নওয়াবীর চল্লিশ হাদীস",
+      "writer": "আবু যাকারিয়া ইয়াহইয়া ইবন শারফ আন-নাওয়াওয়ী, আবু বকর মুহাম্মাদ যাকারিয়া, আবু সালমান মুহাম্মাদ মুতিউল ইসলাম ইবন আলী আহমাদ প্রমুখ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_an_nawawir_40_hadith.pdf",
+      "source": "https://islamhouse.com/bn/books/340528/",
+      "itemId": 340528
+    },
+    {
+      "imprint": "",
+      "title": "নারী: ইসলামের পূর্বে ও পরে",
+      "writer": "মুতইব উমর আল-হারিসী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_nari_islamer_purbe_o_pore.pdf",
+      "source": "https://islamhouse.com/bn/books/340459/",
+      "itemId": 340459
+    },
+    {
+      "imprint": "",
+      "title": "উপদেশতত্ত্ব",
+      "writer": "আকীল ইবন মুহাম্মাদ আল-মাকতিরী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Upodeshtotto.pdf",
+      "source": "https://islamhouse.com/bn/books/340422/",
+      "itemId": 340422
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামের সচিত্র গাইড",
+      "writer": "আই. এ. ইবরাহীম, আবু বকর মুহাম্মাদ যাকারিয়া, মো: আব্দুল কাদের প্রমুখ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_islam_er_sochitro_guide.pdf",
+      "source": "https://islamhouse.com/bn/books/338947/",
+      "itemId": 338947
+    },
+    {
+      "imprint": "",
+      "title": "আল্লাহর আইন বাস্তবায়ন এবং এর পরিপন্থী বিষয় বর্জনের অপরিহার্যতা",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_allahr_ain_bastobayon_oporiharjota.pdf",
+      "source": "https://islamhouse.com/bn/books/338945/",
+      "itemId": 338945
+    },
+    {
+      "imprint": "",
+      "title": "নারীর অধিকার প্রতিষ্ঠায় ইসলাম",
+      "writer": "আব্দুর রাযযাক ইবন আব্দুল মুহসিন আল-আব্বাদ আলে-বদর",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-revering-women.pdf",
+      "source": "https://islamhouse.com/bn/books/334416/",
+      "itemId": 334416
+    },
+    {
+      "imprint": "",
+      "title": "পবিত্র কুরআনের আলোকে মুহাম্মদ সাল্লাল্লাহু ‘আলাইহি ওয়াসাল্লাম এর রিসালাত",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, মো: আব্দুল কাদের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_Pobitro_quraner_aloke_muhammad_sm_er_resalat.pdf",
+      "source": "https://islamhouse.com/bn/books/334266/",
+      "itemId": 334266
+    },
+    {
+      "imprint": "",
+      "title": "মসজিদের ইমামদের প্রতি উদাত্ত আহ্বান",
+      "writer": "আব্দুল আযীয আস সাদহান",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_mosjider_imamder_proti_udatto_ahoban.pdf",
+      "source": "https://islamhouse.com/bn/books/333029/",
+      "itemId": 333029
+    },
+    {
+      "imprint": "",
+      "title": "সৎ কাজে আদেশ ও মন্দ কাজে নিষেধ করা",
+      "writer": "আব্দুল্লাহ শহীদ আব্দুর রহমান",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Sotkajer_adesh_o_mondo_kaj_theke_nished_kora.pdf",
+      "source": "https://islamhouse.com/bn/books/328221/",
+      "itemId": 328221
+    },
+    {
+      "imprint": "",
+      "title": "ইসলাম ও অন্যান্য ধর্মে নারী",
+      "writer": "শরীফ আব্দুল আজীম",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_islame_nari_bonam_yahudi_kristan_dhorme_nari.pdf",
+      "source": "https://islamhouse.com/bn/books/321523/",
+      "itemId": 321523
+    },
+    {
+      "imprint": "",
+      "title": "কোরআন-হাদীসের আলোকে শাফাআত",
+      "writer": "মুহাম্মাদ নাজমুল ইসলাম",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Quran_o_hadith_er_aloke_shafayat.pdf",
+      "source": "https://islamhouse.com/bn/books/320492/",
+      "itemId": 320492
+    },
+    {
+      "imprint": "",
+      "title": "আল্লাহর পথে দা‌ওয়াত",
+      "writer": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "role": "author",
+      "owner": 316920,
+      "ownerName": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Allahor_pothe_dawat.pdf",
+      "source": "https://islamhouse.com/bn/books/316921/",
+      "itemId": 316921
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামি আকিদা ও মানবপ্রকৃতি",
+      "writer": "সানাউল্লাহ নজির আহমদ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Islami_aqida_o_manobprokriti.pdf",
+      "source": "https://islamhouse.com/bn/books/316711/",
+      "itemId": 316711
+    },
+    {
+      "imprint": "",
+      "title": "আল্লাহর উপর তাওয়াক্কুল : গুরুত্ব ও তাৎপর্য",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল্লাহ শহীদ আব্দুর রহমান",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Allahor_upor_tawakkal_gurutto_o_fozilot.pdf",
+      "source": "https://islamhouse.com/bn/books/314972/",
+      "itemId": 314972
+    },
+    {
+      "imprint": "",
+      "title": "সূফীবাদ কুরআন ও সুন্নাহ-এর মানদণ্ডে",
+      "writer": "মুহাম্মদ ইবন জামীল যাইনূ, আবু বকর মুহাম্মাদ যাকারিয়া, মুহাম্মাদ হারুন হুসাইন",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_quran_o_sunnaher_mandonde_sufibad.pdf",
+      "source": "https://islamhouse.com/bn/books/314356/",
+      "itemId": 314356
+    },
+    {
+      "imprint": "",
+      "title": "বিশ্বনবী প্রতিষ্ঠিত রাষ্ট্রের আদর্শ",
+      "writer": "সিরাজুল ইসলাম আলী আকবর",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_bissonobi_protistito_raster_adorsho.pdf",
+      "source": "https://islamhouse.com/bn/books/291808/",
+      "itemId": 291808
+    },
+    {
+      "imprint": "মানত সম্পর্কে আমরা কী জানি",
+      "title": "মানত সম্পর্কে আমরা কী জানি?",
+      "writer": "আব্দুল্লাহ শহীদ আব্দুর রহমান",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_manot_somporke_amora_ki_jani.pdf",
+      "source": "https://islamhouse.com/bn/books/291806/",
+      "itemId": 291806
+    },
+    {
+      "imprint": "",
+      "title": "কেয়ামতের ভয়াবহতা ও তারপর",
+      "writer": "আব্দুল মালেক আল-কুলাইব",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Kiamoter_voyabohota_o_tarpor.pdf",
+      "source": "https://islamhouse.com/bn/books/262011/",
+      "itemId": 262011
+    },
+    {
+      "imprint": "",
+      "title": "মাবরুর হজ",
+      "writer": "মুহাম্মদ ইবন জামীল যাইনূ, আবু বকর মুহাম্মাদ যাকারিয়া, ইকবাল হোছাইন মাছুম",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_mabrur_haj.pdf",
+      "source": "https://islamhouse.com/bn/books/254971/",
+      "itemId": 254971
+    },
+    {
+      "imprint": "",
+      "title": "মুক্তিপ্রাপ্ত দলের পাথেয়",
+      "writer": "মুহাম্মদ ইবন জামীল যাইনূ",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_muktiprapto_doler_patheo.pdf",
+      "source": "https://islamhouse.com/bn/books/236808/",
+      "itemId": 236808
+    },
+    {
+      "imprint": "",
+      "title": "সকাল-সন্ধার জিকিরসমূহ",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, ইকবাল হোছাইন মাছুম",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Sokal_sondhar_jikirsomuho.pdf",
+      "source": "https://islamhouse.com/bn/books/232425/",
+      "itemId": 232425
+    },
+    {
+      "imprint": "",
+      "title": "আল্লাহর দিকে আহবান ও দায়ীর গুণাবলি",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_allahr_dike_awvan_o_daeer_gunaboli.pdf",
+      "source": "https://islamhouse.com/bn/books/191515/",
+      "itemId": 191515
+    },
+    {
+      "imprint": "",
+      "title": "নারীর জান্নাত যে পথে",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, সানাউল্লাহ নজির আহমদ",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Narir_jannat_je_pothe.pdf",
+      "source": "https://islamhouse.com/bn/books/179867/",
+      "itemId": 179867
+    },
+    {
+      "imprint": "",
+      "title": "জান্নাতের পথে",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "translator",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-the-path-to-paradise.pdf",
+      "source": "https://islamhouse.com/bn/books/175747/",
+      "itemId": 175747
+    },
+    {
+      "imprint": "",
+      "title": "প্রশ্নোত্তরে রমযান ও ঈদ",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_proshnottore_Ramzan_o_eid.pdf",
+      "source": "https://islamhouse.com/bn/books/175173/",
+      "itemId": 175173
+    },
+    {
+      "imprint": "",
+      "title": "দ্বাদশ-ইমামী শিয়া ধর্মের মূলনীতিসমূহের সুস্পষ্ট রূপরেখা",
+      "writer": "মুহিব্বুদ্দীন আল খতীব",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_dadosh_imami_shia_dhormer_sposto_ruprekha.pdf",
+      "source": "https://islamhouse.com/bn/books/145444/",
+      "itemId": 145444
+    },
+    {
+      "imprint": "",
+      "title": "ইসলাম ও জাহেলিয়াতের দ্বন্দ্ব",
+      "writer": "মাহমূদ শুকরী আল-আলুসী",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_islam_o_jahiliat_er_dondo.pdf",
+      "source": "https://islamhouse.com/bn/books/116952/",
+      "itemId": 116952
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামী সভ্যতা ও সংস্কৃতি",
+      "writer": "চৌধুরী আবুল কালাম আজাদ, আখতারুজ্জামান মুহাম্মদ সুলাইমান",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_akhlaq_adab.pdf",
+      "source": "https://islamhouse.com/bn/books/116950/",
+      "itemId": 116950
+    },
+    {
+      "imprint": "",
+      "title": "কবীরা গুনাহ",
+      "writer": "শামছুদ্দীন আয-যাহাবী, আবু বকর মুহাম্মাদ যাকারিয়া, জাকের উল্লাহ আবুল খায়ের",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_kobira_gunah.pdf",
+      "source": "https://islamhouse.com/bn/books/66362/",
+      "itemId": 66362
+    },
+    {
+      "imprint": "",
+      "title": "আল আকীদা আত-তাহাবিয়া",
+      "writer": "আবু জা‘ফর আত-ত্বাহাওয়ী",
+      "role": "translator",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_imam_tahabi_likhito_ahle_sunnat_wal_jamater_akida.pdf",
+      "source": "https://islamhouse.com/bn/books/65739/",
+      "itemId": 65739
+    },
+    {
+      "imprint": "",
+      "title": "নারীর হজ ও উমরা",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-woman-rituals.pdf",
+      "source": "https://islamhouse.com/bn/books/60459/",
+      "itemId": 60459
+    },
+    {
+      "imprint": "",
+      "title": "আল হিসনুল ওয়াকী বা প্রতিরোধক দূর্গ",
+      "writer": "আব্দুল্লাহ ইবন মুহাম্মদ আস-সাদহান",
+      "role": "reviewer",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_al_hisnul_waqi.pdf",
+      "source": "https://islamhouse.com/bn/books/52896/",
+      "itemId": 52896
+    },
+    {
+      "imprint": "",
+      "title": "ইখলাস, কেন ও কিভাবে",
+      "writer": "আবু বকর মুহাম্মাদ যাকারিয়া, আব্দুল্লাহ শহীদ আব্দুর রহমান",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_ekhlas_keno_o_kivabe.pdf",
+      "source": "https://islamhouse.com/bn/books/52592/",
+      "itemId": 52592
+    },
+    {
+      "imprint": "",
+      "title": "রাসূলুল্লাহ সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের সালাত আদায় পদ্ধতি",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায, আব্দুননূর ইবন আব্দুল জাব্বার, আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-description-of-prayer.pdf",
+      "source": "https://islamhouse.com/bn/books/2653/",
+      "itemId": 2653
+    },
+    {
+      "imprint": "ঈমানের রুকনসমূহ",
+      "title": "ঈমানের স্তম্ভসমূহ",
+      "writer": "ইলমী গবেষণা ডীনশীপ, ইসলামী বিশ্ববিদ্যালয়, মদিনা মুনাওয়ারা, মুহাম্মাদ ইবরাহীম আব্দুল হালীম, আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Iman_er_Rokonsomuho.pdf",
+      "source": "https://islamhouse.com/bn/books/283/",
+      "itemId": 283
+    },
+    {
+      "imprint": "ইসলামের রুকনসমূহ",
+      "title": "ইসলামের স্তম্ভসমূহ",
+      "writer": "ইলমী গবেষণা ডীনশীপ, ইসলামী বিশ্ববিদ্যালয়, মদিনা মুনাওয়ারা, মুহাম্মাদ ইবরাহীম আব্দুল হালীম, আবু বকর মুহাম্মাদ যাকারিয়া",
+      "role": "author",
+      "owner": 25506,
+      "ownerName": "আবু বকর মুহাম্মাদ যাকারিয়া",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Islam_er_rukonsomuho.pdf",
+      "source": "https://islamhouse.com/bn/books/279/",
+      "itemId": 279
+    },
+    {
+      "imprint": "",
+      "title": "পবিত্রতা, সালাত এবং জানাযা সম্পর্কিত ফিকহী বিধানসমূহ",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn-min_ahkam_fiqhiyyah-2.0.pdf",
+      "source": "https://islamhouse.com/bn/books/2844259/",
+      "itemId": 2844259
+    },
+    {
+      "imprint": "",
+      "title": "নারীদের ঋতুস্রাব বিষয়ে একটি সংক্ষিপ্ত পুস্তিকা",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn-risalah_fi_dima-3.1.pdf",
+      "source": "https://islamhouse.com/bn/books/2844207/",
+      "itemId": 2844207
+    },
+    {
+      "imprint": "",
+      "title": "কুরবানী ও যবেহ সম্পর্কিত বিধানসম্বলিত কিতাবের সারসংক্ষেপ",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn-talkhis_ahkam_udhiyah.pdf",
+      "source": "https://islamhouse.com/bn/books/2842883/",
+      "itemId": 2842883
+    },
+    {
+      "imprint": "",
+      "title": "উমরাহ ও হজে গমনিচ্ছুকদের পথনির্দেশিকা",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_almanhajlimuridiumrah.pdf",
+      "source": "https://islamhouse.com/bn/books/2842882/",
+      "itemId": 2842882
+    },
+    {
+      "imprint": "",
+      "title": "হজের পদ্ধতি",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_sifat-hajj.pdf",
+      "source": "https://islamhouse.com/bn/books/2842290/",
+      "itemId": 2842290
+    },
+    {
+      "imprint": "",
+      "title": "হাজীদের দ্বারা সংঘটিত কিছু ভুল-ত্রুটি",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn-akhta_yartakibuha_hujjaj-2.pdf",
+      "source": "https://islamhouse.com/bn/books/2842481/",
+      "itemId": 2842481
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামী আক্বীদার সংক্ষিপ্ত বিবরণ",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_nubzahfilaqeedahsaheehah_v1.2.pdf",
+      "source": "https://islamhouse.com/bn/books/2842677/",
+      "itemId": 2842677
+    },
+    {
+      "imprint": "",
+      "title": "ঋতুস্রাব ও সন্তান প্রসবোত্তর স্রাব সম্পরকীয় ষাটটি প্রশ্নোত্তর",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-sittun-sualan-fi-alhayd-walnifas.pdf",
+      "source": "https://islamhouse.com/bn/books/2835989/",
+      "itemId": 2835989
+    },
+    {
+      "imprint": "",
+      "title": "ওমরায় করণীয় কাজসমূহ",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-a3mal-al3umrah.pdf",
+      "source": "https://islamhouse.com/bn/books/2835385/",
+      "itemId": 2835385
+    },
+    {
+      "imprint": "",
+      "title": "হজে করণীয় কাজসমূহ",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-a3mal-alhaj-12.pdf",
+      "source": "https://islamhouse.com/bn/books/2835383/",
+      "itemId": 2835383
+    },
+    {
+      "imprint": "",
+      "title": "ইসলামের দায়ীদের প্রতি পয়গাম",
+      "writer": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "role": "author",
+      "owner": 6842,
+      "ownerName": "মুহাম্মাদ ইবন সালেহ আল-উসাইমীন",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/bn_resalah_elat_duyat.pdf",
+      "source": "https://islamhouse.com/bn/books/172556/",
+      "itemId": 172556
+    },
+    {
+      "imprint": "",
+      "title": "হজ্জ, ‘উমরাহ এবং যিয়ারাতের বিভিন্ন মাসআলা সম্পর্কে কুরআন ও সুন্নাহর আলোকে ব্যাখ্যা ও বিশ্লেষণ।",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn-attahqiq_walidoh-3.1.pdf",
+      "source": "https://islamhouse.com/bn/books/2842808/",
+      "itemId": 2842808
+    },
+    {
+      "imprint": "",
+      "title": "তাওহীদের রক্ষণাবেক্ষণ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn-hirasah_tauhid-4.pdf",
+      "source": "https://islamhouse.com/bn/books/2842856/",
+      "itemId": 2842856
+    },
+    {
+      "imprint": "",
+      "title": "বিশুদ্ধ আকিদা এবং এর পরিপন্থী বিষয়সমূহ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_alaqeedah_assohihah.pdf",
+      "source": "https://islamhouse.com/bn/books/2842864/",
+      "itemId": 2842864
+    },
+    {
+      "imprint": "",
+      "title": "আল্লাহ ব্যতীত অন্যের নিকট সাহায্য প্রার্থনাকারীর বিধান সম্পর্কে অকাট্য প্রমাণ প্রতিষ্ঠা",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_iqamatul_barahin.pdf",
+      "source": "https://islamhouse.com/bn/books/2842865/",
+      "itemId": 2842865
+    },
+    {
+      "imprint": "",
+      "title": "বিদআত থেকে সতর্কীকরণ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_attahzir_minabidaa.pdf",
+      "source": "https://islamhouse.com/bn/books/2842866/",
+      "itemId": 2842866
+    },
+    {
+      "imprint": "",
+      "title": "যাদু ও জ্যোতিষ শাস্ত্রের হুকুম এবং এর সাথে সম্পর্কিত বিষয়সমূহ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_hukmu_assihri.pdf",
+      "source": "https://islamhouse.com/bn/books/2842867/",
+      "itemId": 2842867
+    },
+    {
+      "imprint": "",
+      "title": "কবরের উপর মসজিদ নির্মাণ থেকে সতর্কীকরণ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_attahzir_minbinaa.pdf",
+      "source": "https://islamhouse.com/bn/books/2842868/",
+      "itemId": 2842868
+    },
+    {
+      "imprint": "মসজিদে মৃতব্যক্তিকে দাফন করা",
+      "title": "তাওহীদের রক্ষণাবেক্ষণ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_dafnul_mawta.pdf",
+      "source": "https://islamhouse.com/bn/books/2842869/",
+      "itemId": 2842869
+    },
+    {
+      "imprint": "",
+      "title": "মুহাম্মাদ সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের শরী'আত থেকে বের হওয়ার সুযোগ আছে বলে যে দাবী করে তার কুফর ও ভ্রষ্টতার বর্ণনা।",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_bayan_kufri_wadholal.pdf",
+      "source": "https://islamhouse.com/bn/books/2842870/",
+      "itemId": 2842870
+    },
+    {
+      "imprint": "",
+      "title": "যাকাত ও সাওম বিষয়ক দু’টি সংক্ষিপ্ত পুস্তিকা",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn-risalatan_mujizatan-2.pdf",
+      "source": "https://islamhouse.com/bn/books/2842368/",
+      "itemId": 2842368
+    },
+    {
+      "imprint": "",
+      "title": "মুসলিম উম্মতের সর্বসাধারণের জন্য গুরুত্বপূর্ণ দার্সসমূহ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn-addurus_almuhimmah-2.1.pdf",
+      "source": "https://islamhouse.com/bn/books/2842276/",
+      "itemId": 2842276
+    },
+    {
+      "imprint": "নবী সাল্লাল্লাহু ‘আলাইহি ওয়াসাল্লামের সালাত আদায়ের পদ্ধতি",
+      "title": "নবী صلى الله عليه وسلم-এর সালাত আদায়ের পদ্ধতি",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn-kaifiyah_solat_nabi-2.1.pdf",
+      "source": "https://islamhouse.com/bn/books/2842324/",
+      "itemId": 2842324
+    },
+    {
+      "imprint": "",
+      "title": "উমরার বিবরণ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/risala_bn_sifatulumrah.pdf",
+      "source": "https://islamhouse.com/bn/books/2842344/",
+      "itemId": 2842344
+    },
+    {
+      "imprint": "",
+      "title": "হজ্জ, ‘উমরাহ এবং যিয়ারাতের বিভিন্ন মাসআলা সম্পর্কে কুরআন ও সুন্নাহর আলোকে ব্যাখ্যা ও বিশ্লেষণ।",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-tahghigh.pdf",
+      "source": "https://islamhouse.com/bn/books/2840320/",
+      "itemId": 2840320
+    },
+    {
+      "imprint": "",
+      "title": "নবীজির সালাত আদায়ের পদ্ধতি",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-kaifiat-salat-annabi-new-pp.pdf",
+      "source": "https://islamhouse.com/bn/books/2840100/",
+      "itemId": 2840100
+    },
+    {
+      "imprint": "",
+      "title": "ইমাম মুহাম্মাদ ইবনু আব্দুল ওয়াহহাব: তাঁর জীবনী ও দাওয়াহ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/arc_bn-imam-mohmed-ibn-abdalwhab.pdf",
+      "source": "https://islamhouse.com/bn/books/2834691/",
+      "itemId": 2834691
+    },
+    {
+      "imprint": "",
+      "title": "ইসলাম বিনষ্টকারী বিষয়সমূহ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায, আবু সালমান মুহাম্মাদ মুতিউল ইসলাম ইবন আলী আহমাদ",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_islam_binostokari_bisoysomuho.pdf",
+      "source": "https://islamhouse.com/bn/books/2770697/",
+      "itemId": 2770697
+    },
+    {
+      "imprint": "",
+      "title": "অলী আওলিয়াদের অসীলা গ্রহণ : ইসলামি দৃষ্টিকোণ",
+      "writer": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "role": "author",
+      "owner": 6865,
+      "ownerName": "আব্দুল আযীয ইবন আবদুল্লাহ ইবন বায",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_hukmut_tawassul.pdf",
+      "source": "https://islamhouse.com/bn/books/249949/",
+      "itemId": 249949
+    },
+    {
+      "imprint": "",
+      "title": "সহীহ দুআ ও যিকর",
+      "writer": "আব্দুল হামীদ ফাইযী",
+      "role": "author",
+      "owner": 309064,
+      "ownerName": "আব্দুল হামীদ ফাইযী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_sohih_dua_o_zikr.pdf",
+      "source": "https://islamhouse.com/bn/books/436753/",
+      "itemId": 436753
+    },
+    {
+      "imprint": "",
+      "title": "যুবসমস্যা ও তার শরয়ী সামাধান",
+      "writer": "আব্দুল হামীদ ফাইযী",
+      "role": "author",
+      "owner": 309064,
+      "ownerName": "আব্দুল হামীদ ফাইযী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_jubo_somossha_O_tar_soree_somadhan.pdf",
+      "source": "https://islamhouse.com/bn/books/436614/",
+      "itemId": 436614
+    },
+    {
+      "imprint": "",
+      "title": "ফির্কা নাজিয়া বা মুক্তিপ্রাপ্তদল",
+      "writer": "মুহাম্মদ ইবন জামীল যাইনূ",
+      "role": "translator",
+      "owner": 309064,
+      "ownerName": "আব্দুল হামীদ ফাইযী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_firqah_najiah.pdf",
+      "source": "https://islamhouse.com/bn/books/436606/",
+      "itemId": 436606
+    },
+    {
+      "imprint": "",
+      "title": "নবী নিয়ে ব্যঙ্গ, কুফরীর অঙ্গ",
+      "writer": "আব্দুল হামীদ ফাইযী",
+      "role": "author",
+      "owner": 309064,
+      "ownerName": "আব্দুল হামীদ ফাইযী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_nabi_niye_bango_by_Faidi.pdf",
+      "source": "https://islamhouse.com/bn/books/428633/",
+      "itemId": 428633
+    },
+    {
+      "imprint": "রিয়াদুস সালেহীন (১ম খণ্ড)",
+      "title": "রিয়াদুস সালেহীন",
+      "writer": "আবু যাকারিয়া ইয়াহইয়া ইবন শারফ আন-নাওয়াওয়ী, একদল বিজ্ঞ আলেম, আব্দুল হামীদ ফাইযী",
+      "role": "author",
+      "owner": 309064,
+      "ownerName": "আব্দুল হামীদ ফাইযী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/parts/bn_Riadus_Salehin/bn_01_Riadus_Salehin.pdf",
+      "source": "https://islamhouse.com/bn/books/427546/",
+      "itemId": 427546
+    },
+    {
+      "imprint": "",
+      "title": "তফসীর আহসানুল বায়ান",
+      "writer": "সালাহউদ্দীন ইউসূফ",
+      "role": "reviewer",
+      "owner": 309064,
+      "ownerName": "আব্দুল হামীদ ফাইযী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_ahsanul_bayan_tafseerul_quran.pdf",
+      "source": "https://islamhouse.com/bn/books/409362/",
+      "itemId": 409362
+    },
+    {
+      "imprint": "",
+      "title": "সালাতে মুবাশ্বির",
+      "writer": "আব্দুল হামীদ ফাইযী",
+      "role": "author",
+      "owner": 309064,
+      "ownerName": "আব্দুল হামীদ ফাইযী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_salate_mubasshir.pdf",
+      "source": "https://islamhouse.com/bn/books/402231/",
+      "itemId": 402231
+    },
+    {
+      "imprint": "",
+      "title": "যাকাত ও খয়রাত",
+      "writer": "আব্দুল হামীদ ফাইযী",
+      "role": "author",
+      "owner": 309064,
+      "ownerName": "আব্দুল হামীদ ফাইযী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_zakat_o_khairat.pdf",
+      "source": "https://islamhouse.com/bn/books/398685/",
+      "itemId": 398685
+    },
+    {
+      "imprint": "",
+      "title": "ফাযায়েলে আমাল",
+      "writer": "আব্দুল হামীদ ফাইযী",
+      "role": "author",
+      "owner": 309064,
+      "ownerName": "আব্দুল হামীদ ফাইযী",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn_fadaele_amal.pdf",
+      "source": "https://islamhouse.com/bn/books/398683/",
+      "itemId": 398683
+    },
+    {
+      "imprint": "",
+      "title": "সহজ ও সংক্ষিপ্ত পন্থায় একজন হাজী ও উমরাহকারীর জন্য যা করণীয়",
+      "writer": "সালেহ ইবন ফাওযান আল-ফাওযান",
+      "role": "author",
+      "owner": 6829,
+      "ownerName": "সালেহ ইবন ফাওযান আল-ফাওযান",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single/bn-alhaj-wa-al3umrah.pdf",
+      "source": "https://islamhouse.com/bn/books/2835985/",
+      "itemId": 2835985
+    },
+    {
+      "imprint": "",
+      "title": "মুমিনদের জন্য মাহে রমজানের হাদিয়া",
+      "writer": "সালেহ ইবন ফাওযান আল-ফাওযান",
+      "role": "author",
+      "owner": 6829,
+      "ownerName": "সালেহ ইবন ফাওযান আল-ফাওযান",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_et7af_ahl_eleman.pdf",
+      "source": "https://islamhouse.com/bn/books/232320/",
+      "itemId": 232320
+    },
+    {
+      "imprint": "",
+      "title": "রাহে বেলায়েত ও রাসূলুল্লাহ সাল্লাল্লাহু আলাইহি ওয়াসাল্লামের যিকির-ওযীফা",
+      "writer": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "role": "author",
+      "owner": 316920,
+      "ownerName": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Rah_e_belayet.pdf",
+      "source": "https://islamhouse.com/bn/books/806572/",
+      "itemId": 806572
+    },
+    {
+      "imprint": "",
+      "title": "এহ্‌ইয়াউস সুনান: সুন্নাতের পুনরুজ্জীবন ও বিদ‘আতের বিসর্জন",
+      "writer": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "role": "author",
+      "owner": 316920,
+      "ownerName": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Ehyaus_Sunan.pdf",
+      "source": "https://islamhouse.com/bn/books/806570/",
+      "itemId": 806570
+    },
+    {
+      "imprint": "",
+      "title": "হাদীসের নামে জালিয়াতি: প্রচলিত মিথ্যা হাদীস ও ভিত্তিহীন কথা",
+      "writer": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "role": "author",
+      "owner": 316920,
+      "ownerName": "প্রফেসর ড. খন্দকার আ.ন.ম আব্দুল্লাহ জাহাঙ্গীর",
+      "pdf": "https://d1.islamhouse.com/data/bn/ih_books/single2/bn_Hadis_er_nam_e_jaliyati.pdf",
+      "source": "https://islamhouse.com/bn/books/806568/",
+      "itemId": 806568
+    }
+  ],
+  "updated": "2026-12-04T09:34:35.113Z"
+}
