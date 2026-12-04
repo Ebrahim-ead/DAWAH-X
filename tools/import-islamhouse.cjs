@@ -18,10 +18,6 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const API = 'https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main';
 const UA = 'DAWAH-X-book-index/1';
-/* ⚠ ইসলামহাউসের API-তে limit=50 ভাঙা — ৫৯টি বইয়ের লেখকের পাতায় মাত্র ৪৭টি
-   ফেরত দেয় (পাতা-১-এ ৪০, পাতা-২-এ ৭; links-এ তবু total 59)। limit=25-এ হিসাব
-   মেলে (২৫+২৫+৯ = ৫৯), তাই সবসময় ২৫-ই ব্যবহার করা হয়। */
-const PAGE_SIZE = 25;
 const ROLES = ['all', 'author', 'translator', 'reviewer'];
 
 const authorId = Number(process.argv[2]);
@@ -64,67 +60,91 @@ async function get(url, tries = 4) {
   }
 }
 
+/* উৎসের দাবির কত ভগ্নাংশ পেলেই তালিকা গ্রহণযোগ্য (নিচে কম পেলে রান ব্যর্থ) */
+const floorFraction = total => Math.floor(total * 0.6);
 const PDF_URL = /^https:\/\/d1\.islamhouse\.com\/data\/[^"'\s]*\.pdf$/i;
 const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\r\n]+/g, ' ').trim();
 
 (async () => {
-  const first = await get(`${API}/get-author-items/${authorId}/books/bn/bn/1/${PAGE_SIZE}/json`);
-  const total = Number(first.links && first.links.total_items) || (first.data || []).length;
-  const lastPage = Number(first.links && first.links.pages_number) || Math.ceil(total / PAGE_SIZE);
-  const usePages = pageLimit > 0 ? Math.min(pageLimit, lastPage) : lastPage;
   const rows = new Map();      // PDF ঠিকানা → সারি (একই ফাইল দুবার নয়)
   const roleCounts = {};       // ভূমিকা অনুযায়ী সংখ্যা — সৎ হিসাবের জন্য
   const seenTitles = new Map(); // একই শিরোনাম কয়বার (উৎসের নিজের পুনরাবৃত্তি)
-  let fetched = 0, noPdf = 0, duplicates = 0;
+
+  /* ⚠ API অস্থির: একই পাতায় কখনো ১৮, কখনো ২৫টি ফেরে; একই আইটেম দুই পাতায়
+     ফিরে আসে (60077-এর 332946)। তাই এক আকারে থামি না — ২৫/২০/১০ তিন আকারে পুরো
+     তালিকা চষে আইটেম-আইডি একত্র করা হয় (union)। যত বেশি আকার, তত বেশি আইটেম ধরা পড়ে। */
+  const itemsById = new Map();
+  const absorb = (data, page, size) => {
+    const list = data.data || [];
+    for (const item of list) itemsById.set(item.id, item);
+    pageReport.push({
+      size, page, items: list.length, ids: list.map(x => x.id),
+      total: Number(data.links && data.links.total_items) || null,
+      pages: Number(data.links && data.links.pages_number) || null,
+    });
+    return Number(data.links && data.links.pages_number) || 1;
+  };
 
   const pageReport = [];
-  for (let page = 1; page <= usePages; page++) {
-    const data = page === 1 ? first : await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/${PAGE_SIZE}/json`);
-    pageReport.push({ page, items: (data.data || []).length, ids: (data.data || []).map(x => x.id), total: Number(data.links && data.links.total_items) || null, pages: Number(data.links && data.links.pages_number) || null });
-    for (const item of data.data || []) {
-      fetched++;
-      const title = clean(item.title);
-      if (!title) continue;
-      /* এই লেখকের ভূমিকা — একই বইয়ে তিনি লেখকও হতে পারেন, অনুবাদকও */
-      const mine = (item.prepared_by || []).filter(p => Number(p.id) === authorId);
-      const myRoles = [...new Set(mine.map(p => String(p.kind || 'author')))];
-      const role = myRoles.includes('author') ? 'author' : (myRoles[0] || 'author');
-      if (roleFilter !== 'all' && role !== roleFilter) continue;
-      const attachments = item.attachments || [];
-      const pdf = attachments.find(a => a && PDF_URL.test(String(a.url || '')) && /pdf/i.test(a.extension_type || ''));
-      if (!pdf) { noPdf++; continue; }
-      const url = String(pdf.url);
-      if (rows.has(url)) { duplicates++; continue; }
-      const writers = (item.prepared_by || [])
-        .filter(p => p.kind === 'author' || p.kind === 'writer')
-        .map(p => clean(p.title))
-        .filter(Boolean);
-      const writer = writers.length <= 3 ? writers.join(', ') : writers.slice(0, 3).join(', ') + ' প্রমুখ';
-      const source = `https://islamhouse.com/bn/books/${item.id}/`;
-      const imprint = pdf.description ? clean(pdf.description).slice(0, 120) : '';
-      rows.set(url, [imprint === title ? '' : imprint, title, writer, role, url, source]);
-      roleCounts[role] = (roleCounts[role] || 0) + 1;
-      seenTitles.set(title, (seenTitles.get(title) || 0) + 1);
+  let total = 0, lastPage = 0, donePages = 0;
+  for (const size of [25, 20, 10]) {
+    const data = await get(`${API}/get-author-items/${authorId}/books/bn/bn/1/${size}/json`);
+    total = Number(data.links && data.links.total_items) || total;
+    const pages = absorb(data, 1, size);
+    lastPage = Math.max(lastPage, pages);
+    const upto = pageLimit > 0 ? Math.min(pageLimit, pages) : pages;
+    donePages = Math.max(donePages, upto);
+    for (let page = 2; page <= upto; page++) {
+      absorb(await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/${size}/json`), page, size);
+      if (page < upto) await sleep(700);   // উৎসের সার্ভারে ভদ্রভাবে
     }
-    process.stdout.write(`\rপাতা ${page}/${usePages} · পড়া ${fetched} · PDF ${rows.size}`);
-    if (page < usePages) await sleep(900);   // উৎসের সার্ভারে ভদ্রভাবে
+    process.stdout.write(`\r${size}/পাতা · আনা ${itemsById.size}/${total || '?'}`);
+    if (total && itemsById.size >= total) break;   // পুরো তালিকা পেয়ে গেছি, বাকি আকার নয়
+    await sleep(700);
+  }
+
+  let fetched = 0, noPdf = 0, duplicates = 0;
+  for (const item of itemsById.values()) {
+    fetched++;
+    const title = clean(item.title);
+    if (!title) continue;
+    /* এই লেখকের ভূমিকা — একই বইয়ে তিনি লেখকও হতে পারেন, অনুবাদকও */
+    const mine = (item.prepared_by || []).filter(p => Number(p.id) === authorId);
+    const myRoles = [...new Set(mine.map(p => String(p.kind || 'author')))];
+    const role = myRoles.includes('author') ? 'author' : (myRoles[0] || 'author');
+    if (roleFilter !== 'all' && role !== roleFilter) continue;
+    const attachments = item.attachments || [];
+    const pdf = attachments.find(a => a && PDF_URL.test(String(a.url || '')) && /pdf/i.test(a.extension_type || ''));
+    if (!pdf) { noPdf++; continue; }
+    const url = String(pdf.url);
+    if (rows.has(url)) { duplicates++; continue; }
+    const writers = (item.prepared_by || [])
+      .filter(p => p.kind === 'author' || p.kind === 'writer')
+      .map(p => clean(p.title))
+      .filter(Boolean);
+    const writer = writers.length <= 3 ? writers.join(', ') : writers.slice(0, 3).join(', ') + ' প্রমুখ';
+    const source = `https://islamhouse.com/bn/books/${item.id}/`;
+    const imprint = pdf.description ? clean(pdf.description).slice(0, 120) : '';
+    rows.set(url, [imprint === title ? '' : imprint, title, writer, role, url, source]);
+    roleCounts[role] = (roleCounts[role] || 0) + 1;
+    seenTitles.set(title, (seenTitles.get(title) || 0) + 1);
   }
   process.stdout.write('\n');
 
   if (!rows.size) throw new Error('একটিও PDF-ঠিকানা পাওয়া যায়নি — থেমে গেলাম');
-  /* সততা: উৎস যতগুলো বলছে, তার চেয়ে অনেক কম এলেই থামা — নইলে অসম্পূর্ণ তালিকা
-     চুপচাপ সাইটে ঢুকে যাবে (limit=50 ভাঙা ছিল বলেই এই ফাঁদটা ধরা পড়েছিল)। */
-  /* একটিও PDF-ঠিকানা ছাড়া আইটেম থাকলে সেটি ঠিকানা-হীন, ত্রুটি নয় — শুধু গুনে জানানো হয়। */
-  /* একই আইটেম একাধিক পাতায় ফিরে এলে (API-র নিজের খুঁত) সেটি স্পষ্ট দেখা যাবে */
+  /* সততা: উৎস যা দাবি করে তার চেয়ে অনেক কম এলে থামা — অসম্পূর্ণ তালিকা চুপচাপ
+     সাইটে ঢোকা চলবে না। (limit=50-ভাঙা ফাঁদটা এই গেট ধরেছিল।)
+     একই আইটেম একাধিক পাতায় ফিরে এলে (API-র নিজের খুঁত) সেটিও দেখানো হয়। */
   const seenIds = new Map(), repeatedIds = [];
   for (const r of pageReport) for (const id of r.ids || []) {
     if (seenIds.has(id)) repeatedIds.push({ id, pages: [seenIds.get(id), r.page] });
     else seenIds.set(id, r.page);
   }
-  const readingPages = pageReport.filter(r => r.items > 0 && r.items === PAGE_SIZE).length;
-  const reachedLast = pageReport.length > 0 && pageReport[pageReport.length - 1].page === lastPage;
-  if (!reachedLast) console.log(`  ⚠ শেষ পাতা (${lastPage}) পর্যন্ত যাওয়া গেল না — তালিকা অসম্পূর্ণ`);
-  if (readingPages === pageReport.length && usePages < lastPage) console.log('  ⚠ প্রথম কয়েকটি পাতা থেকেই সব পূর্ণ — --pages ছাড়া চালালে ভালো');
+  if (donePages < lastPage) console.log(`  ⚠ শেষ পাতা (${lastPage}) পর্যন্ত যাওয়া গেল না — তালিকা অসম্পূর্ণ`);
+  const floor = floorFraction(total);
+  if (total && seenIds.size < floor) {
+    throw new Error(`উৎসে ${total}টি বই বলছে, কিন্তু আলাদা আইটেম মাত্র ${seenIds.size}টি পাওয়া গেল — কিছুই লেখা হলো না`);
+  }
   const lines = Array.from(rows.values()).map(cells => cells.join('\t')).join('\n') + '\n';
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   // পুরোনো তালিকা থাকলে হারায় না: আগের সারি রেখে নতুনগুলো যোগ হয়, পরে ক্রম সাজানো হয়
@@ -143,7 +163,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   const previous = meta[String(authorId)] || {};
   meta[String(authorId)] = {
     authorId, slug, file: 'books-source/islamhouse/' + slug + '.tsv',
-    apiTotal: total, pagesRead: usePages, fetched, withPdf: rows.size, withoutPdf: noPdf,
+    apiTotal: total, pagesRead: donePages, pagesScanned: pageReport.length, fetched, withPdf: rows.size, withoutPdf: noPdf,
     roleFilter, roleCounts,
     duplicateFiles: duplicates,
     repeatedTitles: [...seenTitles.entries()].filter(([, n]) => n > 1).map(([title, times]) => ({ title, times })),
