@@ -12,9 +12,13 @@ let scanned=0;
 for(const f of fs.readdirSync(path.join(root,'s'))){
  if(!/^[0-9a-f]{14}\.html$/.test(f))continue;
  const html=read('s/'+f),body=html.match(/<div class="article-body">([\s\S]*?)<\/div>/);
- assert(body,`${f}: missing body`);assert(!/(?:--&gt;\s*){2}|প্রসঙ্গসমূহ »:/.test(body[1]),`${f}: source navigation or comment leaked`);scanned++;
+ /* দুই রকম শেয়ার-পাতা: বড় অংশ শুধু রিডাইরেক্ট-স্টাব (লেখা নেই, body নেই), নবীনতম
+    SHARE_MAX-টি হাতে-লেখা প্রথম অংশসহ। স্টাবে body না থাকাটাই ঠিক — তাই সেটি বাদ যায়,
+    আর যেগুলোতে body আছে সেগুলোতেই লিক পরীক্ষা চলে। */
+ if(!body)continue;
+ assert(!/(?:--&gt;\s*){2}|প্রসঙ্গসমূহ »:/.test(body[1]),`${f}: source navigation or comment leaked`);scanned++;
 }
-assert(scanned>24000);
+assert(scanned>2000,'বড় শেয়ার-পাতাগুলো আছে এবং সেগুলোতেই লিক পরীক্ষা চলে');
 const faq=read('faq.html'),items=[...faq.matchAll(/<article class="faq-item">([\s\S]*?)<\/article>/g)];
 assert.equal(items.length,30);for(const [,item] of items)assert(!/(?:--&gt;\s*){2}|প্রসঙ্গসমূহ »:/.test(item));
 const faqSchema=JSON.parse(faq.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);

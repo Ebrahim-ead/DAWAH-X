@@ -169,7 +169,10 @@ try{
    if(seen.has(key)||nums.has(no))fail(`series.json: একই লেখা বা পর্ব পুনরাবৃত্তি ${key}`);seen.add(key);nums.add(no);
    if(!exists('s/'+key+'.html'))fail(`series.json: লেখা নেই ${key}`);
    if(JSON.stringify(series.m[key])!==JSON.stringify([i,j]))fail(`series.json: পর্বের সূচি মেলে না ${key}`);
-   const landing=read('s/'+key+'.html');if(!landing.includes('series-'+sr.id+'.html'))fail(`s/${key}.html: সিরিজের সূচি লিংক নেই`);
+   /* পুরো ল্যান্ডিং পাতা কেবল নবীনতম SHARE_MAX-টির; বাকিগুলো শেয়ার-স্টাব (body নেই),
+      সেখানে সিরিজের সূচি লিংক থাকার কথা নয় — রিডাইরেক্টই সঠিক আচরণ। */
+   const landing=read('s/'+key+'.html');
+   if(/<div class="article-body">/.test(landing)&&!landing.includes('series-'+sr.id+'.html'))fail(`s/${key}.html: সিরিজের সূচি লিংক নেই`);
   });
  });
  if(Object.keys(series.m).length!==seen.size)fail('series.json: অচেনা পর্ব-সূচি আছে');

@@ -5,7 +5,7 @@
    শিরোনাম নেওয়া হয় oEmbed থেকে (সাধারণ, বট-চেক ছাড়া চলে)।
 
    ফল: live.json  {"v":1,"updated":"…","live":[{"channelId","channel","id","title","since"}]}
-   চ্যানেলের তালিকা: tools/video-channels.json (সেখানেই ছয়টি চ্যানেল আছে)
+   চ্যানেলের তালিকা: tools/video-channels.json (সেখানেই সব চ্যানেল আছে)
 
    ব্যবহার: node tools/live-status.cjs [--verbose]
 */
