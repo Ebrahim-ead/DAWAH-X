@@ -21,6 +21,7 @@ jobs:
       - name: Validate the site
         run: |
           node tools/check-site.cjs
+          node tools/size-budget.cjs
           node tools/build-unified-page.cjs
           git diff --exit-code -- search-all.html
           node tools/build-unified-search.cjs

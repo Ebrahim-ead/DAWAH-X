@@ -546,7 +546,12 @@ function setupLibrary(cfg){
     :v?`<a class="qcard qcard-own" href="read.html?v=${encodeURIComponent(v)}&from=${cfg.id}"><small>${escHTML(x[0])}</small><b>${escHTML(x[1])}</b><span>এখানেই দেখুন ›</span></a>`
     :`<a class="qcard" href="${escAttr(x[2])}" target="_blank" rel="noopener"><small>${escHTML(x[0])}</small><b>${escHTML(x[1])}</b><span>${escHTML(hostOf(x[2]))} ↗</span></a>`}).join("");
   }else{
-   grid.innerHTML=`<p class="qnote">${loading||(deepBusy&&q)?"খোঁজা হচ্ছে…":failed&&!ready?"সূচি লোড হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।":"কিছু পাওয়া যায়নি।"}</p>`;
+   // «কিছু পাওয়া যায়নি» একা একটি দেয়াল; এর সাথে তিনটি দরজা দিলে পাঠক আটকে
+   // থাকে না। লেখা/লিংক সবই সাইটের নিজের, আর নামগুলোই বলে দেয় কী পাওয়া যাবে।
+   const searching=loading||(deepBusy&&q);
+   grid.innerHTML=searching?`<p class="qnote">খোঁজা হচ্ছে…</p>`
+    :failed&&!ready?`<div class="empty-state"><b>সূচি এখন পাওয়া যাচ্ছে না</b><p>ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন। ততক্ষণ সরাসরি তালিকা থেকেও খোঁজা যায়।</p><ul><li><a href="questions.html">নাস্তিকতা বিষয়ক প্রশ্নোত্তর</a></li><li><a href="fatwa.html">ইসলামিক প্রশ্নোত্তর</a></li><li><a href="quran.html">কুরআন</a></li></ul></div>`
+    :`<div class="empty-state"><b>“${escHTML(String(q||"").slice(0,40))}” — কিছু পাওয়া যায়নি</b><p>শব্দটি অন্যভাবে লেখা থাকতে পারে, অথবা বিষয়টি এখনো এখানে লেখা হয়নি। নিচের একটা দরজা দিয়ে শুরু করুন।</p><ul><li><a href="quran.html">কুরআনে দেখুন</a></li><li><a href="fatwa.html">ফতোয়ায় খুঁজুন</a></li><li><a href="ask.html">প্রশ্ন পাঠান</a></li></ul></div>`;
   }
   /* পৃষ্ঠা বদলের বার: ← আগের · পৃষ্ঠা ক / খ · নম্বর লেখার ঘর · যান · পরের → (এক পৃষ্ঠায় সব ধরে গেলে বারটি লুকানো থাকে) */
   pager.hidden=pages<=1&&!busy;
@@ -1633,6 +1638,107 @@ if(paperBtn){
   try{if(on)localStorage.setItem("dawahx-read-paper","1");else localStorage.removeItem("dawahx-read-paper")}catch(e){}
   paintPaper(on);
  });
+}
+
+/* ---- পড়ার সহায়ক: ভাসমান সূচি + লেখার ভেতরে খোঁজা --------------------------
+   두 가지 모두 이미 페이지에 있는 글에서만 만들어짐 — কোনো অনুরোধ নেই, কোনো
+   বাইরের গ্রন্থাগার নেই। শিরোনামগুলো (h2/h3) থেকেই সূচি; মিল খোঁজা হাইলাইট করে
+   এবং আগের/পরের মিলে যায়। ৪৪px-এর কম কোনো চাপার জায়গা নেই। */
+if(readBody&&readArticle){
+ const aids=()=>{
+  if(readBody.dataset.loaded!=="true")return;
+  if(readArticle.dataset.aids==="on")return;
+  const heads=[...readBody.querySelectorAll("h2,h3")].filter(h=>(h.textContent||"").trim().length>1);
+  // --- ভাসমান সূচি (শুধু ৩ বা তার বেশি শিরোনাম থাকলে ---
+  let toc=null;
+  if(heads.length>=4){
+   toc=document.createElement("nav");toc.className="read-toc";toc.setAttribute("aria-label","এই লেখার সূচি");
+   const title=document.createElement("b");title.textContent="এই লেখায়";toc.append(title);
+   heads.forEach((h,i)=>{
+    if(!h.id)h.id="part-"+(i+1);
+    const a=document.createElement("a");a.href="#"+h.id;a.textContent=(h.textContent||"").trim().slice(0,48);
+    a.dataset.target=h.id;a.addEventListener("click",e=>{e.preventDefault();
+     const calm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+     h.scrollIntoView({block:"start",behavior:calm?"auto":"smooth"});
+     try{history.replaceState(null,"","#"+h.id)}catch(_){}
+    });
+    toc.append(a);
+   });
+   document.body.append(toc);
+   // যা পড়া হচ্ছে সেই সারিটি আলোকিত — IntersectionObserver, কোনো স্ক্রল-হিসাব নয়
+   if(typeof IntersectionObserver==="function"){
+    const links=[...toc.querySelectorAll("a")];
+    const seen=new Map();
+    const io=new IntersectionObserver(entries=>{
+     for(const e of entries)seen.set(e.target.id,e.isIntersecting);
+     // The last heading that has been passed is «where you are»; the first is
+     // only a candidate once the reader is actually in the article.
+     const here=[...heads].reverse().find(h=>seen.get(h.id));
+     links.forEach(a=>a.classList.toggle("is-here",!!here&&a.dataset.target===here.id));
+     toc.classList.toggle("is-on",!!here);
+    },{rootMargin:"-20% 0px -60% 0px"});
+    heads.forEach(h=>io.observe(h));
+   }else{toc.classList.add("is-on")}
+  }
+  // --- লেখার ভেতরে খোঁজা ---
+  const tools=document.createElement("div");tools.className="find-in-text";tools.setAttribute("role","search");
+  const q=document.createElement("input");q.type="search";q.placeholder="এই লেখায় শব্দ খুঁজুন";
+  q.setAttribute("aria-label","এই লেখায় শব্দ খুঁজুন");q.autocomplete="off";
+  const cnt=document.createElement("span");cnt.className="find-count";cnt.setAttribute("aria-live","polite");
+  const prev=document.createElement("button");prev.type="button";prev.className="tool-btn";prev.textContent="↑ আগের";
+  const next=document.createElement("button");next.type="button";next.className="tool-btn";next.textContent="পরের ↓";
+  const clear=document.createElement("button");clear.type="button";clear.className="tool-btn";clear.textContent="মুছুন";
+  tools.append(q,cnt,prev,next,clear);
+  const bar=readBody.previousElementSibling;
+  if(bar&&bar.classList&&bar.classList.contains("read-progress"))bar.insertAdjacentElement("afterend",tools);
+  else readBody.parentElement.insertBefore(tools,readBody);
+  let hits=[],at=-1;
+  // Marking splits text nodes; clearing puts the plain text back, so the next
+  // search starts from the article as it was written.
+  const clearMarks=()=>{for(const m of [...readBody.querySelectorAll("mark.hit")]){const parent=m.parentNode;
+    if(parent)parent.replaceChild(document.createTextNode(m.textContent),m)}
+   readBody.normalize();hits=[];at=-1;cnt.textContent=""};
+  const highlight=(term)=>{
+   clearMarks();
+   const t=String(term||"").trim();
+   if(t.length<2)return;
+   const walker=document.createTreeWalker(readBody,NodeFilter.SHOW_TEXT),nodes=[];
+   while(walker.nextNode())nodes.push(walker.currentNode);
+   const low=t.toLowerCase();
+   for(const node of nodes){
+    if(hits.length>=400)break;
+    const v=node.nodeValue||"",i=v.toLowerCase().indexOf(low);
+    if(i<0)continue;
+    const frag=document.createDocumentFragment();let last=0,from=i;
+    while(from>=0&&hits.length<400){
+     frag.append(document.createTextNode(v.slice(last,from)));
+     const mk=document.createElement("mark");mk.className="hit";mk.textContent=v.slice(from,from+t.length);
+     frag.append(mk);hits.push(mk);last=from+t.length;from=v.toLowerCase().indexOf(low,last);
+    }
+    frag.append(document.createTextNode(v.slice(last)));
+    node.replaceWith(frag);
+   }
+   cnt.textContent=hits.length?formatCount(hits.length)+(hits.length>=400?"+":"")+" মিল":"মেলেনি";
+   if(hits.length)go(0);
+  };
+  const go=(i)=>{if(!hits.length)return;
+   hits.forEach(m=>m.classList.remove("is-now"));
+   at=(i+hits.length)%hits.length;
+   const m=hits[at];m.classList.add("is-now");
+   const calm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+   m.scrollIntoView({block:"center",behavior:calm?"auto":"smooth"});
+   cnt.textContent=formatCount(at+1)+" / "+formatCount(hits.length);
+  };
+  let timer=0;
+  q.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(()=>highlight(q.value),220)});
+  q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go(at+1)}});
+  next.addEventListener("click",()=>go(at+1));
+  prev.addEventListener("click",()=>go(at-1));
+  clear.addEventListener("click",()=>{q.value="";clearMarks();q.focus()});
+  readArticle.dataset.aids="on";
+ };
+ if(typeof MutationObserver==="function")new MutationObserver(aids).observe(readBody,{childList:true,subtree:false});
+ setTimeout(aids,300);setTimeout(aids,1300);
 }
 
 /* ---- পড়ার সময় + শেষবারের জায়গা (লেখা লোড হওয়ার পর হিসাব হয়) ---- */

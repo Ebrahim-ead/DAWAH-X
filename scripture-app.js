@@ -46,7 +46,10 @@
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>',
-    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M9 7h7M9 11h5"/></svg>'
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M9 7h7M9 11h5"/></svg>',
+    // The same drawing as the copy button but with a citation mark: «only the
+    // reference», so the two presses cannot be confused by their icon alone.
+    ref: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>'
   };
 
   // One on-demand player: individual verses or one continuous full-surah recording.
@@ -497,6 +500,11 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
   }
+  function bnSuraName(n) {
+    var row = S && S[n - 1];
+    return row ? row.bn : String(n);
+  }
+
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text).catch(function () { legacyCopy(text); });
@@ -598,6 +606,16 @@
       '<span class="card-meta">' + bn(Q.counts[x.n - 1]) + ' আয়াত <span class="card-arrow">↗</span></span>' +
     '</button>';
   }
+  // The hero says how much hadith there is, and the number is the index's own.
+  // It is filled in when the index is ready, so the sentence never shows a zero
+  // that would read as «কোনো হাদিস নেই».
+  function paintHadithTotal() {
+    var box = document.querySelector('[data-hadith-total]');
+    if (!box || !H) return;
+    box.textContent = 'পবিত্র কুরআন, দুটি বাংলা তাফসীর ও ' + bn(HBOOKS.length) + ' গ্রন্থে '
+      + bn(HTOTAL) + 'টি হাদিস — পরিচ্ছন্ন এক জায়গায়।';
+  }
+
   function renderHome() {
     state.view = 'home';
     setTitle('আল-কুরআন ও হাদিস');
@@ -613,8 +631,12 @@
           '<div class="eyebrow">বিসমিল্লাহির রহমানির রাহিম</div>' +
           '<div class="basmalah-frame"><p class="basmalah" lang="ar" dir="rtl">' + esc(BISMILLAH) + '</p></div>' +
           '<h1>আল-কুরআন</h1>' +
-          '<p class="hero-sub">পবিত্র কুরআন, দুটি বাংলা তাফসীর ও ' + bn(HBOOKS.length) + ' গ্রন্থে ' +
-          bn(HTOTAL) + 'টি হাদিস — পরিচ্ছন্ন এক জায়গায়।</p>' +
+          // The hadith index is no longer a blocking script on the Quran page, so
+          // the count may not be here at first paint. The sentence is the same;
+          // the numbers arrive when they do, and are the index's own totals.
+          '<p class="hero-sub" data-hadith-total>পবিত্র কুরআন, দুটি বাংলা তাফসীর ও ' +
+          (H ? bn(HBOOKS.length) + ' গ্রন্থে ' + bn(HTOTAL) + 'টি হাদিস' : 'হাদিসের গ্রন্থসমূহ') +
+          ' — পরিচ্ছন্ন এক জায়গায়।</p>' +
           '<div class="home-actions">' +
             '<a class="btn btn-primary" href="#/s/1/a/1">কুরআন পড়ুন ' + ICON.arrow + '</a>' +
             '<a class="btn" href="#/hadith">হাদিস পড়ুন ' + ICON.arrow + '</a>' +
@@ -633,6 +655,10 @@
     app.innerHTML = html;
     updateBookmarkCount();
     ensureHomeBn();
+    // The hadith index is loaded on demand now; if it is not here yet the
+    // sentence stands without numbers until it arrives.
+    if (!H) ensureHadithIndex().then(paintHadithTotal);
+    else paintHadithTotal();
     window.scrollTo(0, 0);
   }
 
@@ -706,6 +732,7 @@
         (notes && !mushaf && !study ? '<button type="button" class="act-btn has-tafsir" data-action="tafsir" data-s="' + s + '" data-a="' + a + '" aria-label="তাফসীর দেখুন" title="তাফসীর / টীকা">' + ICON.book + '</button>' : '') +
         audioButton(s, a) +
         '<button type="button" class="act-btn" data-action="copy" data-s="' + s + '" data-a="' + a + '" aria-label="আয়াত কপি" title="কপি">' + ICON.copy + '</button>' +
+        '<button type="button" class="act-btn" data-action="copy-ref" data-s="' + s + '" data-a="' + a + '" aria-label="শুধু সূত্র কপি" title="শুধু সূত্র (যেমন সূরা ২:২৫৫)">' + ICON.ref + '</button>' +
         '<button type="button" class="act-btn' + (saved ? ' saved' : '') + '" data-action="bookmark" data-s="' + s + '" data-a="' + a + '" aria-label="সংরক্ষণ" title="সংরক্ষণ">' + ICON.star + '</button>' +
         '<button type="button" class="act-btn" data-action="share" data-s="' + s + '" data-a="' + a + '" aria-label="লিংক কপি" title="লিংক কপি">' + ICON.link + '</button>' +
       '</div>';
@@ -883,6 +910,7 @@
         (hasTafsir(s, a) ? '<button type="button" class="act-btn has-tafsir" data-action="tafsir-modal" data-s="' + s + '" data-a="' + a + '" title="অনুবাদ ও তাফসীর" aria-label="অনুবাদ ও তাফসীর">' + ICON.book + '</button>' : '') +
         audioButton(s, a) +
         '<button type="button" class="act-btn" data-action="copy" data-s="' + s + '" data-a="' + a + '" title="কপি" aria-label="কপি">' + ICON.copy + '</button>' +
+        '<button type="button" class="act-btn" data-action="copy-ref" data-s="' + s + '" data-a="' + a + '" title="শুধু সূত্র কপি" aria-label="শুধু সূত্র কপি">' + ICON.ref + '</button>' +
         '<button type="button" class="act-btn' + (isSaved(s, a) ? ' saved' : '') + '" data-action="bookmark" data-s="' + s + '" data-a="' + a + '" title="সংরক্ষণ" aria-label="সংরক্ষণ">' + ICON.star + '</button>' +
         '<button type="button" class="act-btn" data-action="share" data-s="' + s + '" data-a="' + a + '" title="লিংক" aria-label="লিংক">' + ICON.link + '</button>' +
         '<button type="button" class="act-btn" data-action="close-ayah-bar" title="বন্ধ" aria-label="বন্ধ">' + ICON.close + '</button>' +
@@ -1188,6 +1216,28 @@
      loads shards in batches for the chosen scope, then keeps one compact
      normalised index in memory (no duplicated text). */
   var H = window.HADITH_INDEX;
+  /* The hadith index used to be a blocking <script> on the Quran page too, where
+     a reader opening সূরা আল-ফাতিহা paid for 451 KB they would never use. It is
+     asked for on first use instead; the page works while it loads. */
+  var hadithIndexPending = null;
+  function ensureHadithIndex() {
+    if (window.HADITH_INDEX) return Promise.resolve(window.HADITH_INDEX);
+    if (hadithIndexPending) return hadithIndexPending;
+    hadithIndexPending = new Promise(function (resolve) {
+      var tag = document.createElement('script');
+      tag.src = 'scripture-hadith-index.js';
+      tag.async = true;
+      tag.onload = function () {
+        H = window.HADITH_INDEX;
+        HBOOKS = H ? Object.keys(H.books) : [];
+        HTOTAL = HBOOKS.reduce(function (n, id) { return n + H.books[id].total; }, 0);
+        resolve(H);
+      };
+      tag.onerror = function () { resolve(null); };
+      document.head.appendChild(tag);
+    });
+    return hadithIndexPending;
+  }
   var hadithPending = {}, hadithFailed = {}, hadithFlat = {}, hadithAllPending = {};
   var HBOOKS = H ? Object.keys(H.books) : [];
   var HTOTAL = HBOOKS.reduce(function (n, id) { return n + H.books[id].total; }, 0);
@@ -2051,6 +2101,12 @@
         if (bar) bar.hidden = true;
         break;
       }
+      case 'copy-ref':
+        // The bare citation — «সূরা আল-বাকারা ২:২৫৫» — for a caption, a slide or a
+        // message where the whole ayah would be too long. Same source, no extra.
+        copyText('সূরা ' + bnSuraName(s) + ' ' + bn(s) + ':' + bn(a));
+        toast('আয়াতের রেফারেন্স কপি হয়েছে');
+        break;
       case 'copy':
         copyText(verse(s, a) + '\n\n' + bnText(s, a) +
           '\n\n— অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (bengali_zakaria v1.1.1)');

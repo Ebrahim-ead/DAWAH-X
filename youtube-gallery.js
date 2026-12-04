@@ -271,6 +271,27 @@
         button.append(badge);
       }
     }
+    /* শেয়ার — এক চাপে ভিডিওর লিংক WhatsApp-এ, বা Facebook-এ। গ্যালারির ভেতরে
+       ভিডিওর নিজের ঠিকানা নেই (এক পাতায় হাজারো ভিডিও), তাই লিংকটি ইউটিউবের
+       ভিডিওর; শিরোনামসহ। নতুন জানালা, noopener — কোনো ট্র্যাকিং যোগ হয় না। */
+    const share=document.createElement('div');
+    share.className='video-share';
+    const shareLabel=document.createElement('span');
+    shareLabel.textContent='শেয়ার:';
+    const link='https://www.youtube.com/watch?v='+encodeURIComponent(video.id);
+    const text=encodeURIComponent(video.title+'\n'+link);
+    const wa=document.createElement('a');
+    wa.className='video-share-btn';
+    wa.href='https://wa.me/?text='+text;
+    wa.target='_blank';wa.rel='noopener noreferrer';
+    wa.textContent='WhatsApp';
+    const fb=document.createElement('a');
+    fb.className='video-share-btn';
+    fb.href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link);
+    fb.target='_blank';fb.rel='noopener noreferrer';
+    fb.textContent='Facebook';
+    share.append(shareLabel,wa,fb);
+    info.append(share);
     article.append(button,info);
     return article;
   }
@@ -365,7 +386,14 @@
     .then(response=>{if(!response.ok)throw new Error(`Catalogue request failed (${response.status})`);return response.json();})
     .then(async data=>{
       if(!Array.isArray(data)||!data.length)throw new Error('Catalogue is empty or malformed');
-      const own=data.filter(video=>video&&/^[\w-]{11}$/.test(video.id||'')&&typeof video.title==='string');
+      // The catalogue file also carries fields this gallery never reads (duration,
+      // a thumbnail override, owner extras). They are dropped once, here, so the
+      // thousands of card records held in memory stay small.
+      const slim=data.map(video=>video&&{
+        id:video.id,title:video.title,channelTitle:video.channelTitle,publishedAt:video.publishedAt,
+        thumbnail:video.thumbnail,ownerAdded:video.ownerAdded,addedAt:video.addedAt
+      }).filter(Boolean);
+      const own=slim.filter(video=>/^[\w-]{11}$/.test(video.id||'')&&typeof video.title==='string');
       if(!own.length)throw new Error('No valid video records');
       /* প্যানেল থেকে যোগ করা ভিডিও সবার আগে, তার নিজের ক্রমে; ক্যাটালগে আগেই থাকলে
          দ্বিতীয়বার দেখানো হয় না। */

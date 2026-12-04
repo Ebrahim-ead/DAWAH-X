@@ -51,8 +51,12 @@ jobs:
           node-version: 20
       - name: Build article pages + sitemaps
         env:
-          SHARE_MAX: ${{ github.event.inputs.share_max }}
-          SHARE_EXCERPT: '900'
+          # Only the newest articles get a full landing page; every other text
+          # gets a light share stub (about 1.2 KB instead of 10 KB). This is the
+          # site's weight budget: 24 207 full pages were 244 MB of a 1 GB limit.
+          # The reader page keeps the whole text and is the canonical address.
+          SHARE_MAX: ${{ github.event.inputs.share_max || '2500' }}
+          SHARE_EXCERPT: '420'
         run: node tools/build-site-data.cjs share
       - name: Build series and sitemaps
         run: |
@@ -62,6 +66,10 @@ jobs:
           node tools/build-sitemaps.cjs
       - name: Build feed.xml
         run: node tools/build-feed.cjs
+      - name: Check the site stays inside its weight budget
+        # GitHub Pages publishes up to 1 GB. The build fails at 75% of that, so a
+        # growing site is a red check now instead of a failed deploy later.
+        run: node tools/size-budget.cjs
       - name: Build the console's content index
         # admin.html / cms.html show these counts; the numbers come from the
         # site's own files, never from a hand-written figure.

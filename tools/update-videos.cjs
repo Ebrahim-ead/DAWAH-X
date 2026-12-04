@@ -125,6 +125,7 @@ async function fetchFeed(channelId){
   const config=JSON.parse(fs.readFileSync(CONFIG,'utf8'));
   const videos=JSON.parse(fs.readFileSync(LIST,'utf8'));
   if(!Array.isArray(videos)||videos.length<1000)throw new Error('youtube-videos.json ঠিক নেই');
+
   const since=Date.parse(config.addSince||'')||0;
   let blocked={};try{blocked=JSON.parse(fs.readFileSync(path.join(__dirname,'video-audit-state.json'),'utf8')).blocked||{}}catch(e){if(e.code!=='ENOENT')throw e}
   const known=new Set([...videos.map(v=>v.id),...Object.keys(blocked),...manualBlocked()]);
@@ -253,7 +254,20 @@ async function fetchFeed(channelId){
     }
     /* thumbnail id থেকেই তৈরি হয় — বাড়তি ঘরগুলো মুছে ফেলা (ফাইল হালকা থাকে) */
     for(const v of videos)if(v.thumbnail==='https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg')delete v.thumbnail;
-    fs.writeFileSync(LIST,JSON.stringify(videos));
+    // Written in one shape: the four fields every reader uses, plus the two owner
+    // extras. `duration` was carried for years and read by nothing; dropping it
+    // took the file from ~4.2 MB to ~2.7 MB on disk, and writing this shape means
+    // an old field cannot creep back in on the next sync.
+    const sheet=videos.map(video=>({
+      id:video.id,
+      title:video.title,
+      channelTitle:video.channelTitle||'',
+      publishedAt:video.publishedAt||'',
+      ...(video.thumbnail?{thumbnail:video.thumbnail}:{}),
+      ...(video.ownerAdded?{ownerAdded:true}:{}),
+      ...(video.addedAt?{addedAt:video.addedAt}:{}),
+    }));
+    fs.writeFileSync(LIST,JSON.stringify(sheet));
   }
   /* হোমপেজের পরিসংখ্যান: ভিডিওর সংখ্যা বদলালে stats.json-এ লেখা হয় (বাকি সংখ্যা tools/build-stats.cjs-এর) */
   let stats=null;try{stats=JSON.parse(fs.readFileSync(STATS,'utf8'))}catch(e){}

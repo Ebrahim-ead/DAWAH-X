@@ -9,7 +9,50 @@
    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
    const n=Math.floor(Date.UTC(+parts.year,+parts.month-1,+parts.day)/86400000);
    daily.append(cards[((n%cards.length)+cards.length)%cards.length].cloneNode(true));
+   // The card is above the fold now (the section used to start hidden and only
+   // appear once a card was painted, which pushed it below the prayer panel).
+   // It is shown in the markup; this only guarantees it if a page still hides it.
    document.getElementById('daily-reading').hidden=false;
+  }
+ }
+ // «পড়া চালিয়ে যান» — দুই জায়গা এক কার্ডে: শেষ খোলা আয়াত (কুরআন) আর শেষ
+ // পড়া লেখা (read.html নিজের অবস্থান মনে রাখে, % সহ)। দুটোই এই ব্রাউজারের
+ // নিজের সংরক্ষণ; কোনো সার্ভার বা হিসাব নেই, আর কিছু না থাকলে কার্ডটাই থাকে না।
+ const keepGoing=document.getElementById('home-keep-going');
+ if(keepGoing){
+  const parts=[];
+  try{
+   const last=JSON.parse(localStorage.getItem('dawahx-quran:last')||'null');
+   const m=typeof last==='string'&&/^(\d{1,3}):(\d{1,3})$/.exec(last);
+   const sN=m&&Number(m[1]),aN=m&&Number(m[2]);
+   if(sN&&sN<=114&&aN&&aN<=286)parts.push({href:'quran.html#/s/'+sN+'/a/'+aN,kind:'কুরআন',label:'সূরা '+sN+' · আয়াত '+aN,note:'শেষ পড়া আয়াত থেকে চালিয়ে যান'});
+  }catch(_){}
+  try{
+   const map=JSON.parse(localStorage.getItem('dawahx-pos')||'{}');
+   const keys=map&&typeof map==='object'?Object.keys(map):[];
+   if(keys.length){
+    // newest first, and only an article that still remembers a real position
+    const newest=keys.filter(k=>/^[0-9a-f]{14}$/.test(k)&&map[k]&&typeof map[k].p==='number'&&map[k].p>=4)
+     .sort((x,y)=>(map[y].t||0)-(map[x].t||0))[0];
+    if(newest){
+     const pct=Math.max(1,Math.min(99,Math.round(map[newest].p)));
+     parts.push({href:'read.html?k='+newest,kind:'লেখা',label:'শেষ পড়তে থাকা লেখাটি',note:'প্রায় '+new Intl.NumberFormat('bn-BD').format(pct)+'% পড়া হয়েছে'});
+    }
+   }
+  }catch(_){}
+  if(parts.length){
+   const list=document.getElementById('home-keep-go-list');
+   for(const one of parts){
+    const li=document.createElement('li');
+    const a=document.createElement('a');
+    a.className='keep-card';a.href=one.href;
+    const k=document.createElement('small');k.textContent=one.kind;
+    const b=document.createElement('b');b.textContent=one.label;
+    const n=document.createElement('span');n.textContent=one.note+' →';
+    a.append(k,b,n);li.append(a);list.append(li);
+   }
+   document.getElementById('home-keep-go-note').textContent='শেষবারের জায়গা কেবল এই ব্রাউজারে সংরক্ষিত — অন্য ডিভাইসে দেখা যাবে না।';
+   keepGoing.hidden=false;
   }
  }
  // The Quran reader records the last explicitly opened/selected ayah locally.

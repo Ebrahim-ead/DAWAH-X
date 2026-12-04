@@ -165,9 +165,14 @@ if(!ONLY||ONLY==='share'){
 
 /* ---- ৩) প্রতিটি লেখার নিজের পাতা (s/<key>.html) ----
    দুটি রকম পাতা:
-   (ক) সূচিবদ্ধ ল্যান্ডিং পাতা — নিজের শিরোনাম, বিবরণ, লেখার প্রথম অংশ, canonical, Article
-       স্কিমা ও ভেতরের লিংক; গুগল/বিং এগুলো পড়ে পাঠক সরাসরি আসে। পুরো লেখা ও সুবিধা
-       (বড় করা, শোনা, সংরক্ষণ) পাঠকের পাতায় — read.html (noindex, তাই নকল কনটেন্ট নেই)।
+   (ক) সূচিবদ্ধ ল্যান্ডিং পাতা — নিজের শিরোনাম, বিবরণ, লেখার প্রথম অংশ, Article স্কিমা ও
+       ভেতরের লিংক; গুগল/বিং এগুলো পড়ে পাঠক সরাসরি আসে। পুরো লেখা ও সুবিধা (বড় করা,
+       শোনা, সংরক্ষণ) পাঠকের পাতায় — read.html।
+       canonical এখন পাঠকের পাতা, ল্যান্ডিং পাতা নয়: একই লেখার দুই কপি দুই ঠিকানায়
+       সূচিবদ্ধ থাকলে গুগল একটিকে বেছে নেয়, আর দুই পাতাই আলাদা করে রাখতে হয় —
+       অর্থাৎ লেখাটা দুইবার প্রকাশিত ফাইলে। canonical এক জায়গায় করলে Google এক
+       কপি রাখে, আর ২৪ হাজার পাতার ভেতরের ৯০০ অক্ষরের অংশটা ছোট করা যায়।
+       s/ পাতা এখনো index,follow — সূচিতে থাকবে, কেবল লেখার মূল ঠিকানা read.html।
    (খ) বাকি লেখার শেয়ার-স্টাব — আগের মতোই og-ট্যাগ + সাথে সাথে read.html-এ রিডাইরেক্ট।
    কী কী ল্যান্ডিং পাতা হবে: ডিফল্টে সব লেখা; SHARE_MAX=<n> দিলে কেবল নবীনতম n-টি,
    লেখার অংশ: SHARE_EXCERPT অক্ষর (ডিফল্ট ৯০০)। SHARE_LIMIT=<n> শুধু পরীক্ষার জন্য।
@@ -235,8 +240,9 @@ if(!ONLY||ONLY==='share'){
      +(prev?'<a href="../s/'+prev.k+'.html">← আগের: '+esc(toEn(prev.t))+'</a>':'')
      +(next?'<a href="../s/'+next.k+'.html">পরের: '+esc(toEn(next.t))+' →</a>':'')+'</nav>';
    }
+   const readerUrl=SITE+'read.html?'+esc(q);
    let schema=Object.assign({'@context':'https://schema.org','@type':'Article',
-     headline:t,description:desc,inLanguage:'bn',url,mainEntityOfPage:{'@type':'WebPage','@id':url},
+     headline:t,description:desc,inLanguage:'bn',url:readerUrl,mainEntityOfPage:{'@type':'WebPage','@id':readerUrl},
      image:SITE+'og-image.jpg',isAccessibleForFree:true,
      publisher:{'@type':'Organization',name:'DAWAH X',url:SITE,logo:{'@type':'ImageObject',url:SITE+'icon-512.png'}},
      author:d.a?{'@type':'Person',name:toEn(d.a)}:{'@type':'Organization',name:src||'DAWAH X'}},iso?{datePublished:iso}:{},d.u?{isBasedOn:d.u}:{});
@@ -244,9 +250,12 @@ if(!ONLY||ONLY==='share'){
    const meta=[src,toEn(d.a||''),date].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('<span aria-hidden="true">·</span>');
    page='<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     +'<title>'+esc(t)+' — DAWAH X</title><meta name="description" content="'+esc(desc)+'">'
-    +'<link rel="canonical" href="'+url+'"><meta name="robots" content="index,follow,max-image-preview:large">'
+    // One address per article: the reader page carries the whole text and is what
+    // a search engine should keep; this landing page is the human-friendly door
+    // to it (title, opening paragraphs, source, share links).
+    +'<link rel="canonical" href="'+readerUrl+'"><meta name="robots" content="index,follow,max-image-preview:large">'
     +'<meta property="og:type" content="article"><meta property="og:site_name" content="DAWAH X"><meta property="og:locale" content="bn_BD">'
-    +'<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:url" content="'+url+'">'
+    +'<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:url" content="'+readerUrl+'">'
     +'<meta property="og:image" content="'+SITE+'og-image.jpg"><meta name="twitter:card" content="summary_large_image">'
     +'<meta name="theme-color" content="#08151a"><link rel="icon" href="../favicon.svg">'
     +'<meta name="referrer" content="strict-origin-when-cross-origin">'
