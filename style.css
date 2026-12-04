@@ -1826,10 +1826,14 @@ html[data-theme="light"] .read-done-count{border-color:rgba(15,127,112,.28)}
 html[data-theme="light"] .read-done-count b{color:#0c6b50}
 @media print{.read-done-count{display:none!important}}
 
+/* স্ক্রল নিচের দিকে হলে হেডার সরে যায়, উপরে টানলেই ফেরে —স্ক্রিনে লেখা বেশি থাকে */
+header.top{transition:transform .22s ease}
+header.top.is-tucked{transform:translateY(-102%)}
 @media(prefers-reduced-motion:reduce){
  /* the design-system pass: entrances and hover lifts stop, the layout stays */
  /* this pass: the new doors, the loading shimmer and the floating TOC stay still */
  .door,.keep-card,.read-toc{transition:none!important}
+ header.top{transition:none}header.top.is-tucked{transform:none}
  .door:hover,.door:focus-visible{transform:none!important}
  .skeleton::after{animation:none!important}
  .btn,.joinbtn,.follow-btn,.home-ai-link a,.scripture-card,.discover-card,

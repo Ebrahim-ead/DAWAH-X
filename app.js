@@ -1889,6 +1889,26 @@ if(listenBtn){
  }
 }
 
+/* ---- স্ক্রল গভীরতা ছোট করে: মোবাইলে ঠিকানা-বার সরে যায়, লেখা বেশি দেখা যায় ----
+   নিচে স্ক্রল করলে উপরের হেডার (লোগো, মেনু) সরে যায়, একটু উপরে টানলেই ফিরে আসে।
+   কেবল ভিতরে স্ক্রল করা যায় এমন পর্দায়, আর কেউ «চলাচল কম» চাইলে কিছুই হয় না। */
+(()=>{
+ const header=document.querySelector("header.top");
+ if(!header||!window.matchMedia)return;
+ const limited=window.matchMedia("(prefers-reduced-motion:reduce)");
+ let last=window.scrollY||0,queued=0;
+ const apply=()=>{
+  queued=0;
+  if(limited.matches||innerWidth>900){header.classList.remove("is-tucked");return}
+  const y=window.scrollY||0;
+  if(y>last+24&&y>140)header.classList.add("is-tucked");
+  else if(y<last-16||y<90)header.classList.remove("is-tucked");
+  last=y;
+ };
+ window.addEventListener("scroll",()=>{if(!queued)queued=requestAnimationFrame(apply)},{passive:true});
+ limited.addEventListener?.("change",apply);
+})();
+
 /* ---- হোমপেজের পরিসংখ্যান: stats.json (tools/build-stats.cjs) থেকে সংখ্যা ----
    সংখ্যা হাতে লেখা থাকে না, তাই নতুন লেখা বা ভিডিও যোগ হলে নিজে থেকেই ঠিক দেখায় */
 const statStrip=document.querySelector("[data-stats]");
