@@ -45,10 +45,11 @@ jobs:
         env:
           MODE: ${{ inputs.author_id || 'probe' }}
           PAGES: ${{ inputs.pages }}
+          AUTHOR_FILTER: ${{ inputs.author_id }}
         run: |
           if [ "$MODE" = "probe" ]; then
             node tools/islamhouse-catalog-probe.cjs
-            tail -c 400 tools/islamhouse-catalog-authors.json || true
+            node tools/import-islamhouse-catalog.cjs ${AUTHOR_FILTER:+--author $AUTHOR_FILTER}
           else
             echo "একক লেখক — স্ক্যান বাদ"
           fi
@@ -66,7 +67,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add books-source/islamhouse tools/islamhouse-authors.json tools/islamhouse-catalog-authors.json
+          git add books-source/islamhouse tools/islamhouse-authors.json tools/islamhouse-catalog-authors.json tools/islamhouse-catalog-import.json tools/islamhouse-catalog-bundle.json
           if git diff --cached --quiet; then
             echo "নতুন কিছু নেই"
             exit 0
