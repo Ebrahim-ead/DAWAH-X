@@ -306,6 +306,47 @@
     return article;
   }
 
+  /* ছোট একটি ঘর: «একই তালিকা বন্ধুকে পাঠান» আর «যেখানে ছিলেন সেখানে ফিরুন»।
+     তালিকা বাছাই/খোঁজার পরেই দেখানো হয় — শুরুর খালি তালিকার জন্য নয়। */
+  const actionsRow=document.createElement('p');
+  actionsRow.className='video-actions';
+  actionsRow.hidden=true;
+  const shareButton=document.createElement('button');
+  shareButton.type='button';
+  shareButton.className='video-action-btn';
+  shareButton.textContent='এই তালিকার লিংক কপি করুন';
+  const clearButton=document.createElement('button');
+  clearButton.type='button';
+  clearButton.className='video-action-btn';
+  clearButton.textContent='বাছাই মুছে সব দেখুন';
+  actionsRow.append(shareButton,clearButton);
+  status.after(actionsRow);
+
+  function refreshActions(){
+    const filtered=Boolean(topic||channel||String(search?.value||'').trim()||page>1);
+    actionsRow.hidden=!filtered;
+    clearButton.hidden=!(topic||channel||String(search?.value||'').trim());
+  }
+  shareButton.addEventListener('click',async()=>{
+    sync();
+    const url=location.href;
+    try{
+      if(navigator.share){await navigator.share({title:'DAWAH X — ভিডিও তালিকা',url});return}
+      await navigator.clipboard.writeText(url);
+      shareButton.textContent='লিংক কপি হয়েছে ✓';
+      setTimeout(()=>{shareButton.textContent='এই তালিকার লিংক কপি করুন'},2200);
+    }catch(_){
+      /* ক্লিপবোর্ড না থাকলে লিংকটি লিখে দেখানো হয় — চুপচাপ কিছু না-ঘটা নয় */
+      status.textContent='লিংকটি হাতে কপি করুন: '+url;
+    }
+  });
+  clearButton.addEventListener('click',()=>{
+    userTouched=true;topic='';channel='';page=1;
+    if(search)search.value='';
+    drawFilters();render();sync();
+    scrollTo({top:document.getElementById('video-gallery')?.offsetTop||0,behavior:'smooth'});
+  });
+
   /* ঠিকানায় তালিকার অবস্থা লিখি — অথচ পাতা লাফায় না, নতুন ইতিহাস-এন্ট্রিও জমে না */
   function sync(){
     const p=new URLSearchParams(location.search),q=String(search?.value||'').trim().slice(0,60);
@@ -343,6 +384,7 @@
     if(prev)prev.disabled=page<=1;
     if(next)next.disabled=page>=pages;
     if(pageGo)pageGo.disabled=pages<=1;
+    refreshActions();
     sync();
   }
 

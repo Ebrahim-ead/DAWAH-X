@@ -1791,6 +1791,31 @@ html[data-theme="light"] .ayah-image-dialog{background:#fff;border-color:rgba(15
 html[data-theme="light"] .ayah-image-head h2{color:#12262d}
 html[data-theme="light"] .ayah-image-save{background:rgba(15,127,112,.12);border-color:rgba(15,127,112,.4);color:#0c5b48}
 
+/* লেখার ভেতরের সূচি — লেখার শুরুতে ছোট, ভাঁজ করা তালিকা। বড় লেখায় পথ খোঁজা
+   সহজ হয়, অথচ লেখার আগে বাড়তি কিছু চোখে পড়ে না। */
+.article-outline{margin:14px 0 6px;border:1px solid rgba(173,193,215,.18);border-radius:14px;
+ background:rgba(255,255,255,.03);padding:10px 14px}
+.article-outline>b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.article-outline-box summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--gold2);min-height:32px;display:flex;align-items:center}
+.article-outline-box summary:hover,.article-outline-box summary:focus-visible{color:#fff}
+.article-outline ul{list-style:none;margin:6px 0 2px;padding:0;display:grid;gap:2px;columns:2;column-gap:18px}
+.article-outline li{break-inside:avoid;margin:0}
+.article-outline li.is-sub{padding-inline-start:12px}
+.article-outline a{display:block;padding:5px 6px;border-radius:8px;font-size:12.5px;line-height:1.5;color:rgba(238,242,248,.84);text-decoration:none}
+.article-outline a:hover,.article-outline a:focus-visible{background:rgba(246,196,83,.12);color:#fff}
+html[data-theme="light"] .article-outline{background:rgba(15,127,112,.04);border-color:rgba(15,127,112,.18)}
+html[data-theme="light"] .article-outline a{color:#23383f}
+@media(max-width:560px){.article-outline ul{columns:1}}
+@media print{.article-outline{display:none!important}}
+
+/* ভিডিও তালিকা: শেয়ার-যোগ্য লিংক আর «বাছাই মুছুন» — বাছাই করা অবস্থাতেই দেখা যায় */
+.video-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.video-action-btn{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid rgba(173,193,215,.22);
+ background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer}
+.video-action-btn:hover,.video-action-btn:focus-visible{border-color:rgba(246,196,83,.5);color:#fff}
+html[data-theme="light"] .video-action-btn{background:#fff;border-color:rgba(15,127,112,.22)}
+html[data-theme="light"] .video-action-btn:hover,html[data-theme="light"] .video-action-btn:focus-visible{color:#12262d;border-color:rgba(15,127,112,.5)}
+
 @media(prefers-reduced-motion:reduce){
  /* the design-system pass: entrances and hover lifts stop, the layout stays */
  /* this pass: the new doors, the loading shimmer and the floating TOC stay still */
