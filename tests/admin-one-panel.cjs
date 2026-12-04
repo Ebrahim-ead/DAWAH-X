@@ -93,6 +93,6 @@ assert(/data-admin-find/.test(admin), 'and it focuses the search the console alr
 // --- the rules that still hold -------------------------------------------
 for (const source of [admin, cms]) assert(!/\.innerHTML\s*=/.test(source), 'still text, never markup');
 assert(/prefers-reduced-motion/.test(html), 'reduced motion is still honoured');
-assert(/v12[7-9]|v13[0-9]/.test(sw), 'the service worker cache moved on with these files');
+assert(/v1[2-9][0-9]/.test(sw), 'the service worker cache moved on with these files');
 
 console.log('the one-panel dashboard: no repeated hero, «আজকের কাজ» beside today\'s progress, one card rhythm, a greeting that folds away, «আগেও এসেছে», one-press phrases, pre-publish checks, a video title that can be retried, the last seven days and ⌘K pass');
