@@ -1,6 +1,12 @@
 name: Assistant live smoke test
 # Opt-in only: sends fixed, public sample questions to production and
 # incurs Workers AI inference costs. No user chats, training or writes.
+# Commit tags select the question set:
+#   [assistant-live-check]          the main fixed set (+ review set assertions)
+#   [assistant-review-check]        the reviewed public samples
+#   [assistant-sweep-check]         a broad sweep across everyday questions
+#   [assistant-safety-check]        the reviewed safety-sensitive samples
+#   [assistant-preview-check]       same, against this branch's Worker preview
 on:
   workflow_dispatch:
   push:
@@ -20,7 +26,7 @@ jobs:
           node-version: 20
       - name: Test deployed site search and Worker
         env:
-          ASSISTANT_LIVE_FOCUS: ${{ contains(github.event.head_commit.message, '[assistant-review-check]') && 'review' || contains(github.event.head_commit.message, '[assistant-safety-check]') && 'safety' || contains(github.event.head_commit.message, '[assistant-books-check]') && 'books' || contains(github.event.head_commit.message, '[assistant-focus-check]') && 'camel' || '' }}
+          ASSISTANT_LIVE_FOCUS: ${{ contains(github.event.head_commit.message, '[assistant-sweep-check]') && 'sweep' || contains(github.event.head_commit.message, '[assistant-review-check]') && 'review' || contains(github.event.head_commit.message, '[assistant-safety-check]') && 'safety' || contains(github.event.head_commit.message, '[assistant-books-check]') && 'books' || contains(github.event.head_commit.message, '[assistant-focus-check]') && 'camel' || '' }}
           ASSISTANT_GEMINI_NOTICE: ${{ contains(github.event.head_commit.message, '[assistant-gemini-live-check]') && 'true' || 'false' }}
           ASSISTANT_PREVIEW: ${{ contains(github.event.head_commit.message, '[assistant-preview-check]') && 'true' || 'false' }}
           PREVIEW_BRANCH: ${{ github.ref_name }}
