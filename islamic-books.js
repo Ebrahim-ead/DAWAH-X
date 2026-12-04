@@ -55,18 +55,25 @@
     searchCatalog();return;
   }
   var params=new URLSearchParams(location.search);
+  // আগে islamhouse-এর বই আলাদা সংগ্রহে ছিল; এখন সেই সংগ্রহ লেখকের এক সংগ্রেহেই মেশানো —
+  // পুরোনো সংরক্ষিত লিংক/বুকমার্ক ভাঙে না, সোজা নতুন ঠিকানায় পাঠানো হয়।
+  var mergedInto={ihzakaria:'ibzakaria',ihuthaimin:'ibuthaimin',ihbinbaz:'ibbinbaz',ihfaizi:'ibfaizi',ihfawzan:'ibfawzan',ihalbani:'ibalbani',ihjahangir:'ibjahangir'};
+  if(type==='collection'&&mergedInto[params.get('collection')]&&byGroup.has(mergedInto[params.get('collection')])){location.replace(groupURL(byGroup.get(mergedInto[params.get('collection')])));return;}
   if(type==='collection'){
     var group=byGroup.get(params.get('collection'));
     if(!group){$('collection-content').hidden=true;$('collection-error').hidden=false;return;}
     document.title=group.name+' — DAWAH X';$('collection-crumb').textContent=group.name;$('collection-kind').textContent=group.kind+' · বইয়ের সংগ্রহ';$('collection-title').textContent=group.name;
     $('collection-description').textContent=group.host==='islamhouse'
       ?'ইসলামহাউসে এই লেখকের পাতায় থাকা সব বই — কিছু তাঁর লেখা, কিছু তাঁর অনুবাদ ও সম্পাদনা; প্রতিটি বইয়ের পাশে ভূমিকা লেখা আছে। বই সাইটের নিজের পাঠকে ইসলামহাউসের PDF থেকে খোলে, তাই ইন্টারনেট সংযোগ লাগবে।'
+      :group.mixed
+      ?'এই লেখকের সব বই এক জায়গায় — ইসলামিক বই সমাহারের Google Drive ফাইল এবং ইসলামহাউসের PDF। Drive-এর বই নিচের প্রিভিউতে, ইসলামহাউসের বই সাইটের নিজের পাঠকে খোলে; ইন্টারনেট সংযোগ লাগবে।'
       :group.reader==='pdf'?'উৎসে পাওয়া খণ্ডগুলো থেকে একটি বেছে নিন। প্রতিটি খণ্ড সাইটের নিজের পাঠকে খুলবে।':'প্রতিটি বইয়ের পাশে ডাউনলোড বা উৎসের পাতার লিংক আছে। বই খুললে Google Drive-এর প্রিভিউ দেখা যাবে; ড্রাইভে ফাইল না থাকলে উৎসের নিজের পাতা খুলবে।';
-    $('collection-count').textContent=group.items.length+'টি বই / খণ্ড';$('collection-reader-mode').textContent=group.reader==='pdf'?'অনলাইন PDF পাঠক':'Google Drive প্রিভিউ';
+    $('collection-count').textContent=group.items.length+'টি বই / খণ্ড';$('collection-reader-mode').textContent=group.mixed?'Google Drive প্রিভিউ + অনলাইন PDF পাঠক':(group.reader==='pdf'?'অনলাইন PDF পাঠক':'Google Drive প্রিভিউ');
     var list=$('volume-list'),s=saved();group.items.forEach(function(item,i){
       var entry={item:item,group:group,index:i};
       var row=element('div','books-volume-row'),a=aLink('',bookURL(item),'books-volume'),icon=element('span','volume-number',String(i+1).padStart(2,'0')),copy=element('span','volume-copy'),name=element('strong','',item.name),progress=savedPage(s,item.id);
-      var detail=roleText(entry),note=group.reader==='pdf'?(progress?'পৃষ্ঠা '+progress+' থেকে পড়া চালিয়ে যান':(group.host==='islamhouse'?'অনলাইন PDF · '+detail:'অনলাইন PDF · খণ্ড খুলুন')):(detail||'Google Drive · অনলাইনে পড়ুন');
+      // মিশ্র সংগ্রহ: PDF-বই ও Drive-বই পাশাপাশি — কোনটা কীভাবে খুলবে সেটি নোটেই লেখা থাকে
+      var detail=roleText(entry),isPdf=!!item.pdf,note=isPdf?(progress?'পৃষ্ঠা '+progress+' থেকে পড়া চালিয়ে যান':(item.role||group.host==='islamhouse'?'ইসলামহাউস PDF · '+detail:'অনলাইন PDF · খণ্ড খুলুন')):(detail||'Google Drive · অনলাইনে পড়ুন');
       copy.append(name,element('small','',note));a.append(icon,copy,element('span','volume-arrow','→'));a.dataset.search=normalize(item.name+' '+(item.writer||'')+' '+(item.imprint||''));
       row.appendChild(a);
       // Drive আইডি নেই = ব্লগ-পৃষ্ঠার লিংক; তখন ডাউনলোডের দাবি নয়, «উৎসের পাতা» খোলে
@@ -87,7 +94,7 @@
   var requestedPage=Number(params.get('page')),progress=savedPage(saved(),item.id);
   var page=params.has('page')?(Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage:1):(progress||1);
   document.title=item.name+' — DAWAH X';$('books-reader-title').textContent=item.name;
-  $('books-reader-subtitle').textContent=mode==='pdf'?(entry.group.name+' · '+roleText(entry)):subtitle(entry);
+  $('books-reader-subtitle').textContent=mode==='pdf'?(entry.group.name+' · '+roleText(entry)):(item.pdf?(item.role?'ইসলামহাউস · '+roleText(entry):entry.group.name+' · '+roleText(entry)):subtitle(entry));
   $('books-back').textContent=entry.group.name;$('books-back').href=groupURL(entry.group);$('books-all-volumes').href=groupURL(entry.group);
   $('books-source').href=whereURL(entry);$('books-original').href=mainURL(entry);
   $('books-download').href=downloadURL(entry);$('books-download').setAttribute('download','');
@@ -96,9 +103,9 @@
   if(entry.index+1<entry.group.items.length){$('books-next-volume').hidden=false;$('books-next-volume').href=bookURL(entry.group.items[entry.index+1]);}
   function message(text){$('books-status').textContent=text;}
   // ইসলামহাউসের বই: ফাইল অন্য সার্ভারে — পাঠকের নোটে সেটি স্পষ্ট রাখা হয়
-  if(entry.group.host==='islamhouse'){$('books-reader-note').textContent='ইসলামহাউস (islamhouse.com) থেকে লোড হয় · ইন্টারনেট সংযোগ প্রয়োজন';}
+  if(entry.group.host==='islamhouse'||/^https:\/\/d1\.islamhouse\.com\//.test(item.pdf||'')){$('books-reader-note').textContent='ইসলামহাউস (islamhouse.com) থেকে লোড হয় · ইন্টারনেট সংযোগ প্রয়োজন';}
 
-  if(mode==='drive'){
+  if(mode==='drive'&&!item.pdf){
     // Drive প্রিভিউ: নিজের রিডার নয় — Drive-এর ভেতরের পর্দা। নিয়ন্ত্রণ ও পৃষ্ঠা شمار Drive-এর।
     $('books-pdf-block').hidden=true;$('books-drive-block').hidden=false;
     $('books-reader-note').textContent='Google Drive থেকে লোড হয়';

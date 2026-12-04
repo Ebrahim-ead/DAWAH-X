@@ -382,9 +382,11 @@ async function bookCatalog(mirrors){
   if(!group||typeof group.id!=='string'||!/^[a-z0-9-]{1,80}$/.test(group.id)||seen.has(group.id)||typeof group.name!=='string'||!group.name.trim()||group.name.length>160||!Array.isArray(group.items)||!group.items.length||group.items.length>400)throw Error('Invalid book catalogue');
   if(group.reader!=='pdf'&&group.reader!=='drive')throw Error('Invalid book collection');
   seen.add(group.id);total+=group.items.length;if(total>2000)throw Error('Book catalogue too large');
+  // one collection may hold more than one kind of item (Drive file, or a PDF) — each item is
+  // checked by what it actually carries rather than by the collection's default reader
   const names=group.items.map(item=>{
    if(!item||typeof item.name!=='string'||!item.name.trim()||item.name.length>180)throw Error('Invalid book volume');
-   if(group.reader==='pdf'){
+   if(item.pdf!==undefined){
     if(typeof item.pdf!=='string')throw Error('Invalid book volume');let pdf;try{pdf=new URL(item.pdf)}catch(_){throw Error('Invalid book PDF')}
     // দুই অনুমোদিত PDF-উৎস: তাওহীদ লাইব্রেরী ও ইসলামহাউস — অন্য কোথাও থেকে নয়
     if(pdf.origin==='https://book.tauhiderdak.com'){if(!/^\/wp-content\/uploads\/.+\.pdf$/i.test(pdf.pathname)||pdf.search||pdf.hash)throw Error('Invalid book PDF');}
