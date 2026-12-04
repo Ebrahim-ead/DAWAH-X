@@ -3336,12 +3336,14 @@
 
   // Why the automatic answer was not given, in the console's own words. Anything
   // this list does not know is not guessed at — it is shown as it came.
-  // --- «টিমকে সরাসরি জিজ্ঞাসা» ---------------------------------------------------
-  // The assistant now offers a visitor a button while this console is answering:
-  // «টিমকে জিজ্ঞাসা করুন». That offer is only honest if a person is actually here,
-  // so the switch is manual and its heartbeat is what the Worker reads. Nothing is
-  // sent while it is off, and ninety seconds after it stops the Worker forgets, so
-  // a closed laptop cannot leave a visitor waiting for an answer nobody will type.
+  // --- «টিমের সাথে কথা বলুন» -----------------------------------------------------
+  // While this switch is on, the assistant offers a visitor whose question it could
+  // not answer the button «টিমের সাথে কথা বলুন». The visitor opts in, and from then
+  // on this console sees the whole conversation — what they asked, what the
+  // assistant said, and every turn the team has written — and can add its own turn
+  // at any moment. The switch is manual and its heartbeat is what the Worker reads;
+  // nothing is sent while it is off, and ninety seconds after it stops the Worker
+  // forgets, so a closed laptop cannot leave a visitor waiting.
   const LIVE_BEAT_MS = 30000;
   let liveOn = false;
   let liveTimer = 0;
@@ -3439,40 +3441,53 @@
     }
   }
 
+  function timeOf(at) {
+    if (!at) return '';
+    try {
+      return new Date(at).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+    } catch (_) {
+      return '';
+    }
+  }
+
+  const ROLE_LABEL = { visitor: 'পাঠক', ai: 'এআই সহকারী', team: 'টিম' };
+
   async function loadLiveWaiting(auto) {
     const box = document.querySelector('[data-admin-live-list]');
     if (!box) return;
-    let rows = [];
+    let sessions = [];
     let online = liveOn;
     let reachable = true;
     try {
-      const data = await liveAction({ action: 'live-list' });
-      rows = Array.isArray(data.waiting) ? data.waiting : [];
+      // `anyway` keeps the open conversations visible for a second after the switch
+      // goes off — the owner should not lose what they were reading mid-sentence.
+      const data = await liveAction({ action: 'live-list', anyway: true });
+      sessions = Array.isArray(data.sessions) ? data.sessions : [];
       online = data.online === true;
     } catch (_) {
       reachable = false;
-      rows = [];
+      sessions = [];
     }
     box.hidden = !liveOn;
     if (!liveOn) return;
     box.replaceChildren();
     if (!reachable) {
-      box.appendChild(liveNote('অপেক্ষমাণ প্রশ্নের তালিকা এখন আনা যাচ্ছে না — একবার আবার চেষ্টা করুন।'));
+      box.appendChild(liveNote('চলমান কথোপকথনের তালিকা এখন আনা যাচ্ছে না — একবার আবার চেষ্টা করুন।'));
       return;
     }
     if (!online) {
-      box.appendChild(liveNote('এই মুহূর্তে কেউ অপেক্ষা করছে না। চালু রাখলে পাঠক প্রশ্ন পাঠাতে পারবেন।'));
+      box.appendChild(liveNote('আপনি অফলাইন থাকায় নতুন কেউ কথা বলা শুরু করেননি। চালু করলে পাঠকেরা «টিমের সাথে কথা বলুন» বাটন দেখবেন।'));
       return;
     }
-    if (!rows.length) {
-      box.appendChild(liveNote('এই মুহূর্তে কেউ অপেক্ষা করছে না।'));
+    if (!sessions.length) {
+      box.appendChild(liveNote('এই মুহূর্তে কেউ কথা বলছে না।'));
       return;
     }
     const head = document.createElement('p');
     head.className = 'cm-note';
-    head.textContent = 'অপেক্ষমাণ পাঠক: ' + bnDigits(rows.length) + ' জন। উত্তর পাঠালে সাথে সাথে সেই পাঠকের চ্যাটে যাবে।';
+    head.textContent = 'চলমান কথোপকথন: ' + bnDigits(sessions.length) + ' টি · পাঠক অনুমতি দেওয়ার পরেই কথোপকথন এখানে আসে।';
     box.appendChild(head);
-    for (const row of rows) box.appendChild(liveRow(row));
+    sessions.forEach((session, index) => box.appendChild(sessionRow(session, index === 0)));
     if (!auto) box.scrollIntoView({ block: 'nearest' });
   }
 
@@ -3483,23 +3498,53 @@
     return note;
   }
 
-  function liveRow(row) {
+  // One conversation: the whole transcript, then the box the next turn is typed in.
+  // The transcript is read-only text — no markup from a visitor is ever interpreted.
+  function sessionRow(session, openByDefault) {
     const item = document.createElement('li');
-    item.className = 'ad-supply-item';
-    const words = document.createElement('b');
-    words.textContent = String(row.question || '').slice(0, 300);
+    item.className = 'ad-supply-item ad-live-session';
+
+    const turns = Array.isArray(session.turns) ? session.turns : [];
+    const first = turns.find((turn) => turn.role === 'visitor');
+    const summary = document.createElement('b');
+    summary.textContent = String((first && first.text) || 'নতুন কথোপকথন').slice(0, 160);
     const meta = document.createElement('small');
-    meta.textContent = 'অপেক্ষা শুরু ' + (row.at ? new Date(row.at).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) : 'কিছুক্ষণ আগে');
-    item.append(words, meta);
+    const lastAt = Number(session.updated) || 0;
+    meta.textContent = 'শুরু ' + (timeOf(session.opened) || '—') + ' · শেষ সাড়া ' + (timeOf(lastAt) || '—') + ' · ' + bnDigits(turns.length) + ' টি বার্তা';
+    item.append(summary, meta);
+
+    const thread = document.createElement('ol');
+    thread.className = 'ad-live-thread';
+    for (const turn of turns) {
+      const row = document.createElement('li');
+      const role = ROLE_LABEL[turn.role] ? turn.role : 'visitor';
+      row.className = 'ad-live-turn';
+      row.dataset.role = role;
+      const who = document.createElement('span');
+      who.className = 'ad-live-who';
+      who.textContent = ROLE_LABEL[role] + (turn.at ? ' · ' + timeOf(turn.at) : '');
+      const text = document.createElement('p');
+      // Plain text, always: a reader's words are never treated as markup.
+      text.textContent = String(turn.text || '');
+      row.append(who, text);
+      thread.appendChild(row);
+    }
+    item.appendChild(thread);
+
+    // Kept folded so ten conversations do not push the queue off the screen; the
+    // newest is open, because that is the one being answered.
+    const details = document.createElement('details');
+    details.open = openByDefault === true;
+    const toggle = document.createElement('summary');
+    toggle.textContent = 'কথোপকথন দেখুন ও উত্তর দিন';
+    details.appendChild(toggle);
 
     const area = document.createElement('textarea');
     area.className = 'ad-live-answer';
     area.rows = 3;
     area.maxLength = 2000;
-    area.placeholder = 'উত্তর লিখুন — পাঠকের চ্যাটে «টিমের লেখা উত্তর» হিসেবেই যাবে।';
-    area.setAttribute('aria-label', 'প্রশ্নের উত্তর');
-    // Bengali has its own digits; the cap the Worker enforces is 2000 characters,
-    // so the counter says what is left in the owner's own numerals.
+    area.placeholder = 'আপনার উত্তর লিখুন — পাঠকের চ্যাটে «টিমের লেখা উত্তর» হিসেবেই যাবে।';
+    area.setAttribute('aria-label', 'এই কথোপকথনে উত্তর');
     const count = document.createElement('small');
     count.className = 'ad-live-count';
     const paintCount = () => { count.textContent = bnDigits(area.value.length) + ' / ' + bnDigits(2000); };
@@ -3510,10 +3555,23 @@
     send.type = 'button';
     send.className = 'ad-btn ad-btn-primary';
     send.textContent = 'উত্তর পাঠান';
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'ad-btn';
-    cancel.textContent = 'পাতা থেকে সরান';
+    const end = document.createElement('button');
+    end.type = 'button';
+    end.className = 'ad-btn';
+    end.textContent = 'কথোপকথন শেষ করুন';
+
+    const append = (role, text, at) => {
+      const row = document.createElement('li');
+      row.className = 'ad-live-turn';
+      row.dataset.role = role;
+      const who = document.createElement('span');
+      who.className = 'ad-live-who';
+      who.textContent = ROLE_LABEL[role] + (at ? ' · ' + timeOf(at) : '');
+      const body = document.createElement('p');
+      body.textContent = text;
+      row.append(who, body);
+      thread.appendChild(row);
+    };
 
     send.addEventListener('click', async () => {
       const text = area.value.trim();
@@ -3524,32 +3582,49 @@
       }
       area.removeAttribute('aria-invalid');
       send.disabled = true;
-      cancel.disabled = true;
+      end.disabled = true;
       send.textContent = 'পাঠানো হচ্ছে…';
       try {
-        await liveAction({ action: 'live-answer', token: row.token, answer: text });
-        // Written and handed over: the row leaves the queue, and the visitor's own
-        // chat is the place the words are read.
-        item.replaceChildren(liveNote('উত্তর পাঠানো হয়েছে — পাঠকের চ্যাটে «টিমের লেখা উত্তর» হিসেবে দেখা যাবে।'));
+        const done = await liveAction({ action: 'live-say', token: session.token, answer: text });
+        // The turn is in the conversation: show it here exactly as the visitor will
+        // receive it, then hand the box back for the next turn.
+        append('team', text, done.at || Date.now());
+        area.value = '';
+        paintCount();
+        send.disabled = false;
+        end.disabled = false;
+        send.textContent = 'উত্তর পাঠান';
+        thread.scrollIntoView({ block: 'nearest' });
       } catch (error) {
         send.disabled = false;
-        cancel.disabled = false;
+        end.disabled = false;
         send.textContent = 'আবার পাঠান';
-        const why = error.code === 'expired'
-          ? 'পাঠক আর অপেক্ষা করছেন না (সময় শেষ হয়েছে বা ট্যাব বন্ধ করেছেন)। উত্তরটি পাঠানো যায়নি।'
+        const why = error.code === 'expired' || error.code === 'closed'
+          ? 'পাঠক কথোপকথনটি বন্ধ করেছেন বা সময় শেষ হয়েছে। এই বার্তাটি যায়নি।'
           : error.code === 'too_large'
             ? 'উত্তরটি ২০০০ অক্ষরের চেয়ে বড়; ছোট করে আবার পাঠান।'
-            : error.code === 'rate_limit'
-              ? 'একটু দ্রুত পাঠানো হচ্ছে; কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।'
-              : 'উত্তর পাঠানো যায়নি — একবার আবার চেষ্টা করুন।';
+            : error.code === 'too_long'
+              ? 'কথোপকথনটি অনেক লম্বা হয়ে গেছে — নতুন কথোপকথন শুরু হলে উত্তর দেওয়া যাবে।'
+              : error.code === 'rate_limit'
+                ? 'একটু দ্রুত পাঠানো হচ্ছে; কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।'
+                : 'উত্তর পাঠানো যায়নি — একবার আবার চেষ্টা করুন।';
         item.appendChild(liveNote(why));
       }
     });
-    cancel.addEventListener('click', () => {
-      item.replaceChildren(liveNote('পাতা থেকে সরানো হয়েছে। পাঠক অপেক্ষা করছেন — সময় শেষ হলে তাঁর চ্যাট নিজেই থেমে যাবে।'));
+
+    end.addEventListener('click', async () => {
+      end.disabled = true;
+      try {
+        await liveAction({ action: 'live-close', token: session.token });
+        item.replaceChildren(liveNote('কথোপকথনটি শেষ করা হয়েছে।'));
+      } catch (_) {
+        end.disabled = false;
+        item.appendChild(liveNote('কথোপকথন শেষ করা যায়নি — একবার আবার চেষ্টা করুন।'));
+      }
     });
 
-    item.append(area, count, send, cancel);
+    details.append(area, count, send, end);
+    item.appendChild(details);
     return item;
   }
 

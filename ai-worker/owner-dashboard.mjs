@@ -18,7 +18,7 @@ import { json, preflight, readJson } from './feedback-common.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 import { reviewOwnArticles } from './own-articles.mjs';
 import { signOwner } from './owner-actions.mjs';
-import { presenceState, waitingList } from './live-ask.mjs';
+import { presenceState, openSessions } from './live-ask.mjs';
 
 const LIST_MAX = 100;
 
@@ -311,7 +311,9 @@ export async function ownerDashboard(request, env, origin) {
     live = {
       online: presence.online === true,
       until: presence.until,
-      waiting: presence.online ? await waitingList(env, 20) : [],
+      // Whole transcripts, because the owner is joining the conversation rather
+      // than answering one question: they need to read what was said before.
+      sessions: presence.online || input.liveAnyway === true ? await openSessions(env, 8) : [],
     };
   }
 

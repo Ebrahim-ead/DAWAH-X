@@ -25,7 +25,7 @@ import { moderateComments } from './comments.mjs';
 import { reviewQuestions } from './questions.mjs';
 import { reviewWritings } from './submit-writing.mjs';
 import { reviewOwnArticles } from './own-articles.mjs';
-import { setPresence, removeLivePresence, answerLive, waitingList, presenceState } from './live-ask.mjs';
+import { setPresence, removeLivePresence, answerLive, openSessions, presenceState, closeLiveAsk as closeSession } from './live-ask.mjs';
 
 // The kinds the console can name in one batch and the route each one belongs to.
 const KINDS = {
@@ -282,16 +282,17 @@ export async function ownerActions(request, env, origin) {
     return json(one, one.ok ? 200 : 400, origin);
   }
 
-  // --- «টিমকে সরাসরি জিজ্ঞাসা» ------------------------------------------------
-  // The owner's console is the other half of `live-ask.mjs`. Three small actions,
-  // all inside the one password check and the one limiter token this route already
-  // paid for:
+  // --- «টিমের সাথে কথা বলুন» -------------------------------------------------
+  // The owner's console is the other half of `live-ask.mjs`. A conversation is a list
+  // of turns, so the console needs to read the whole of one, write into it, and end it:
   //
-  //   · `live-presence` — the toggle. Only «on» writes a heartbeat; «off» deletes
-  //     the key, so a visitor never sees the offer while nobody is watching.
-  //   · `live-list`     — the questions still waiting, newest first.
-  //   · `live-answer`   — the words that land in the visitor's chat. The reply to
-  //     the visitor is labelled as the team's answer; this route cannot change that.
+  //   · `live-presence` — the toggle. Only «on» writes a heartbeat; «off» deletes the
+  //     key, so a visitor never sees the offer while nobody is watching.
+  //   · `live-list`     — open conversations with their transcripts, newest first.
+  //   · `live-say`      — one team turn. It lands in that visitor's chat labelled
+  //     «টিমের লেখা উত্তর»; this route cannot make it look like an AI answer.
+  //   · `live-close`    — the owner ends a conversation (the visitor can too, and
+  //     fifteen minutes of silence ends it by itself).
   if (input.action === 'live-presence') {
     const on = input.on !== false;
     const ok = on ? await setPresence(env, true) : await removeLivePresence(env);
@@ -302,16 +303,23 @@ export async function ownerActions(request, env, origin) {
 
   if (input.action === 'live-list') {
     const presence = await presenceState(env);
-    const waiting = presence.online ? await waitingList(env, 20) : [];
+    const sessions = presence.online || input.anyway === true ? await openSessions(env, 10) : [];
     // A missing binding is an empty list with `online:false`, never a 503: the
-    // console then says «এখন কেউ অপেক্ষা করছে না», which is true.
-    return json({ ok: true, online: presence.online, waiting }, 200, origin);
+    // console then says «এখন কেউ কথা বলছে না», which is true.
+    return json({ ok: true, online: presence.online, sessions }, 200, origin);
   }
 
-  if (input.action === 'live-answer') {
+  if (input.action === 'live-say') {
     const written = await answerLive(env, input.token, input.answer);
-    if (written.error) return json({ error: written.error }, written.error === 'expired' ? 410 : written.error === 'invalid' ? 400 : 503, origin);
-    await log('live', 0, 'answer', String(written.question || '').slice(0, 90));
+    if (written.error) return json({ error: written.error }, written.error === 'expired' || written.error === 'closed' ? 410 : written.error === 'invalid' ? 400 : written.error === 'too_large' ? 413 : 503, origin);
+    await log('live', 0, 'say', String(input.answer || '').slice(0, 90));
+    return json({ ok: true, at: written.at }, 200, origin);
+  }
+
+  if (input.action === 'live-close') {
+    const closed = await closeSession(env, input.token);
+    if (closed.error) return json(closed, 400, origin);
+    await log('live', 0, 'close', '');
     return json({ ok: true }, 200, origin);
   }
 
