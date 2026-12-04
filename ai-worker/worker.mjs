@@ -14,6 +14,8 @@ import {publicNewVideos} from './new-videos.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
 import {searchScripture,articleCandidate,topics,score,near,fold as foldForSearch} from './topic-search.mjs';
+import {siteSearch,siteArticle} from './site-search.mjs';
+import {localizeWords} from './query-words.mjs';
 // Cloudflare Worker: the browser sends article IDs, never source text or credentials.
 const SITE = 'https://ebrahim-ead.github.io/DAWAH-X/';
 const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
@@ -377,6 +379,27 @@ async function references(ids,query,mirrors) {
   }).filter(Boolean);
   return {items,failed:items.length!==keys.length||results.some(result=>result.status==='rejected')};
 }
+// The browser's index only covers the articles it was given ids for. This
+// searches the site's whole published corpus on the server and reloads each
+// candidate from texts/, so an answer that exists anywhere on the site is
+// found even when the tab never sent its key. Still candidate evidence only.
+async function siteArticleRefs(query,mirrors){
+ // Banglish, English and Arabic/Urdu/Hindi words are mapped to the spelling the
+ // site publishes before searching. The model still reads the visitor's own
+ // words; this only decides which articles are looked at.
+ const found=await siteSearch(localizeWords(query),mirrors,{limit:4});
+ const items=[];let failed=found.failed;
+ for(const hit of found.items){
+  try{
+   const record=await siteArticle(hit.key,mirrors);
+   if(!record)continue;
+   const section=plain(record.html).split(/\n\s*(?:প্রশ্নকারী\s*:|প্রসঙ্গসমূহ\s*»)/u)[0].trim();
+   const quote=/^উত্তর\s*[:：]/u.test(section)&&section.length<=2200?section:null;
+   items.push({key:hit.key,title:(record.title||hit.title).slice(0,250),...(record.mirrored?{snapshot:SITE_SNAPSHOT}:{}),text:excerpt(record.html,query),quote});
+  }catch(_){failed=true}
+ }
+ return {items,failed,limited:found.limited===true,correction:found.correction||null};
+}
 // Parse the published data as JSON only, never execute a remote script. The
 // resulting evidence describes the inventory, not the books' contents.
 async function bookCatalog(mirrors){
@@ -654,12 +677,15 @@ export default {
    // Infer site pages on the trusted server as well, so older clients and
    // follow-up questions can find newer sections. Keep the fixed four-page cap.
    const selectedPages=body.allSources===true?[...new Set([...sitePageMatches(query),...pages])].slice(0,4):pages;
-   const siteRefs=sourceFilter==='all'?await sitePages(selectedPages,query,mirrors):{items:[],failed:false},articleRefs=sourceFilter==='all'?await references(body.ids,query,mirrors):{items:[],failed:false};
+   // Whole-site article search for source-shaped questions: the browser's ids
+   // are only a starting point, never the limit of what the site contains.
+   const wantSiteArticles=body.allSources===true&&sourceFilter==='all';
+   const siteRefs=sourceFilter==='all'?await sitePages(selectedPages,query,mirrors):{items:[],failed:false},articleRefs=sourceFilter==='all'?await references(body.ids,query,mirrors):{items:[],failed:false},corpusRefs=wantSiteArticles?await siteArticleRefs(query,mirrors):{items:[],failed:false};
    let record=null,directFailed=false;
    if(ref&&sourceFilter!=='all'&&((sourceFilter==='hadith'&&ref.kind!=='hadith')||(sourceFilter==='quran'&&!['quran','surah'].includes(ref.kind))))return reply({answer:'নির্বাচিত উৎসের সঙ্গে নির্দিষ্ট পাঠটি মেলে না। উৎস পরিবর্তন করে আবার চেষ্টা করুন।',sources:[],grounded:false},200,origin,allowed);
    if(ref){try{record=await lookupScripture(ref,mirrors)}catch(error){if(body.allSources!==true)throw error;directFailed=true}}
-   const failures=[...(scriptureRefs.failedSources||[]),...(body.siteSearchFailed===true?['site_search']:[]),...(siteRefs.failed?['site_pages']:[]),...(articleRefs.failed?['articles']:[]),...(directFailed?['direct_lookup']:[])];
-   const partial=scriptureRefs.failed||siteRefs.failed||articleRefs.failed||body.siteSearchFailed===true||directFailed;
+   const failures=[...(scriptureRefs.failedSources||[]),...(body.siteSearchFailed===true?['site_search']:[]),...(siteRefs.failed?['site_pages']:[]),...(articleRefs.failed?['articles']:[]),...(corpusRefs.failed?['corpus']:[]),...(directFailed?['direct_lookup']:[])];
+   const partial=scriptureRefs.failed||siteRefs.failed||articleRefs.failed||corpusRefs.failed||body.siteSearchFailed===true||directFailed;
    if(partial)console.warn('assistant-search-failed',failures.join(','));
    const catalogRef=siteRefs.items.find(x=>x.path==='islamic-books.html'),catalogAnswer=body.allSources===true?directBookInventory(body.message.trim(),catalogRef):null;
    if(catalogAnswer)return reply({answer:catalogAnswer,sources:[referenceInfo(catalogRef,1)],grounded:true,mode:'grounded',partial,search_limited:true,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{})},200,origin,allowed);
@@ -671,8 +697,14 @@ export default {
    // relationship and proximity to every other required topic.
    const queryWords=new Set(fold(normalizeRoman(query)).match(/[\p{L}\p{M}\p{N}]+/gu)||[]);
    const correction=body.searchCorrection&&queryWords.has(fold(body.searchCorrection.from))?body.searchCorrection:null;
-   const candidates=(body.allSources===true||body.scriptureSearch===true)?articleRefs.items.filter(x=>articleCandidate(x.text,terms,correction,x.title)):articleRefs.items;
+   // Browser-selected articles keep their existing filter. Whole-site hits were
+   // already scored against the question, so they are added after a dedupe; the
+   // model still receives the full question and can ignore any of them.
+   const selected=(body.allSources===true||body.scriptureSearch===true)?articleRefs.items.filter(x=>articleCandidate(x.text,terms,correction,x.title)):articleRefs.items;
+   const candidates=[...selected,...corpusRefs.items.filter(x=>!selected.some(y=>y.key===x.key))];
    const excluded=candidates.some(x=>AUTO_EVIDENCE_EXCLUDED.has(x.key));
+   // A page count is not a verdict on the question; keep the caveat visible.
+   if(corpusRefs.limited)limited=true;
    const articles=candidates.filter(x=>!AUTO_EVIDENCE_EXCLUDED.has(x.key));if(excluded)limited=true;
    const same=(a,b)=>a.type===b.type&&(a.type==='quran'?a.surah===b.surah&&a.verse===b.verse:a.type==='hadith'?a.book===b.book&&a.hadith===b.hadith:false);
    const refs=[...(direct?[direct]:[]),...scriptureRefs.items.filter(r=>(sourceFilter==='all'||r.type===sourceFilter)&&(!direct||!same(r,direct))),...siteRefs.items,...articles];
@@ -742,10 +774,16 @@ export default {
    // not to cite a retrieved item, and no match never proves non-existence.
    const sourceCoverage=body.allSources===true?{
     quran:sourceFilter==='hadith'?'skipped':foundQuran?'matched':failures.includes('quran')?'failed':scriptureRefs.skipped?'skipped':'no_match',
-    hadith:sourceFilter==='quran'?'skipped':foundHadith?'matched':failures.includes('hadith')?'failed':scriptureRefs.skipped?'skipped':'no_match'
+    hadith:sourceFilter==='quran'?'skipped':foundHadith?'matched':failures.includes('hadith')?'failed':scriptureRefs.skipped?'skipped':'no_match',
+    // Overall coverage follows what the visitor asked: any source may answer, so
+    // a site article that addresses the question is a real match even when the
+    // Quran and hadith indexes hold nothing for the same wording.
+    overall:articles.length>0||siteRefs.items.length>0||foundQuran||foundHadith?'matched':partial&&failures.length>0?'failed':'no_match'
    }:null;
    const cited=[...new Set(marks)].map(n=>referenceInfo(refs[n-1],n));
-   return reply({answer:answer+(camelUrine(query)?'\n\n'+CAMEL_URINE_WARNING:''),sources:cited,grounded:true,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(sourceCoverage?{source_coverage:sourceCoverage}:{}),...(limited?{search_limited:true}:{}),...(result.incomplete?{incomplete:true}:{})},200,origin,allowed);
+   // A spelling the server had to correct is disclosed, never silent.
+   const spellingCorrection=corpusRefs.correction&&body.searchCorrection?.to!==corpusRefs.correction.to?corpusRefs.correction:null;
+   return reply({answer:answer+(camelUrine(query)?'\n\n'+CAMEL_URINE_WARNING:''),sources:cited,...(spellingCorrection?{searchCorrection:spellingCorrection}:{}),grounded:true,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(sourceCoverage?{source_coverage:sourceCoverage}:{}),...(limited?{search_limited:true}:{}),...(result.incomplete?{incomplete:true}:{})},200,origin,allowed);
   } catch (_) { return reply({error:'Assistant unavailable',error_code:'processing_failed'},502,origin,allowed); }
  }
 };
