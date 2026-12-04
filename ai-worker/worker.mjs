@@ -381,12 +381,15 @@ async function bookCatalog(mirrors){
  for(const group of groups){
   if(!group||typeof group.id!=='string'||!/^[a-z0-9-]{1,80}$/.test(group.id)||seen.has(group.id)||typeof group.name!=='string'||!group.name.trim()||group.name.length>160||!Array.isArray(group.items)||!group.items.length||group.items.length>400)throw Error('Invalid book catalogue');
   if(group.reader!=='pdf'&&group.reader!=='drive')throw Error('Invalid book collection');
-  seen.add(group.id);total+=group.items.length;if(total>1200)throw Error('Book catalogue too large');
+  seen.add(group.id);total+=group.items.length;if(total>1600)throw Error('Book catalogue too large');
   const names=group.items.map(item=>{
    if(!item||typeof item.name!=='string'||!item.name.trim()||item.name.length>180)throw Error('Invalid book volume');
    if(group.reader==='pdf'){
     if(typeof item.pdf!=='string')throw Error('Invalid book volume');let pdf;try{pdf=new URL(item.pdf)}catch(_){throw Error('Invalid book PDF')}
-    if(pdf.origin!=='https://book.tauhiderdak.com'||!/^\/wp-content\/uploads\/.+\.pdf$/i.test(pdf.pathname)||pdf.search||pdf.hash)throw Error('Invalid book PDF');
+    // দুই অনুমোদিত PDF-উৎস: তাওহীদ লাইব্রেরী ও ইসলামহাউস — অন্য কোথাও থেকে নয়
+    if(pdf.origin==='https://book.tauhiderdak.com'){if(!/^\/wp-content\/uploads\/.+\.pdf$/i.test(pdf.pathname)||pdf.search||pdf.hash)throw Error('Invalid book PDF');}
+    else if(pdf.origin==='https://d1.islamhouse.com'){if(!/^\/data\/.*\.pdf$/i.test(pdf.pathname)||pdf.search||pdf.hash)throw Error('Invalid book PDF');}
+    else throw Error('Invalid book PDF');
    }else{
     // islamicboisomahar.in-এর বই: হয় Drive ফাইলের আইডি, হয় ওই সাইটের নিজের পাতা।
     if(item.drive!==undefined){if(typeof item.drive!=='string'||!/^[A-Za-z0-9_-]{20,}$/.test(item.drive))throw Error('Invalid book volume');fromDrive++;}
@@ -401,9 +404,11 @@ async function bookCatalog(mirrors){
  // ছোট করা হয় (কোনো নাম বাদ দেওয়া হয় না) — বানানো নামও নেই।
  const HEADER='ইসলামিক বই বিভাগে '+groups.length+'টি সংগ্রহ ও '+total+'টি উৎসে তালিকাভুক্ত খণ্ড বা ফাইল আছে। '+fromDrive+'টি বই ইসলামিক বই সমাহারের Google Drive ফাইলে, বাকিগুলো সাইটের নিজের PDF পাঠকে অনলাইনে লোড হয়; কোনো ফাইল DAWAH X-এ কপি করা হয়নি। এই তালিকা বইয়ের ভেতরের পাঠ নয়; পূর্ণতা বা সব খণ্ডের প্রমাণ নয়। আলাদা সংস্করণ আলাদা রাখা হয়েছে।';
  const FOOTER='(নামগুলো সংক্ষিপ্ত; পূর্ণ নাম ও ডাউনলোডের ঠিকানা islamic-books.html-এ)';
- const budget=30000-HEADER.length-2;
+ const budget=34000-HEADER.length-2;
  const render=(list,cut)=>list.map(g=>g.name+' — '+g.names.length+'টি ফাইল: '+g.names.map(n=>cut&&n.length>cut?n.slice(0,cut)+'…':n).join(' | ')).join('\n');
  let rendered=render(lines,0);
+ // সংগ্রহ বেড়েছে (৯১১টি), তাই প্রমাণের সীমা কিছুটা বাড়ানো হয়েছে; নাম কাটার ধাপ আগের মতোই —
+ // কোনো বইয়ের নাম বাদ যায় না, শুধু প্রয়োজনে ছোট হয়
  for(const cut of [120,80,60,42,30]){if(rendered.length<=budget)break;rendered=render(lines,cut);}
  if(rendered.length>budget)throw Error('Book catalogue too large');
  rendered=rendered+ (rendered===render(lines,0)?'':'\n'+FOOTER);

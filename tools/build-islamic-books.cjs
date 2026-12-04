@@ -70,6 +70,40 @@ const driveGroups=SITES.map(site=>{
   counts:{items:items.length,drive:driveIds.length,uniqueDrive:new Set(driveIds).size,blog:items.length-driveIds.length},items};
 });
 
+/* ---------- ২খ. ইসলামহাউস (islamhouse.com) — PDF সরাসরি, নিজের পাঠকে পড়া যায় ---------- */
+// উৎসের TSV: প্রকাশক ⇥ শিরোনাম ⇥ বইয়ের লেখকেরা ⇥ এই লেখকের ভূমিকা ⇥ PDF ⇥ উৎস-পাতা
+// ভূমিকা আলাদা রাখা হয় (লেখা/অনুবাদ/সম্পাদনা); islamhouse-এর সার্ভার CORS ও Range দেয়,
+// তাই সাইটের নিজের PDF.js পাঠকই সেখান থেকে পড়ে — কিছু এখানে কপি হয় না।
+const IH_DIR=path.join(ROOT,'books-source/islamhouse');
+const IH_PDF=/^https:\/\/d1\.islamhouse\.com\/data\/[^"'\s]+\.pdf$/i;
+const IH_SOURCE=/^https:\/\/islamhouse\.com\/bn\/books\/\d+\/$/;
+const IH_SITES=[
+ {file:'mohammad-manzure-elahi',id:'ihmanzure',prefix:'me',name:'ড. মোহাম্মদ মানজুরে ইলাহী',kind:'আকীদা ও ফিকহ',source:'https://islamhouse.com/bn/author/60077/books/bn/1',total:46}
+];
+const ROLE_LABEL={author:'লেখা',translator:'অনুবাদ',reviewer:'সম্পাদনা'};
+const islamhouseGroups=IH_SITES.map(site=>{
+ const file=path.join(IH_DIR,site.file+'.tsv');
+ if(!fs.existsSync(file))throw Error('Missing islamhouse source file '+site.file+'.tsv');
+ const rows=fs.readFileSync(file,'utf8').split('\n').filter(line=>line.trim()!==''&&line.includes('\t'));
+ if(rows.length!==site.total)throw Error('islamhouse/'+site.file+' expected '+site.total+' rows, got '+rows.length);
+ const ids=new Set();
+ const items=rows.map((row,i)=>{
+  const cells=row.split('\t');
+  if(cells.length!==6)throw Error('Bad islamhouse row in '+site.file+': '+row);
+  const [imprint,title,writer,role,pdf,source]=cells;
+  if(!title||!role||!IH_PDF.test(pdf)||!IH_SOURCE.test(source))throw Error('Invalid islamhouse row in '+site.file+': '+row);
+  if(!ROLE_LABEL[role])throw Error('Unknown role '+role+' in '+site.file);
+  const id=site.prefix+i;
+  if(ids.has(id))throw Error('Repeated id '+id);ids.add(id);
+  const out={id,name:title,writer,role,roleLabel:ROLE_LABEL[role],pdf,download:pdf,page:source};
+  if(imprint)out.imprint=imprint;
+  return out;
+ });
+ return {id:site.id,name:site.name,kind:site.kind,source:site.source,lang:'bn',reader:'pdf',host:'islamhouse',
+  counts:{items:items.length,author:items.filter(x=>x.role==='author').length,translator:items.filter(x=>x.role==='translator').length,reviewer:items.filter(x=>x.role==='reviewer').length},
+  items};
+});
+
 /* ---------- ৩. তাওহীদ সংগ্রহ ---------- */
 const tauhidGroups=tauhid.categories.map(group=>{
  if(!names[group.id]||group.items.length!==group.expected)throw Error('Unexpected category '+group.id);
@@ -82,7 +116,7 @@ const tauhidGroups=tauhid.categories.map(group=>{
   })}
 });
 
-const catalog=tauhidGroups.concat(driveGroups);
+const catalog=tauhidGroups.concat(driveGroups,islamhouseGroups);
 const totals=catalog.reduce((sum,group)=>({groups:sum.groups+1,items:sum.items+group.items.length,drive:sum.drive+group.items.filter(x=>x.drive).length}),{groups:0,items:0,drive:0});
 const BENGALI_NUMBERS='০১২৩৪৫৬৭৮৯';
 const bn=value=>String(value).replace(/\d/g,d=>BENGALI_NUMBERS[Number(d)]);

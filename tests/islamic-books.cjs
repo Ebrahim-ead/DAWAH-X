@@ -1,12 +1,12 @@
 'use strict';
-// ইসলামিক বই: দুই উৎস — তাওহীদ লাইব্রেরীর ১০২টি ফ্লিপবুক PDF + ইসলামিক বই সমাহারের ১৫টি
-// ক্যাটাগরি পাতার সব বই। উৎসের ফাইল (books-source/islamicboisomahar/*.tsv) না বদলে ক্যাটালগ
-// বদলালে এই পরীক্ষা ব্যর্থ হবে।
+// ইসলামিক বই: তিন উৎস — তাওহীদ লাইব্রেরীর ১০২টি ফ্লিপবুক PDF + ইসলামিক বই সমাহারের ১৫টি
+// ক্যাটাগরি পাতার সব বই + ইসলামহাউসের লেখক-তালিকা (লেখা/অনুবাদ/সম্পাদনা আলাদা)। উৎসের ফাইল
+// (books-source/**/*.tsv) না বদলে ক্যাটালগ বদলালে এই পরীক্ষা ব্যর্থ হবে।
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=JSON.parse(fs.readFileSync('tools/islamic-books-source.json','utf8'));assert.deepEqual(source.errors,[]);
 const context={window:{}};vm.runInNewContext(fs.readFileSync('islamic-books-catalog.js','utf8'),context);
 const groups=JSON.parse(JSON.stringify(context.window.ISLAMIC_BOOKS));
-const tauhid=groups.filter(g=>g.reader==='pdf'),drive=groups.filter(g=>g.reader==='drive');
+const tauhid=groups.filter(g=>g.reader==='pdf'&&g.host!=='islamhouse'),drive=groups.filter(g=>g.reader==='drive'),islamhouse=groups.filter(g=>g.host==='islamhouse');
 
 /* ---- ১. তাওহীদ লাইব্রেরী: আগের মতোই হুবহু ---- */
 assert.equal(tauhid.length,10);const ids=new Set();
@@ -42,8 +42,8 @@ const repeats=driveIds.filter((id,i)=>driveIds.indexOf(id)!==i).length;
 assert.equal(new Set(driveIds).size,753-repeats);
 const duplicated=drive.flatMap(g=>g.items).filter(it=>it.drive==='1-9bVfTuLMdTOkNXwlukJi1RPRIh2HEV8');
 assert.equal(duplicated.length,2,'একই Drive ফাইলের দুই শিরোনাম দুটোই থাকতে হবে');
-assert.equal(new Set(groups.flatMap(g=>g.items.map(i=>i.id))).size,865);
-assert.equal(groups.reduce((n,g)=>n+g.items.length,0),865);
+assert.equal(new Set(groups.flatMap(g=>g.items.map(i=>i.id))).size,911);
+assert.equal(groups.reduce((n,g)=>n+g.items.length,0),911);
 /* প্রতিটি বইয়ের ডাউনলোড আর পড়ার পথ থাকতেই হবে */
 for(const group of groups)for(const item of group.items){
  assert(item.id&&item.name,'item needs id and name');
@@ -51,6 +51,36 @@ for(const group of groups)for(const item of group.items){
  else if(item.drive){assert(!item.download,'download URL is derived from the Drive id');}
  else {assert.match(item.link,/^https:\/\/(www\.)?islamicboisomahar\.(in|blogspot\.com)\//);assert(!item.drive);}
 }
+
+/* ---- ২গ. ইসলামহাউস: ভূমিকা-সহ তালিকা, সব বইয়ের PDF ---- */
+const IH_SITES=[['ihmanzure','mohammad-manzure-elahi',46,'https://islamhouse.com/bn/author/60077/books/bn/1']];
+assert.equal(islamhouse.length,IH_SITES.length);
+let ihRows=0;
+const roleTotals={};
+for(const [id,slug,count,source] of IH_SITES){
+ const group=islamhouse.find(g=>g.id===id);assert(group,'missing islamhouse collection '+id);
+ assert.equal(group.source,source);assert.equal(group.reader,'pdf');assert.equal(group.lang,'bn');
+ const lines=fs.readFileSync('books-source/islamhouse/'+slug+'.tsv','utf8').split('\n').filter(l=>l.trim());
+ assert.equal(lines.length,count);assert.equal(group.items.length,count);
+ assert.deepEqual(group.counts,{items:count,author:group.items.filter(x=>x.role==='author').length,translator:group.items.filter(x=>x.role==='translator').length,reviewer:group.items.filter(x=>x.role==='reviewer').length});
+ lines.forEach((line,i)=>{
+  ihRows++;
+  const [imprint,title,writer,role,pdf,page]=line.split('\t');
+  const item=group.items[i];
+  // শিরোনাম/লেখক উৎসের মতোই, ভূমিকা আলাদা করে দেখা যায়
+  assert.equal(item.name,title);assert.equal(item.writer,writer);assert.equal(item.role,role);
+  assert.equal(item.imprint||'',imprint);
+  assert.equal(item.pdf,pdf);assert.equal(item.download,pdf);assert.equal(item.page,page);
+  assert.match(pdf,/^https:\/\/d1\.islamhouse\.com\/data\/.+\.pdf$/i);
+  assert.match(page,/^https:\/\/islamhouse\.com\/bn\/books\/\d+\/$/);
+  assert(['লেখা','অনুবাদ','সম্পাদনা'].includes(item.roleLabel));
+  roleTotals[role]=(roleTotals[role]||0)+1;
+ });
+}
+assert.equal(ihRows,46);
+assert.deepEqual(roleTotals,{author:17,translator:5,reviewer:24});
+/* কেউ যেন সব বইকে «তাঁর লেখা» বলে না ফেলে — ভূমিকা-ভেদ সত্যিই আলাদা */
+assert(islamhouse[0].items.some(x=>x.roleLabel==='অনুবাদ')&&islamhouse[0].items.some(x=>x.roleLabel==='সম্পাদনা'));
 
 /* ---- ৩. পাতা ও স্ক্রিপ্ট ---- */
 const html=fs.readFileSync('islamic-books.html','utf8'),js=fs.readFileSync('islamic-books.js','utf8'),read=fs.readFileSync('islamic-book-read.html','utf8');
@@ -63,4 +93,5 @@ assert.match(js,/location\.hash\.slice\(1\)/);assert.match(js,/location\.replace
 for(const file of ['islamic-book-collection.html','islamic-book-read.html']){const page=fs.readFileSync(file,'utf8');assert.match(page,/name="robots" content="noindex,follow"/);assert.match(page,/islamic-books-catalog\.js/);assert.match(page,/islamic-books\.js/);}
 assert.match(html,/islamic-book-collection\.html\?collection=/);
 const collection=fs.readFileSync('islamic-book-collection.html','utf8');assert.match(collection,/id="collection-reader-mode"/);
-console.log('Islamic books: 10 Tauhid flipbook series (102 volumes) + '+SITES.length+' islamicboisomahar.in collections ('+rows+' books, '+driveIds.length+' Drive files, '+repeats+' duplicate Drive id kept), download and read paths verified');
+assert.match(js,/host==='islamhouse'/);assert.match(js,/islamhouse\.com\) থেকে লোড হয়/);
+console.log('Islamic books: 10 Tauhid flipbook series (102 volumes) + '+SITES.length+' islamicboisomahar.in collections ('+rows+' books, '+driveIds.length+' Drive files, '+repeats+' duplicate Drive id kept) + '+islamhouse.length+' islamhouse author list ('+ihRows+' books, roles author/translator/reviewer kept apart), download and read paths verified');
