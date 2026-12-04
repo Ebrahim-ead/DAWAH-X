@@ -115,11 +115,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
       if (page < upto) await sleep(700);   // উৎসের সার্ভারে ভদ্রভাবে
     }
     process.stdout.write(`\r${size}/পাতা · আনা ${itemsById.size}/${feedTotal || '?'}`);
-    if (pageLimit === 0 && donePages >= lastPage) {
-      /* সব পাতা দেখা হয়েছে — আরেক আকার দেখা লাগে না */
-      const again = await get(`${API}/get-author-items/${authorId}/books/bn/bn/1/${size}/json`);
-      if ((again.data || []).length === (data.data || []).length) break;
-    }
+    if (feedTotal && itemsById.size >= feedTotal) break;   // পুরো তালিকা পেয়ে গেছি
     await sleep(700);
   }
 
@@ -156,6 +152,12 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   const htmlOnly = htmlIds.filter(id => !itemsById.has(id));
 
   let fetched = 0, noPdf = 0, duplicates = 0;
+  /* সততা: খালি তালিকা নয় — আর উৎসের গোনা সংখ্যাকে গেট বানানো হয় না, কারণ ৫৯
+     সংখ্যাটাই ভুল (লেখকের নিজের বই-ব্লকে ৪৬টিই আছে, বাকিটা অন্য লেখকের)।
+     সংখ্যা-অমিল হলে মুখ খুলে জানানো হয়, কিছুই গোপন করা হয় না। */
+  const books = [...itemsById.values()].filter(x => x.type === 'books');
+  if (!books.length) throw new Error('বই-তালিকা খালি — কিছুই লেখা হলো না');
+  const claimMismatch = feedTotal && books.length !== feedTotal ? `${feedTotal} → ${books.length}` : '';
   const lines = Array.from(rows.values()).map(cells => cells.join('\t')).join('\n') + '\n';
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   // পুরোনো তালিকা থাকলে হারায় না: আগের সারি রেখে নতুনগুলো যোগ হয়, পরে ক্রম সাজানো হয়
@@ -187,6 +189,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     previousApiTotal: previous.apiTotal || null,
     // উৎসের সংখ্যা কমে গেলে (আইটেম সরানো/একত্র করা) সেটি স্পষ্ট দেখা যাবে
     totalChanged: previous.apiTotal && previous.apiTotal !== feedTotal ? `${previous.apiTotal} → ${feedTotal}` : '',
+    claimMismatch,
     updated: new Date().toISOString(),
   };
   fs.writeFileSync(META, JSON.stringify(meta, null, 2) + '\n');
@@ -195,6 +198,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   console.log('  পাতা-প্রতি: ' + pageReport.map(r => `${r.feed[0]}${r.size}p${r.page}=${r.items}`).join(' '));
   console.log(`  আলাদা বই-আইটেম ${books.length} · সব ধরনের আইটেম ${viaAll} · PDF-সহ সারি ${merged.size}`);
   if (htmlIds.length) console.log(`  HTML বই-পাতায় ${htmlIds.length} আইডি · তার মধ্যে API-তে ছিল না ${htmlOnly.length} (${htmlOnly.slice(0, 6).join(', ') || '—'})`);
+  if (claimMismatch) console.log(`  ⚠ উৎসের গোনা সংখ্যা ${feedTotal}, বাস্তবে পাওয়া গেল ${books.length} — সাইটে ${books.length}টিই যোগ হবে`);
   if (meta[String(authorId)].totalChanged) console.log('  ⚠ উৎসের বই-সংখ্যা বদলেছে: ' + meta[String(authorId)].totalChanged);
   console.log('  ভূমিকা: ' + Object.entries(roleCounts).map(([k, n]) => k + ' ' + n).join(' · '));
 })().catch(e => { console.error(e.message || e); process.exit(1); });
