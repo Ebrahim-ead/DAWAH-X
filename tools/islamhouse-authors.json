@@ -17,8 +17,22 @@
     "duplicateFiles": 1,
     "repeatedTitles": [],
     "totalOnDisk": 46,
+    "pageReport": [
+      {
+        "page": 1,
+        "items": 40,
+        "total": 59,
+        "pages": 2
+      },
+      {
+        "page": 2,
+        "items": 7,
+        "total": 59,
+        "pages": 2
+      }
+    ],
     "previousApiTotal": 59,
     "totalChanged": "",
-    "updated": "2026-12-04T08:47:21.674Z"
+    "updated": "2026-12-04T08:48:14.574Z"
   }
 }
