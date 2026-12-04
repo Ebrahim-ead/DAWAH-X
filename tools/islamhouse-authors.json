@@ -4,7 +4,7 @@
     "slug": "mohammad-manzure-elahi",
     "file": "books-source/islamhouse/mohammad-manzure-elahi.tsv",
     "apiTotal": 59,
-    "pagesRead": 2,
+    "pagesRead": 3,
     "fetched": 47,
     "withPdf": 46,
     "withoutPdf": 0,
@@ -20,19 +20,25 @@
     "pageReport": [
       {
         "page": 1,
-        "items": 40,
+        "items": 18,
         "total": 59,
-        "pages": 2
+        "pages": 3
       },
       {
         "page": 2,
+        "items": 22,
+        "total": 59,
+        "pages": 3
+      },
+      {
+        "page": 3,
         "items": 7,
         "total": 59,
-        "pages": 2
+        "pages": 3
       }
     ],
     "previousApiTotal": 59,
     "totalChanged": "",
-    "updated": "2026-12-04T08:48:14.574Z"
+    "updated": "2026-12-04T08:50:59.577Z"
   }
 }
