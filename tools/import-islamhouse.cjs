@@ -91,17 +91,6 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
      একত্র করা হয়। মাপকাঠি একটি: prepared_by-তে এই লেখকের ভূমিকা আছে কি না। */
   const pageReport = [];
   const itemsById = new Map();
-  const absorb = (data, feed, size, page) => {
-    const list = data.data || [];
-    for (const item of list) if (item.type === 'books') itemsById.set(item.id, item);
-    pageReport.push({
-      feed, size, page, items: list.length, ids: list.map(x => x.id),
-      total: Number(data.links && data.links.total_items) || null,
-      pages: Number(data.links && data.links.pages_number) || null,
-    });
-    return Number(data.links && data.links.pages_number) || 1;
-  };
-
   /* বই-তালিকা এক আকারে অসম্পূর্ণ আসে, তাই আকার বদলে কয়েকবার পুরো তালিকা পড়া হয়;
      যে সেট সবচেয়ে বেশি বই দেয় সেটিই রাখা হয় (পরে যে-কোনো আকারে পাওয়া আইটেম তার
      সঙ্গে যোগ হয়, তাই কিছু হারায় না)। */
