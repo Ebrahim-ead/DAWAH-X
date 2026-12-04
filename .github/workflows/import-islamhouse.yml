@@ -24,7 +24,7 @@ on:
         default: ''
   push:
     branches: ['arena/**']
-    paths: ['tools/import-islamhouse.cjs', '.github/workflows/import-islamhouse.yml']
+    paths: ['tools/import-islamhouse.cjs', 'tools/islamhouse-catalog-probe.cjs', 'tools/import-islamhouse-catalog.cjs', '.github/workflows/import-islamhouse.yml']
 permissions:
   contents: write
 concurrency:
@@ -41,6 +41,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Probe the Bengali book catalogue (authors and their book counts)
+        env:
+          MODE: ${{ inputs.author_id || 'probe' }}
+          PAGES: ${{ inputs.pages }}
+        run: |
+          if [ "$MODE" = "probe" ]; then
+            node tools/islamhouse-catalog-probe.cjs
+            tail -c 400 tools/islamhouse-catalog-authors.json || true
+          else
+            echo "একক লেখক — স্ক্যান বাদ"
+          fi
       - name: Read the author's book list
         env:
           AUTHOR_ID: ${{ inputs.author_id || '60077' }}
@@ -55,7 +66,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add books-source/islamhouse tools/islamhouse-authors.json
+          git add books-source/islamhouse tools/islamhouse-authors.json tools/islamhouse-catalog-authors.json
           if git diff --cached --quiet; then
             echo "নতুন কিছু নেই"
             exit 0
