@@ -3,6 +3,10 @@ import {SITE_PAGES, SITE_MAP, GATEWAY_NOTE, SECTION_WHAT, DYNAMIC_PAGES} from '.
 import {ownWriting,ownWritingArchive} from './own-writing.mjs';
 import {publicOwnArticles, publicOwnArticle, reviewOwnArticles} from './own-articles.mjs';
 import {queueUnanswered} from './unanswered.mjs';
+// The live path: a person in admin.html answers the question the assistant could
+// not, and the answer lands in that visitor's own chat. The transport is polling
+// (see the module) and the answer is always labelled as the team's, never as AI.
+import {liveAsk,presenceState} from './live-ask.mjs';
 import {comments,moderateComments} from './comments.mjs';
 import {submitWriting,reviewWritings} from './submit-writing.mjs';
 import {questions,reviewQuestions} from './questions.mjs';
@@ -644,11 +648,22 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync'];
+const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync','questions/live'];
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-01-owner-supply';
+const BUILD = '2026-12-01-live-answer';
+
+// Whether the offer «টিমকে জিজ্ঞাসা করুন» may be shown at all. Returns undefined
+// when the owner is offline, so the reply body carries no `live` key and today's
+// shape stays byte-for-byte the same. Never throws: presence is an offer, not an
+// answer, and a missing KV binding must not change what the visitor is told.
+async function liveOffer(env){
+ try{
+  const presence=await presenceState(env);
+  return presence.online===true?{poll_ms:10000,wait_ms:120000}:undefined;
+ }catch(_){return undefined}
+}
 
 const TOPIC_FALLBACK=[
  {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
@@ -710,6 +725,11 @@ export default {
   // need no AI binding, only their D1 database, so they are routed before the
   // assistant's own configuration checks.
   if(path==='/comments')return comments(request,env,origin);
+  // «টিমকে সরাসরি জিজ্ঞাসা»: the visitor opens a live question and polls for the
+  // answer. It needs no AI binding, so it is routed before the assistant's own
+  // configuration checks, and the poll allowance keeps twelve reads a minute
+  // from being throttled as twelve questions.
+  if(path==='/questions/live')return liveAsk(request,env,origin);
   if(path==='/questions')return questions(request,env,origin);
   // Videos the owner adds from the console by pasting a link. The public list
   // needs no secret; the add/delete route does.
@@ -898,7 +918,7 @@ export default {
    const mayLog=!excluded&&body.unansweredLogging===true&&body.lookupComplete===true&&body.allSources===true&&sourceFilter==='all'&&!partial&&!isFollowUp(body.message.trim());
    if(!refs.length&&partial&&body.allSources!==true)throw Error('Sources unavailable');
    if(!refs.length&&partial)return reply({answer:'প্রাসঙ্গিক উৎস থেকে পর্যাপ্ত তথ্য পাওয়া যায়নি। উৎস অনুসন্ধানে সমস্যাও হয়েছে; অনুগ্রহ করে পরে আবার চেষ্টা করুন।',sources:[],grounded:false,partial:true,search_failures:failures,...(mirrors.size?{snapshot_search:true}:{}),...(limited?{search_limited:true}:{})},200,origin,allowed);
-   if (!refs.length){if(mayLog&&!scriptureRefs.skipped)queueUnanswered(env,ctx,body.message.trim(),'no_candidates',ip);return reply({answer:NO_ANSWER,sources:[],grounded:false,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(limited?{search_limited:true}:{})},200,origin,allowed)}
+   if (!refs.length){if(mayLog&&!scriptureRefs.skipped)queueUnanswered(env,ctx,body.message.trim(),'no_candidates',ip);const live=await liveOffer(env);return reply({answer:NO_ANSWER,sources:[],grounded:false,partial,...(live?{live}:{}),...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(limited?{search_limited:true}:{})},200,origin,allowed)}
    const foundQuran=refs.some(r=>r.type==='quran'),foundHadith=refs.some(r=>r.type==='hadith');
    // Tell the model what the site contains, not only the excerpts fetched for
    // this question: a section with no obvious keyword still gets an honest,
@@ -993,7 +1013,8 @@ function verifiedFallbackQuote(articles,question){
     const match=!isFollowUp(body.message.trim())?matchingSourceQuote(body.message.trim(),articles,correction):null;
     if(match)return reply({answer:'এআই নিশ্চিত উত্তর দিতে পারেনি। কাছাকাছি প্রশ্নের উৎস থেকে হুবহু লেখা নিচে দেওয়া হলো; এটি আপনার অবস্থার জন্য প্রযোজ্য কি না যাচাই করা হয়নি। মূল লেখাটি পড়ুন এবং ব্যক্তিগত বিষয়ে যোগ্য আলেমের পরামর্শ নিন।\n\n'+match.title+'\n\n'+match.quote,sources:[referenceInfo(match,1)],grounded:false,mode:'source_quote',partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(limited?{search_limited:true}:{})},200,origin,allowed);
     if(mayLog&&!result.incomplete)queueUnanswered(env,ctx,body.message.trim(),'model_abstained',ip);
-    return reply({answer:NO_ANSWER,sources:[],candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),grounded:false,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(limited?{search_limited:true}:{})},200,origin,allowed);
+    const live=await liveOffer(env);
+    return reply({answer:NO_ANSWER,sources:[],candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),grounded:false,partial,...(live?{live}:{}),...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(limited?{search_limited:true}:{})},200,origin,allowed);
    }
    if(!checked.valid){
     if(mayLog&&!result.incomplete)console.warn('assistant-verification-failed',checked.reason||'unknown');

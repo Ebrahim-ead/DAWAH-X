@@ -18,6 +18,7 @@ import { json, preflight, readJson } from './feedback-common.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 import { reviewOwnArticles } from './own-articles.mjs';
 import { signOwner } from './owner-actions.mjs';
+import { presenceState, waitingList } from './live-ask.mjs';
 
 const LIST_MAX = 100;
 
@@ -300,6 +301,20 @@ export async function ownerDashboard(request, env, origin) {
     }
   }
 
+  // Is the owner's console answering right now, and who is waiting for it? The
+  // answer panel needs both in the same request as everything else, or it would
+  // pay a second token from a ten-a-minute limiter on every refresh. Read only:
+  // the toggle and the answer itself go through `/owner/actions`.
+  let live = null;
+  if (input.live === true) {
+    const presence = await presenceState(env);
+    live = {
+      online: presence.online === true,
+      until: presence.until,
+      waiting: presence.online ? await waitingList(env, 20) : [],
+    };
+  }
+
   // The last seven days, counted from stored timestamps only: questions that
   // arrived, comments that arrived, writings that were submitted, articles that
   // were published. A day with nothing is a zero, not a missing day — the strip
@@ -385,6 +400,7 @@ export async function ownerDashboard(request, env, origin) {
     // `null` means «not asked for», which is different from an empty list: the
     // console only opens the unanswered panel when it has asked.
     ...(unanswered ? { unanswered } : {}),
+    ...(live ? { live } : {}),
     week,
     paging: {
       comments: { more: commentPage.more, before: comments.length ? Number(comments[comments.length - 1].created_at) || 0 : 0 },

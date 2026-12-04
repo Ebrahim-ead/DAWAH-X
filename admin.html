@@ -2104,6 +2104,21 @@ html,body{max-width:100%;overflow-x:hidden}
 .ad-supply-item small{font-size:10.5px;color:var(--ad-muted);display:flex;gap:6px;flex-wrap:wrap}
 .ad-supply-item button{margin-top:5px;min-height:40px;justify-self:start}
 .ad-supply-empty{margin:0;font-size:11.5px;color:var(--ad-muted);line-height:1.7}
+/* The live switch. A person is answering, so the panel says so in words and in
+   colour; the waiting list underneath is the queue that person is watching.
+   The answer box is a textarea because an answer is a paragraph, not a title. */
+.ad-live{margin-top:14px;padding-top:12px;border-top:1px dashed var(--ad-line);display:grid;gap:8px}
+.ad-live-switch{display:flex;gap:9px;align-items:center;min-height:44px;font-size:12px;
+ font-weight:700;color:var(--ad-text);cursor:pointer}
+.ad-live-switch input{width:40px;height:22px;flex:0 0 auto;accent-color:#16a34a;cursor:pointer}
+.ad-live-status{margin:0;font-size:11.5px;line-height:1.7;color:var(--ad-muted)}
+.ad-live-status[data-on="on"]{color:#15803d;font-weight:700}
+.ad-live-answer{width:100%;box-sizing:border-box;margin-top:6px;padding:9px 11px;border-radius:10px;
+ border:1px solid var(--ad-line);background:var(--ad-bg,#fff);color:var(--ad-text);
+ font:inherit;font-size:12.5px;line-height:1.7;resize:vertical;min-height:78px}
+.ad-live-answer:focus{outline:2px solid #16a34a;outline-offset:1px}
+.ad-live-answer[aria-invalid="true"]{border-color:#dc2626}
+.ad-live-count{font-size:10.5px;color:var(--ad-muted);justify-self:end}
 .ad-log{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:242px;overflow:auto}
 .ad-log li{display:flex;gap:7px;align-items:baseline;font-size:11.5px;padding:5px 8px;border-radius:8px}
 .ad-log li:nth-child(odd){background:var(--ad-soft)}
@@ -2488,6 +2503,20 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <div class="ad-panel-body">
 <ul class="ad-supply" data-admin-supply></ul>
 <p class="cm-note" data-admin-supply-note>ইনস্ট্যান্ট উত্তরে যেসব প্রশ্নের জবাব মেলেনি সেগুলোই এখানে — লেখা বা ভিডিওর বিষয় হয়ে উঠতে পারে। রেকর্ড ৩০ দিন পরে মুছে যায়।</p>
+
+<!-- «টিমকে সরাসরি জিজ্ঞাসা» — the other direction. While this switch is on, the
+     assistant offers an unanswered question the button «টিমকে জিজ্ঞাসা করুন»;
+     the visitor waits two minutes and the answer typed below lands in that
+     visitor's own chat, labelled as the team's answer, never as the AI's. The
+     switch is manual and sends a heartbeat every thirty seconds; ninety seconds
+     after it stops the Worker stops offering the button by itself, so a closed
+     laptop cannot leave anyone waiting. -->
+<div class="ad-live" data-admin-live>
+<label class="ad-live-switch"><input type="checkbox" data-admin-live-toggle role="switch"><span>আমি এখন অনলাইন — পাঠকেরা সরাসরি প্রশ্ন পাঠাতে পারবেন</span></label>
+<p class="ad-live-status cm-note" data-admin-live-status role="status" data-on="off">আপনি অফলাইন — পাঠক সরাসরি প্রশ্ন পাঠানোর বাটন দেখছেন না।</p>
+<ul class="ad-supply" data-admin-live-list hidden></ul>
+<button type="button" class="ad-btn" data-admin-live-refresh>তালিকা হালনাগাদ করুন</button>
+</div>
 </div>
 </section>
 

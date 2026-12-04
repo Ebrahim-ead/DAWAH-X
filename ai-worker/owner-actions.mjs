@@ -25,6 +25,7 @@ import { moderateComments } from './comments.mjs';
 import { reviewQuestions } from './questions.mjs';
 import { reviewWritings } from './submit-writing.mjs';
 import { reviewOwnArticles } from './own-articles.mjs';
+import { setPresence, removeLivePresence, answerLive, waitingList, presenceState } from './live-ask.mjs';
 
 // The kinds the console can name in one batch and the route each one belongs to.
 const KINDS = {
@@ -279,6 +280,39 @@ export async function ownerActions(request, env, origin) {
     const one = await applyOne(Object.assign({}, input.item || input, { __ip: ip }), env, origin, input.password);
     if (one.ok) await log((input.item || input).kind, (input.item || input).id, logAction(input.item || input), (input.item || input).title);
     return json(one, one.ok ? 200 : 400, origin);
+  }
+
+  // --- «টিমকে সরাসরি জিজ্ঞাসা» ------------------------------------------------
+  // The owner's console is the other half of `live-ask.mjs`. Three small actions,
+  // all inside the one password check and the one limiter token this route already
+  // paid for:
+  //
+  //   · `live-presence` — the toggle. Only «on» writes a heartbeat; «off» deletes
+  //     the key, so a visitor never sees the offer while nobody is watching.
+  //   · `live-list`     — the questions still waiting, newest first.
+  //   · `live-answer`   — the words that land in the visitor's chat. The reply to
+  //     the visitor is labelled as the team's answer; this route cannot change that.
+  if (input.action === 'live-presence') {
+    const on = input.on !== false;
+    const ok = on ? await setPresence(env, true) : await removeLivePresence(env);
+    // «on» cannot be honoured without the store; say so instead of pretending.
+    if (!ok) return json({ error: 'unavailable' }, 503, origin);
+    return json({ ok: true, online: on }, 200, origin);
+  }
+
+  if (input.action === 'live-list') {
+    const presence = await presenceState(env);
+    const waiting = presence.online ? await waitingList(env, 20) : [];
+    // A missing binding is an empty list with `online:false`, never a 503: the
+    // console then says «এখন কেউ অপেক্ষা করছে না», which is true.
+    return json({ ok: true, online: presence.online, waiting }, 200, origin);
+  }
+
+  if (input.action === 'live-answer') {
+    const written = await answerLive(env, input.token, input.answer);
+    if (written.error) return json({ error: written.error }, written.error === 'expired' ? 410 : written.error === 'invalid' ? 400 : 503, origin);
+    await log('live', 0, 'answer', String(written.question || '').slice(0, 90));
+    return json({ ok: true }, 200, origin);
   }
 
   return json({ error: 'invalid_action' }, 400, origin);

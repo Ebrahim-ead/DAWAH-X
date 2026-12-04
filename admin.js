@@ -221,7 +221,7 @@
       }
     }
     try {
-      const data = await call('/owner/dashboard', ask);
+      const data = await call('/owner/dashboard', { ...ask, live: true });
       return {
         single: true,
         comments: Array.isArray(data.comments) ? data.comments : [],
@@ -243,6 +243,10 @@
         // The cursors the «আরও দেখুন» button needs. Passed through untouched:
         // which lists have another page is the Worker's fact, not a guess here.
         paging: data.paging && typeof data.paging === 'object' ? data.paging : null,
+        // «টিমকে সরাসরি জিজ্ঞাসা»: whether this console is answering, and who is
+        // waiting. Absent on an older Worker — the panel then says it needs the new
+        // deployment instead of showing an empty list that looks like «nobody».
+        live: data.live && typeof data.live === 'object' ? data.live : null,
         // The change log, the week's counts and the unsubscribe list ride on the
         // same answer; an older Worker sends none of them and the panels stay
         // empty rather than wrong.
@@ -2853,6 +2857,7 @@
       // The Worker has just accepted this secret; keep it for this tab only so
       // the rest of the console and a reload do not ask for it again.
       window.DawahxAdminSession?.remember(password);
+      restoreLiveToggle();
       document.documentElement?.setAttribute('data-admin-auth', 'in');
       panel.hidden = false;
       document.body.classList.add('admin-unlocked');
@@ -3331,6 +3336,241 @@
 
   // Why the automatic answer was not given, in the console's own words. Anything
   // this list does not know is not guessed at — it is shown as it came.
+  // --- «টিমকে সরাসরি জিজ্ঞাসা» ---------------------------------------------------
+  // The assistant now offers a visitor a button while this console is answering:
+  // «টিমকে জিজ্ঞাসা করুন». That offer is only honest if a person is actually here,
+  // so the switch is manual and its heartbeat is what the Worker reads. Nothing is
+  // sent while it is off, and ninety seconds after it stops the Worker forgets, so
+  // a closed laptop cannot leave a visitor waiting for an answer nobody will type.
+  const LIVE_BEAT_MS = 30000;
+  let liveOn = false;
+  let liveTimer = 0;
+  let liveBusy = false;
+
+  function liveToggleEl() {
+    return document.querySelector('[data-admin-live-toggle]');
+  }
+  function liveStatusEl() {
+    return document.querySelector('[data-admin-live-status]');
+  }
+  function paintLiveState(note) {
+    const toggle = liveToggleEl();
+    if (toggle) {
+      toggle.checked = liveOn;
+      toggle.disabled = liveBusy;
+      toggle.setAttribute('aria-checked', liveOn ? 'true' : 'false');
+    }
+    const state = liveStatusEl();
+    if (state) {
+      state.textContent = note || (liveOn ? 'আপনি অনলাইন — পাঠক এখন «টিমকে জিজ্ঞাসা করুন» দেখছেন।' : 'আপনি অফলাইন — পাঠক সরাসরি প্রশ্ন পাঠানোর বাটন দেখছেন না।');
+      state.dataset.on = liveOn ? 'on' : 'off';
+    }
+    const list = document.querySelector('[data-admin-live-list]');
+    if (list) list.hidden = !liveOn;
+  }
+
+  // Deliberately not remembered anywhere: the switch lives in this tab's memory
+  // only. The console never touches storage (that is what keeps the password out
+  // of it), and an offer that survives the tab would be a promise nobody is
+  // keeping. A reload starts offline, and the panel says so.
+  function restoreLiveToggle() {
+    paintLiveState();
+  }
+
+  async function liveAction(payload) {
+    // The same door as every other write in this console: one password check and
+    // one token from the ten-a-minute limiter.
+    return call('/owner/actions', { action: payload.action, ...payload });
+  }
+
+  function stopLive() {
+    if (liveTimer) window.clearInterval(liveTimer);
+    liveTimer = 0;
+    liveOn = false;
+    paintLiveState();
+  }
+
+  let beats = 0;
+  async function beat() {
+    if (!liveOn || !password) return;
+    try {
+      await liveAction({ action: 'live-presence', on: true });
+      paintLiveState();
+      // The queue is read every other beat: two requests a minute is enough to
+      // notice a new question, and it keeps the admin limiter for the owner's
+      // own work instead of spending it on a timer.
+      beats += 1;
+      if (beats % 2 === 0) loadLiveWaiting(true);
+    } catch (error) {
+      // A refused password is the owner's business; anything else means the offer
+      // is probably not reaching the Worker, and pretending otherwise would be a
+      // promise this console cannot keep.
+      if (error.code === 'incorrect') {
+        stopLive();
+        paintLiveState('পাসওয়ার্ড আর গ্রহণ করা হচ্ছে না — আবার সাইন ইন করুন।');
+      } else {
+        paintLiveState('সংযোগ পাওয়া যাচ্ছে না — পাঠক আপাতত সরাসরি প্রশ্নের বাটন দেখছেন না।');
+      }
+    }
+  }
+
+  function startLive(quiet) {
+    liveOn = true;
+    paintLiveState(quiet ? 'অনলাইন করা হচ্ছে…' : undefined);
+    beat();
+    if (liveTimer) window.clearInterval(liveTimer);
+    liveTimer = window.setInterval(beat, LIVE_BEAT_MS);
+    loadLiveWaiting(true);
+  }
+
+  async function stopLiveRemote() {
+    liveBusy = true;
+    paintLiveState();
+    try {
+      await liveAction({ action: 'live-presence', on: false });
+    } catch (_) {
+      // The heartbeat expires by itself in ninety seconds either way.
+    } finally {
+      liveBusy = false;
+      stopLive();
+      paintLiveState('আপনি অফলাইন — পাঠক সরাসরি প্রশ্ন পাঠানোর বাটন দেখছেন না।');
+      const list = document.querySelector('[data-admin-live-list]');
+      if (list) list.replaceChildren();
+    }
+  }
+
+  async function loadLiveWaiting(auto) {
+    const box = document.querySelector('[data-admin-live-list]');
+    if (!box) return;
+    let rows = [];
+    let online = liveOn;
+    let reachable = true;
+    try {
+      const data = await liveAction({ action: 'live-list' });
+      rows = Array.isArray(data.waiting) ? data.waiting : [];
+      online = data.online === true;
+    } catch (_) {
+      reachable = false;
+      rows = [];
+    }
+    box.hidden = !liveOn;
+    if (!liveOn) return;
+    box.replaceChildren();
+    if (!reachable) {
+      box.appendChild(liveNote('অপেক্ষমাণ প্রশ্নের তালিকা এখন আনা যাচ্ছে না — একবার আবার চেষ্টা করুন।'));
+      return;
+    }
+    if (!online) {
+      box.appendChild(liveNote('এই মুহূর্তে কেউ অপেক্ষা করছে না। চালু রাখলে পাঠক প্রশ্ন পাঠাতে পারবেন।'));
+      return;
+    }
+    if (!rows.length) {
+      box.appendChild(liveNote('এই মুহূর্তে কেউ অপেক্ষা করছে না।'));
+      return;
+    }
+    const head = document.createElement('p');
+    head.className = 'cm-note';
+    head.textContent = 'অপেক্ষমাণ পাঠক: ' + bnDigits(rows.length) + ' জন। উত্তর পাঠালে সাথে সাথে সেই পাঠকের চ্যাটে যাবে।';
+    box.appendChild(head);
+    for (const row of rows) box.appendChild(liveRow(row));
+    if (!auto) box.scrollIntoView({ block: 'nearest' });
+  }
+
+  function liveNote(text) {
+    const note = document.createElement('p');
+    note.className = 'ad-supply-empty';
+    note.textContent = text;
+    return note;
+  }
+
+  function liveRow(row) {
+    const item = document.createElement('li');
+    item.className = 'ad-supply-item';
+    const words = document.createElement('b');
+    words.textContent = String(row.question || '').slice(0, 300);
+    const meta = document.createElement('small');
+    meta.textContent = 'অপেক্ষা শুরু ' + (row.at ? new Date(row.at).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) : 'কিছুক্ষণ আগে');
+    item.append(words, meta);
+
+    const area = document.createElement('textarea');
+    area.className = 'ad-live-answer';
+    area.rows = 3;
+    area.maxLength = 2000;
+    area.placeholder = 'উত্তর লিখুন — পাঠকের চ্যাটে «টিমের লেখা উত্তর» হিসেবেই যাবে।';
+    area.setAttribute('aria-label', 'প্রশ্নের উত্তর');
+    // Bengali has its own digits; the cap the Worker enforces is 2000 characters,
+    // so the counter says what is left in the owner's own numerals.
+    const count = document.createElement('small');
+    count.className = 'ad-live-count';
+    const paintCount = () => { count.textContent = bnDigits(area.value.length) + ' / ' + bnDigits(2000); };
+    paintCount();
+    area.addEventListener('input', paintCount);
+
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'ad-btn ad-btn-primary';
+    send.textContent = 'উত্তর পাঠান';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'ad-btn';
+    cancel.textContent = 'পাতা থেকে সরান';
+
+    send.addEventListener('click', async () => {
+      const text = area.value.trim();
+      if (text.length < 2) {
+        area.focus();
+        area.setAttribute('aria-invalid', 'true');
+        return;
+      }
+      area.removeAttribute('aria-invalid');
+      send.disabled = true;
+      cancel.disabled = true;
+      send.textContent = 'পাঠানো হচ্ছে…';
+      try {
+        await liveAction({ action: 'live-answer', token: row.token, answer: text });
+        // Written and handed over: the row leaves the queue, and the visitor's own
+        // chat is the place the words are read.
+        item.replaceChildren(liveNote('উত্তর পাঠানো হয়েছে — পাঠকের চ্যাটে «টিমের লেখা উত্তর» হিসেবে দেখা যাবে।'));
+      } catch (error) {
+        send.disabled = false;
+        cancel.disabled = false;
+        send.textContent = 'আবার পাঠান';
+        const why = error.code === 'expired'
+          ? 'পাঠক আর অপেক্ষা করছেন না (সময় শেষ হয়েছে বা ট্যাব বন্ধ করেছেন)। উত্তরটি পাঠানো যায়নি।'
+          : error.code === 'too_large'
+            ? 'উত্তরটি ২০০০ অক্ষরের চেয়ে বড়; ছোট করে আবার পাঠান।'
+            : error.code === 'rate_limit'
+              ? 'একটু দ্রুত পাঠানো হচ্ছে; কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।'
+              : 'উত্তর পাঠানো যায়নি — একবার আবার চেষ্টা করুন।';
+        item.appendChild(liveNote(why));
+      }
+    });
+    cancel.addEventListener('click', () => {
+      item.replaceChildren(liveNote('পাতা থেকে সরানো হয়েছে। পাঠক অপেক্ষা করছেন — সময় শেষ হলে তাঁর চ্যাট নিজেই থেমে যাবে।'));
+    });
+
+    item.append(area, count, send, cancel);
+    return item;
+  }
+
+  // The switch itself, and the refresh that keeps the waiting list honest.
+  document.addEventListener('change', (event) => {
+    const toggle = event.target.closest && event.target.closest('[data-admin-live-toggle]');
+    if (!toggle) return;
+    if (toggle.checked) startLive(false);
+    else stopLiveRemote();
+  });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest && event.target.closest('[data-admin-live-refresh]');
+    if (!button) return;
+    loadLiveWaiting(false);
+  });
+  // A tab hidden for long enough that the heartbeat has stopped is not online; say
+  // so rather than letting the panel claim an offer that has expired.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && liveOn) beat();
+  });
+
   function reasonText(reason) {
     const known = {
       no_candidates: 'মিলে যাওয়া কিছু পাওয়া যায়নি',

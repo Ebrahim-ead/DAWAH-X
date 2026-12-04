@@ -856,7 +856,10 @@
       // the newest route in the console's own source must be in it.
       const routes = data && Array.isArray(data.routes) ? data.routes : [];
       const build = (data && (data.build || data.version)) || '—';
-      const NEWEST_ROUTE = 'owner/dashboard';
+      // The newest route this console expects. A deploy that predates
+      // «টিমকে সরাসরি জিজ্ঞাসা» is named honestly, so the owner knows the live
+      // answer switch cannot work until the Worker is deployed again.
+      const NEWEST_ROUTE = 'questions/live';
       const fresh = routes.includes(NEWEST_ROUTE);
       add('বিল্ড', build + (fresh ? ' · নতুন' : ' · পুরোনো নাম'), fresh ? 'ok' : 'warn');
       add('রুট সংখ্যা', routes.length ? bn(routes.length) : '—');
