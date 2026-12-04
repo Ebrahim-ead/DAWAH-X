@@ -1,0 +1,13 @@
+/* DAWAH X — «কথা বলুন» চ্যাট বাটন (tawk-chat.js)
+   ডান-নিচে, কারণ এআই সহকারীর বাটন বাঁ-নিচে আছে (assistant.css)।
+   রং ও ছায়া এআই বাটনের মতোই, যাতে দুটো আলাদা সাইটের মনে না হয়। */
+.dxc-trigger{position:fixed;right:22px;bottom:22px;z-index:999;display:flex;align-items:center;gap:8px;box-sizing:border-box;min-height:52px;padding:0 16px 0 13px;border:1px solid #25baff;border-radius:999px;background:#000;color:#fff;box-shadow:0 8px 24px #001d17a0;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;font-family:'Hind Siliguri',system-ui,sans-serif}
+.dxc-trigger svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.dxc-trigger:hover{filter:brightness(1.14)}
+.dxc-trigger:focus-visible{outline:2px solid #c49a36;outline-offset:2px}
+.dxc-trigger:disabled{cursor:progress;opacity:.72}
+.dxc-trigger[data-state="ready"] .dxc-label::after{content:' · অনলাইন';color:#8ee6ff;font-weight:600}
+.dxc-note{position:fixed;right:22px;bottom:84px;z-index:999;max-width:min(300px,calc(100vw - 44px));margin:0;padding:10px 13px;border:1px solid #e0d3ac;border-radius:12px;background:#fdf8e9;color:#6a5a30;font:inherit;font-size:12px;line-height:1.6;box-shadow:0 8px 24px #001b1670;font-family:'Hind Siliguri',system-ui,sans-serif}
+.dxc-note[hidden]{display:none}
+@media(max-width:480px){.dxc-trigger{right:14px;bottom:14px;min-height:48px;padding:0 14px 0 12px}.dxc-trigger svg{width:20px;height:20px}.dxc-note{right:14px;bottom:72px}}
+@media(prefers-reduced-motion:no-preference){.dxc-trigger{transition:filter .15s ease}}
