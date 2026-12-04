@@ -40,6 +40,22 @@ const slug = argOf('--slug') || process.env.ISLAMHOUSE_SLUG || ('author-' + auth
 const OUT = path.join(ROOT, 'books-source/islamhouse/' + slug + '.tsv');
 const META = path.join(__dirname, 'islamhouse-authors.json');
 
+
+/* লেখকের ওয়েব-পাতা (HTML) থেকে বইয়ের আইটেম-আইডি তোলা — API পুরো তালিকা না দিলে
+   ওই পাতাই ভরসা, কারণ «৫৯» সংখ্যাটাও সেখান থেকেই আসে। */
+async function getHtml(url, tries = 3) {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      const r = await fetch(url, { headers: { Accept: 'text/html', 'User-Agent': UA } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.text();
+    } catch (e) {
+      if (i === tries) throw new Error(url + ' → ' + e.message);
+      await sleep(2500 * i);
+    }
+  }
+}
+
 const BENGALI_DIGITS = '০১২৩৪৫৬৭৮৯';
 const bnDigits = v => String(v).replace(/[0-9]/g, d => BENGALI_DIGITS[Number(d)]);
 const bnNumber = v => String(v).split('').map(ch => (/[0-9]/.test(ch) ? BENGALI_DIGITS[Number(ch)] : ch)).join('');
@@ -103,6 +119,38 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     await sleep(700);
   }
 
+  /* API-র ফাঁক ভরাট: লেখকের HTML পাতায় যত বই দেখানো হচ্ছে, তার আইডি তুলে
+     API-তে যেগুলো আসেনি সেগুলো get-item দিয়ে একে একে আনা হয়। কোথাও বই লুকানো
+     থাকবে না, আবার ভুল আইটেমও ঢুকবে না — প্রতিটির prepared_by যাচাই হয় নিচে। */
+  const authorPages = [];
+  let htmlIds = [];
+  for (let page = 1; page <= 40; page++) {
+    let html;
+    try { html = await getHtml(`https://islamhouse.com/bn/author/${authorId}/books/bn/${page}`); }
+    catch (e) { authorPages.push({ page, error: e.message }); break; }
+    const found = [...html.matchAll(/href="(?:https?:\/\/islamhouse\.com)?\/bn\/books\/(\d+)\//g)].map(m => Number(m[1]));
+    const unique = [...new Set(found)];
+    authorPages.push({ page, ids: unique.length });
+    if (!unique.length) break;                      // তালিকা শেষ
+    const before = htmlIds.length;
+    htmlIds = [...new Set(htmlIds.concat(unique))];
+    if (htmlIds.length === before) break;            // একই পাতা ফিরে আসছে (সীমার বাইরে)
+    if (total && htmlIds.length >= total) break;
+    await sleep(700);
+  }
+  const missing = htmlIds.filter(id => !itemsById.has(id));
+  for (const id of missing) {
+    try {
+      const item = await get(`${API}/get-item/${id}/bn/json`);
+      if (!item || !item.id) continue;
+      /* বইটা সত্যিই এই লেখকের — লেখক/অনুবাদক/সম্পাদক যেকোনো ভূমিকায় */
+      if (!(item.prepared_by || []).some(p => Number(p.id) === authorId)) continue;
+      itemsById.set(item.id, item);
+    } catch (e) { authorPages.push({ item: id, error: e.message }); }
+    await sleep(600);
+  }
+  if (!htmlIds.length) authorPages.push({ note: 'HTML তালিকা পড়া যায়নি — শুধু API-র তালিকাই ব্যবহার হলো' });
+
   let fetched = 0, noPdf = 0, duplicates = 0;
   for (const item of itemsById.values()) {
     fetched++;
@@ -137,8 +185,9 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
      একই আইটেম একাধিক পাতায় ফিরে এলে (API-র নিজের খুঁত) সেটিও দেখানো হয়। */
   const seenIds = new Map(), repeatedIds = [];
   for (const r of pageReport) for (const id of r.ids || []) {
-    if (seenIds.has(id)) repeatedIds.push({ id, pages: [seenIds.get(id), r.page] });
-    else seenIds.set(id, r.page);
+    const key = `s${r.size}p${r.page}`;
+    if (seenIds.has(id)) { if (seenIds.get(id) !== key) repeatedIds.push({ id, pages: [seenIds.get(id), key] }); }
+    else seenIds.set(id, key);
   }
   if (donePages < lastPage) console.log(`  ⚠ শেষ পাতা (${lastPage}) পর্যন্ত যাওয়া গেল না — তালিকা অসম্পূর্ণ`);
   const floor = floorFraction(total);
@@ -169,6 +218,8 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     repeatedTitles: [...seenTitles.entries()].filter(([, n]) => n > 1).map(([title, times]) => ({ title, times })),
     totalOnDisk: merged.size,
     uniqueItems: seenIds.size,
+    htmlIds: htmlIds.length,
+    htmlPages: authorPages,
     repeatedIds,
     pageReport,
     previousApiTotal: previous.apiTotal || null,
@@ -182,6 +233,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   console.log('  পাতা-প্রতি: ' + pageReport.map(r => `p${r.page}=${r.items}/${r.total}/${r.pages}`).join(' · '));
   if (repeatedIds.length) console.log('  ⚠ উৎস একই আইটেম বারবার দিচ্ছে: ' + repeatedIds.map(x => x.id + '@p' + x.pages.join(',')).join(' · '));
   console.log(`  আলাদা আইটেম ${seenIds.size} · উৎসের দাবি ${total} · PDF-সহ সারি ${merged.size}`);
+  if (htmlIds.length) console.log(`  HTML তালিকা ${htmlIds.length} (${authorPages.filter(p => p.ids).length} পাতা) · API-তে ছিল না ${missing.length} · নতুন করে পাওয়া ${itemsById.size - seenIds.size}`);
   if (meta[String(authorId)].totalChanged) console.log('  ⚠ উৎসের বই-সংখ্যা বদলেছে: ' + meta[String(authorId)].totalChanged);
   console.log('  ভূমিকা: ' + Object.entries(roleCounts).map(([k, n]) => k + ' ' + n).join(' · '));
 })().catch(e => { console.error(e.message || e); process.exit(1); });
