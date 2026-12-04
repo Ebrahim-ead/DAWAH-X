@@ -30,10 +30,16 @@
   let mode = 'comments';
   let status = 'pending';
 
+  // `all` and `archive` are not stored statuses: they are saved queries over the
+  // same rows, for the two questions the owner actually asks — «what is in here at
+  // all» and «what did I turn away». The Worker maps them; nothing is written.
   const FILTERS = {
-    comments: [['pending', 'অনুমোদনের অপেক্ষায়'], ['approved', 'অনুমোদিত'], ['rejected', 'বাতিল']],
-    questions: [['pending', 'উত্তরের অপেক্ষায়'], ['approved', 'প্রকাশিত'], ['rejected', 'বাতিল']],
-    writings: [['pending', 'নতুন জমা'], ['accepted', 'গৃহীত'], ['rejected', 'বাতিল']],
+    comments: [['pending', 'অনুমোদনের অপেক্ষায়'], ['approved', 'অনুমোদিত'], ['rejected', 'বাতিল'],
+      ['archive', 'সংগ্রহ'], ['all', 'সব']],
+    questions: [['pending', 'উত্তরের অপেক্ষায়'], ['approved', 'প্রকাশিত'], ['rejected', 'বাতিল'],
+      ['archive', 'সংগ্রহ'], ['all', 'সব']],
+    writings: [['pending', 'নতুন জমা'], ['accepted', 'গৃহীত'], ['rejected', 'বাতিল'],
+      ['archive', 'সংগ্রহ'], ['all', 'সব']],
     own: [['published', 'প্রকাশিত'], ['draft', 'খসড়া'], ['archived', 'সংরক্ষিত']],
   };
 
@@ -134,6 +140,61 @@
     return data;
   }
 
+  // --- one press, many changes ----------------------------------------------
+  // Twenty comments approved one by one used to be twenty requests against a ten
+  // a minute limiter, which is a 429 halfway through a queue. The Worker now takes
+  // the whole list in one request (`/owner/actions` `batch`) and runs each item
+  // through the route that owns it, so the rules are the same and the limiter is
+  // paid once. This is the only place the console writes in bulk.
+  const BATCH_MAX = 20;
+
+  async function runBatch(items, options) {
+    const list = Array.isArray(items) ? items : [];
+    if (!list.length) return { done: 0, failed: 0, results: [] };
+    const onProgress = options && options.onProgress;
+    const chunks = [];
+    for (let i = 0; i < list.length; i += BATCH_MAX) chunks.push(list.slice(i, i + BATCH_MAX));
+    let done = 0;
+    const results = [];
+    for (const chunk of chunks) {
+      let answer;
+      try {
+        answer = await call('/owner/actions', { action: 'batch', actions: chunk });
+      } catch (error) {
+        // An older Worker has no such route; the caller falls back to one press at
+        // a time rather than pretending the batch happened.
+        if (error && (error.code === 'failed' || error.code === 'invalid_action' || error.code === 'unavailable')) {
+          throw Object.assign(error, { batchUnsupported: true });
+        }
+        throw error;
+      }
+      const got = Array.isArray(answer && answer.results) ? answer.results : [];
+      results.push(...got);
+      done += got.filter((one) => one && one.ok).length;
+      if (typeof onProgress === 'function') onProgress(done, list.length);
+    }
+    return { done, failed: list.length - done, results };
+  }
+
+  // One change through the same door as a batch: it is the press the owner just
+  // made, on the route that owns it, and it is written to the change log on the
+  // way. Anything the batch route does not know falls back to the route itself.
+  async function writeOne(kind, payload) {
+    const item = Object.assign({ kind }, payload);
+    try {
+      const answer = await call('/owner/actions', { action: 'single', item });
+      if (answer && answer.ok) return answer;
+      throw Object.assign(Error('refused'), { code: (answer && answer.error) || 'failed' });
+    } catch (error) {
+      if (error.code === 'incorrect') throw error;
+      // No `/owner/actions` on this Worker: the old way still works.
+      const path = kind === 'comments' ? '/admin/comments'
+        : kind === 'questions' ? '/admin/questions'
+        : kind === 'writings' ? '/admin/writings' : '/admin/own';
+      return call(path, payload);
+    }
+  }
+
   // The whole dashboard from one request, with an honest fallback.
   //
   // `/owner/dashboard` is the fast path: one password check and one answer for
@@ -182,6 +243,12 @@
         // The cursors the «আরও দেখুন» button needs. Passed through untouched:
         // which lists have another page is the Worker's fact, not a guess here.
         paging: data.paging && typeof data.paging === 'object' ? data.paging : null,
+        // The change log, the week's counts and the unsubscribe list ride on the
+        // same answer; an older Worker sends none of them and the panels stay
+        // empty rather than wrong.
+        log: Array.isArray(data.log) ? data.log : [],
+        week: Array.isArray(data.week) ? data.week : [],
+        unsubscribed: Array.isArray(data.unsubscribed) ? data.unsubscribed : [],
       };
     } catch (error) {
       // A refused password is the owner's business; everything else (an old
@@ -729,7 +796,7 @@
   async function setComment(id, next, before) {
     say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
     try {
-      await call('/admin/comments', { action: 'set', id, status: next });
+      await writeOne('comments', { action: 'set', id, status: next });
       say(messageEl, 'সংরক্ষণ হয়েছে।', 'ok');
       if (before && before !== next) {
         offerUndo(next === 'approved' ? 'মন্তব্যটি অনুমোদিত হলো' : 'মন্তব্যটি বাতিল হলো',
@@ -745,7 +812,7 @@
   async function deleteComment(id) {
     say(messageEl, 'মুছে ফেলা হচ্ছে…', 'info');
     try {
-      await call('/admin/comments', { action: 'delete', id });
+      await writeOne('comments', { action: 'delete', id });
       say(messageEl, 'মুছে ফেলা হয়েছে।', 'ok');
       load();
     } catch (_) {
@@ -756,13 +823,19 @@
   async function setWriting(id, next, note, before) {
     say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
     try {
-      await call('/admin/writings', { action: 'set', id, status: next, note: note || '' });
+      await writeOne('writings', { action: 'set', id, status: next, note: note || '' });
       say(messageEl, next === 'accepted' ? 'গৃহীত হিসেবে চিহ্নিত। প্রকাশ করতে tools/manual/ দিয়ে আমদানি করুন।' : 'সংরক্ষণ হয়েছে।', 'ok');
       if (before && before !== next) offerUndo('লেখাটির সিদ্ধান্ত বদলেছে', () => setWriting(id, before, '', next));
       load();
     } catch (_) {
       say(messageEl, 'সংরক্ষণ করা যায়নি।', 'error');
     }
+  }
+
+  // The archive's empty state is its own sentence: «কিছু নেই» in a list of
+  // refusals reads like an error, so it says what it is.
+  function archiveNote(what) {
+    return 'সংগ্রহে কিছু নেই — ' + what + ' বাতিল করা হলে সেগুলো এখানে জমা থাকবে, এবং এক চাপে ফিরিয়ে আনা যাবে।';
   }
 
   function renderComments(comments) {
@@ -773,7 +846,9 @@
     if (!comments.length) {
       const empty = document.createElement('p');
       empty.className = 'admin-empty';
-      empty.textContent = 'এই অবস্থায় কোনো মন্তব্য নেই।';
+      empty.textContent = status === 'archive'
+        ? archiveNote('মন্তব্য')
+        : 'এই অবস্থায় কোনো মন্তব্য নেই।';
       listEl.appendChild(empty);
       return;
     }
@@ -787,6 +862,9 @@
       const meta = `${where ? key : (key || 'সাইটের পাতা')} · ${item.name || 'অতিথি'} · ${when(item.created_at)} · ${statusLabel(item.status)}`;
       listEl.appendChild(card(item.name || 'অতিথি', meta, item.body, [
         item.status !== 'approved' ? { label: 'অনুমোদন করুন', className: 'ok', run: () => setComment(item.id, 'approved', item.status) } : null,
+        // «সংগ্রহ» holds what was turned away. It is one press to bring it back —
+        // the row was never deleted, only decided, so this is a status change.
+        item.status === 'rejected' ? { label: 'ফিরিয়ে আনুন', className: 'ok', run: () => setComment(item.id, 'approved', 'rejected') } : null,
         item.status !== 'rejected' ? { label: 'বাতিল করুন', className: 'no', run: () => setComment(item.id, 'rejected', item.status) } : null,
         { label: 'মুছুন', run: () => deleteComment(item.id), confirm: 'নিশ্চিত? আবার চাপুন' },
       ], { id: item.id, pick: true, link: where }));
@@ -1126,6 +1204,22 @@
 
     const bar = document.createElement('div');
     bar.className = 'admin-answer-bar';
+    // «উত্তর কপি» — the same words the reader will see, ready to paste into a
+    // reply or a message. It copies the box's text as written: nothing is
+    // reformatted, and nothing leaves the page.
+    const copyAnswer = document.createElement('button');
+    copyAnswer.type = 'button';
+    copyAnswer.className = 'ad-copy';
+    copyAnswer.textContent = 'উত্তর কপি করুন';
+    copyAnswer.addEventListener('click', () => {
+      const text = field.value.trim();
+      if (!text) {
+        say(messageEl, 'কপি করার আগে উত্তর লিখুন।', 'error');
+        field.focus();
+        return;
+      }
+      copyText(text, messageEl);
+    });
     const publish = document.createElement('button');
     publish.type = 'button';
     publish.className = 'ok';
@@ -1203,6 +1297,7 @@
     runChecks();
 
     bar.appendChild(publish);
+    bar.appendChild(copyAnswer);
     if (unpublish) bar.appendChild(unpublish);
     box.append(label, field);
     if (draftNote) box.appendChild(draftNote);
@@ -1217,7 +1312,9 @@
     }
     say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
     try {
-      await call('/admin/questions', { action: 'answer', id, answer, status: next });
+      // An answer is content, not a status: it goes to the route that validates
+      // and stores it, and the press is written to the change log on the way.
+      await writeOne('questions', { action: 'answer', id, answer, status: next });
       // The answer is in the Worker now: the tab's copy of it is only a safety net
       // for an unsaved one, so it goes.
       window.DawahxDraft?.clear('answer:' + id);
@@ -1240,7 +1337,7 @@
   async function deleteQuestion(id) {
     say(messageEl, 'মুছে ফেলা হচ্ছে…', 'info');
     try {
-      await call('/admin/questions', { action: 'delete', id });
+      await writeOne('questions', { action: 'delete', id });
       say(messageEl, 'মুছে ফেলা হয়েছে।', 'ok');
       load();
     } catch (_) {
@@ -1313,7 +1410,7 @@
   async function setQuestionStatus(id, next, before) {
     say(messageEl, 'সংরক্ষণ হচ্ছে…', 'info');
     try {
-      await call('/admin/questions', { action: 'set', id, status: next });
+      await writeOne('questions', { action: 'set', id, status: next });
       say(messageEl, next === 'approved' ? 'প্রকাশিত হয়েছে।' : 'সংরক্ষণ হয়েছে।', 'ok');
       if (before && before !== next) offerUndo('প্রশ্নটির অবস্থা বদলেছে', () => setQuestionStatus(id, before, next));
       load();
@@ -1354,6 +1451,78 @@
   const ownPublishBtn = document.getElementById('own-publish');
   const ownNewBtn = document.getElementById('own-new');
   const markdown = window.DawahxMarkdown;
+
+  // --- «লিংক যাচাই করুন» --------------------------------------------------------
+  // Every `https://…` address in the editor, asked once. A HEAD request is what a
+  // browser can do without a library, and a status is all it proves: «উত্তর দিয়েছে»
+  // is the claim, never «পাতাটি ঠিক আছে». A host that blocks HEAD, or a page that
+  // redirects, answers something — and the count says which kind it was.
+  const LINK_MAX = 12;
+  const linkState = document.querySelector('[data-own-linkcheck-state]');
+
+  function editorLinks(text) {
+    const found = String(text || '').match(/https?:\/\/[^\s<>()"\]\[]+/g) || [];
+    const unique = [];
+    for (const raw of found) {
+      const url = raw.replace(/[.,;:!?)'"]+$/, '');
+      if (!unique.includes(url)) unique.push(url);
+    }
+    return unique.slice(0, LINK_MAX);
+  }
+
+  async function checkLinks(button) {
+    if (!ownBody) return;
+    const urls = editorLinks(ownBody.value + ' ' + (ownSourceInput ? ownSourceInput.value : ''));
+    if (!urls.length) {
+      if (linkState) linkState.textContent = 'লেখায় কোনো লিংক নেই।';
+      return;
+    }
+    button.disabled = true;
+    const real = button.textContent;
+    button.textContent = 'যাচাই হচ্ছে…';
+    if (linkState) linkState.textContent = bnDigits(urls.length) + 'টি লিংক দেখা হচ্ছে…';
+    const list = document.createElement('ul');
+    list.className = 'ad-linkcheck-list';
+    let ok = 0;
+    let bad = 0;
+    for (const url of urls) {
+      let status = 0;
+      let why = '';
+      try {
+        // `no-cors` would hide the status, so the request is plain and a refused
+        // CORS read is reported as «উত্তর মেলেনি», which is what it is.
+        const res = await fetch(url, { method: 'HEAD', mode: 'cors', cache: 'no-store', redirect: 'follow' });
+        status = res.status;
+      } catch (_) {
+        why = 'পৌঁছানো যায়নি';
+      }
+      const good = status >= 200 && status < 400;
+      if (good) ok += 1; else bad += 1;
+      const item = document.createElement('li');
+      const mark = document.createElement('b');
+      mark.dataset.ok = good ? 'yes' : 'no';
+      mark.textContent = good ? '✓ ' + bnDigits(status) : (status ? '✕ ' + bnDigits(status) : '✕');
+      const link = document.createElement('span');
+      link.textContent = url.length > 72 ? url.slice(0, 69) + '…' : url;
+      item.append(mark, link);
+      if (why) {
+        const note = document.createElement('span');
+        note.textContent = ' — ' + why;
+        item.append(note);
+      }
+      list.appendChild(item);
+    }
+    button.disabled = false;
+    button.textContent = real;
+    if (linkState) {
+      linkState.textContent = bad
+        ? bnDigits(ok) + 'টি লিংক উত্তর দিয়েছে, ' + bnDigits(bad) + 'টি দেয়নি — প্রকাশের আগে দেখে নিন।'
+        : 'সব ' + bnDigits(ok) + 'টি লিংক উত্তর দিয়েছে।';
+      linkState.appendChild(list);
+    }
+  }
+
+  document.querySelector('[data-own-linkcheck]')?.addEventListener('click', (event) => checkLinks(event.currentTarget));
 
   const ownDigits = (n) => new Intl.NumberFormat('bn-BD').format(n);
 
@@ -1791,7 +1960,7 @@
     try {
       // The set route answers with the changed row, so the list is patched from it
       // rather than fetched again — the same reason the save path does.
-      await call('/admin/own', { action: 'set', id: article.id, status: next, clear_publish_at: next === 'published' });
+      await writeOne('own', { action: 'set', id: article.id, status: next, clear_publish_at: next === 'published', title: article.title });
       mergeOwnRow(Object.assign({}, article, { status: next }));
       const updated = own.articles.find((item) => item.id === article.id);
       if (updated && own.selected === article.id) {
@@ -1987,7 +2156,10 @@
         paintDayHead();
         paintToday(lastCounts);
         paintProgress();
+        if (Array.isArray(dashboard.week) && dashboard.week.length) weekRows = dashboard.week;
         paintWeek();
+        paintLog(dashboard.log);
+        paintUnsub(dashboard.unsubscribed);
         setCount('questions', dashboard.counts.questions);
         setCount('writings', dashboard.counts.writings);
         setCount('own', dashboard.counts.drafts);
@@ -2378,12 +2550,17 @@
   // --- bulk -----------------------------------------------------------------
   // Ten messages that all say «জাযাকাল্লাহু খাইরান» are ten clicks. Each card
   // carries a checkbox; the bar appears only when at least one is ticked, so the
-  // page is not permanently wearing a toolbar. The Worker has no bulk route on
-  // purpose: this loops over the same one-row route, which keeps every change
-  // individually true and individually undoable by hand.
+  // page is not permanently wearing a toolbar. The presses go in one request per
+  // twenty (`/owner/actions` `batch`), and each row inside it is still run through
+  // the route that owns it — so every change is individually true, individually
+  // reported, and can still be undone by hand.
   function picked() {
     return [...document.querySelectorAll('.admin-pick:checked')].map((box) => Number(box.dataset.pickId)).filter(Boolean);
   }
+
+  // The bar's own sentence: how many are ticked, and how many of them one press
+  // will send. «২০» is the Worker's bound, not a number chosen here.
+  const BULK_PER_PRESS = 20;
 
   function renderBulk() {
     const bar = document.querySelector('[data-admin-bulk]');
@@ -2391,7 +2568,15 @@
     const ids = picked();
     bar.hidden = ids.length === 0;
     const count = bar.querySelector('[data-bulk-count]');
-    if (count) count.textContent = ids.length ? ids.length + 'টি বেছে নেওয়া হয়েছে' : '';
+    if (count) {
+      // Bengali digits, and the number of presses it will take when the selection
+      // is larger than one request can carry.
+      const presses = Math.ceil(ids.length / BULK_PER_PRESS);
+      count.textContent = ids.length
+        ? bnDigits(ids.length) + 'টি বেছে নেওয়া হয়েছে'
+          + (presses > 1 ? ' · ' + bnDigits(presses) + ' ধাপে যাবে' : '')
+        : '';
+    }
     // The actions that make sense depend on the section on screen.
     for (const button of bar.querySelectorAll('[data-bulk-do]')) {
       button.hidden = button.dataset.bulkFor !== mode;
@@ -2425,21 +2610,39 @@
     const count = bar && bar.querySelector('[data-own-bulk-count]');
     let done = 0;
     const before = [];
-    for (const id of ids) {
-      const article = own.articles.find((row) => Number(row.id) === id);
-      if (!article) continue;
-      before.push({ id, status: article.status });
-      setOwnButtons(true);
-      sayOwn('সংরক্ষণ হচ্ছে… (' + bnDigits(done + 1) + ' / ' + bnDigits(ids.length) + ')', 'info');
-      try {
-        // The route that owns an article takes its id and the new status; the body
-        // is untouched because `set` changes only the status.
-        await call('/admin/own', { action: 'set', id, status: next, clear_publish_at: next === 'published' });
-        done += 1;
-        if (count) count.textContent = 'সংরক্ষণ হচ্ছে… ' + bnDigits(done) + ' / ' + bnDigits(ids.length);
-      } catch (error) {
-        if (error.code === 'incorrect') { closeOn401(); return; }
-        break;
+    setOwnButtons(true);
+    sayOwn('সংরক্ষণ হচ্ছে… (০ / ' + bnDigits(ids.length) + ')', 'info');
+    try {
+      const batch = await runBatch(ids.map((id) => {
+        const article = own.articles.find((row) => Number(row.id) === id) || {};
+        before.push({ id, status: article.status });
+        return { kind: 'own', id, status: next, title: article.title || '', clear_publish_at: next === 'published' };
+      }), {
+        onProgress: (n, total) => {
+          if (count) count.textContent = 'সংরক্ষণ হচ্ছে… ' + bnDigits(n) + ' / ' + bnDigits(total);
+          sayOwn('সংরক্ষণ হচ্ছে… (' + bnDigits(n) + ' / ' + bnDigits(total) + ')', 'info');
+        },
+      });
+      done = batch.done;
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      if (!error.batchUnsupported) {
+        sayOwn(ownErrorText(error.code), 'error');
+        setOwnButtons(false);
+        return;
+      }
+      // An older Worker: the same writes, one at a time.
+      for (const id of ids) {
+        const article = own.articles.find((row) => Number(row.id) === id);
+        if (!article) continue;
+        before.push({ id, status: article.status });
+        try {
+          await call('/admin/own', { action: 'set', id, status: next, clear_publish_at: next === 'published' });
+          done += 1;
+        } catch (inner) {
+          if (inner.code === 'incorrect') { closeOn401(); return; }
+          break;
+        }
       }
     }
     setOwnButtons(false);
@@ -2476,16 +2679,31 @@
     const count = bar && bar.querySelector('[data-bulk-count]');
     if (count) count.textContent = 'সংরক্ষণ হচ্ছে… ০ / ' + ids.length;
     let done = 0;
-    const restore = [];
-    for (const id of ids) {
-      try {
-        await call('/admin/comments', { action: 'set', id, status: next });
-        done += 1;
-        restore.push(id);
-        if (count) count.textContent = 'সংরক্ষণ হচ্ছে… ' + done + ' / ' + ids.length;
-      } catch (error) {
-        if (error.code === 'incorrect') { closeOn401(); return; }
-        break;
+    const restore = [...ids];
+    // One request, not twenty: the Worker runs each row through the comment
+    // route itself. Only a Worker too old to know the batch route falls back to
+    // a press at a time — the slow way, but still correct.
+    try {
+      const titles = new Map((latest.comments || []).map((row) => [Number(row.id), row.body || '']));
+      const batch = await runBatch(ids.map((id) => ({ kind: 'comments', id, status: next, title: titles.get(id) || '' })), {
+        onProgress: (n, total) => { if (count) count.textContent = 'সংরক্ষণ হচ্ছে… ' + bnDigits(n) + ' / ' + bnDigits(total); },
+      });
+      done = batch.done;
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      if (!error.batchUnsupported) {
+        say(messageEl, consoleErrorText(error.code), 'error');
+        return;
+      }
+      for (const id of ids) {
+        try {
+          await call('/admin/comments', { action: 'set', id, status: next });
+          done += 1;
+          if (count) count.textContent = 'সংরক্ষণ হচ্ছে… ' + done + ' / ' + ids.length;
+        } catch (inner) {
+          if (inner.code === 'incorrect') { closeOn401(); return; }
+          break;
+        }
       }
     }
     say(messageEl, done === ids.length ? done + 'টি মন্তব্যে কাজ হয়েছে।' : consoleErrorText('failed'), done === ids.length ? 'ok' : 'error');
@@ -2655,8 +2873,14 @@
       rememberPaging(dashboard);
       paintDayHead();
       paintToday(lastCounts);
+      if (Array.isArray(dashboard.week) && dashboard.week.length) weekRows = dashboard.week;
       paintWeek();
+      paintLog(dashboard.log);
+      paintUnsub(dashboard.unsubscribed);
       lastDash = dashboard;
+      // The supply side is one more question to the same route, asked only once the
+      // page is open: it costs a token, so it is not spent before the owner is in.
+      paintSupply();
       // The fallback path (an older Worker) did not carry the article list, so it
       // is the one thing still to ask for; the single-call path needs nothing.
       if (!dashboard.single) loadCounts();
@@ -2829,9 +3053,54 @@
   // how many articles were published and how many were edited. Nothing else is
   // guessed — a comment's own timestamp is overwritten when it is decided, so it
   // cannot be counted by day after the fact.
+  // The seven days the Worker counted, in its own words: what arrived and what was
+  // answered each day. Every number is a row in a table with a timestamp, so the
+  // line can be checked — nothing here is sampled or estimated. `weekRows` is
+  // filled by the dashboard answer; with no answer the strip falls back to the
+  // article log below, which is the one thing the page can prove by itself.
+  let weekRows = [];
+
+  function paintWeekStrip() {
+    const box = document.querySelector('[data-admin-week]');
+    if (!box) return;
+    const rows = Array.isArray(weekRows) ? weekRows : [];
+    if (!rows.length) return;
+    const totals = rows.reduce((sum, row) => ({
+      questions: sum.questions + (Number(row.questions) || 0),
+      comments: sum.comments + (Number(row.comments) || 0),
+      writings: sum.writings + (Number(row.writings) || 0),
+      published: sum.published + (Number(row.published) || 0),
+    }), { questions: 0, comments: 0, writings: 0, published: 0 });
+    box.replaceChildren();
+    const label = document.createElement('span');
+    label.className = 'ad-week-label';
+    label.textContent = 'শেষ সাত দিন:';
+    box.appendChild(label);
+    for (const pair of [
+      [totals.questions, 'প্রশ্ন'], [totals.comments, 'মন্তব্য'],
+      [totals.writings, 'জমা লেখা'], [totals.published, 'লেখা প্রকাশ'],
+    ]) {
+      if (!pair[0]) continue;
+      const item = document.createElement('span');
+      item.className = 'ad-week-item';
+      const n = document.createElement('b');
+      n.textContent = bnDigits(pair[0]);
+      item.append(n, document.createTextNode(' ' + pair[1]));
+      box.appendChild(item);
+    }
+    // An honest empty week is still a fact worth saying.
+    if (!Object.values(totals).some(Boolean)) {
+      box.textContent = 'শেষ সাত দিনে নতুন কিছু আসেনি।';
+    }
+  }
+
   function paintWeek() {
     const box = document.querySelector('[data-admin-week]');
     if (!box) return;
+    if (Array.isArray(weekRows) && weekRows.length) {
+      paintWeekStrip();
+      return;
+    }
     const start = dayStart() - 6 * 86400;
     const events = Array.isArray(own.events) ? own.events : [];
     const inWeek = (action) => events.filter((event) => event.action === action && Number(event.at) >= start).length;
@@ -2894,7 +3163,16 @@
     if (!total) {
       const quiet = document.createElement('p');
       quiet.className = 'ad-progress-head';
-      quiet.textContent = 'আজ এখনো কিছু সারা হয়নি — ডান দিকের একটা কাজ দিয়ে শুরু করুন।';
+      // Two different empty days, said differently: nothing to do yet is calm,
+      // while a queue waiting is not. Which one it is comes from the counts the
+      // Worker sent, not from a guess.
+      const pending = Number(lastCounts && lastCounts.pending && (
+        Number(lastCounts.pending.comments) + Number(lastCounts.pending.questions)
+        + Number(lastCounts.pending.writings) + Number(lastCounts.pending.drafts)
+      ));
+      quiet.textContent = pending === 0
+        ? 'আজ কিছু বাকি নেই — নতুন কিছু এলে এখানেই দেখা যাবে।'
+        : 'আজ এখনো কিছু সারা হয়নি — বাঁ দিকের একটা কাজ দিয়ে শুরু করুন।';
       box.appendChild(quiet);
       return;
     }
@@ -2991,6 +3269,216 @@
       box.appendChild(button);
     }
   }
+
+  // --- «উত্তরহীন প্রশ্ন» --------------------------------------------------------
+  // The Worker already writes down every question its instant answer could not
+  // handle (`ai-worker/unanswered.mjs`), keeps it for thirty days and stores no
+  // name and no address — the words of the question and the day. Nothing read
+  // them until now. This is the supply side of the site: what people asked for
+  // and did not get, which is the next article.
+  async function paintSupply() {
+    const box = document.querySelector('[data-admin-supply]');
+    const panel = document.querySelector('[data-admin-supply-panel]');
+    if (!box) return;
+    let rows = [];
+    try {
+      const data = await call('/owner/dashboard', { unanswered: true });
+      rows = Array.isArray(data && data.unanswered) ? data.unanswered : [];
+    } catch (_) {
+      // No answer is not «none»: the list says it could not be read.
+      box.replaceChildren();
+      const note = document.createElement('p');
+      note.className = 'ad-supply-empty';
+      note.textContent = 'উত্তরহীন প্রশ্নের তালিকা এখন আনা যাচ্ছে না — একবার আবার চেষ্টা করুন।';
+      box.appendChild(note);
+      if (panel) panel.hidden = false;
+      return;
+    }
+    box.replaceChildren();
+    if (panel) panel.hidden = false;
+    if (!rows.length) {
+      const quiet = document.createElement('p');
+      quiet.className = 'ad-supply-empty';
+      quiet.textContent = 'শেষ ৩০ দিনে এমন কোনো প্রশ্ন আসেনি যার উত্তর ইনস্ট্যান্ট দিতে পারেনি।';
+      box.appendChild(quiet);
+      return;
+    }
+    for (const row of rows) {
+      const item = document.createElement('li');
+      item.className = 'ad-supply-item';
+      const words = document.createElement('b');
+      words.textContent = String(row.question || '').slice(0, 240);
+      const meta = document.createElement('small');
+      meta.textContent = (row.day ? row.day : 'তারিখ নেই') + ' · ' + reasonText(row.reason);
+      item.append(words, meta);
+      // «এটা নিয়ে লিখুন» opens the owner's editor with the question as the seed
+      // of the title. It writes nothing: the owner still has to write the piece.
+      if (row.question) {
+        const write = document.createElement('button');
+        write.type = 'button';
+        write.className = 'ad-btn';
+        write.textContent = 'এটা নিয়ে লিখুন';
+        write.addEventListener('click', () => {
+          window.DawahxConsole?.show?.('manage', 'own');
+          if (ownTitleInput && !ownTitleInput.value.trim()) ownTitleInput.value = String(row.question).slice(0, 90);
+          ownBody?.focus();
+        });
+        item.appendChild(write);
+      }
+      box.appendChild(item);
+    }
+  }
+
+  // Why the automatic answer was not given, in the console's own words. Anything
+  // this list does not know is not guessed at — it is shown as it came.
+  function reasonText(reason) {
+    const known = {
+      no_candidates: 'মিলে যাওয়া কিছু পাওয়া যায়নি',
+      low_confidence: 'আত্মবিশ্বাস কম ছিল',
+      no_answer: 'উত্তর তৈরি হয়নি',
+      disabled: 'ইনস্ট্যান্ট উত্তর বন্ধ ছিল',
+      error: 'উত্তর দিতে গিয়ে সমস্যা হয়েছিল',
+    };
+    const key = String(reason || '');
+    return known[key] || (key ? key : 'কারণ লেখা নেই');
+  }
+
+  // --- «কী কী করা হলো» --------------------------------------------------------
+  // The change log: one line for every approval, rejection, answer or backup, with
+  // the moment it happened. Read from the same dashboard answer, so it costs no
+  // extra request on a page that has just loaded it.
+  const LOG_WORDS = {
+    comments: 'মন্তব্য', questions: 'প্রশ্ন', writings: 'জমা লেখা', own: 'নিজের লেখা',
+  };
+  const LOG_ACTIONS = {
+    'set:approved': 'অনুমোদিত', 'set:rejected': 'বাতিল', 'set:pending': 'অপেক্ষায় ফেরানো',
+    'set:accepted': 'গৃহীত', 'set:published': 'প্রকাশিত', 'set:draft': 'খসড়া',
+    'set:archived': 'সংরক্ষিত', 'answer:approved': 'উত্তর দিয়ে প্রকাশিত',
+    'answer:pending': 'উত্তর সংরক্ষিত', delete: 'মুছে ফেলা', backup: 'ব্যাকআপ',
+  };
+
+  function paintLog(rows) {
+    const box = document.querySelector('[data-admin-log]');
+    const empty = document.querySelector('[data-admin-log-empty]');
+    if (!box) return;
+    const list = Array.isArray(rows) ? rows : [];
+    box.replaceChildren();
+    if (empty) empty.hidden = list.length > 0;
+    for (const row of list.slice(0, 20)) {
+      const line = document.createElement('li');
+      const what = document.createElement('b');
+      what.textContent = LOG_WORDS[row.kind] || String(row.kind || '');
+      const did = document.createElement('i');
+      did.textContent = LOG_ACTIONS[row.action] || String(row.action || '');
+      const when = document.createElement('span');
+      when.textContent = row.at ? whenShort(row.at) : '—';
+      line.append(what, did);
+      // The title is the only thing that says *what* was changed, so it is shown
+      // when there is one — cut, never parsed.
+      const title = String(row.title || '').trim();
+      if (title) {
+        const named = document.createElement('i');
+        named.textContent = '· ' + title.slice(0, 60);
+        line.append(named);
+      }
+      line.append(when);
+      box.appendChild(line);
+    }
+  }
+
+  // «এখন», «৩ মিনিট আগে», «গতকাল»… in the reader's own numbers.
+  function whenShort(at) {
+    const seconds = Math.max(0, Math.floor(Date.now() / 1000 - Number(at || 0)));
+    if (!Number.isFinite(seconds)) return '—';
+    if (seconds < 60) return 'এখন';
+    if (seconds < 3600) return bnDigits(Math.floor(seconds / 60)) + ' মিনিট আগে';
+    if (seconds < 86400) return bnDigits(Math.floor(seconds / 3600)) + ' ঘণ্টা আগে';
+    if (seconds < 172800) return 'গতকাল';
+    return bnDigits(Math.floor(seconds / 86400)) + ' দিন আগে';
+  }
+
+  // The day's own sentence, in the place the old strip used to say «সব কাজ শেষ».
+  function paintQuiet(done) {
+    const box = document.querySelector('[data-admin-progress]');
+    if (!box || !done) return;
+    const quiet = document.createElement('p');
+    quiet.className = 'ad-progress-head';
+    quiet.textContent = 'আজ কিছু বাকি নেই — নতুন প্রশ্ন এলে এখানেই দেখা যাবে।';
+    box.appendChild(quiet);
+  }
+
+  // --- «যাঁরা আর চান না» -------------------------------------------------------
+  // A reader can stop the site's emails with one signed link; the dashboard carries
+  // the list so the owner can see it before sending anything. The link in the
+  // answer is built by the Worker, never here — its signature needs the secret.
+  function paintUnsub(rows) {
+    const box = document.querySelector('[data-admin-unsub]');
+    if (!box) return;
+    const list = Array.isArray(rows) ? rows : [];
+    box.replaceChildren();
+    box.hidden = !list.length;
+    for (const row of list.slice(0, 40)) {
+      const line = document.createElement('span');
+      line.className = 'ad-unsub';
+      const who = document.createElement('b');
+      who.textContent = String(row.email || '');
+      const when = document.createElement('i');
+      when.textContent = row.at ? whenShort(row.at) : '';
+      line.append(who, when);
+      box.appendChild(line);
+    }
+  }
+
+  // --- «সাইট হালনাগাদ» --------------------------------------------------------
+  // One press asks the Worker to start the «Build site data» workflow. The token
+  // that starts it lives in a Worker secret; this page never sees it, and no
+  // request from here names a workflow or a branch — the route has both fixed.
+  let syncBusy = false;
+  async function startSync(button) {
+    if (syncBusy) return;
+    syncBusy = true;
+    const state = document.querySelector('[data-admin-sync-state]');
+    button.disabled = true;
+    button.textContent = 'শুরু হচ্ছে…';
+    if (state) state.textContent = '';
+    try {
+      const data = await call('/owner/sync', {});
+      const run = data && data.run;
+      if (state) {
+        state.textContent = run && run.number
+          ? 'চালু হয়েছে — রান #' + bnDigits(run.number) + (run.status ? ' (' + run.status + ')' : '') + '। কয়েক মিনিটে শেষ হবে।'
+          : 'চালু হয়েছে। Actions পাতায় অগ্রগতি দেখা যাবে।';
+      }
+      if (run && run.url) {
+        const link = document.createElement('a');
+        link.href = run.url;
+        link.rel = 'noopener noreferrer';
+        link.target = '_blank';
+        link.textContent = 'Actions-এ দেখুন ↗';
+        link.className = 'cm-note';
+        state?.appendChild(document.createTextNode(' '));
+        state?.appendChild(link);
+      }
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      if (state) state.textContent = syncText(error.code);
+    } finally {
+      syncBusy = false;
+      button.disabled = false;
+      button.textContent = 'সাইটের ডেটা নতুন করে বানান';
+    }
+  }
+
+  function syncText(code) {
+    if (code === 'sync_not_configured') return 'এখনো চালু করা হয়নি — Worker-এ GITHUB_SYNC_TOKEN নামের সিক্রেট যোগ করুন (Actions: write)।';
+    if (code === 'sync_denied') return 'টোকেনটি অনুমতি দিচ্ছে না — Actions: write অনুমতি দরকার।';
+    if (code === 'sync_missing') return 'ওয়ার্কফ্লোটি খুঁজে পাওয়া যায়নি — টোকেনটি এই রিপো দেখতে পারে কি না দেখুন।';
+    if (code === 'sync_busy') return 'সবে একবার চালানো হয়েছে — এক মিনিট পরে আবার চাপুন।';
+    if (code === 'rate_limit') return 'সার্ভার একটু অপেক্ষা করতে বলেছে — কয়েক সেকেন্ড পরে আবার চাপুন।';
+    return 'শুরু করা যায়নি — একবার আবার চেষ্টা করুন।';
+  }
+
+  document.querySelector('[data-admin-sync]')?.addEventListener('click', (event) => startSync(event.currentTarget));
 
   // The editor's own article list, fetched once, from whichever answer arrived.
   // It is asked for in one of two ways: the sign-in's summary already carried it,

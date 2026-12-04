@@ -200,6 +200,33 @@ FROM comments ORDER BY id DESC LIMIT 10;
   stored as **plain text**: the browser inserts them with `textContent`, so a
   comment or name can never become markup or run script.
 
+## The console's own routes
+
+Three owner routes are thin doors over what is described above; none of them
+grants a permission the owner did not already have.
+
+- `POST /owner/dashboard` — the read side: the three review lists, the pending
+  counts, the owner's articles, the notices, and (only when asked) the questions
+  the instant answer could not handle. One password check, one limiter token.
+- `POST /owner/actions` — the write side. `action: 'batch'` carries up to twenty
+  changes in one request, and each item is handed to the route that owns it
+  (`/admin/comments`, `/admin/questions`, `/admin/writings`, `/admin/own`) as a
+  real sub-request, so validation and messages are unchanged. Every successful
+  change is written to `owner_log` (500 rows, trimmed). `action: 'log-list'` and
+  `action: 'unsub-list'` read that log and the unsubscribe list back.
+- `GET /owner/unsubscribe?email=&sig=` — the one route that works without the
+  password, because it is a link in an email. `sig` is the first 32 hex
+  characters of `SHA-256('dawahx-unsubscribe|' + email + '|' + ADMIN_PASSWORD)`,
+  so it cannot be guessed and is good for exactly that one address.
+- `POST /owner/sync` — starts the `Build site data` workflow once. It needs the
+  Worker secret `GITHUB_SYNC_TOKEN` (a fine-grained token with **Actions: write**
+  on this repository); with no secret the route answers `sync_not_configured`
+  and the panel says so. The token is never sent to the browser, and the page
+  cannot name a workflow or a branch — both are fixed in `owner-sync.mjs`.
+
+`owner_log` and `owner_unsubscribed` are created by the Worker on first use
+(`ensure-tables.mjs`) and are included in the dashboard's backup.
+
 ## Using the review page
 
 Open `/admin.html` on the site (not linked in the menu), enter the password and:

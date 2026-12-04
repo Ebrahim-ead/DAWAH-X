@@ -867,6 +867,16 @@
     }
     add('কনটেন্ট সূচি', index ? new Date(index.generated).toLocaleDateString('bn-BD') : 'আসেনি', index ? 'ok' : 'warn');
     add('লগইন সেশন', session?.active ? 'সক্রিয় (এই ট্যাব)' : 'নেই', session?.active ? 'ok' : 'warn');
+    // How many requests this tab has spent of the minute it shares with the
+    // Worker's limiter. A count of presses, not a reader number — and a warning
+    // only when the next press would be refused.
+    const queue = window.DawahxQueue;
+    if (queue && typeof queue.lastMinute === 'number') {
+      const used = queue.lastMinute;
+      const cap = queue.perMinute || 10;
+      const left = Math.max(0, cap - used);
+      add('এই মিনিটে বাকি', bn(left) + ' / ' + bn(cap), left <= 2 ? 'warn' : 'ok');
+    }
   }
 
   // --- sign in / out --------------------------------------------------------

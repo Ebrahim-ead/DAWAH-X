@@ -7,6 +7,8 @@ import {submitWriting,reviewWritings} from './submit-writing.mjs';
 import {questions,reviewQuestions} from './questions.mjs';
 import {publicVideos,reviewVideos} from './videos.mjs';
 import {ownerDashboard} from './owner-dashboard.mjs';
+import {ownerActions, ownerUnsubscribe} from './owner-actions.mjs';
+import {ownerSync} from './owner-sync.mjs';
 import {publicNewVideos} from './new-videos.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
@@ -466,11 +468,11 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard'];
+const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync'];
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-01-owner-panel-safety';
+const BUILD = '2026-12-01-owner-supply';
 
 export default {
  async fetch(request, env, ctx) {
@@ -535,6 +537,11 @@ export default {
   // The console's whole dashboard in one request: five asks became one, which is
   // what keeps a busy evening under the admin rate limit.
   if(path==='/owner/dashboard')return ownerDashboard(request,env,origin);
+  // The write side of the console: one press, many changes; the change log; and
+  // the unsubscribe link an email needs to work without a password.
+  if(path==='/owner/actions')return ownerActions(request,env,origin);
+  if(path==='/owner/unsubscribe')return ownerUnsubscribe(request,env,origin);
+  if(path==='/owner/sync')return ownerSync(request,env,origin);
   if (request.method==='OPTIONS') return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'}});
   if (request.method!=='POST') return reply({error:'Method not allowed'},405,origin,allowed);
   if (!env.AI || !env.RATE_LIMITER) return reply({error:'Service not configured'},503,origin,allowed);

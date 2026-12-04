@@ -68,6 +68,26 @@ const STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS own_article_versions_one
      ON own_article_versions (article_id, id DESC)`,
+  // «কে কী করল»: every change the console makes, in one bounded list. The
+  // article log beside it only knows about articles; a comment approved, a
+  // question rejected and a backup taken are the rest of the owner's day, and
+  // without them "what happened last week" has no answer. Five hundred rows, new
+  // ones in, old ones out, written by the same press that makes the change.
+  `CREATE TABLE IF NOT EXISTS owner_log (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind       TEXT    NOT NULL DEFAULT '',
+    row_id     INTEGER NOT NULL DEFAULT 0,
+    action     TEXT    NOT NULL DEFAULT '',
+    title      TEXT    NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS owner_log_recent ON owner_log (id DESC)`,
+  // The one address that said «আরও মেইল চাই না». Nothing else is kept: not the
+  // message, not the reader, not the time of the click beyond this row.
+  `CREATE TABLE IF NOT EXISTS owner_unsubscribed (
+    email      TEXT    PRIMARY KEY,
+    created_at INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS owner_notes (
     question_id INTEGER PRIMARY KEY,
     note        TEXT    NOT NULL DEFAULT '',

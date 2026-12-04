@@ -162,7 +162,8 @@ const request = (body, headers = {}, url = 'https://worker.test/owner/dashboard'
   assert.equal(backup.version, 1);
   assert(/^\d{4}-\d{2}-\d{2}T/.test(backup.taken_at), 'and when it was taken');
   assert.deepEqual(Object.keys(backup.tables).sort(),
-    ['comments', 'own_article_versions', 'own_articles', 'own_events', 'owner_notes', 'questions', 'submissions', 'videos'],
+    ['comments', 'own_article_versions', 'own_articles', 'own_events', 'owner_log', 'owner_notes',
+      'owner_unsubscribed', 'questions', 'submissions', 'videos'],
     'every table the panel writes to is in it');
   assert.equal(backup.counts.comments, 1, 'with the count of each');
   assert.equal(backup.counts.questions, 1);

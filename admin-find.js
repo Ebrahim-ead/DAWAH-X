@@ -20,7 +20,10 @@
 
   const SECTIONS = {
     comments: { label: 'মন্তব্য', fields: ['name', 'body', 'article'] },
-    questions: { label: 'প্রশ্ন', fields: ['name', 'question', 'answer'] },
+    // The owner's private note is part of a question: «যে প্রশ্নে লিখেছিলাম সূত্র
+    // লাগবে» is a way of finding it. It is indexed for search only — the note
+    // itself is still shown on the card and nowhere else.
+    questions: { label: 'প্রশ্ন', fields: ['name', 'question', 'answer', 'note'] },
     writings: { label: 'জমা লেখা', fields: ['name', 'title', 'body'] },
     own: { label: 'নিজের লেখা', fields: ['title', 'excerpt', 'body'] },
     // The site itself, from the index the page already loads: a text or a video the

@@ -48,6 +48,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-assistant-features.cjs
           NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tests/one-console.cjs
           NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tests/admin-small-touches.cjs
+          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tests/owner-supply-console.cjs
   worker-runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 10
