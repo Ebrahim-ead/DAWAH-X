@@ -114,9 +114,10 @@ window.fetch = async (url, options = {}) => {
   const reply = (payload, status = 200) => ({ ok: status < 400, status, headers: { get: () => null }, json: async () => payload });
   if (/version$/.test(pathname)) return reply({ ok: true, build: 'test', routes: ['owner/dashboard', 'owner/actions', 'owner/sync'] });
   if (/owner\/dashboard$/.test(pathname)) {
-    if (body.unanswered) return reply({ ok: true, unanswered: [
-      { key: 'unanswered/2026-12-01/a', day: '2026-12-01', reason: 'no_candidates', question: 'কেন এমন হয়?' },
-    ] });
+    if (body.failed) return reply({ ok: true, failed: {
+      rows: [{ key: 'unanswered/2026-12-01/a', day: '2026-12-01', reason: 'no_candidates', question: 'কেন এমন হয়?', seen: false }],
+      counts: { total: 1, fresh: 1, seen: 0 },
+    } });
     return reply({
       ok: true,
       comments: [{ id: 1, name: 'পাঠক', body: 'মন্তব্য', article: 'abc', created_at: now - 100, status: 'pending' }],
@@ -148,14 +149,33 @@ const pick = (selector) => document.querySelector(selector);
   await window.DawahxConsole.signIn('secret');
   await tick(300);
 
-  // the unanswered list
-  const supply = [...document.querySelectorAll('[data-admin-supply] li b')].map((node) => node.textContent);
-  assert.deepEqual(Array.from(supply), ['কেন এমন হয়?'], 'the unanswered question is on the page');
-  assert(/no_candidates/.test(pick('[data-admin-supply]').textContent) === false,
+  // the queue of questions the assistant could not answer, in its own section
+  const rail = pick('.ad-link[data-manage="failed"]');
+  assert(rail, 'the rail offers «ব্যর্থ প্রশ্ন» as its own entry');
+  rail.click();
+  await tick(400);
+  const panel = pick('[data-admin-failed-panel]');
+  assert(panel && !panel.hidden, '«ব্যর্থ প্রশ্ন» opens as a section of its own');
+  const rows = [...document.querySelectorAll('[data-admin-failed-list] li b')].map((node) => node.textContent);
+  assert.deepEqual(rows, ['কেন এমন হয়?'], 'the unanswered question is on the page');
+  assert(/no_candidates/.test(pick('[data-admin-failed-list]').textContent) === false,
     'the reason is shown in Bengali, not as its code');
-  assert(/মিলে যাওয়া/.test(pick('[data-admin-supply]').textContent), 'and it says what the reason was');
-  const write = pick('[data-admin-supply] button');
-  assert(write && /লিখুন/.test(write.textContent), 'and there is a press to write about it');
+  assert(/মিলে যাওয়া/.test(pick('[data-admin-failed-list]').textContent), 'and it says what the reason was');
+  assert.equal(pick('[data-admin-failed-count]').textContent, '১', 'the rail badge counts what nobody has read');
+  assert(/নতুন ১ · মোট ১/.test(pick('[data-admin-failed-summary]').textContent), 'and the summary says new against total');
+  const write = [...document.querySelectorAll('[data-admin-failed-list] button')].find((one) => /লিখুন/.test(one.textContent));
+  assert(write, 'and there is a press to write about it');
+  const seenButton = [...document.querySelectorAll('[data-admin-failed-list] button')].find((one) => one.textContent === 'দেখা হয়েছে');
+  assert(seenButton, 'and one to mark it as read');
+  const beforeSeen = calls.filter((one) => /owner\/actions$/.test(one.pathname)).length;
+  seenButton.click();
+  await tick(300);
+  const marked = calls.filter((one) => /owner\/actions$/.test(one.pathname)).slice(beforeSeen);
+  assert.equal(marked.length, 1, 'the mark is one request');
+  assert.equal(marked[0].body.action, 'failed-seen');
+  assert.equal(marked[0].body.key, 'unanswered/2026-12-01/a', 'and it names the record it marks');
+  pick('.ad-link[data-manage="comments"]').click();
+  await tick(150);
 
   // the change log, with a real time
   const log = [...document.querySelectorAll('[data-admin-log] li')].map((node) => node.textContent);
@@ -194,5 +214,8 @@ const pick = (selector) => document.querySelector(selector);
   // eslint-disable-next-line no-undef
   assert.equal(window.DawahxQueue.lastMinute >= 1, true, 'the lane counted the requests it sent');
 
-  console.log('owner supply console: unanswered questions, one-request batches, the change log, the signed unsubscribe list, the week and the sync button all work in a stubbed page');
+  // The queue's own thirty-second clock is running now that its section was opened;
+  // closing the window stops it so this file ends instead of waiting forever.
+  dom.window.close();
+  console.log('owner supply console: the «ব্যর্থ প্রশ্ন» queue and its seen mark, one-request batches, the change log, the signed unsubscribe list, the week and the sync button all work in a stubbed page');
 })().catch((error) => { console.error(error); process.exit(1); });

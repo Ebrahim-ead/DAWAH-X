@@ -223,6 +223,11 @@ const day = (offset) => new Date(Date.now() - offset * 86400000).toISOString().s
       assert(/setInterval\([\s\S]{0,200}?30000\)/.test(admin), 'and the list refreshes on the panel\'s own clock');
       assert(/panel\.hidden \|\| !password/.test(admin), 'the clock does nothing while the section is closed');
 
+      // Opening the queue must not also spend a review-list request: the section
+      // reads its own list and hides the list it would otherwise fill.
+      assert(/failed: \[\]/.test(admin), 'the queue has no status filters of its own');
+      assert(/if \(queue\) return paintFailed\(\);/.test(admin), 'opening it reads the queue instead of the review list');
+
       // The section replaced the dashboard card rather than sitting beside it.
       assert(!/data-admin-supply/.test(html), 'the old dashboard card is gone, not duplicated');
       assert(!/paintSupply/.test(admin));

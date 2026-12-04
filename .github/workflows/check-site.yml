@@ -40,17 +40,39 @@ jobs:
           node-version: 20
       - name: Install reader test dependency
         run: npm install --prefix "$RUNNER_TEMP/scripture-reader" jsdom@24.1.3
-      - name: Exercise real reader assets under a project subpath
+      # One step per script: a failure names the script in the job's step list,
+      # because the run log itself is not always downloadable.
+      - name: Exercise the Quran reader under a project subpath
+        run: node tools/check-scripture-reader.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/scripture-reader/node_modules
+      - name: Exercise the Islamic books reader
+        run: node tools/check-islamic-books-reader.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/scripture-reader/node_modules
+      - name: Exercise the whole-site search
+        run: node tools/check-unified-search.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/scripture-reader/node_modules
+      - name: Exercise the reader controls
+        run: node tools/check-reader-controls.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/scripture-reader/node_modules
+      - name: Render every page in sixteen shards
+        run: for shard in $(seq 0 15); do AUDIT_SHARDS=16 AUDIT_SHARD="$shard" node tools/audit-content-render.cjs || exit 1; done
+        env:
+          NODE_PATH: ${{ runner.temp }}/scripture-reader/node_modules
+      - name: Exercise the assistant
+        run: node tools/check-assistant-features.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/scripture-reader/node_modules
+      - name: Exercise the console pages that need a DOM
         run: |
-          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-scripture-reader.cjs
-          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-islamic-books-reader.cjs
-          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-unified-search.cjs
-          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-reader-controls.cjs
-          for shard in $(seq 0 15); do NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" AUDIT_SHARDS=16 AUDIT_SHARD="$shard" node tools/audit-content-render.cjs; done
-          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tools/check-assistant-features.cjs
-          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tests/one-console.cjs
-          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tests/admin-small-touches.cjs
-          NODE_PATH="$RUNNER_TEMP/scripture-reader/node_modules" node tests/owner-supply-console.cjs
+          node tests/one-console.cjs
+          node tests/admin-small-touches.cjs
+          node tests/owner-supply-console.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/scripture-reader/node_modules
   worker-runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 10

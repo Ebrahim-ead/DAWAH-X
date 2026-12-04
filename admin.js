@@ -41,6 +41,9 @@
     writings: [['pending', 'নতুন জমা'], ['accepted', 'গৃহীত'], ['rejected', 'বাতিল'],
       ['archive', 'সংগ্রহ'], ['all', 'সব']],
     own: [['published', 'প্রকাশিত'], ['draft', 'খসড়া'], ['archived', 'সংরক্ষিত']],
+    // «ব্যর্থ প্রশ্ন» is a queue with two groups of its own (new, then read), not a
+    // filter of the review list; the empty row says so and keeps renderFilters honest.
+    failed: [],
   };
 
   const timeFormat = new Intl.DateTimeFormat('bn-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
@@ -2133,6 +2136,9 @@
       }
       if (ownEditor) ownEditor.hidden = true;
       if (listEl) listEl.hidden = false;
+      // A queue section hid the filter row; coming back to a review section puts it
+      // back, so the tabs are never missing on «মন্তব্য».
+      if (filtersEl) filtersEl.hidden = false;
       // One request for the section on screen: the summary route takes the status
       // the tab asked for and answers the three lists and the counts together. The
       // old per-section routes remain the fallback inside openDashboard().
@@ -2786,18 +2792,22 @@
     mode = next;
     if (SECTIONS.includes(next)) rememberSection(next);
     // «ব্যর্থ প্রশ্ন» has no review list of its own: it is a queue read from KV, so
-    // the review panel steps aside and only the panel that fits is on screen.
-    const review = document.querySelector('.cm-view#cms-view-manage');
+    // the review panel and its filters step aside and only the panel that fits is
+    // on screen. Skipping load() matters too: the queue is read by paintFailed(),
+    // so opening it must not spend a second admin request on a list it will hide.
+    const queue = next === 'failed';
     const reviewList = document.querySelector('[data-admin-review-list]');
-    if (reviewList) reviewList.hidden = next === 'failed';
-    if (next === 'failed') paintFailed();
-    void review;
+    const failedPanel = document.querySelector('[data-admin-failed-panel]');
+    if (reviewList) reviewList.hidden = queue;
+    if (failedPanel) failedPanel.hidden = !queue;
     // The owner's articles open on what is already public; other sections on
     // what is still waiting for a decision.
     status = mode === 'own' ? 'published' : 'pending';
     syncSections();
     setRail(false);
+    if (filtersEl) filtersEl.hidden = queue;
     renderFilters();
+    if (queue) return paintFailed();
     return load();
   }
 
