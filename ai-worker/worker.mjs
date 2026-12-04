@@ -74,6 +74,16 @@ export function reviewedQuestionVerse(question){
  if(/^সফর(?:ে| অবস্থায়)? রোজা না রাখলে কি গুনাহ হবে$/u.test(q))return {kind:'quran',surah:2,verse:185};
  return null;
 }
+// A direct verse or hadith lookup quotes the source's own text. Strip the dupe
+// caveat such a text starts with, so the reader sees the scripture once, plus the
+// one sentence that explains what is (and is not) verified here.
+function plainQuote(text){
+ // The dupe caveat is dropped; the attribution/edition line is kept, because the
+ // reader needs to know which translation they are reading.
+ return String(text||'').split('\n')
+  .filter(line=>!/^[\s"]*(?:নির্দিষ্ট|এই)\s*নম্বরের\s*(?:অনুবাদ|বাংলা\s*পাঠ)\s*নিচে/u.test(line))
+  .join('\n').replace(/^\s*\n+/u,'').trim();
+}
 // Reviewed source conflates invalidators and permissions; exclude it from
 // automatic summaries and quotations until the source is independently reviewed.
 const AUTO_EVIDENCE_EXCLUDED=new Set(['008c1cb3e535f0']);
@@ -798,8 +808,8 @@ export default {
    const reviewed=(body.allSources===true||body.scriptureSearch===true)&&sourceFilter!=='hadith'&&!isFollowUp(body.message.trim())?reviewedQuestionVerse(body.message.trim()):null;
    if(reviewed){
     try{
-     const record=await lookupScripture(reviewed,mirrors);
-     if(record)return reply({answer:'এই প্রশ্নে প্রাসঙ্গিক আয়াতের অনুবাদ নিচে দেওয়া হলো। আয়াতটির পূর্ণ প্রসঙ্গ ও টীকা মূল উৎসে দেখুন; নির্দিষ্ট ব্যক্তির ক্ষেত্রে শর্ত ও প্রয়োগ জানতে যোগ্য আলেমের পরামর্শ নিন।\n\n'+record.answer,sources:[record.source],grounded:true,mode:'grounded',search_limited:true,...(mirrors.size?{snapshot_search:true}:{})},200,origin,allowed);
+     const record=await lookupScripture(reviewed,mirrors),quote=record?plainQuote(record.answer):'';
+     if(record)return reply({answer:'এই প্রশ্নে প্রাসঙ্গিক আয়াতের অনুবাদ নিচে দেওয়া হলো। আয়াতটির পূর্ণ প্রসঙ্গ ও টীকা মূল উৎসে দেখুন; নির্দিষ্ট ব্যক্তির ক্ষেত্রে শর্ত ও প্রয়োগ জানতে যোগ্য আলেমের পরামর্শ নিন।\n\n'+quote,sources:[record.source],grounded:true,mode:'grounded',search_limited:true,...(mirrors.size?{snapshot_search:true}:{})},200,origin,allowed);
     }catch(_){/* Fall through to bounded search; never invent the text. */}
    }
    if(/^(?:আমার ক্ষেত্রে|আমার অবস্থায়|আমার অবস্থায়)\s+(?:যদি\s+)?(?:এমন|এরকম|এ রকম)\s+(?:হয়|হয়|হলে)(?:\s+(?:কী|কি)\s+(?:করব|করবো))?[?？।!\s]*$/u.test(body.message.trim()))return reply({answer:'আপনার অবস্থাটি কী, অনুগ্রহ করে একটু বিস্তারিত বলুন। আগের প্রসঙ্গ ধরে অনুমান করে সিদ্ধান্ত দেওয়া ঠিক হবে না।',sources:[],grounded:false},200,origin,allowed);
