@@ -1644,8 +1644,10 @@ if(paperBtn){
    두 가지 모두 이미 페이지에 있는 글에서만 만들어짐 — কোনো অনুরোধ নেই, কোনো
    বাইরের গ্রন্থাগার নেই। শিরোনামগুলো (h2/h3) থেকেই সূচি; মিল খোঁজা হাইলাইট করে
    এবং আগের/পরের মিলে যায়। ৪৪px-এর কম কোনো চাপার জায়গা নেই। */
-if(readBody&&readArticle){
+{
+
  const aids=()=>{
+  var readBody=$("read-body"),readArticle=$("read");
   if(readBody.dataset.loaded!=="true")return;
   if(readArticle.dataset.aids==="on")return;
   const heads=[...readBody.querySelectorAll("h2,h3")].filter(h=>(h.textContent||"").trim().length>1);
@@ -1737,12 +1739,20 @@ if(readBody&&readArticle){
   clear.addEventListener("click",()=>{q.value="";clearMarks();q.focus()});
   readArticle.dataset.aids="on";
  };
+ /* এই অংশটি এখন সব পাতায় চলে (নিচের ব্লকের আগেই ঘোষণা দরকার হয়), তাই লেখা
+    না থাকা পাতায় কিছুই করে না — নইলে null দেখতে গিয়ে পাতা আটকে যেত।
+    `if` দিয়ে মোড়া, কারণ এই ফাইলে ফেরত যাওয়ার অধিকার নেই। */
+ if(readBody&&readArticle){
  if(typeof MutationObserver==="function")new MutationObserver(aids).observe(readBody,{childList:true,subtree:false});
  setTimeout(aids,300);setTimeout(aids,1300);
+ }
 }
 
 /* ---- পড়ার সময় + শেষবারের জায়গা (লেখা লোড হওয়ার পর হিসাব হয়) ---- */
-const readBody=$("read-body"),readMeta=$("read-meta"),readArticle=$("read");
+/* The reading-aids block above already uses these; without an earlier `var`
+   they are still in the temporal dead zone and the whole file stops at the
+   first reference («Cannot access 'readBody' before initialization»). */
+var readBody=$("read-body"),readMeta=$("read-meta"),readArticle=$("read");
 if(readBody&&readArticle){
  const POS_KEY="dawahx-pos";
  const posMap=()=>{try{const v=JSON.parse(localStorage.getItem(POS_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch(e){return{}}};
