@@ -144,7 +144,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     catch (e) { authorPages.push({ page, error: e.message }); break; }
     const found = [...html.matchAll(/href="(?:https?:\/\/islamhouse\.com)?\/bn\/books\/(\d+)\//g)].map(m => Number(m[1]));
     const unique = [...new Set(found)];
-    authorPages.push({ page, ids: unique.length });
+    authorPages.push({ page, ids: unique.length, all: unique });
     if (!unique.length) break;                      // তালিকা শেষ
     const before = htmlIds.length;
     htmlIds = [...new Set(htmlIds.concat(unique))];
@@ -152,20 +152,33 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     if (total && htmlIds.length >= total) break;
     await sleep(700);
   }
-  const missing = htmlIds.filter(id => !itemsById.has(id));
-  const gapReport = [];
-  for (const id of missing) {
-    try {
-      const item = await get(`${API}/get-item/${id}/bn/json`);
-      if (!item || !item.id) { gapReport.push({ id, status: 'no-item' }); continue; }
-      const mine = (item.prepared_by || []).filter(p => Number(p.id) === authorId).map(p => p.kind);
-      if (!mine.length) { gapReport.push({ id, status: 'not-mine', type: item.type }); continue; }
-      if (item.type !== 'books') { gapReport.push({ id, status: 'not-a-book', type: item.type }); continue; }
-      itemsById.set(item.id, item);
-      gapReport.push({ id, status: 'added', roles: mine });
-    } catch (e) { gapReport.push({ id, status: 'error', error: e.message }); }
-    await sleep(600);
+  /* ⚠ 60077-এর HTML পাতা কখনো লেখকের তালিকা নয়, বরং সাইটের *অন্য* বইয়ের
+     সাজানো তালিকা ফেরত দেয় (28/28টি আইডিই ভুল পক্ষের)। তাই HTML শুধু «হিসাব»
+     হিসেবে ব্যবহৃত হয়, তালিকার উৎস নয়। আসল ফাঁক ভরে showall-feed + বই-আইডি
+     স্ক্যান (get-author-items/{id}/books/all/all/…)।
+     গেট মূল দাবির (৫৯-এর) উপর নয়, API-র বই-তালিকার নিজের মোটের উপর — কারণ ৫৯
+     সংখ্যাটাই ওই ভুল HTML পাতা থেকে আসে। */
+  const bookIdsFromName = async () => {
+    const ids = [];
+    for (let page = 1; page <= 12; page++) {
+      const data = await get(`${API}/get-author-items/${authorId}/books/all/all/${page}/50/json`).catch(() => null);
+      if (!data || !data.data) break;
+      const list = data.data.filter(x => x.type === 'books');
+      for (const x of list) if (!itemsById.has(x.id)) ids.push(x);
+      const pages = Number(data.links && data.links.pages_number) || page;
+      if (page >= pages || !list.length) break;
+      await sleep(700);
+    }
+    for (const x of ids) itemsById.set(x.id, x);
+    return ids.length;
+  };
+  let viaNameScan = 0;
+  if (total && [...itemsById.values()].filter(x => x.type === 'books').length < total) {
+    viaNameScan = await bookIdsFromName();
   }
+  const gapReport = authorPages.filter(p => p.ids).flatMap(p => (p.all || []).map(id => ({ id, status: itemsById.has(id) ? 'in-feed' : 'not-mine' })));
+  if (viaNameScan) console.log(`  নাম-স্ক্যানে নতুন ${viaNameScan}টি বই পাওয়া গেল`);
+  if (gapReport.length) console.log(`  HTML-হিসাব: ${Object.entries(gapReport.reduce((a, g) => (a[g.status] = (a[g.status] || 0) + 1, a), {})).map(([k, v]) => `${k}=${v}`).join(' ')}`);
   if (gapReport.length) console.log(`  ফাঁক: ${gapReport.filter(g => g.status === 'added').length}টি যোগ হলো · ` +
     Object.entries(gapReport.reduce((a, g) => (a[g.status] = (a[g.status] || 0) + 1, a), {})).map(([k, v]) => `${k}=${v}`).join(' '));
   if (!htmlIds.length) authorPages.push({ note: 'HTML তালিকা পড়া যায়নি — শুধু API-র তালিকাই ব্যবহার হলো' });
@@ -236,6 +249,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     duplicateFiles: duplicates,
     repeatedTitles: [...seenTitles.entries()].filter(([, n]) => n > 1).map(([title, times]) => ({ title, times })),
     totalOnDisk: merged.size,
+    uniqueBooks: [...itemsById.values()].filter(x => x.type === 'books').length,
     uniqueItems: seenIds.size,
     htmlIds: htmlIds.length,
     htmlPages: authorPages,
@@ -253,7 +267,6 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   console.log('  পাতা-প্রতি: ' + pageReport.map(r => `p${r.page}=${r.items}/${r.total}/${r.pages}`).join(' · '));
   if (repeatedIds.length) console.log('  ⚠ উৎস একই আইটেম বারবার দিচ্ছে: ' + repeatedIds.map(x => x.id + '@p' + x.pages.join(',')).join(' · '));
   console.log(`  আলাদা আইটেম ${seenIds.size} · উৎসের দাবি ${total} · PDF-সহ সারি ${merged.size}`);
-  if (htmlIds.length) console.log(`  HTML তালিকা ${htmlIds.length} (${authorPages.filter(p => p.ids).length} পাতা) · API-তে ছিল না ${missing.length} · নতুন করে পাওয়া ${itemsById.size - seenIds.size}`);
   if (meta[String(authorId)].totalChanged) console.log('  ⚠ উৎসের বই-সংখ্যা বদলেছে: ' + meta[String(authorId)].totalChanged);
   console.log('  ভূমিকা: ' + Object.entries(roleCounts).map(([k, n]) => k + ' ' + n).join(' · '));
 })().catch(e => { console.error(e.message || e); process.exit(1); });
