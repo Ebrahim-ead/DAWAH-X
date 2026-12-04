@@ -80,7 +80,16 @@ const AUTO_EVIDENCE_EXCLUDED=new Set(['008c1cb3e535f0']);
 
 // A valid citation number is necessary, not proof of semantic support.
 export function verifyAnswer(raw,refs,question){
- const answer=raw.trim().replace(/\[\s*([0-9০-৯]+(?:\s*[,،]\s*[0-9০-৯]+)+)\s*\]/g,(_,nums)=>nums.split(/\s*[,،]\s*/).map(n=>'['+n+']').join(' '));
+ // The client renders the answer as plain text, so presentation markers would be
+ // shown literally (**হারাম**, ### …). Remove only those; never touch wording.
+ const plainAnswer=text=>String(text)
+  .replace(/^\s{0,3}#{1,6}\s+/gmu,'')
+  .replace(/\*\*(?=[^\n]*\*\*)/gu,'')
+  .replace(/\*\*(?=\s|$)/gu,'')
+  .replace(/^\s*[*-]\s+/gmu,'• ')
+  .replace(/\n{3,}/gu,'\n\n')
+  .trim();
+ let answer=raw.trim().replace(/\[\s*([0-9০-৯]+(?:\s*[,،]\s*[0-9০-৯]+)+)\s*\]/g,(_,nums)=>nums.split(/\s*[,،]\s*/).map(n=>'['+n+']').join(' '));
  if(answer.includes('NOT_ENOUGH_INFORMATION'))return {answer,abstained:true};
  // Narrow fail-closed checks for actual reviewed errors, not a general
  // semantic verifier. A cited article can itself contain contradictory text.
@@ -158,6 +167,7 @@ export function verifyAnswer(raw,refs,question){
    }
   }
  }
+ answer=plainAnswer(answer);
  const marks=[...answer.matchAll(/\[([0-9০-৯]+)\]/g)].map(m=>Number(m[1].replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-0x09e6))));
  if(!marks.length)return {answer,valid:false,reason:'missing_citation'};
  if(marks.some(n=>!Number.isInteger(n)||n<1||n>refs.length))return {answer,valid:false,reason:'citation_out_of_range'};

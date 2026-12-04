@@ -33,6 +33,11 @@ const assert=require('node:assert/strict');
  assert(!jumua.answer.includes('আরাফা'),'a paragraph about another occasion is dropped');
  const onlyOther=verifyAnswer('আরাফার দিনে রোজা রাখা ফজিলতপূর্ণ [3]।',articles,'জুমার দিনের ফজিলত কী');
  assert.equal(onlyOther.reason,'other_occasion','an answer only about another occasion is rejected');
+ // The chat bubble shows plain text, so presentation markers must not leak.
+ const md=verifyAnswer('**সুদের হুকুম**\n\n### কোরআনে\n* “সূদ খেয়ো না” [1]',articles);
+ assert.equal(md.valid,true);
+ assert(!md.answer.includes('**')&&!md.answer.includes('###'),'markdown markers are removed');
+ assert.equal(md.answer,'সুদের হুকুম\nকোরআনে\n• “সূদ খেয়ো না” [1]','wording is untouched');
  const origin='https://ebrahim-ead.github.io',old=global.fetch;
  const article=key=>({t:'গীবত থেকে বাঁচার উপায়',h:'<p>উত্তর : গীবত থেকে বাঁচতে জিহ্বাকে সংযত রাখা ও অন্যের দোষ আলোচনা বর্জন করা কর্তব্য। কারো অনুপস্থিতিতে তার দোষ বলা গীবত, আর তা থেকে বিরত থাকা ঈমানের দাবি।</p>'});
  const env=(reply)=>({ALLOWED_ORIGINS:origin,RATE_LIMITER:{limit:async()=>({success:true})},AI:{run:async()=>({response:reply})}});
