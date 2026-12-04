@@ -36,9 +36,13 @@ function inventory(){
  // islamhouse: উৎসের TSV থেকে সরাসরি PDF (কিছু কপি করা হয় না)
  const ihDir=path.join(__dirname,'..','books-source/islamhouse');
  const islamhouse=[];
- if(fs.existsSync(ihDir))for(const file of fs.readdirSync(ihDir).filter(f=>f.endsWith('.tsv'))){
-  const rows=fs.readFileSync(path.join(ihDir,file),'utf8').split('\n').filter(l=>l.trim());
-  rows.forEach((row,i)=>{const cells=row.split('\t');const pdf=(cells[4]||'').trim();if(/^https:\/\/d1\.islamhouse\.com\/data\/.+\.pdf$/i.test(pdf))islamhouse.push({name:file+' #'+(i+1)+' '+cells[1],url:pdf,kind:'pdf'});});
+ const ihFiles=[];
+ if(fs.existsSync(ihDir))for(const file of fs.readdirSync(ihDir).filter(f=>f.endsWith('.tsv')))ihFiles.push(path.join(ihDir,file));
+ const ihCatDir=path.join(ihDir,'catalog');
+ if(fs.existsSync(ihCatDir))for(const file of fs.readdirSync(ihCatDir).filter(f=>f.endsWith('.tsv')))ihFiles.push(path.join(ihCatDir,file));
+ for(const filePath of ihFiles){
+  const rows=fs.readFileSync(filePath,'utf8').split('\n').filter(l=>l.trim());
+  rows.forEach((row,i)=>{const cells=row.split('\t');const pdf=(cells[4]||'').trim();if(/^https:\/\/d1\.islamhouse\.com\/data\/.+\.pdf$/i.test(pdf))islamhouse.push({name:path.basename(filePath)+' #'+(i+1)+' '+cells[1],url:pdf,kind:'pdf'});});
  }
  const dir=path.join(__dirname,'..','books-source/islamicboisomahar');
  const drive=[];

@@ -12,9 +12,9 @@ function response(status=206,signature='%PDF-',headers={'content-range':'bytes 0
  await assert.rejects(checkDrive(id,async()=>response(500)));
  await assert.rejects(checkDrive('short',async()=>response(200)),/invalid Drive id/,'আইডি ছাড়া ড্রাইভ ঠিকানা চলবে না');
  const all=inventory();
- assert.equal(all.filter(x=>x.kind==='pdf').length,148,'তাওহীদ লাইব্রেরীর ১০২টি + ইসলামহাউসের ৪৬টি PDF');
+ assert.equal(all.filter(x=>x.kind==='pdf').length,390,'তাওহীদ ১০২ + ইসলামহাউস ৪৬+২৪২ (উৎসের ফাইল-সারি) = ৩৯০ PDF');
  assert.equal(all.filter(x=>x.kind==='drive').length,753,'ইসলামিক বই সমাহারের ৭৫৩টি Drive সারি (ব্লগ লিংক বাদ)');
- assert.equal(all.length,901,'৯১১টির মধ্যে ১০টি ব্লগ-লিংক সারিতে Drive চেক হয় না');
+ assert.equal(all.length,1143,'১১৫০টির মধ্যে ১০টি ব্লগ-লিংক + ৩টি ইসলামহাউসের নকল-শিরোনাম সারি বাদে ১১৪৩');
  /* islamhouse-এর PDF ঠিকানাও একই বাইট-রেঞ্জ পরীক্ষার আওতায় আসে */
  await checkOne('https://d1.islamhouse.com/data/bn/ih_books/single2/test.pdf',async(u,options)=>{assert.equal(options.headers.Range,'bytes=0-4');return response();});
  await assert.rejects(checkOne('https://d1.islamhouse.com/data/x/test.txt',async()=>response()),/unexpected source URL/);

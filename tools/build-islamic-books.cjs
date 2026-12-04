@@ -104,6 +104,53 @@ const islamhouseGroups=IH_SITES.map(site=>{
   items};
 });
 
+/* ---------- ২গ. ইসলামহাউসের বই-তালিকা (৫৬২টি) থেকে সাইটের লেখকদের বাকি বই ----------
+   ইসলামহাউসের লেখক-বই-তালিকা (API) এই বইগুলো দেয় না — সেগুলো সাইটের পুরো বই-তালিকা
+   (/bn/books/bn/1) থেকে নেওয়া। যেগুলো আগে থেকেই সাইটে ছিল সেগুলো বাদ (শিরোনাম/PDF
+   মিলিয়ে), তাই একই বই দুইবার আসে না। উৎসের ফাইল books-source/islamhouse/catalog/। */
+const IH_CATALOG=[
+ {file:'zakaria',id:'ihzakaria',prefix:'ihzk',name:'আবু বকর মুহাম্মাদ যাকারিয়া',kind:'আকীদা ও ফিকহ',total:172},
+ {file:'manzure',id:'ihmanzure2',prefix:'ihmz',name:'ড. মোহাম্মদ মানজুরে ইলাহী',kind:'আকীদা ও ফিকহ',total:0},
+ {file:'uthaimin',id:'ihuthaimin',prefix:'ihum',name:'মুহাম্মাদ বিন সালেহ আল-উসাইমীন',kind:'আকীদা ও ফিকহ',total:27},
+ {file:'binbaz',id:'ihbinbaz',prefix:'ihbz',name:'আব্দুল আযীয বিন বায',kind:'আকীদা ও ফিকহ',total:25},
+ {file:'faizi',id:'ihfaizi',prefix:'ihfz',name:'আবদুল হামীদ ফাইযী আল মাদানী',kind:'আদব ও জীবনযাপন',total:9},
+ {file:'fawzan',id:'ihfawzan',prefix:'ihfw',name:'ড. সালেহ ইবন ফাওযান',kind:'আকীদা ও ফিকহ',total:3},
+ {file:'albani',id:'ihalbani',prefix:'ihal',name:'মুহাম্মাদ নাসিরুদ্দীন আল-আলবানী',kind:'হাদিস',total:1},
+ {file:'jahangir',id:'ihjahangir',prefix:'ihjh',name:'ড. খোন্দকার আব্দুল্লাহ জাহাঙ্গীর',kind:'আকীদা ও ফিকহ',total:5}
+];
+/* শিরোনাম-তুলনার চাবি: একই নামে দুটি সারি এলে সেটি একবারই রাখা হয় (নকল এড়াতে) */
+const catalogTitleKey=value=>String(value||'').replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+ .replace(/[ًٌٍَُِّْـ\u09BC\u09CD]/g,'').replace(/য়/g,'য').replace(/ড়/g,'ড').replace(/ঢ়/g,'ঢ')
+ .replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
+const catalogTitles=new Set(), skippedCatalogTitles=[];
+const islamhouseCatalogGroups=IH_CATALOG.filter(site=>site.total>0).map(site=>{
+ const file=path.join(IH_DIR,'catalog',site.file+'.tsv');
+ if(!fs.existsSync(file))throw Error('Missing islamhouse catalogue file '+site.file+'.tsv');
+ const rows=fs.readFileSync(file,'utf8').split('\n').filter(line=>line.trim()!==''&&line.includes('\t'));
+ if(rows.length!==site.total)throw Error('islamhouse/catalog/'+site.file+' expected '+site.total+' rows, got '+rows.length);
+ const ids=new Set();
+ const items=[];
+ rows.forEach((row,i)=>{
+  const cells=row.split('\t');
+  if(cells.length!==6)throw Error('Bad islamhouse catalogue row in '+site.file+': '+row);
+  const [imprint,title,writer,role,pdf,source]=cells;
+  if(!title||!role||!ROLE_LABEL[role]||!IH_PDF.test(pdf)||!IH_SOURCE.test(source))throw Error('Invalid islamhouse catalogue row in '+site.file+': '+row);
+  /* ইসলামহাউসে একই শিরোনামে একাধিক ফাইল আছে (যেমন «বৈধ ও অবৈধ অসীলা» দুটি আলাদা PDF)।
+     পাঠকের কাছে ওগুলো একই বই — তাই একবারই রাখা হয়; বাকিগুলো লুকানো নয়, হিসাবে লেখা থাকে। */
+  const key=catalogTitleKey(title);
+  if(catalogTitles.has(key)){skippedCatalogTitles.push({file:site.file,title,pdf});return;}
+  catalogTitles.add(key);
+  const id=site.prefix+i;
+  if(ids.has(id))throw Error('Repeated id '+id);ids.add(id);
+  const out={id,name:title,writer,role,roleLabel:ROLE_LABEL[role],pdf,download:pdf,page:source};
+  if(imprint)out.imprint=imprint;
+  items.push(out);
+ });
+ // একই ফাইল (একই PDF) দুই শিরোনামে থাকলে দুটোই রাখা হয় — উৎসের মতোই; সংখ্যা জানানো হয়
+ return {id:site.id,name:site.name,kind:site.kind,source:'https://islamhouse.com/bn/books/bn/1',lang:'bn',reader:'pdf',host:'islamhouse',catalog:true,
+  counts:{items:items.length,author:items.filter(x=>x.role==='author').length,translator:items.filter(x=>x.role==='translator').length,reviewer:items.filter(x=>x.role==='reviewer').length},items};
+});
+
 /* ---------- ৩. তাওহীদ সংগ্রহ ---------- */
 const tauhidGroups=tauhid.categories.map(group=>{
  if(!names[group.id]||group.items.length!==group.expected)throw Error('Unexpected category '+group.id);
@@ -116,7 +163,7 @@ const tauhidGroups=tauhid.categories.map(group=>{
   })}
 });
 
-const catalog=tauhidGroups.concat(driveGroups,islamhouseGroups);
+const catalog=tauhidGroups.concat(driveGroups,islamhouseGroups,islamhouseCatalogGroups);
 const totals=catalog.reduce((sum,group)=>({groups:sum.groups+1,items:sum.items+group.items.length,drive:sum.drive+group.items.filter(x=>x.drive).length}),{groups:0,items:0,drive:0});
 const BENGALI_NUMBERS='০১২৩৪৫৬৭৮৯';
 const bn=value=>String(value).replace(/\d/g,d=>BENGALI_NUMBERS[Number(d)]);
@@ -175,4 +222,5 @@ function writePage(file,section,title,description,page,children){
 writePage('islamic-books.html',catalogSection,'ইসলামিক বই — DAWAH X','তাফসীর, হাদিস, আকীদা ও লেখকভিত্তিক ইসলামিক বইয়ের সংগ্রহ — প্রতিটি বই ডাউনলোড করুন বা অনলাইনে পড়ুন।','catalog',false);
 writePage('islamic-book-collection.html',collectionSection,'বইয়ের সংগ্রহ — DAWAH X','উৎসে পাওয়া বইয়ের তালিকা দেখুন ও পড়ুন।','collection',true);
 writePage('islamic-book-read.html',readerSection,'বইয়ের পাঠক — DAWAH X','নির্বাচিত বই অনলাইনে পড়ুন বা ডাউনলোড করুন।','reader',true);
+if(skippedCatalogTitles.length)console.log('islamhouse catalogue: '+skippedCatalogTitles.length+' same-title duplicate file(s) skipped: '+skippedCatalogTitles.map(x=>x.file+' · '+x.title).join(' | '));
 console.log('Islamic books:',totals.groups,'collections,',totals.items,'books/volumes,',totals.drive,'Google Drive files');
