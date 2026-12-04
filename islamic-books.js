@@ -40,6 +40,10 @@
     if(last&&lp&&last.group.reader==='pdf'){$('books-resume').hidden=false;$('books-resume-title').textContent=last.item.name;$('books-resume-page').textContent='পৃষ্ঠা '+lp;$('books-resume-link').href=bookURL(last.item,lp);}
     var marks=bookmarks();if(marks.length){$('books-saved').hidden=false;marks.forEach(function(mark){var found=entries.get(mark.id),a=aLink(found.item.name+' · পৃষ্ঠা '+mark.page,bookURL(found.item,mark.page),'books-match-link');$('books-saved-list').appendChild(a);});}
     var input=$('books-search'), filter='all';
+    // A link from the assistant (or a shared search) can name the book it means;
+    // the list then opens already filtered on that name instead of unfiltered.
+    var wantedName=(new URLSearchParams(location.search).get('q')||'').trim().slice(0,60);
+    if(wantedName)input.value=wantedName;
     function searchCatalog(){
       var q=normalize(input.value),visible=0,matchedItems=0;
       document.querySelectorAll('.books-card').forEach(function(card){

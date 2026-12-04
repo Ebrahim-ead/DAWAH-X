@@ -61,9 +61,36 @@ jobs:
           BACKFILL_FILL: ${{ inputs.fill == '' && '1' || inputs.fill }}
           BACKFILL_SUSPECT_FROM: ${{ inputs.suspect_from }}
           BACKFILL_SUSPECT_TO: ${{ inputs.suspect_to }}
+        # A channel's uploads are not all on one tab: /videos misses shorts and
+        # past live streams, and those are real videos a reader can watch. All
+        # three tabs are walked, each with its own share of the time budget, and
+        # the first tab decides whether the run failed.
         run: |
-          node tools/backfill-videos.cjs --minutes 100 2>&1 | tee tools/backfill-report.txt
-          exit "${PIPESTATUS[0]}"
+          set +e
+          : > tools/backfill-report.txt
+          tabs=("${BACKFILL_TAB:-videos}")
+          for extra in shorts streams; do
+            [ "$extra" = "${BACKFILL_TAB:-videos}" ] || tabs+=("$extra")
+          done
+          status=0
+          for tab in "${tabs[@]}"; do
+            echo "=== tab: $tab" | tee -a tools/backfill-report.txt
+            BACKFILL_TAB="$tab" node tools/backfill-videos.cjs --tab "$tab" --minutes 30 2>&1 | tee -a tools/backfill-report.txt
+            code="${PIPESTATUS[0]}"
+            [ "$tab" = "${tabs[0]}" ] && status="$code"
+          done
+          exit "$status"
+      # প্রতিবেদনটি Actions রানের সারসংক্ষেপেও যায় — লগ বা আর্টিফ্যাক্ট না খুলেই
+      # দেখা যায় কোন চ্যানেলে কী হলো, কতটি নতুন ভিডিও পাওয়া গেল।
+      - name: Publish the report to the run summary
+        if: always()
+        run: |
+          if [ -f tools/backfill-report.txt ]; then
+            echo '## Backfill report' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 200 tools/backfill-report.txt >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Commit new videos
         run: |
           git config user.name "github-actions[bot]"

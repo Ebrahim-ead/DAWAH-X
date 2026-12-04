@@ -88,6 +88,21 @@
     link('['+item.number+'] '+item.title+' · Ebrahim Ead','https://ebrahim-ead.github.io/ead/hadith.html#'+item.book+':'+item.chapter+':'+item.hadith);
     snapshot(item,'ead','assets/hadith/data/'+item.book+'/'+item.chapter+'.json');continue;
    }
+   // A record from this site's own hadith reader (hadith-search/) links to the
+   // same record in the reader, not to another site's edition.
+   if(item.type==='hadith'&&item.origin==='dawahx'&&typeof item.book==='string'&&/^[a-z]+$/.test(item.book)&&Number.isInteger(item.chapter)&&item.chapter>=0&&Number.isInteger(item.hadith)&&item.hadith>=1){
+    link('['+item.number+'] '+item.title+' · DAWAH X',url('hadith.html')+'#/hadith2/'+item.book+'/'+item.hadith);continue;
+   }
+   // A video from the catalogue opens in this site's own gallery, which loads
+   // the same eleven-character id the catalogue published.
+   if(item.type==='video'&&typeof item.videoId==='string'&&/^[\w-]{11}$/.test(item.videoId)){
+    link('['+item.number+'] '+item.title,url('videos.html?v='+item.videoId));continue;
+   }
+   // A book name opens the site's own book list with that name filled in, so the
+   // reader sees the collection it belongs to instead of a bare claim.
+   if(item.type==='book'&&item.origin==='dawahx'&&typeof item.title==='string'&&item.title.trim()){
+    link('['+item.number+'] '+item.title,url('islamic-books.html?q='+encodeURIComponent(item.title.slice(0,60))));continue;
+   }
    if(!/^[a-f0-9]{14}$/.test(item.key||'')&&!sitePages.has(item.path))continue;
    link('['+item.number+'] '+item.title,item.path&&sitePages.has(item.path)?url(item.path):url('read.html?k='+encodeURIComponent(item.key)));snapshot(item,'DAWAH-X',item.path==='islamic-books.html'?'islamic-books-catalog.js':item.path&&sitePages.has(item.path)?item.path:'texts/'+item.key.slice(-3)+'.json');
   }chat.append(box);chat.scrollTop=chat.scrollHeight}
@@ -142,7 +157,7 @@
    else if(data.grounded===true&&sourceFilter==='all')sources(texts,videos);
    if(typeof data.answer!=='string'||!data.answer.trim()||!Array.isArray(data.sources)||typeof data.grounded!=='boolean'||(data.grounded&&!data.sources.length))throw Error('unsupported');
    status.remove();if(data.grounded===true&&data.sources.some(s=>s&&s.key))bubble('উত্তরটি উল্লেখিত লেখাগুলোর বক্তব্যের সারাংশ; মতভেদ থাকতে পারে। মূল উৎস যাচাই করুন।','status');const corrected=data.searchCorrection&&typeof data.searchCorrection.from==='string'&&typeof data.searchCorrection.to==='string'?data.searchCorrection:spelling;
-   if(corrected&&typeof corrected.from==='string'&&typeof corrected.to==='string')bubble('উৎস খোঁজায় সম্ভাব্য বানান ব্যবহার করা হয়েছে: '+corrected.from+' → '+corrected.to+'। অর্থ ভিন্ন হলে প্রশ্নটি সংশোধন করুন।','status');modeLabel(data.mode==='chat'?'chat':data.mode==='source_quote'?'source_quote':data.grounded?'grounded':data.verification_failed?'verification':data.partial?'failed':'no-source');const answerBubble=bubble(data.answer,'assistant');if(voiceQuestion&&!panel.hidden){if(speakAnswer)speakAnswer(data.answer);else bubble('এই ব্রাউজারে কণ্ঠে উত্তর শোনানোর সুবিধা নেই।','status')}citations(data.sources,data.mode==='source_quote');shareAnswer(q,data);if(data.grounded===false&&data.mode!=='source_quote'&&Array.isArray(data.candidates))citations(data.candidates.slice(0,6),true);if(data.grounded===false&&data.mode!=='chat')manualSearch();if(data.partial===true){const labels={quran:'কুরআন',hadith:'হাদিস',site_search:'সাইটের লেখা খোঁজা',site_pages:'সাইটের তথ্য',articles:'বাছাই করা লেখা',direct_lookup:'নির্দিষ্ট আয়াত বা হাদিস'};
+   if(corrected&&typeof corrected.from==='string'&&typeof corrected.to==='string')bubble('উৎস খোঁজায় সম্ভাব্য বানান ব্যবহার করা হয়েছে: '+corrected.from+' → '+corrected.to+'। অর্থ ভিন্ন হলে প্রশ্নটি সংশোধন করুন।','status');modeLabel(data.mode==='chat'?'chat':data.mode==='source_quote'?'source_quote':data.grounded?'grounded':data.verification_failed?'verification':data.partial?'failed':'no-source');const answerBubble=bubble(data.answer,'assistant');if(voiceQuestion&&!panel.hidden){if(speakAnswer)speakAnswer(data.answer);else bubble('এই ব্রাউজারে কণ্ঠে উত্তর শোনানোর সুবিধা নেই।','status')}citations(data.sources,data.mode==='source_quote');shareAnswer(q,data);if(data.grounded===false&&data.mode!=='source_quote'&&Array.isArray(data.candidates))citations(data.candidates.slice(0,6),true);if(data.grounded===false&&data.mode!=='chat')manualSearch();if(data.partial===true){const labels={quran:'কুরআন',hadith:'হাদিস',site_search:'সাইটের লেখা খোঁজা',site_pages:'সাইটের তথ্য',articles:'বাছাই করা লেখা',corpus:'সাইটের লেখার সূচি',videos:'ভিডিও তালিকা',books:'বইয়ের তালিকা',direct_lookup:'নির্দিষ্ট আয়াত বা হাদিস'};
     const failed=Array.isArray(data.search_failures)?[...new Set(data.search_failures.filter(x=>Object.prototype.hasOwnProperty.call(labels,x)).map(x=>labels[x]))]:[];
     bubble(failed.length?'এই অংশগুলোতে সমস্যা হয়েছে: '+failed.join(', ')+'। অনুসন্ধান সম্পূর্ণ হয়নি।':'কিছু উৎস এই মুহূর্তে পাওয়া যায়নি; অনুসন্ধান সম্পূর্ণ হয়নি।','status')}if(data.search_limited===true)bubble(data.mode==='chat'?'এই সাধারণ কথায় বিষয়ভিত্তিক উৎস অনুসন্ধান সীমিত ছিল।':'উৎসগুলোতে বিষয়ভিত্তিক অনুসন্ধান সীমিত ছিল; প্রয়োজন হলে বিষয় ও প্রাসঙ্গিক শর্ত স্পষ্ট করে আবার চেষ্টা করুন।','status');if(data.grounded===true&&data.source_coverage){const c=data.source_coverage,names={quran:'কুরআন',hadith:'হাদিস'};
     const missing=Object.keys(names).filter(k=>c[k]==='no_match').map(k=>names[k]),skipped=Object.keys(names).filter(k=>c[k]==='skipped').map(k=>names[k]);

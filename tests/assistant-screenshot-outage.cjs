@@ -9,6 +9,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  global.fetch=async url=>{url=String(url);
   const shard=url.match(/^https:\/\/raw\.githubusercontent\.com\/Ebrahim-ead\/DAWAH-X\/[a-f0-9]{40}\/texts\/([a-f0-9]{3})\.json$/);
   if(shard)return new Response(fs.readFileSync(path.join(__dirname,'..','texts',shard[1]+'.json')));
+  // The whole-site catalogue search is part of the same request: an empty
+  // catalogue answers it without inventing a hit, so only the scripture and
+  // text sources fail here.
+  if(url.endsWith('/youtube-videos.json'))return Response.json([]);
+  if(url.endsWith('/islamic-books-catalog.js'))return new Response('window.ISLAMIC_BOOKS=[];');
   return new Response('',{status:503});
  };
  const origin='https://ebrahim-ead.github.io',env={ALLOWED_ORIGINS:origin,RATE_LIMITER:{limit:async()=>({success:true})},AI:{run:async(_,args)=>{prompt=args.messages[1].content;return {response:'বাছাই করা লেখায় বিষয়টি আলোচনা করা হয়েছে [1]'}}}};

@@ -9,6 +9,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   if(url.endsWith('/assets/hadith/data/index.json'))return failHadith?new Response('',{status:503}):Response.json({books:[{slug:'bukhari',bn:'সহীহ বুখারী',chapters:[{id:1,bn:'তাওহীদ'}]}]});
   if(url.endsWith('/hadith/data/bukhari/1.json'))return Response.json({book:'bukhari',chapter:1,verses:[]});
   if(url.includes('/hadith-search/'))return new Response(fs.readFileSync(path.join(__dirname,'..','hadith-search',url.split('/').pop())));
+  if(url.endsWith('/youtube-videos.json'))return Response.json([]);
+  if(url.endsWith('/islamic-books-catalog.js'))return new Response('window.ISLAMIC_BOOKS=[];');
   const shard=url.match(/\/texts\/([a-f0-9]{3})\.json$/);if(shard)return new Response(fs.readFileSync(path.join(__dirname,'..','texts',shard[1]+'.json')));
   throw Error('unexpected '+url);
  };
