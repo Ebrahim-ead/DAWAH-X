@@ -15,3 +15,14 @@ Production Wrangler config enables the adapter with `GEMINI_ENABLED = "true"`; i
 - The production configuration is not live until merged and deployed. The existing Cloudflare Workers AI classifier stays active. Answer generation uses Gemini first when enabled; API/network/empty-output failures fall back to Workers AI. Gemini safety-blocked responses fail closed rather than using another model to bypass the block. Existing exact-source lookup, bounded context, citation checks, continuation limits, and KV privacy handling remain in place.
 - Google requests have a bounded timeout and response size. Errors are generic and neither secret nor response body is logged. A successful citation check does not prove semantic or religious correctness.
 - If Gemini returns an abstention, the system does not shop for another answer. If a completed answer fails citation checks, a single retry stays with the same model and is checked again. A length-limited answer is continued once on the same model.
+
+## Model chain and quota exhaustion
+
+Gemini is the default answering engine. Because free-tier quota is counted per model per day, a long day can exhaust the newest model while a neighbouring one still answers, so one request walks a short chain instead of failing:
+
+1. `GEMINI_MODEL` if set (a comma-separated list is allowed, e.g. `gemini-2.5-flash-lite,gemini-2.5-flash`). Only `gemini-*` names are accepted, at most four models in total; a variable can never point the secret at another host.
+2. `gemini-2.5-flash-lite` (the built-in default), then `gemini-2.0-flash-lite`.
+
+A 403/429 from a model is treated as that model's quota and moves to the next one. Any other failure (network, 5xx, oversized or empty body) also moves on but is not reported as a quota. A safety block never moves on: it fails closed. When every Gemini model fails, the worker answers with Workers AI (`@cf/openai/gpt-oss-120b`) instead of showing an outage, and only reports `model_reason: "quota"` when every attempt really was a quota response. Nothing about the provider response body is logged.
+
+The classifier that decides chat-versus-sources stays on Workers AI (`@cf/openai/gpt-oss-20b`) so a Gemini outage cannot make the assistant treat a factual question as small talk.
