@@ -17,8 +17,8 @@
 import { json, preflight, readJson } from './feedback-common.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 import { reviewOwnArticles } from './own-articles.mjs';
+import { readFailed } from './unanswered.mjs';
 import { signOwner } from './owner-actions.mjs';
-import { presenceState, openSessions } from './live-ask.mjs';
 
 const LIST_MAX = 100;
 
@@ -270,52 +270,13 @@ export async function ownerDashboard(request, env, origin) {
     }
   } catch (_) {}
 
-  // The questions the assistant could not answer from the site's sources. They
-  // live in KV (one key per question, thirty days, no IP and no history), written
-  // by `unanswered.mjs` when a complete search found nothing. The console has
-  // never shown them, which is the one place the site's gaps are already written
-  // down. Read only when the store accepts a list; a missing binding is an empty
-  // list, not an error, and the panel says so in its own words.
-  let unanswered = null;
-  if (input.unanswered === true) {
-    unanswered = [];
-    try {
-      const bucket = env?.UNANSWERED_QUESTIONS;
-      if (bucket && typeof bucket.list === 'function') {
-        const listed = await bucket.list({ prefix: 'unanswered/', limit: 100 });
-        const keys = Array.isArray(listed?.keys) ? listed.keys.slice(-50).reverse() : [];
-        for (const entry of keys) {
-          let record = null;
-          try { record = await bucket.get(entry.name, 'json'); } catch (_) {}
-          if (!record || typeof record !== 'object') continue;
-          unanswered.push({
-            key: String(entry.name || ''),
-            day: String(record.day || ''),
-            reason: String(record.reason || ''),
-            question: String(record.question || ''),
-          });
-        }
-      }
-    } catch (_) {
-      unanswered = [];
-    }
-  }
-
-  // Is the owner's console answering right now, and who is waiting for it? The
-  // answer panel needs both in the same request as everything else, or it would
-  // pay a second token from a ten-a-minute limiter on every refresh. Read only:
-  // the toggle and the answer itself go through `/owner/actions`.
-  let live = null;
-  if (input.live === true) {
-    const presence = await presenceState(env);
-    live = {
-      online: presence.online === true,
-      until: presence.until,
-      // Whole transcripts, because the owner is joining the conversation rather
-      // than answering one question: they need to read what was said before.
-      sessions: presence.online || input.liveAnyway === true ? await openSessions(env, 8) : [],
-    };
-  }
+  // «ব্যর্থ প্রশ্ন»: what the assistant could not answer, with the officer's own mark.
+  // The panel is a section of its own, so this rides in the one dashboard request —
+  // reading it every thirty seconds must not cost a second token from the limiter.
+  // `failed` is absent from the answer when the panel did not ask, so an older console
+  // neither sees it nor pays for it.
+  let failed = null;
+  if (input.failed === true) failed = await readFailed(env);
 
   // The last seven days, counted from stored timestamps only: questions that
   // arrived, comments that arrived, writings that were submitted, articles that
@@ -400,9 +361,8 @@ export async function ownerDashboard(request, env, origin) {
     log: changeLog,
     unsubscribed,
     // `null` means «not asked for», which is different from an empty list: the
-    // console only opens the unanswered panel when it has asked.
-    ...(unanswered ? { unanswered } : {}),
-    ...(live ? { live } : {}),
+    // console only carries «ব্যর্থ প্রশ্ন» when it has asked for it.
+    ...(failed ? { failed } : {}),
     week,
     paging: {
       comments: { more: commentPage.more, before: comments.length ? Number(comments[comments.length - 1].created_at) || 0 : 0 },

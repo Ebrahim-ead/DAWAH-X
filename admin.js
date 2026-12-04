@@ -41,6 +41,9 @@
     writings: [['pending', 'নতুন জমা'], ['accepted', 'গৃহীত'], ['rejected', 'বাতিল'],
       ['archive', 'সংগ্রহ'], ['all', 'সব']],
     own: [['published', 'প্রকাশিত'], ['draft', 'খসড়া'], ['archived', 'সংরক্ষিত']],
+    // «ব্যর্থ প্রশ্ন» is a queue with two groups of its own (new, then read), not a
+    // filter of the review list; the empty row says so and keeps renderFilters honest.
+    failed: [],
   };
 
   const timeFormat = new Intl.DateTimeFormat('bn-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
@@ -221,7 +224,7 @@
       }
     }
     try {
-      const data = await call('/owner/dashboard', { ...ask, live: true });
+      const data = await call('/owner/dashboard', ask);
       return {
         single: true,
         comments: Array.isArray(data.comments) ? data.comments : [],
@@ -243,10 +246,6 @@
         // The cursors the «আরও দেখুন» button needs. Passed through untouched:
         // which lists have another page is the Worker's fact, not a guess here.
         paging: data.paging && typeof data.paging === 'object' ? data.paging : null,
-        // «টিমকে সরাসরি জিজ্ঞাসা»: whether this console is answering, and who is
-        // waiting. Absent on an older Worker — the panel then says it needs the new
-        // deployment instead of showing an empty list that looks like «nobody».
-        live: data.live && typeof data.live === 'object' ? data.live : null,
         // The change log, the week's counts and the unsubscribe list ride on the
         // same answer; an older Worker sends none of them and the panels stay
         // empty rather than wrong.
@@ -2137,6 +2136,9 @@
       }
       if (ownEditor) ownEditor.hidden = true;
       if (listEl) listEl.hidden = false;
+      // A queue section hid the filter row; coming back to a review section puts it
+      // back, so the tabs are never missing on «মন্তব্য».
+      if (filtersEl) filtersEl.hidden = false;
       // One request for the section on screen: the summary route takes the status
       // the tab asked for and answers the three lists and the counts together. The
       // old per-section routes remain the fallback inside openDashboard().
@@ -2789,12 +2791,23 @@
   function openSection(next) {
     mode = next;
     if (SECTIONS.includes(next)) rememberSection(next);
+    // «ব্যর্থ প্রশ্ন» has no review list of its own: it is a queue read from KV, so
+    // the review panel and its filters step aside and only the panel that fits is
+    // on screen. Skipping load() matters too: the queue is read by paintFailed(),
+    // so opening it must not spend a second admin request on a list it will hide.
+    const queue = next === 'failed';
+    const reviewList = document.querySelector('[data-admin-review-list]');
+    const failedPanel = document.querySelector('[data-admin-failed-panel]');
+    if (reviewList) reviewList.hidden = queue;
+    if (failedPanel) failedPanel.hidden = !queue;
     // The owner's articles open on what is already public; other sections on
     // what is still waiting for a decision.
     status = mode === 'own' ? 'published' : 'pending';
     syncSections();
     setRail(false);
+    if (filtersEl) filtersEl.hidden = queue;
     renderFilters();
+    if (queue) return paintFailed();
     return load();
   }
 
@@ -2857,7 +2870,6 @@
       // The Worker has just accepted this secret; keep it for this tab only so
       // the rest of the console and a reload do not ask for it again.
       window.DawahxAdminSession?.remember(password);
-      restoreLiveToggle();
       document.documentElement?.setAttribute('data-admin-auth', 'in');
       panel.hidden = false;
       document.body.classList.add('admin-unlocked');
@@ -2883,9 +2895,8 @@
       paintLog(dashboard.log);
       paintUnsub(dashboard.unsubscribed);
       lastDash = dashboard;
-      // The supply side is one more question to the same route, asked only once the
-      // page is open: it costs a token, so it is not spent before the owner is in.
-      paintSupply();
+      // «ব্যর্থ প্রশ্ন» is a section of its own, read when it is opened (and every
+      // thirty seconds while it stays open) instead of on every unlock.
       // The fallback path (an older Worker) did not carry the article list, so it
       // is the one thing still to ask for; the single-call path needs nothing.
       if (!dashboard.single) loadCounts();
@@ -2994,7 +3005,7 @@
   // The address carries the section (`admin.html#comments`), so the manifest's
   // shortcuts — and a bookmark, and the browser's back button — open the same
   // place. `history.replaceState` keeps one entry per section change, not two.
-  const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own'];
+  const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own', 'failed'];
   let hashListener = false;
   let helloWire = false;
   function rememberSection(kind) {
@@ -3281,369 +3292,183 @@
   // name and no address — the words of the question and the day. Nothing read
   // them until now. This is the supply side of the site: what people asked for
   // and did not get, which is the next article.
-  async function paintSupply() {
-    const box = document.querySelector('[data-admin-supply]');
-    const panel = document.querySelector('[data-admin-supply-panel]');
-    if (!box) return;
-    let rows = [];
-    try {
-      const data = await call('/owner/dashboard', { unanswered: true });
-      rows = Array.isArray(data && data.unanswered) ? data.unanswered : [];
-    } catch (_) {
-      // No answer is not «none»: the list says it could not be read.
-      box.replaceChildren();
-      const note = document.createElement('p');
-      note.className = 'ad-supply-empty';
-      note.textContent = 'উত্তরহীন প্রশ্নের তালিকা এখন আনা যাচ্ছে না — একবার আবার চেষ্টা করুন।';
-      box.appendChild(note);
-      if (panel) panel.hidden = false;
-      return;
-    }
-    box.replaceChildren();
-    if (panel) panel.hidden = false;
-    if (!rows.length) {
-      const quiet = document.createElement('p');
-      quiet.className = 'ad-supply-empty';
-      quiet.textContent = 'শেষ ৩০ দিনে এমন কোনো প্রশ্ন আসেনি যার উত্তর ইনস্ট্যান্ট দিতে পারেনি।';
-      box.appendChild(quiet);
-      return;
-    }
-    for (const row of rows) {
-      const item = document.createElement('li');
-      item.className = 'ad-supply-item';
-      const words = document.createElement('b');
-      words.textContent = String(row.question || '').slice(0, 240);
-      const meta = document.createElement('small');
-      meta.textContent = (row.day ? row.day : 'তারিখ নেই') + ' · ' + reasonText(row.reason);
-      item.append(words, meta);
-      // «এটা নিয়ে লিখুন» opens the owner's editor with the question as the seed
-      // of the title. It writes nothing: the owner still has to write the piece.
-      if (row.question) {
-        const write = document.createElement('button');
-        write.type = 'button';
-        write.className = 'ad-btn';
-        write.textContent = 'এটা নিয়ে লিখুন';
-        write.addEventListener('click', () => {
-          window.DawahxConsole?.show?.('manage', 'own');
-          if (ownTitleInput && !ownTitleInput.value.trim()) ownTitleInput.value = String(row.question).slice(0, 90);
-          ownBody?.focus();
-        });
-        item.appendChild(write);
-      }
-      box.appendChild(item);
-    }
-  }
+  // --- «ব্যর্থ প্রশ্ন» ---------------------------------------------------------
+  // A section of its own, not a card on the dashboard: it is the one place the site
+  // already writes down what it could not answer, and the officer's job is to work
+  // through it. Every row carries three things and nothing else — the question, the
+  // day, why the assistant stopped — plus «দেখা হয়েছে» and «এটা নিয়ে লিখুন».
+  //
+  // The mark lives on the record in KV (see `unanswered.mjs`), so it costs no table
+  // and no migration, and the thirty-day expiry is untouched. A row without the mark
+  // is «নতুন»: the officer has not looked at it yet.
+  let failedFresh = 0;
+  let failedPaintTimer = 0;
 
-  // Why the automatic answer was not given, in the console's own words. Anything
-  // this list does not know is not guessed at — it is shown as it came.
-  // --- «টিমের সাথে কথা বলুন» -----------------------------------------------------
-  // While this switch is on, the assistant offers a visitor whose question it could
-  // not answer the button «টিমের সাথে কথা বলুন». The visitor opts in, and from then
-  // on this console sees the whole conversation — what they asked, what the
-  // assistant said, and every turn the team has written — and can add its own turn
-  // at any moment. The switch is manual and its heartbeat is what the Worker reads;
-  // nothing is sent while it is off, and ninety seconds after it stops the Worker
-  // forgets, so a closed laptop cannot leave a visitor waiting.
-  const LIVE_BEAT_MS = 30000;
-  let liveOn = false;
-  let liveTimer = 0;
-  let liveBusy = false;
-
-  function liveToggleEl() {
-    return document.querySelector('[data-admin-live-toggle]');
-  }
-  function liveStatusEl() {
-    return document.querySelector('[data-admin-live-status]');
-  }
-  function paintLiveState(note) {
-    const toggle = liveToggleEl();
-    if (toggle) {
-      toggle.checked = liveOn;
-      toggle.disabled = liveBusy;
-      toggle.setAttribute('aria-checked', liveOn ? 'true' : 'false');
-    }
-    const state = liveStatusEl();
-    if (state) {
-      state.textContent = note || (liveOn ? 'আপনি অনলাইন — পাঠক এখন «টিমকে জিজ্ঞাসা করুন» দেখছেন।' : 'আপনি অফলাইন — পাঠক সরাসরি প্রশ্ন পাঠানোর বাটন দেখছেন না।');
-      state.dataset.on = liveOn ? 'on' : 'off';
-    }
-    const list = document.querySelector('[data-admin-live-list]');
-    if (list) list.hidden = !liveOn;
-  }
-
-  // Deliberately not remembered anywhere: the switch lives in this tab's memory
-  // only. The console never touches storage (that is what keeps the password out
-  // of it), and an offer that survives the tab would be a promise nobody is
-  // keeping. A reload starts offline, and the panel says so.
-  function restoreLiveToggle() {
-    paintLiveState();
-  }
-
-  async function liveAction(payload) {
-    // The same door as every other write in this console: one password check and
-    // one token from the ten-a-minute limiter.
-    return call('/owner/actions', { action: payload.action, ...payload });
-  }
-
-  function stopLive() {
-    if (liveTimer) window.clearInterval(liveTimer);
-    liveTimer = 0;
-    liveOn = false;
-    paintLiveState();
-  }
-
-  let beats = 0;
-  async function beat() {
-    if (!liveOn || !password) return;
-    try {
-      await liveAction({ action: 'live-presence', on: true });
-      paintLiveState();
-      // The queue is read every other beat: two requests a minute is enough to
-      // notice a new question, and it keeps the admin limiter for the owner's
-      // own work instead of spending it on a timer.
-      beats += 1;
-      if (beats % 2 === 0) loadLiveWaiting(true);
-    } catch (error) {
-      // A refused password is the owner's business; anything else means the offer
-      // is probably not reaching the Worker, and pretending otherwise would be a
-      // promise this console cannot keep.
-      if (error.code === 'incorrect') {
-        stopLive();
-        paintLiveState('পাসওয়ার্ড আর গ্রহণ করা হচ্ছে না — আবার সাইন ইন করুন।');
-      } else {
-        paintLiveState('সংযোগ পাওয়া যাচ্ছে না — পাঠক আপাতত সরাসরি প্রশ্নের বাটন দেখছেন না।');
-      }
-    }
-  }
-
-  function startLive(quiet) {
-    liveOn = true;
-    paintLiveState(quiet ? 'অনলাইন করা হচ্ছে…' : undefined);
-    beat();
-    if (liveTimer) window.clearInterval(liveTimer);
-    liveTimer = window.setInterval(beat, LIVE_BEAT_MS);
-    loadLiveWaiting(true);
-  }
-
-  async function stopLiveRemote() {
-    liveBusy = true;
-    paintLiveState();
-    try {
-      await liveAction({ action: 'live-presence', on: false });
-    } catch (_) {
-      // The heartbeat expires by itself in ninety seconds either way.
-    } finally {
-      liveBusy = false;
-      stopLive();
-      paintLiveState('আপনি অফলাইন — পাঠক সরাসরি প্রশ্ন পাঠানোর বাটন দেখছেন না।');
-      const list = document.querySelector('[data-admin-live-list]');
-      if (list) list.replaceChildren();
-    }
-  }
-
-  function timeOf(at) {
-    if (!at) return '';
-    try {
-      return new Date(at).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
-    } catch (_) {
-      return '';
-    }
-  }
-
-  const ROLE_LABEL = { visitor: 'পাঠক', ai: 'এআই সহকারী', team: 'টিম' };
-
-  async function loadLiveWaiting(auto) {
-    const box = document.querySelector('[data-admin-live-list]');
-    if (!box) return;
-    let sessions = [];
-    let online = liveOn;
-    let reachable = true;
-    try {
-      // `anyway` keeps the open conversations visible for a second after the switch
-      // goes off — the owner should not lose what they were reading mid-sentence.
-      const data = await liveAction({ action: 'live-list', anyway: true });
-      sessions = Array.isArray(data.sessions) ? data.sessions : [];
-      online = data.online === true;
-    } catch (_) {
-      reachable = false;
-      sessions = [];
-    }
-    box.hidden = !liveOn;
-    if (!liveOn) return;
-    box.replaceChildren();
-    if (!reachable) {
-      box.appendChild(liveNote('চলমান কথোপকথনের তালিকা এখন আনা যাচ্ছে না — একবার আবার চেষ্টা করুন।'));
-      return;
-    }
-    if (!online) {
-      box.appendChild(liveNote('আপনি অফলাইন থাকায় নতুন কেউ কথা বলা শুরু করেননি। চালু করলে পাঠকেরা «টিমের সাথে কথা বলুন» বাটন দেখবেন।'));
-      return;
-    }
-    if (!sessions.length) {
-      box.appendChild(liveNote('এই মুহূর্তে কেউ কথা বলছে না।'));
-      return;
-    }
-    const head = document.createElement('p');
-    head.className = 'cm-note';
-    head.textContent = 'চলমান কথোপকথন: ' + bnDigits(sessions.length) + ' টি · পাঠক অনুমতি দেওয়ার পরেই কথোপকথন এখানে আসে।';
-    box.appendChild(head);
-    sessions.forEach((session, index) => box.appendChild(sessionRow(session, index === 0)));
-    if (!auto) box.scrollIntoView({ block: 'nearest' });
-  }
-
-  function liveNote(text) {
+  function failedNote(text, className) {
     const note = document.createElement('p');
-    note.className = 'ad-supply-empty';
+    note.className = className || 'ad-supply-empty';
     note.textContent = text;
     return note;
   }
 
-  // One conversation: the whole transcript, then the box the next turn is typed in.
-  // The transcript is read-only text — no markup from a visitor is ever interpreted.
-  function sessionRow(session, openByDefault) {
-    const item = document.createElement('li');
-    item.className = 'ad-supply-item ad-live-session';
-
-    const turns = Array.isArray(session.turns) ? session.turns : [];
-    const first = turns.find((turn) => turn.role === 'visitor');
-    const summary = document.createElement('b');
-    summary.textContent = String((first && first.text) || 'নতুন কথোপকথন').slice(0, 160);
-    const meta = document.createElement('small');
-    const lastAt = Number(session.updated) || 0;
-    meta.textContent = 'শুরু ' + (timeOf(session.opened) || '—') + ' · শেষ সাড়া ' + (timeOf(lastAt) || '—') + ' · ' + bnDigits(turns.length) + ' টি বার্তা';
-    item.append(summary, meta);
-
-    const thread = document.createElement('ol');
-    thread.className = 'ad-live-thread';
-    for (const turn of turns) {
-      const row = document.createElement('li');
-      const role = ROLE_LABEL[turn.role] ? turn.role : 'visitor';
-      row.className = 'ad-live-turn';
-      row.dataset.role = role;
-      const who = document.createElement('span');
-      who.className = 'ad-live-who';
-      who.textContent = ROLE_LABEL[role] + (turn.at ? ' · ' + timeOf(turn.at) : '');
-      const text = document.createElement('p');
-      // Plain text, always: a reader's words are never treated as markup.
-      text.textContent = String(turn.text || '');
-      row.append(who, text);
-      thread.appendChild(row);
+  function paintFailedCounts(counts, reachable) {
+    const fresh = document.querySelector('[data-admin-failed-count]');
+    if (fresh) {
+      const n = reachable === false ? NaN : Number(counts && counts.fresh) || 0;
+      fresh.textContent = Number.isFinite(n) ? bnDigits(n) : '—';
+      fresh.hidden = !(Number.isFinite(n) && n > 0);
+      failedFresh = Number.isFinite(n) ? n : 0;
     }
-    item.appendChild(thread);
+    const summary = document.querySelector('[data-admin-failed-summary]');
+    if (summary) {
+      if (reachable === false) summary.textContent = 'তালিকা আনা যাচ্ছে না';
+      else if (!counts || !counts.total) summary.textContent = 'কিছু নেই';
+      else summary.textContent = 'নতুন ' + bnDigits(counts.fresh) + ' · মোট ' + bnDigits(counts.total) + ' (শেষ ৩০ দিন)';
+    }
+    const all = document.querySelector('[data-admin-failed-all]');
+    if (all) all.disabled = !(counts && counts.fresh > 0);
+  }
 
-    // Kept folded so ten conversations do not push the queue off the screen; the
-    // newest is open, because that is the one being answered.
-    const details = document.createElement('details');
-    details.open = openByDefault === true;
-    const toggle = document.createElement('summary');
-    toggle.textContent = 'কথোপকথন দেখুন ও উত্তর দিন';
-    details.appendChild(toggle);
-
-    const area = document.createElement('textarea');
-    area.className = 'ad-live-answer';
-    area.rows = 3;
-    area.maxLength = 2000;
-    area.placeholder = 'আপনার উত্তর লিখুন — পাঠকের চ্যাটে «টিমের লেখা উত্তর» হিসেবেই যাবে।';
-    area.setAttribute('aria-label', 'এই কথোপকথনে উত্তর');
-    const count = document.createElement('small');
-    count.className = 'ad-live-count';
-    const paintCount = () => { count.textContent = bnDigits(area.value.length) + ' / ' + bnDigits(2000); };
-    paintCount();
-    area.addEventListener('input', paintCount);
-
-    const send = document.createElement('button');
-    send.type = 'button';
-    send.className = 'ad-btn ad-btn-primary';
-    send.textContent = 'উত্তর পাঠান';
-    const end = document.createElement('button');
-    end.type = 'button';
-    end.className = 'ad-btn';
-    end.textContent = 'কথোপকথন শেষ করুন';
-
-    const append = (role, text, at) => {
-      const row = document.createElement('li');
-      row.className = 'ad-live-turn';
-      row.dataset.role = role;
-      const who = document.createElement('span');
-      who.className = 'ad-live-who';
-      who.textContent = ROLE_LABEL[role] + (at ? ' · ' + timeOf(at) : '');
-      const body = document.createElement('p');
-      body.textContent = text;
-      row.append(who, body);
-      thread.appendChild(row);
-    };
-
-    send.addEventListener('click', async () => {
-      const text = area.value.trim();
-      if (text.length < 2) {
-        area.focus();
-        area.setAttribute('aria-invalid', 'true');
-        return;
+  async function paintFailed() {
+    const box = document.querySelector('[data-admin-failed-list]');
+    const panel = document.querySelector('[data-admin-failed-panel]');
+    if (panel && mode === 'failed') panel.hidden = false;
+    if (!box) return;
+    let rows = [];
+    let counts = null;
+    try {
+      const data = await call('/owner/dashboard', { failed: true });
+      const failed = data && data.failed;
+      rows = Array.isArray(failed && failed.rows) ? failed.rows : [];
+      counts = (failed && failed.counts) || { total: rows.length, fresh: 0, seen: 0 };
+      paintFailedCounts(counts, true);
+    } catch (_) {
+      // No answer is not «none»: the section says it could not be read, and the rail
+      // badge stays empty rather than showing a zero it cannot prove.
+      box.replaceChildren(failedNote('ব্যর্থ প্রশ্নের তালিকা এখন আনা যাচ্ছে না — একবার আবার চেষ্টা করুন।'));
+      paintFailedCounts(null, false);
+      return;
+    }
+    box.replaceChildren();
+    if (!rows.length) {
+      box.appendChild(failedNote('শেষ ৩০ দিনে এআই এমন কোনো প্রশ্নে আটকায়নি।'));
+      return;
+    }
+    // Two groups, because the list is a queue: new first, then what was already read.
+    // A quiet divider keeps the second group from looking like more of the first.
+    let divided = false;
+    for (const row of rows) {
+      if (row.seen && !divided) {
+        divided = true;
+        const divider = document.createElement('li');
+        divider.className = 'ad-failed-divider';
+        divider.setAttribute('aria-hidden', 'true');
+        divider.textContent = 'আগে দেখা হয়েছে';
+        box.appendChild(divider);
       }
-      area.removeAttribute('aria-invalid');
-      send.disabled = true;
-      end.disabled = true;
-      send.textContent = 'পাঠানো হচ্ছে…';
-      try {
-        const done = await liveAction({ action: 'live-say', token: session.token, answer: text });
-        // The turn is in the conversation: show it here exactly as the visitor will
-        // receive it, then hand the box back for the next turn.
-        append('team', text, done.at || Date.now());
-        area.value = '';
-        paintCount();
-        send.disabled = false;
-        end.disabled = false;
-        send.textContent = 'উত্তর পাঠান';
-        thread.scrollIntoView({ block: 'nearest' });
-      } catch (error) {
-        send.disabled = false;
-        end.disabled = false;
-        send.textContent = 'আবার পাঠান';
-        const why = error.code === 'expired' || error.code === 'closed'
-          ? 'পাঠক কথোপকথনটি বন্ধ করেছেন বা সময় শেষ হয়েছে। এই বার্তাটি যায়নি।'
-          : error.code === 'too_large'
-            ? 'উত্তরটি ২০০০ অক্ষরের চেয়ে বড়; ছোট করে আবার পাঠান।'
-            : error.code === 'too_long'
-              ? 'কথোপকথনটি অনেক লম্বা হয়ে গেছে — নতুন কথোপকথন শুরু হলে উত্তর দেওয়া যাবে।'
-              : error.code === 'rate_limit'
-                ? 'একটু দ্রুত পাঠানো হচ্ছে; কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।'
-                : 'উত্তর পাঠানো যায়নি — একবার আবার চেষ্টা করুন।';
-        item.appendChild(liveNote(why));
-      }
-    });
+      box.appendChild(failedRow(row));
+    }
+  }
 
-    end.addEventListener('click', async () => {
-      end.disabled = true;
-      try {
-        await liveAction({ action: 'live-close', token: session.token });
-        item.replaceChildren(liveNote('কথোপকথনটি শেষ করা হয়েছে।'));
-      } catch (_) {
-        end.disabled = false;
-        item.appendChild(liveNote('কথোপকথন শেষ করা যায়নি — একবার আবার চেষ্টা করুন।'));
-      }
-    });
+  function failedRow(row) {
+    const item = document.createElement('li');
+    item.className = 'ad-supply-item ad-failed-item';
+    item.dataset.seen = row.seen === true ? 'true' : 'false';
 
-    details.append(area, count, send, end);
-    item.appendChild(details);
+    const words = document.createElement('b');
+    words.textContent = String(row.question || '').slice(0, 240);
+    const meta = document.createElement('small');
+    // The day is the day it arrived, not an invented timestamp; the reason is the
+    // Worker's own two words, in Bengali (see `reasonText`).
+    meta.textContent = (row.day || 'তারিখ নেই') + ' · ' + reasonText(row.reason);
+    item.append(words, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'ad-failed-actions';
+
+    if (!row.seen) {
+      const mark = document.createElement('button');
+      mark.type = 'button';
+      mark.className = 'ad-btn';
+      mark.textContent = 'দেখা হয়েছে';
+      mark.addEventListener('click', async () => {
+        mark.disabled = true;
+        try {
+          await call('/owner/actions', { action: 'failed-seen', key: row.key });
+          // Repaint from the Worker's own answer rather than editing the DOM twice:
+          // one source of truth for the counts and the two groups.
+          await paintFailed();
+        } catch (_) {
+          mark.disabled = false;
+          item.appendChild(failedNote('চিহ্ন দেওয়া যায়নি — একবার আবার চেষ্টা করুন।'));
+        }
+      });
+      actions.appendChild(mark);
+    } else {
+      const done = document.createElement('span');
+      done.className = 'ad-failed-seen';
+      done.textContent = '✓ দেখা হয়েছে';
+      actions.appendChild(done);
+    }
+
+    // «এটা নিয়ে লিখুন» opens the owner's editor with the question as the seed of
+    // the title. It writes nothing: the owner still has to write the piece.
+    if (row.question) {
+      const write = document.createElement('button');
+      write.type = 'button';
+      write.className = 'ad-btn';
+      write.textContent = 'এটা নিয়ে লিখুন';
+      write.addEventListener('click', () => {
+        window.DawahxConsole?.show?.('manage', 'own');
+        if (ownTitleInput && !ownTitleInput.value.trim()) ownTitleInput.value = String(row.question).slice(0, 90);
+        ownBody?.focus();
+      });
+      actions.appendChild(write);
+    }
+    item.appendChild(actions);
     return item;
   }
 
-  // The switch itself, and the refresh that keeps the waiting list honest.
-  document.addEventListener('change', (event) => {
-    const toggle = event.target.closest && event.target.closest('[data-admin-live-toggle]');
-    if (!toggle) return;
-    if (toggle.checked) startLive(false);
-    else stopLiveRemote();
+  // The section's own controls: mark everything as read, and refresh by hand. Both
+  // live in admin.js because both need the password the review panel already holds.
+  document.addEventListener('click', async (event) => {
+    const all = event.target.closest && event.target.closest('[data-admin-failed-all]');
+    if (all) {
+      all.disabled = true;
+      try {
+        await call('/owner/actions', { action: 'failed-seen', all: true });
+      } catch (_) {
+        all.disabled = false;
+      }
+      await paintFailed();
+      return;
+    }
+    const refresh = event.target.closest && event.target.closest('[data-admin-failed-refresh]');
+    if (refresh) {
+      refresh.disabled = true;
+      await paintFailed();
+      refresh.disabled = false;
+    }
   });
-  document.addEventListener('click', (event) => {
-    const button = event.target.closest && event.target.closest('[data-admin-live-refresh]');
-    if (!button) return;
-    loadLiveWaiting(false);
-  });
-  // A tab hidden for long enough that the heartbeat has stopped is not online; say
-  // so rather than letting the panel claim an offer that has expired.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && liveOn) beat();
+
+  // A question that failed five minutes ago should appear without a reload. The
+  // refresh runs only while the section is on screen, so a closed panel costs
+  // nothing at all.
+  function startFailedClock() {
+    if (failedPaintTimer) window.clearInterval(failedPaintTimer);
+    failedPaintTimer = window.setInterval(() => {
+      const panel = document.querySelector('[data-admin-failed-panel]');
+      if (!panel || panel.hidden || !password) return;
+      paintFailed();
+    }, 30000);
+  }
+  // The clock starts the first time the section is opened and never runs before
+  // that: a console sitting on «মন্তব্য» must not spend a request every thirty
+  // seconds on a list nobody is reading.
+  document.addEventListener('dawahx:section', (event) => {
+    if (event.detail && event.detail.mode !== 'failed') return;
+    paintFailed();
+    startFailedClock();
   });
 
   function reasonText(reason) {

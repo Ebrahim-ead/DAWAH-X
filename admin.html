@@ -2104,40 +2104,17 @@ html,body{max-width:100%;overflow-x:hidden}
 .ad-supply-item small{font-size:10.5px;color:var(--ad-muted);display:flex;gap:6px;flex-wrap:wrap}
 .ad-supply-item button{margin-top:5px;min-height:40px;justify-self:start}
 .ad-supply-empty{margin:0;font-size:11.5px;color:var(--ad-muted);line-height:1.7}
-/* The live switch. A person is answering, so the panel says so in words and in
-   colour; the waiting list underneath is the queue that person is watching.
-   The answer box is a textarea because an answer is a paragraph, not a title. */
-.ad-live{margin-top:14px;padding-top:12px;border-top:1px dashed var(--ad-line);display:grid;gap:8px}
-.ad-live-switch{display:flex;gap:9px;align-items:center;min-height:44px;font-size:12px;
- font-weight:700;color:var(--ad-text);cursor:pointer}
-.ad-live-switch input{width:40px;height:22px;flex:0 0 auto;accent-color:#16a34a;cursor:pointer}
-.ad-live-status{margin:0;font-size:11.5px;line-height:1.7;color:var(--ad-muted)}
-.ad-live-status[data-on="on"]{color:#15803d;font-weight:700}
-.ad-live-answer{width:100%;box-sizing:border-box;margin-top:6px;padding:9px 11px;border-radius:10px;
- border:1px solid var(--ad-line);background:var(--ad-bg,#fff);color:var(--ad-text);
- font:inherit;font-size:12.5px;line-height:1.7;resize:vertical;min-height:78px}
-.ad-live-answer:focus{outline:2px solid #16a34a;outline-offset:1px}
-.ad-live-answer[aria-invalid="true"]{border-color:#dc2626}
-.ad-live-count{font-size:10.5px;color:var(--ad-muted);justify-self:end}
-/* One conversation is a small thread: who spoke, when, and what they said. The
-   reader is on the left of the colour scale, the assistant in the middle, the team
-   in the accent — the same order the visitor's chat uses, so the two screens read
-   alike. Nothing here is ever rendered as markup. */
-.ad-live-session{gap:6px}
-.ad-live-thread{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px;
- max-height:320px;overflow:auto}
-.ad-live-turn{padding:7px 10px;border-radius:9px;background:var(--ad-bg,#fff);
- border:1px solid var(--ad-line)}
-.ad-live-turn[data-role="team"]{background:#eefaf1;border-color:#bfe6c9}
-.ad-live-turn[data-role="ai"]{background:var(--ad-soft)}
-.ad-live-who{display:block;font-size:10px;font-weight:700;letter-spacing:.02em;
- color:var(--ad-muted);margin-bottom:3px}
-.ad-live-turn[data-role="team"] .ad-live-who{color:#15803d}
-.ad-live-turn p{margin:0;font-size:12.5px;line-height:1.7;color:var(--ad-text);
- white-space:pre-wrap;overflow-wrap:anywhere}
-.ad-live-session details{margin-top:4px}
-.ad-live-session summary{cursor:pointer;font-size:11.5px;font-weight:700;color:#2a6652;
- min-height:34px;display:flex;align-items:center}
+/* «ব্যর্থ প্রশ্ন»: a queue, so the new ones are separated from what was already read
+   by a quiet rule, not by colour alone. The mark is a real button with a 40px touch
+   target; a marked row keeps the text readable and loses only the button. */
+.ad-failed-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ad-failed-bar .ad-btn:disabled{opacity:.55;cursor:default}
+.ad-failed-divider{margin:8px 0 2px;padding-top:8px;border-top:1px dashed var(--ad-line);
+ font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--ad-muted);list-style:none}
+.ad-failed-item[data-seen="true"] b{color:var(--ad-muted);font-weight:600}
+.ad-failed-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:5px}
+.ad-failed-actions .ad-btn{margin:0;min-height:40px}
+.ad-failed-seen{align-self:center;font-size:10.5px;font-weight:700;color:#15803d}
 .ad-log{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:242px;overflow:auto}
 .ad-log li{display:flex;gap:7px;align-items:baseline;font-size:11.5px;padding:5px 8px;border-radius:8px}
 .ad-log li:nth-child(odd){background:var(--ad-soft)}
@@ -2227,6 +2204,10 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <button aria-pressed="false" class="ad-link" data-cms-view="manage" data-manage="own" type="button">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke-linejoin="round"/><path d="M14 5.5 18.5 10" stroke-linecap="round"/></svg>
 নিজের লেখা <span class="ad-badge" data-admin-count="own"></span>
+</button>
+<button aria-pressed="false" class="ad-link" data-cms-view="manage" data-manage="failed" type="button">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5 2.8 20h18.4L12 3.5Z" stroke-linejoin="round"/><path d="M12 9.5v5M12 17.2h.01" stroke-linecap="round"/></svg>
+ব্যর্থ প্রশ্ন <span class="ad-badge" data-admin-failed-count hidden></span>
 </button>
 
 <p class="ad-rail-title">সাইট</p>
@@ -2513,39 +2494,14 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <footer class="ad-day-foot">সব সময় ঢাকা সময়ে · সূচি হালনাগাদ <span data-cms-stamp>—</span></footer>
 </section>
 
-<!-- «পাঠক যা জানতে চেয়েছেন কিন্তু উত্তর পাননি» — the Worker keeps the questions
-     its instant answer could not handle for thirty days; nothing read them until
-     now. They are not a shortfall to hide — a question without an answer is
-     exactly the next thing to write about. -->
-<section class="ad-panel" aria-labelledby="ad-supply-title" hidden data-admin-supply-panel>
-<div class="ad-panel-head"><h2 id="ad-supply-title">উত্তরহীন প্রশ্ন</h2><span class="ad-panel-hint">শেষ ৩০ দিন</span></div>
-<div class="ad-panel-body">
-<ul class="ad-supply" data-admin-supply></ul>
-<p class="cm-note" data-admin-supply-note>ইনস্ট্যান্ট উত্তরে যেসব প্রশ্নের জবাব মেলেনি সেগুলোই এখানে — লেখা বা ভিডিওর বিষয় হয়ে উঠতে পারে। রেকর্ড ৩০ দিন পরে মুছে যায়।</p>
-
-<!-- «টিমের সাথে কথা বলুন» — the other direction. While this switch is on, the
-     assistant offers a question it could not answer the button «টিমের সাথে কথা
-     বলুন». The visitor opts in, and this panel then shows the whole conversation —
-     what they asked, what the assistant said, every turn the team wrote — and can
-     add a turn at any moment. Each team turn lands in that visitor's chat labelled
-     «টিমের লেখা উত্তর», never as an AI answer. The switch is manual and sends a
-     heartbeat every thirty seconds; ninety seconds after it stops the Worker stops
-     offering the button, so a closed laptop cannot leave anyone waiting. -->
-<div class="ad-live" data-admin-live>
-<label class="ad-live-switch"><input type="checkbox" data-admin-live-toggle role="switch"><span>আমি এখন অনলাইন — পাঠকেরা টিমের সাথে সরাসরি কথা বলতে পারবেন</span></label>
-<p class="ad-live-status cm-note" data-admin-live-status role="status" data-on="off">আপনি অফলাইন — পাঠক «টিমের সাথে কথা বলুন» বাটন দেখছেন না।</p>
-<ul class="ad-supply" data-admin-live-list hidden></ul>
-<button type="button" class="ad-btn" data-admin-live-refresh>তালিকা হালনাগাদ করুন</button>
-</div>
-</div>
-</section>
-
 <section class="ad-stats" aria-label="পরিসংখ্যান">
 <article class="ad-stat" data-tone="green"><span class="ad-stat-ic" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" stroke-linejoin="round"/><path d="M8 3v18" stroke-linecap="round"/></svg></span><div><p class="ad-stat-label">কুরআন ও হাদিস</p><p class="ad-stat-value" data-cms-stat="scripture">—</p><p class="ad-stat-note" data-cms-note="scripture">দুই গ্রন্থের মোট পাঠ</p></div></article>
 <article class="ad-stat" data-tone="blue"><span class="ad-stat-ic" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke-linejoin="round"/><path d="M13 4v5h5" stroke-linejoin="round"/></svg></span><div><p class="ad-stat-label">ফতোয়া ও প্রবন্ধ</p><p class="ad-stat-value" data-cms-stat="writing">—</p><p class="ad-stat-note" data-cms-note="writing">সাইটে প্রকাশিত</p></div></article>
 <article class="ad-stat" data-tone="purple"><span class="ad-stat-ic" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 3.9 2.4c-.8.5-1.2 1-1.2 2" stroke-linecap="round"/><path d="M12 17h.01" stroke-linecap="round"/></svg></span><div><p class="ad-stat-label">প্রশ্নোত্তর</p><p class="ad-stat-value" data-cms-stat="questions">—</p><p class="ad-stat-note" data-cms-note="questions">লাইব্রেরিতে মোট</p></div></article>
 <article class="ad-stat" data-tone="gold"><span class="ad-stat-ic" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect height="13" rx="4" width="19" x="2.5" y="5.5"/><path d="m10 9.5 4.5 2.5-4.5 2.5z" stroke-linejoin="round"/></svg></span><div><p class="ad-stat-label">ইউটিউব ভিডিও</p><p class="ad-stat-value" data-cms-stat="videos">—</p><p class="ad-stat-note" data-cms-note="videos">সর্বশেষ ২৪ ঘণ্টায়</p></div></article>
 </section>
+
+
 
 <div class="ad-grid">
 <section class="ad-panel" aria-labelledby="cms-lib-title">
@@ -2736,7 +2692,23 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 
 <!-- ── review: comments / questions / writings / own ─────────────────────── -->
 <section class="cm-view" id="cms-view-manage" hidden>
-<section class="ad-panel" aria-labelledby="admin-review-title">
+<!-- «ব্যর্থ প্রশ্ন» — the questions the assistant could not answer. A section of its
+     own, because it is a queue to work through and not a card on a dashboard: the
+     Worker writes each one down for thirty days (`unanswered.mjs`), and the officer
+     marks what has been read. A question nobody looked at yet is «নতুন»; the mark
+     lives on the record itself, so the thirty-day expiry does not change. -->
+<section class="ad-panel" aria-labelledby="ad-failed-title" hidden data-admin-failed-panel>
+<div class="ad-panel-head"><h2 id="ad-failed-title">ব্যর্থ প্রশ্ন</h2><span class="ad-panel-hint" data-admin-failed-summary>—</span></div>
+<div class="ad-panel-body">
+<p class="cm-note">যেসব প্রশ্নের উত্তর এআই দিতে পারেনি সেগুলো এখানে জমা হয় — মিলে যাওয়া কিছু না পাওয়া, বা এআই নিজেই উত্তর দিতে অস্বীকার করা। প্রশ্নের লেখা থেকে ইমেইল, লিংক ও ফোন নম্বর সরানোর চেষ্টা করা হয়; ব্যক্তিগত তথ্য থাকতে পারে, তাই বাইরে শেয়ার করবেন না। রেকর্ড ৩০ দিন পরে নিজে থেকেই মুছে যায়। «এটা নিয়ে লিখুন» প্রশ্নটি শিরোনাম হিসেবে নিয়ে সম্পাদক খুলবে; কিছুই নিজে থেকে প্রকাশ হবে না।</p>
+<div class="ad-failed-bar">
+<button type="button" class="ad-btn" data-admin-failed-all disabled>সব দেখা হয়েছে</button>
+<button type="button" class="ad-btn" data-admin-failed-refresh>তালিকা হালনাগাদ করুন</button>
+</div>
+<ul class="ad-supply" data-admin-failed-list></ul>
+</div>
+</section>
+<section class="ad-panel" aria-labelledby="admin-review-title" data-admin-review-list>
 <div class="ad-panel-head">
 <h2 id="admin-review-title">পর্যালোচনার তালিকা</h2>
 <span class="ad-panel-hint" data-admin-message role="status" aria-live="polite"></span>

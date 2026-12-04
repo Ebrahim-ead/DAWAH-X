@@ -49,14 +49,6 @@ name = "ADMIN_LIMITER"
 namespace_id = "1009"
 simple = { limit = 10, period = 60 }
 
-# «টিমকে সরাসরি জিজ্ঞাসা»: the visitor's chat asks every ten seconds for two
-# minutes whether the team has answered. That is twelve small reads, so this
-# allowance is deliberately wider than a question — a poll is not a question.
-[[ratelimits]]
-name = "LIVE_LIMITER"
-namespace_id = "1015"
-simple = { limit = 20, period = 60 }
-
 # Two D1 databases hold reader-written text. comments -> reader comments on an
 # article; writings -> submitted articles awaiting review. See
 # ai-worker/d1-setup.md and the schema files next to it.
@@ -158,11 +150,6 @@ simple = { limit = 10, period = 60 }
 name = "QUESTION_LIMITER"
 namespace_id = "1014"
 simple = { limit = 2, period = 60 }
-
-[[previews.ratelimits]]
-name = "LIVE_LIMITER"
-namespace_id = "1016"
-simple = { limit = 20, period = 60 }
 
 [previews.vars]
 ALLOWED_ORIGINS = "https://ebrahim-ead.github.io"
