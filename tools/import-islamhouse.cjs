@@ -153,6 +153,33 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   const htmlOnly = htmlIds.filter(id => !itemsById.has(id));
 
   let fetched = 0, noPdf = 0, duplicates = 0;
+  const skipped = [];           // PDF ছাড়া বই — কিছুই লুকানো হয় না, meta-তে যায়
+  for (const item of itemsById.values()) {
+    fetched++;
+    const title = clean(item.title);
+    if (!title) { skipped.push({ id: item.id, why: 'title' }); continue; }
+    /* এই লেখকের ভূমিকা — একই বইয়ে তিনি লেখকও হতে পারেন, অনুবাদকও; সবচেয়ে বড়
+       ভূমিকাটাই ধরা হয় (লেখা > অনুবাদ > সম্পাদনা) */
+    const mine = (item.prepared_by || []).filter(p => Number(p.id) === authorId).map(p => String(p.kind || 'author'));
+    if (!mine.length) { skipped.push({ id: item.id, why: 'not-mine' }); continue; }
+    const role = ['author', 'translator', 'reviewer'].find(r => mine.includes(r)) || mine[0];
+    if (roleFilter !== 'all' && role !== roleFilter) continue;
+    const pdf = (item.attachments || []).find(a => a && PDF_URL.test(String(a.url || '')) && /pdf/i.test(a.extension_type || ''));
+    if (!pdf) { noPdf++; skipped.push({ id: item.id, why: 'no-pdf', title }); continue; }
+    const url = String(pdf.url);
+    if (rows.has(url)) { duplicates++; continue; }
+    const writers = (item.prepared_by || [])
+      .filter(p => p.kind === 'author' || p.kind === 'writer')
+      .map(p => clean(p.title))
+      .filter(Boolean);
+    const writer = writers.length <= 3 ? writers.join(', ') : writers.slice(0, 3).join(', ') + ' প্রমুখ';
+    const source = `https://islamhouse.com/bn/books/${item.id}/`;
+    const imprint = pdf.description ? clean(pdf.description).slice(0, 120) : '';
+    rows.set(url, [imprint === title ? '' : imprint, title, writer, role, url, source]);
+    roleCounts[role] = (roleCounts[role] || 0) + 1;
+    seenTitles.set(title, (seenTitles.get(title) || 0) + 1);
+  }
+  process.stdout.write('\n');
   /* সততা: খালি তালিকা নয় — আর উৎসের গোনা সংখ্যাকে গেট বানানো হয় না, কারণ ৫৯
      সংখ্যাটাই ভুল (লেখকের নিজের বই-ব্লকে ৪৬টিই আছে, বাকিটা অন্য লেখকের)।
      সংখ্যা-অমিল হলে মুখ খুলে জানানো হয়, কিছুই গোপন করা হয় না। */
@@ -185,6 +212,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     htmlIds: htmlIds.length,
     htmlIdsInApi: htmlIds.length - htmlOnly.length,
     htmlOnly,
+    skipped,
     htmlPages: authorPages,
     pageReport,
     previousApiTotal: previous.apiTotal || null,
@@ -197,7 +225,8 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   console.log(`লেখা হলো ${rows.size}টি বই · PDF ছাড়া ${noPdf} · একই ফাইল ${duplicates} · উৎসের বই-তালিকা ${books.length}/${feedTotal}`);
   console.log(`  ফাইলে এখন ${merged.size}টি সারি (আগের ${oldRows.length} + নতুন)`);
   console.log('  পাতা-প্রতি: ' + pageReport.map(r => `${r.feed[0]}${r.size}p${r.page}=${r.items}`).join(' '));
-  console.log(`  আলাদা বই-আইটেম ${books.length} · সব ধরনের আইটেম ${viaAll} · PDF-সহ সারি ${merged.size}`);
+  console.log(`  আলাদা বই-আইটেম ${books.length} · PDF-সহ সারি ${merged.size}`);
+  if (skipped.length) console.log('  বাদ পড়ল: ' + skipped.map(x => `${x.id}(${x.why})`).join(' '));
   if (htmlIds.length) console.log(`  HTML বই-পাতায় ${htmlIds.length} আইডি · তার মধ্যে API-তে ছিল না ${htmlOnly.length} (${htmlOnly.slice(0, 6).join(', ') || '—'})`);
   if (claimMismatch) console.log(`  ⚠ উৎসের গোনা সংখ্যা ${feedTotal}, বাস্তবে পাওয়া গেল ${books.length} — সাইটে ${books.length}টিই যোগ হবে`);
   if (meta[String(authorId)].totalChanged) console.log('  ⚠ উৎসের বই-সংখ্যা বদলেছে: ' + meta[String(authorId)].totalChanged);
