@@ -17,11 +17,29 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 // which itself falls back only to free models — is refused.
 const FREE_MODEL = /^(?:openrouter\/free|[\w.-]+\/[\w.:-]+:free)$/;
 const ONLY_FREE = 'openrouter/free';
-const MAX_MODELS = 4;
+// How many names may be configured, and how many may be tried for one answer.
+// Every attempt costs a request against the free daily cap, so one answer never
+// walks a long list: two preferred models and the free router are enough, and a
+// spent key is left after its first refusal instead of being retried.
+const MAX_MODELS = 6;
+const MAX_TRIES = 3;
+// Spare free engines, tried in this order when a key still has room. Every id
+// was free on 2026-12-01; the list is a preference, not a promise: ids come and
+// go, a 400/404 moves on, and the variable can replace the whole list without a
+// deploy. Gemma 4 is here for multilingual (140+ languages) answers, Qwen for a
+// different reasoning family, Nemotron and Ling for very long context, and the
+// free router last because it picks a model at random.
+export const SPARE_FREE = [
+  'google/gemma-4-31b-it:free',
+  'qwen/qwen3.8-27b:free',
+  // Other free text models seen on the same day, kept here for the variable:
+  // nvidia/nemotron-3-super-120b-a12b:free, inclusionai/ling-3.1-flash:free
+  ONLY_FREE,
+];
 const MAX_BYTES = 262144;
 
 export function openRouterModels(env) {
-  const raw = typeof env?.OPENROUTER_MODELS === 'string' ? env.OPENROUTER_MODELS.split(',') : [ONLY_FREE];
+  const raw = typeof env?.OPENROUTER_MODELS === 'string' ? env.OPENROUTER_MODELS.split(',') : [...SPARE_FREE, ONLY_FREE];
   const names = raw.map(x => String(x).trim().toLowerCase()).filter(x => FREE_MODEL.test(x) && x.length <= 120);
   // Even a misconfigured list of paid names can only ever reach free models.
   return [...new Set(names.length ? names : [ONLY_FREE])].slice(0, MAX_MODELS);
@@ -57,9 +75,12 @@ function openRouterAI(env, models) {
     async run(model, args) {
       const failures = [];
       // A spent key does not end the chain: the next key may still have room.
+      // The free router picks a model at random, so it is asked only after the
+      // named spare models the owner chose in OPENROUTER_MODELS.
+      const ordered = [...models.filter(x => x !== ONLY_FREE), ...(models.includes(ONLY_FREE) ? [ONLY_FREE] : [])];
       for (const apiKey of keys) {
         let spent = false;
-        for (const name of models) {
+        for (const name of ordered.slice(0, MAX_TRIES)) {
           let data;
           try {
             const response = await fetch(OPENROUTER_URL, {
@@ -80,10 +101,14 @@ function openRouterAI(env, models) {
               signal: AbortSignal.timeout(20000),
             });
             if (!response.ok) {
-              const quota = QUOTA_STATUS.has(response.status);
-              failures.push(quota ? 'quota' : 'unavailable');
-              spent = spent || quota;
+              // 401/402/403/429: this key has no room left. Leave the key at once
+              // rather than asking it again for the next model. Anything else
+              // (a model this key cannot use, a provider outage) is a reason to
+              // try the next model with the same key.
+              spent = QUOTA_STATUS.has(response.status);
+              failures.push(spent ? 'quota' : 'unavailable');
               try { await response.body?.cancel() } catch (_) {}
+              if (spent) break;
               continue;
             }
             const reader = response.body?.getReader();

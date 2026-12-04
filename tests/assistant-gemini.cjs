@@ -26,9 +26,9 @@ const assert=require('node:assert/strict');
   // A used-up daily quota on one Gemini model must not end the answer: the
   // chain tries the neighbouring model before Workers AI, and an outage on a
   // later model still lets the earlier model's answer through.
-  reset();gemResults=[new Response('',{status:429}),response('দ্বিতীয় মডেল [1]')];r=await ask();assert.equal(r.body.answer,'দ্বিতীয় মডেল [1]');assert.equal(gemCalls.length,2);assert.match(gemCalls[1].url,/gemini-2\.0-flash-lite/);assert.equal(cfCalls.length,0,'quota on one model is not a reason to leave Gemini');
+  reset();gemResults=[new Response('',{status:429}),response('দ্বিতীয় মডেল [1]')];r=await ask();assert.equal(r.body.answer,'দ্বিতীয় মডেল [1]');assert.equal(gemCalls.length,2);assert.notEqual(gemCalls[1].url,gemCalls[0].url,'a spent model hands over to the next model in the free chain');assert.equal(new Set(gemCalls.map(c=>c.url)).size,2);assert.equal(cfCalls.length,0,'quota on one model is not a reason to leave Gemini');
   reset();gemResults=[new Response('',{status:429}),new Response('',{status:429})];cfResults=[{response:'ওয়ার্কার্স এআই [1]'}];r=await ask();assert.equal(r.body.answer,'ওয়ার্কার্স এআই [1]');assert.equal(cfCalls[0].model,'@cf/meta/llama-3.3-70b-instruct-fp8-fast','whole Gemini quota moves to Workers AI before its own backup');
-  reset();gemResults=[response('','STOP'),response('','STOP')];r=await ask();assert.equal(gemCalls.length,2,'an empty answer is not an answer');assert.equal(r.status,502);
+  reset();gemResults=[response('','STOP')];r=await ask();assert(gemCalls.length>=2,'every model in the chain is tried before giving up');assert(new Set(gemCalls.map(c=>c.url)).size===gemCalls.length,'each model is asked once');assert.equal(r.status,502);
   reset();gemResults=[new Response('{"error":"leaked"}',{status:400}),response('প্রথম সফল [1]')];r=await ask();assert.equal(r.body.answer,'প্রথম সফল [1]');assert(!JSON.stringify(r).includes('leaked'));
   // A failed continuation must not lose the partial answer, and must not keep
   // retrying other models for the same continuation request.

@@ -20,8 +20,10 @@ Production Wrangler config enables the adapter with `GEMINI_ENABLED = "true"`; i
 
 Gemini is the default answering engine. Because free-tier quota is counted per model per day, a long day can exhaust the newest model while a neighbouring one still answers, so one request walks a short chain instead of failing:
 
-1. `GEMINI_MODEL` if set (a comma-separated list is allowed, e.g. `gemini-2.5-flash-lite,gemini-2.5-flash`). Only `gemini-*` names are accepted, at most four models in total; a variable can never point the secret at another host.
-2. `gemini-2.5-flash-lite` (the built-in default), then `gemini-2.0-flash-lite`.
+1. `GEMINI_MODEL` if set (a comma-separated list is allowed). Only `gemini-*` names are accepted, at most four models in total; a variable can never point the secret at another host.
+2. The built-in free chain, newest first, because quota is counted per model per day: `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-2.5-flash-lite`, `gemini-2.0-flash-lite`.
+
+Only free-tier text models are named. Two rules learned the hard way: a model the key cannot use answers 400/404 and the chain simply moves on, and a model Google has retired answers 404 (or, worse, is silently re-routed) — so the list is ordered newest to oldest rather than relying on one name.
 
 A 403/429 from a model is treated as that model's quota and moves to the next one. Any other failure (network, 5xx, oversized or empty body) also moves on but is not reported as a quota. A safety block never moves on: it fails closed. When every Gemini model fails, the request moves to OpenRouter (see below) and finally to Workers AI (`@cf/openai/gpt-oss-120b`) instead of showing an outage, and only reports `model_reason: "quota"` when every attempt really was a quota response. Nothing about the provider response body is logged.
 
@@ -39,10 +41,18 @@ Gemini attempt failed (spent quota or unreachable) or Gemini is not configured.
   key is tried; a non-quota failure (network, 5xx) does not burn the other keys.
 - `OPENROUTER_ENABLED = "true"` turns it on; without it, or without any valid
   key, nothing leaves Cloudflare. Previews never set it.
-- `OPENROUTER_MODELS` lists model names, comma separated. Only free ids are
-  accepted: `openrouter/free` (its own router, which falls back only to free
-  models) or names ending in `:free`. A paid id is refused and an all-paid list
-  falls back to `openrouter/free`, so a typo can never spend money.
+- `OPENROUTER_MODELS` lists model names, comma separated (at most six). Only
+  free ids are accepted: `openrouter/free` (its own router, which falls back
+  only to free models) or names ending in `:free`. A paid id is refused and an
+  all-paid list falls back to `openrouter/free`, so a typo can never spend money.
+  When unset, the built-in spare list is used: `google/gemma-4-31b-it:free`
+  (multilingual, 140+ languages), `qwen/qwen3.8-27b:free`, then the free router
+  last. At most three names are tried per answer, because every attempt spends
+  one request of the shared free daily cap; the router goes last because it
+  picks a model at random. A model the key cannot use answers 400 and the chain
+  moves on with the same key; a 401/402/403/429 marks that key spent and the
+  next secret is tried. Free ids change without notice, which is why the list is
+  a variable: replace it without a deploy when one disappears.
 - Free usage is capped by OpenRouter globally (20/min, 50/day before $10 of
   credits, and failed attempts count), so this is a spare engine, not capacity.
   Several keys do not raise that cap; they only spread which key is used.

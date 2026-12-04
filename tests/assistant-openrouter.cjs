@@ -41,8 +41,8 @@ const assert=require('node:assert/strict');
   // 2. Only when Gemini's own quota is spent does the request move on — and
   //    OpenRouter is the next supply, not Workers AI.
   reset();queue(gem,[new Response('',{status:429}),new Response('',{status:429})]);queue(or,[openRouter(200,'ওপেনরাউটার উত্তর [1]।')]);
-  r=await ask();assert.equal(r.body.answer,'ওপেনরাউটার উত্তর [1]।');assert.equal(gem.length,2,'both Gemini models are tried first');assert.equal(or.length,1);assert.equal(cf.length,0,'Workers AI is the last line, not the second');
-  assert.equal(or[0].body.model,'openrouter/free');assert.equal(or[0].headers.Authorization,'Bearer '+KEY);assert(or[0].body.messages.some(m=>/ONLY using facts/.test(m.content)),'the same grounded rules reach the second provider');assert.equal(or[0].body.max_tokens>0,true);
+  r=await ask();assert.equal(r.body.answer,'ওপেনরাউটার উত্তর [1]।');assert(gem.length>=2,'every Gemini model is tried before any outside provider');assert.equal(new Set(gem.map(x=>x.url)).size,gem.length,'each Gemini model once');assert.equal(or.length,1);assert.equal(cf.length,0,'Workers AI is the last line, not the second');
+  assert.equal(or[0].body.model,'openrouter/free','the configured free model is asked first');assert.equal(or[0].headers.Authorization,'Bearer '+KEY);assert(or[0].body.messages.some(m=>/ONLY using facts/.test(m.content)),'the same grounded rules reach the second provider');assert.equal(or[0].body.max_tokens>0,true);
 
   // 3. OpenRouter itself spent: Workers AI still answers.
   reset();queue(gem,[new Response('',{status:429}),new Response('',{status:429})]);queue(or,[new Response('',{status:429})]);cfQueue=[{response:'ওয়ার্কার্স এআই উত্তর [1]'}];
@@ -54,7 +54,7 @@ const assert=require('node:assert/strict');
 
   // 5. Empty or reasoning-only replies are not answers.
   reset();queue(gem,[gemini(200,'   '),Response.json({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'ভাবনা'}]}}]})]);queue(or,[openRouter(200,'')]);cfQueue=[{response:'শেষ ভরসা [1]'}];
-  r=await ask();assert.equal(r.body.answer,'শেষ ভরসা [1]');assert.equal(or.length,1,'an empty OpenRouter reply falls through');
+  r=await ask();assert.equal(r.body.answer,'শেষ ভরসা [1]');assert(or.length>=1&&cf.length===1,'an empty OpenRouter reply falls through');
 
   // 6. Every engine spent on quota is reported as a quota; a mixed failure is not.
   reset();queue(gem,[new Response('',{status:429}),new Response('',{status:429})]);queue(or,[new Response('',{status:429})]);// Both Workers AI attempts report the daily quota, so the reader is told the truth.
@@ -78,7 +78,12 @@ const assert=require('node:assert/strict');
   // 8. Model names are constrained: only free ids are ever requested.
   assert.deepEqual(openRouterModels({OPENROUTER_MODELS:'openrouter/free'}),['openrouter/free']);
   assert.deepEqual(openRouterModels({OPENROUTER_MODELS:'meta-llama/llama-3.3-70b-instruct:free,openai/gpt-4o,anthropic/claude-3.5:free'}),['meta-llama/llama-3.3-70b-instruct:free','anthropic/claude-3.5:free'],'a paid model id is refused');
-  assert.deepEqual(openRouterModels({}),['openrouter/free'],'the free router is the safe default');
+  // With nothing configured, the spare free engines are used and the free
+  // router stays last, because it picks a model at random.
+  const defaults=openRouterModels({});
+  assert(defaults.length>=2&&defaults.at(-1)==='openrouter/free','the free router is the safe last resort');
+  assert(defaults.every(x=>/:free$/.test(x)||x==='openrouter/free'),'only free ids are ever requested');
+  assert(defaults.length<=6);
   reset();queue(gem,[new Response('',{status:429}),new Response('',{status:429})]);queue(or,[openRouter(200,'ফ্রি মডেল [1]।')]);
   r=await ask('multi-v1',{...env,OPENROUTER_MODELS:'openai/gpt-4o'});assert.equal(or[0].body.model,'openrouter/free','an all-paid list falls back to the free router');
 
@@ -107,6 +112,23 @@ const assert=require('node:assert/strict');
   };
   cfQueue=[{response:'ওয়ার্কার্স [1]'}];
   r=await ask('multi-v1',threeKeys);assert.equal(r.body.answer,'ওয়ার্কার্স [1]');assert.equal(keyOrder.length,1,'an outage is not a spent key');
+
+  // 8b. Spare free engines are tried before the random free router, and a model
+  //     this key cannot use (400) moves on with the same key without burning it.
+  reset();queue(gem,[new Response('',{status:429}),new Response('',{status:429}),new Response('',{status:429}),new Response('',{status:429})]);
+  const tried=[];let n=0;
+  global.fetch=async(input,options)=>{
+   const url=String(input);
+   if(url.startsWith('https://generativelanguage.googleapis.com/'))return gem.shiftResult();
+   if(url.startsWith('https://openrouter.ai/')){const body=JSON.parse(options.body);tried.push(body.model);
+    if(n++===0)return new Response('',{status:400});
+    return Response.json({choices:[{finish_reason:'stop',message:{content:'দ্বিতীয় ফ্রি মডেল [1]'}}]})}
+   return new Response('<html><body><main><p>পাঠ।</p></main></body></html>',{headers:{'Content-Type':'text/html'}});
+  };
+  cfQueue=[];
+  r=await ask('multi-v1',{...env,OPENROUTER_MODELS:undefined});assert.equal(r.body.answer,'দ্বিতীয় ফ্রি মডেল [1]');
+  assert.deepEqual(tried,['google/gemma-4-31b-it:free','qwen/qwen3.8-27b:free'],'a model the key cannot use moves on to the next spare');
+  assert.equal(tried.length,2,'at most a few tries: each one spends a free request');
 
   // 9. A missing or malformed key disables the provider instead of failing open.
   for(const key of ['', 'short', 'has space in it']){

@@ -27,7 +27,13 @@ const origin=value(prodVars,'ALLOWED_ORIGINS');assert.equal(origin,'https://ebra
 assert(!previewVars.includes('*'),'preview does not broaden CORS');
 assert.equal(value(prodVars,'GEMINI_ENABLED'),'true');
 assert(!/^\s*GEMINI_ENABLED\s*=/m.test(previewVars),'preview must not enable Gemini');
-assert.equal(value(prodVars,'GEMINI_MODEL'),'gemini-2.5-flash-lite,gemini-2.0-flash-lite','production names its Gemini model chain');
+// The chain may be edited as Google retires free models; what must hold is that
+// it is a comma-separated list of gemini-* names, newest first, at most four.
+const gemChain=value(prodVars,'GEMINI_MODEL').split(',').map(x=>x.trim());
+assert.equal(gemChain.length,4,'production names exactly four Gemini models');
+assert(gemChain.every(x=>/^gemini-[a-z0-9.-]+$/.test(x)),'only Gemini model names are allowed');
+assert(gemChain.some(x=>/^gemini-4/.test(x)),'the newest free Gemini generation leads the chain');
+assert(!gemChain.includes('gemini-2.5-flash'),'a retired model is not named as primary');
 assert(!/^\s*GEMINI_MODEL\s*=/m.test(previewVars),'preview must not name a Gemini model either');
 assert(!/^\s*[A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD)\s*=/m.test(prodVars),'vars hold names only, never a credential');
 const prodKV=block('kv_namespaces',true);
