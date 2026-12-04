@@ -97,7 +97,7 @@ const checkOverflow=async(page,label)=>{
    assert(shards.length<=12,'one search never reads more than the first batch of shards');
    await checkOverflow(page,`${theme} ${width} unified search results`);
    await visit('islamic-books.html');
-   assert.equal(await page.locator('.books-card').count(),24,'both book sources are listed');
+   await page.waitForFunction(()=>document.querySelectorAll('.books-card').length===24,null,{timeout:15000});assert.equal(await page.locator('.books-card').count(),24,'both book sources are listed');
    assert.match(await page.locator('#books-count').textContent(),/854/);
    await checkOverflow(page,`${theme} ${width} books catalogue`);
    await page.locator('.books-card-main').first().click();
@@ -114,7 +114,8 @@ const checkOverflow=async(page,label)=>{
    assert.equal(await page.locator('.books-volume-download').count(),49,'each Drive row downloads');
    await checkOverflow(page,`${theme} ${width} drive collection`);
    await page.locator('.books-volume').first().click();assert(page.url().includes('islamic-book-read.html?book=zn0'));
-   assert.equal(await page.locator('#books-drive-block').isVisible(),true,'Drive preview block is shown');
+   // পৃষ্ঠাটি domcontentloaded-এ ফেরে, তাই স্ক্রিপ্ট চালানোর আগেই দৃশ্যমানতার দাবি করা যাবে না
+   await page.locator('#books-drive-block').waitFor({state:'visible'});
    assert.match(await page.locator('#books-drive-frame').getAttribute('src'),/^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]{20,}\/preview$/,'Drive preview is a Drive URL');
    assert.equal(await page.locator('#books-pdf-block').isVisible(),false,'no PDF.js pane for Drive files');
    assert(await page.locator('#books-download').isVisible());
