@@ -80,7 +80,10 @@ const watchdog=setTimeout(()=>{console.error('Live smoke failed: overall deadlin
   // limit or a dropped upstream call, not a wrong answer. Record it and carry on
   // so the remaining questions are still measured.
   try{found=await context.search(q)}catch(error){if(!sweepCheck)throw error;infrastructure.push(q+': site search '+error.message);return}
-  if(!found)throw Error('Live site search failed for the sample question');
+  // No browser-side match is not an error: the Worker searches the whole site
+  // itself, and the sample must still reach it. A thrown search is different —
+  // that means the deployed index could not be read, so it is retried once.
+  if(!found){if(!sweepCheck)throw Error('Live site search failed for the sample question');found={texts:[],limited:false}}
   let data;
   try{data=await request({message:q,ids:found.texts.slice(0,6).map(x=>x.k),pages:[],history:[],lookupComplete:true,scriptureSearch:true,siteSearchFailed:false,siteSearchLimited:found.limited===true,...(found.correction?{searchCorrection:found.correction}:{}),allSources:true,...(process.env.ASSISTANT_GEMINI_NOTICE==='true'?{privacyNoticeVersion:'gemini-v1'}:{})},'answer request')}
   catch(error){if(sweepCheck&&/HTTP 5\d\d/.test(error.message)){infrastructure.push(q+': '+error.message);return}throw error}
