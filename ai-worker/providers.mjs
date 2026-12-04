@@ -1,0 +1,165 @@
+// Answering engines, in one place: Gemini first, OpenRouter only when Gemini's
+// quota is spent, Workers AI last. Every engine receives the same messages and
+// must return final text only; a citation check still runs afterwards.
+//
+// Privacy: this module never logs. It does not print a key, a request body, a
+// response body or provider error text. Callers get a fixed reason code
+// ('quota', 'unavailable') and nothing more.
+import {answerAI, geminiModels} from './gemini.mjs';
+
+export const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+// A neighbouring Cloudflare model with a separate quota, kept as the last line.
+export const FALLBACK_MODEL = '@cf/openai/gpt-oss-120b';
+
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+// Only free model ids. A paid id in this list would spend the owner's money on
+// every fallback, so a name without ':free' — or the 'openrouter/free' router,
+// which itself falls back only to free models — is refused.
+const FREE_MODEL = /^(?:openrouter\/free|[\w.-]+\/[\w.:-]+:free)$/;
+const ONLY_FREE = 'openrouter/free';
+const MAX_MODELS = 4;
+const MAX_BYTES = 262144;
+
+export function openRouterModels(env) {
+  const raw = typeof env?.OPENROUTER_MODELS === 'string' ? env.OPENROUTER_MODELS.split(',') : [ONLY_FREE];
+  const names = raw.map(x => String(x).trim().toLowerCase()).filter(x => FREE_MODEL.test(x) && x.length <= 120);
+  // Even a misconfigured list of paid names can only ever reach free models.
+  return [...new Set(names.length ? names : [ONLY_FREE])].slice(0, MAX_MODELS);
+}
+
+// A key is a credential, not a name: refuse anything that does not look like
+// one and never echo it. Several keys are supported because a free day can run
+// out on one while another still has room; the names are aliases of each other
+// so the owner does not have to rename a secret later ('ai' cannot be used: it
+// is Cloudflare's own Workers AI binding).
+const KEY_NAMES = ['key', 'key2', 'key3', 'or1', 'or2', 'or3'];
+export function openRouterKeys(env) {
+  const keys = [];
+  for (const name of KEY_NAMES) {
+    const value = typeof env?.[name] === 'string' ? env[name].trim() : '';
+    if (value.length >= 20 && value.length <= 300 && !/\s/.test(value) && /^[\x21-\x7e]+$/.test(value) && !keys.includes(value)) keys.push(value);
+  }
+  return keys;
+}
+
+const plain = value => typeof value === 'string' ? value : '';
+const unavailable = reason => Object.assign(new Error('Provider unavailable'), { unavailable: true, ...(reason ? { reason } : {}) });
+
+// Only a used-up quota moves the chain on to the *next provider*; an outage also
+// moves on, but the difference is reported honestly to the user.
+const QUOTA_STATUS = new Set([401, 402, 403, 429]);
+
+// One engine in the same shape env.AI.run uses, so generateAnswer needs no
+// branch of its own.
+function openRouterAI(env, models) {
+  const keys = openRouterKeys(env);
+  return {
+    async run(model, args) {
+      const failures = [];
+      // A spent key does not end the chain: the next key may still have room.
+      for (const apiKey of keys) {
+        let spent = false;
+        for (const name of models) {
+          let data;
+          try {
+            const response = await fetch(OPENROUTER_URL, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + apiKey,
+                // Identifies the site to OpenRouter; not a secret, never user data.
+                'HTTP-Referer': 'https://ebrahim-ead.github.io/DAWAH-X/',
+                'X-Title': 'DAWAH X Assistant',
+              },
+              body: JSON.stringify({
+                model: name,
+                messages: args.messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user', content: String(m.content) })),
+                max_tokens: args.max_tokens,
+                temperature: 0,
+              }),
+              signal: AbortSignal.timeout(20000),
+            });
+            if (!response.ok) {
+              const quota = QUOTA_STATUS.has(response.status);
+              failures.push(quota ? 'quota' : 'unavailable');
+              spent = spent || quota;
+              try { await response.body?.cancel() } catch (_) {}
+              continue;
+            }
+            const reader = response.body?.getReader();
+            if (!reader) { failures.push('unavailable'); continue; }
+            const chunks = []; let size = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              size += value.byteLength;
+              if (size > MAX_BYTES) { await reader.cancel(); break; }
+              chunks.push(value);
+            }
+            if (size > MAX_BYTES) { failures.push('unavailable'); continue; }
+            const bytes = new Uint8Array(size); let offset = 0;
+            for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+            data = JSON.parse(new TextDecoder().decode(bytes));
+          } catch (_) { failures.push('unavailable'); continue; }
+          const choice = data?.choices?.[0];
+          const reason = plain(choice?.finish_reason);
+          if (reason === 'content_filter' || data?.error) { failures.push('unavailable'); continue; }
+          const text = plain(choice?.message?.content);
+          // A reasoning-only or empty reply is not an answer.
+          if (!text.trim()) { failures.push('unavailable'); continue; }
+          return { response: text, ...(reason === 'length' ? { finish_reason: 'length' } : {}), usage: { completion_tokens: Number(data?.usage?.completion_tokens) || undefined }, model: name };
+        }
+        if (!spent) break;
+      }
+      throw unavailable(failures.length && failures.every(x => x === 'quota') ? 'quota' : 'unavailable');
+    },
+  };
+}
+
+// The answering engine for this request. Order matters: Gemini is primary and is
+// only left when its own quota is spent (or it is unreachable); OpenRouter is
+// the next supply; Workers AI is the last line and always present.
+export function answerModelFor(env, privacyNoticeVersion) {
+  const geminiOn = env?.GEMINI_ENABLED === 'true' && typeof env?.gem === 'string' && env.gem.trim();
+  const openRouterOn = env?.OPENROUTER_ENABLED === 'true' && openRouterKeys(env).length > 0;
+  // Older cached clients never agreed to an outside provider, so they stay on
+  // Workers AI alone until the site itself is reloaded.
+  const multi = privacyNoticeVersion === 'multi-v1';
+  const gemini = geminiOn && (privacyNoticeVersion === 'gemini-v1' || multi);
+  const openRouter = openRouterOn && multi;
+  if (!gemini && !openRouter) return env.AI;
+  return chainAI(env, { gemini, openRouter, primary: MODEL }, multi && openRouter ? openRouterModels(env) : []);
+}
+
+function chainAI(env, engines, models) {
+  return {
+    async run(model, args) {
+      if (model !== engines.primary) return env.AI.run(model, args);
+      const failures = [];
+      if (engines.gemini) {
+        try { return await answerAI({ ...env, GEMINI_ENABLED: 'true' }, engines.primary).run(model, args); }
+        catch (error) {
+          // A provider safety decision is the caller's to handle, not a reason
+          // to shop for a different answer elsewhere.
+          if (error?.safetyBlocked) throw error;
+          failures.push(error?.reason === 'quota' ? 'quota' : 'unavailable');
+        }
+      }
+      if (engines.openRouter && models.length) {
+        try { return await openRouterAI(env, models).run(model, args); }
+        catch (error) { failures.push(error?.reason === 'quota' ? 'quota' : 'unavailable'); }
+      }
+      // Workers AI keeps this request answerable even when every outside engine
+      // is spent. Its own failure is reported as a quota only if every outside
+      // engine said quota — never on a single ambiguous failure.
+      try { return await env.AI.run(engines.primary, args); }
+      catch (_) {
+        const outsideQuota = failures.length > 0 && failures.every(x => x === 'quota');
+        throw unavailable(outsideQuota ? 'quota' : 'unavailable');
+      }
+    },
+  };
+}
+
+// Kept for callers that want the Gemini chain without the rest.
+export { geminiModels };
