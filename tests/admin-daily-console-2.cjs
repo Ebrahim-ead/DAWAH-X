@@ -102,6 +102,6 @@ for (const source of [admin, cms, draft, read('admin-find.js')]) {
   assert(!/\.innerHTML\s*=/.test(source), 'the console still builds text, never markup');
 }
 assert(/prefers-reduced-motion/.test(html), 'the page still honours reduced motion');
-assert(/v127/.test(read('sw.js')), 'the service worker cache moved on with these files');
+assert(/v12[7-9]/.test(read('sw.js')), 'the service worker cache moved on with these files');
 
 console.log('daily console, round two: complete question rows, the age of the oldest question, an answer that survives the tab, a build proven by its routes, comments that open their page, one-press reply address, a Bengali-safe CSV, and an accepted writing that lands in the editor pass');

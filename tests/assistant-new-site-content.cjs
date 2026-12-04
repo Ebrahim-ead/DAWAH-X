@@ -43,7 +43,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   let data=await ask('আপনাদের ওয়েবসাইটে কুরআনের ইংরেজি অনুবাদ আছে কি?');
   assert.equal(data.grounded,true,JSON.stringify(data));assert(data.sources.some(x=>x.path==='index.html'));assert(prompt.includes('ইংরেজি অনুবাদ'), 'real homepage evidence reaches model');assert(!prompt.includes('20,005'),'stale dynamic counts excluded');assert(!prompt.includes('দাওয়াতের সুন্দর পদ্ধতি'),'hidden example template excluded');
   data=await ask('তোমাদের সাইটে নতুন কী কী বিভাগ আছে?');assert(data.sources.some(x=>x.path==='index.html'));assert(prompt.includes('হাদিসের গ্রন্থসমূহ'));
-  data=await ask('ইসলামিক বই বিভাগে তাফসীরে উসমানীর কত খণ্ড আছে?');assert(data.sources.some(x=>x.path==='islamic-books.html'));assert(prompt.includes('তাফসীরে উসমানী ১ম খন্ড pdf'));assert(prompt.includes('তাফসীরে উসমানী ৭ম খন্ড pdf'));assert(!prompt.includes('তাফসীরে উসমানী ৩য় খন্ড pdf'));assert(prompt.includes('এই তালিকা বইয়ের ভেতরের পাঠ নয়'));
+  data=await ask('ইসলামিক বই বিভাগে তাফসীরে উসমানীর কত খণ্ড আছে?');assert(data.sources.some(x=>x.path==='islamic-books.html'));assert(prompt.includes('তাফসীরে উসমানী ১ম খন্ড pdf'));assert(prompt.includes('তাফসীরে উসমানী ৭ম খন্ড pdf'));assert(!prompt.includes('তাফসীরে উসমানী ৩য় খন্ড pdf'));assert(prompt.includes('এই তালিকা বইয়ের ভেতরের পাঠ নয়'));
   data=await ask('ওয়েবসাইটে নাস্তিকতা বিষয়ে লেখা কোথায়?');assert(data.sources.some(x=>x.path==='questions.html'));assert(prompt.includes('Response to Anti-Islam'));
   data=await ask('তোমাদের ফতোয়া বিভাগটি কোথায়?');assert(data.sources.some(x=>x.path==='fatwa.html'));
   data=await ask('সাইটে সংরক্ষিত লেখা কোথায়?');assert(data.sources.some(x=>x.path==='saved.html'));assert(prompt.includes('শুধু পাতার স্থির অংশ'));
