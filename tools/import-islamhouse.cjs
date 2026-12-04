@@ -18,6 +18,10 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const API = 'https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main';
 const UA = 'DAWAH-X-book-index/1';
+/* ⚠ ইসলামহাউসের API-তে limit=50 ভাঙা — ৫৯টি বইয়ের পাতায় মাত্র ৪৭টি ফেরত দেয়
+   (পাতা-১-এ ৪০, পাতা-২-এ ৭; links-এ তবু total 59)। limit=25-এ হিসাব মেলে
+   (২৫+২৫+৯ = ৫৯), তাই সবসময় ২৫-ই ব্যবহার করা হয়। */
+const PAGE_SIZE = 25;
 const ROLES = ['all', 'author', 'translator', 'reviewer'];
 
 const authorId = Number(process.argv[2]);
@@ -64,9 +68,9 @@ const PDF_URL = /^https:\/\/d1\.islamhouse\.com\/data\/[^"'\s]*\.pdf$/i;
 const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\r\n]+/g, ' ').trim();
 
 (async () => {
-  const first = await get(`${API}/get-author-items/${authorId}/books/bn/bn/1/50/json`);
+  const first = await get(`${API}/get-author-items/${authorId}/books/bn/bn/1/${PAGE_SIZE}/json`);
   const total = Number(first.links && first.links.total_items) || (first.data || []).length;
-  const lastPage = Number(first.links && first.links.pages_number) || Math.ceil(total / 50);
+  const lastPage = Number(first.links && first.links.pages_number) || Math.ceil(total / PAGE_SIZE);
   const usePages = pageLimit > 0 ? Math.min(pageLimit, lastPage) : lastPage;
   const rows = new Map();      // PDF ঠিকানা → সারি (একই ফাইল দুবার নয়)
   const roleCounts = {};       // ভূমিকা অনুযায়ী সংখ্যা — সৎ হিসাবের জন্য
@@ -75,7 +79,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
 
   const pageReport = [];
   for (let page = 1; page <= usePages; page++) {
-    const data = page === 1 ? first : await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/50/json`);
+    const data = page === 1 ? first : await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/${PAGE_SIZE}/json`);
     pageReport.push({ page, items: (data.data || []).length, total: Number(data.links && data.links.total_items) || null, pages: Number(data.links && data.links.pages_number) || null });
     for (const item of data.data || []) {
       fetched++;
@@ -108,6 +112,12 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   process.stdout.write('\n');
 
   if (!rows.size) throw new Error('একটিও PDF-ঠিকানা পাওয়া যায়নি — থেমে গেলাম');
+  /* সততা: উৎস যতগুলো বলছে, তার চেয়ে অনেক কম এলেই থামা — নইলে অসম্পূর্ণ তালিকা
+     চুপচাপ সাইটে ঢুকে যাবে (limit=50 ভাঙা ছিল বলেই এই ফাঁদটা ধরা পড়েছিল)। */
+  const floor = Math.floor(total * 0.8);
+  if (rows.size < floor) {
+    throw new Error(`উৎসে ${total}টি বই বলছে, কিন্তু ${rows.size}টির ঠিকানা পাওয়া গেল — কমপক্ষে ${floor}টি দরকার, তাই কিছু লেখা হলো না`);
+  }
   const lines = Array.from(rows.values()).map(cells => cells.join('\t')).join('\n') + '\n';
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   // পুরোনো তালিকা থাকলে হারায় না: আগের সারি রেখে নতুনগুলো যোগ হয়, পরে ক্রম সাজানো হয়
