@@ -97,8 +97,15 @@ const checkOverflow=async(page,label)=>{
    assert(shards.length<=12,'one search never reads more than the first batch of shards');
    await checkOverflow(page,`${theme} ${width} unified search results`);
    await visit('islamic-books.html');
-   await page.waitForFunction(()=>document.querySelectorAll('.books-card').length===24,null,{timeout:15000});assert.equal(await page.locator('.books-card').count(),24,'both book sources are listed');
-   assert.match(await page.locator('#books-count').textContent(),/854/);
+   /* সংখ্যাগুলো এখানে লেখা থাকে না — কার্ড, সংগ্রহ-সংখ্যা ও বই-সংখ্যা তিনটিই
+      বিল্ড-তৈরি ক্যাটালগ থেকেই মিলিয়ে দেখা হয়, তাই নতুন সংগ্রহ যোগ করলে এই
+      পরীক্ষা নিজেই খাপ খায় (আগে ২৪/৮৫৪ লেখা ছিল, নতুন বই যোগে ভেঙে গিয়েছিল)। */
+   await page.waitForFunction(()=>Array.isArray(window.ISLAMIC_BOOKS)&&document.querySelectorAll('.books-card').length===window.ISLAMIC_BOOKS.length,null,{timeout:15000});
+   const booksExpected=await page.evaluate(()=>({groups:window.ISLAMIC_BOOKS.length,items:window.ISLAMIC_BOOKS.reduce((n,g)=>n+g.items.length,0)}));
+   assert.equal(await page.locator('.books-card').count(),booksExpected.groups,'both book sources are listed');
+   const countText=await page.locator('#books-count').textContent();
+   assert(countText.includes(String(booksExpected.groups)),`collection count should read ${booksExpected.groups}: ${countText}`);
+   assert(countText.includes(String(booksExpected.items)),`book count should read ${booksExpected.items}: ${countText}`);
    await checkOverflow(page,`${theme} ${width} books catalogue`);
    await page.locator('.books-card-main').first().click();
    assert(page.url().includes('islamic-book-collection.html?collection='));await page.locator('.books-volume').first().waitFor();assert.equal(await page.locator('.books-volume').count(),14);
