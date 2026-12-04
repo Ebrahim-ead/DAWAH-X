@@ -29,5 +29,12 @@ const shards=Array.from({length:32},()=>({}));for(const [key,ids] of postings)sh
 fs.writeFileSync(path.join(out,'hadith-meta.json'),JSON.stringify({version:1,books:books.map(id=>({id,name:H.books[id].bn,edition:H.books[id].edition,source:H.books[id].source})),docs,shards:32})+'\n');
 shards.forEach((x,i)=>fs.writeFileSync(path.join(out,`hadith-${String(i).padStart(2,'0')}.json`),JSON.stringify(x)+'\n'));
 const quran=[];for(let i=0;i<114;i++){const bn=BN_SURAHS[i+1],ar=QURAN.verses[i];if(!Array.isArray(bn)||!Array.isArray(ar)||bn.length!==ar.length||bn.length!==QURAN.counts[i])throw Error('Quran mismatch '+(i+1));quran.push({n:i+1,name:SURAHS[i].bn,verses:bn.map((b,j)=>[b,ar[j]])});}
-fs.writeFileSync(path.join(out,'quran.json'),JSON.stringify(quran)+'\n');
+/* The Quran side was one 3.5 MB file, parsed whole for every single search.
+   Now it is a 114-entry manifest plus one small file per surah, so the page can
+   fetch a few surahs at a time and stop as soon as it has enough matches. The
+   matching itself is unchanged (the browser still sees full verse text). */
+fs.mkdirSync(path.join(out,'quran'),{recursive:true});
+fs.writeFileSync(path.join(out,'quran-meta.json'),JSON.stringify({version:1,surahs:quran.map(s=>({n:s.n,name:s.name,count:s.verses.length}))})+'\n');
+for(const surah of quran)fs.writeFileSync(path.join(out,'quran',surah.n+'.json'),JSON.stringify(surah.verses)+'\n');
+try{fs.unlinkSync(path.join(out,'quran.json'))}catch(e){}
 console.log(`Unified search indexed ${docs.length} records in ${books.length} editions and ${quran.reduce((n,s)=>n+s.verses.length,0)} Quran verses.`);

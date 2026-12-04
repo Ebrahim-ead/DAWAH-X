@@ -16,7 +16,31 @@
  function row(el,title,detail,href){var a=document.createElement('a'),strong=document.createElement('strong'),span=document.createElement('span');a.className='unified-item';a.href=href;strong.textContent=title;span.textContent=detail;a.append(strong,span);el.appendChild(a);}
  function hash(s){var h=0x811c9dc5;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0)%32;}
  function decode(s,max){if(typeof s!=='string'||s.length>1500000||!/^[A-Za-z0-9+/]*={0,2}$/.test(s))throw Error('invalid index');var b=atob(s),out=[],n=0,shift=0,prev=0;for(var i=0;i<b.length;i++){var c=b.charCodeAt(i);n+=(c&127)*2**shift;if(c&128){shift+=7;if(shift>28)throw Error('invalid index');}else{var id=prev+n;if(!Number.isSafeInteger(id)||id<0||id>=max||(out.length&&id<=prev))throw Error('invalid index');out.push(id);prev=id;n=0;shift=0;}}if(shift)throw Error('invalid index');return out;}
- async function quran(q,words){var data=await getJSON('unified-search/quran.json');if(!Array.isArray(data)||data.length!==114)throw Error('invalid Quran index');var result=[];for(var s of data){if(!Number.isInteger(s.n)||!Array.isArray(s.verses))throw Error('invalid Quran index');for(var i=0;i<s.verses.length;i++){var v=s.verses[i];if(Array.isArray(v)&&quranMatches(v.join(' '),words)){result.push({title:'সূরা '+s.name+' · '+s.n+':'+(i+1),detail:String(v[0]||'').slice(0,210),href:'quran.html#/s/'+s.n+'/a/'+(i+1)});if(result.length===8)return result;}}}return result;}
+ /* Quran search: a 114-entry manifest (a few KB) says which surahs exist, then
+    the verses themselves arrive a batch at a time. A common word stops after
+    the first batch, so the reader no longer waits for 3.5 MB to be parsed for
+    one word. The matching rule is the same one either way. */
+ async function quran(q,words){
+  var meta=await getJSON('unified-search/quran-meta.json');
+  if(!meta||meta.version!==1||!Array.isArray(meta.surahs)||meta.surahs.length!==114)throw Error('invalid Quran index');
+  var result=[],order=meta.surahs.map(function(s){return s.n;}),BATCH=12,failed=0;
+  for(var start=0;start<order.length;start+=BATCH){
+   var batch=order.slice(start,start+BATCH);
+   var parts=await Promise.all(batch.map(function(n){return getJSON('unified-search/quran/'+n+'.json').then(function(v){return v;},function(){failed++;return null;});}));
+   for(var b=0;b<batch.length&&result.length<8;b++){
+    var verses=parts[b];if(!Array.isArray(verses))continue;
+    var name=(meta.surahs[start+b]||{}).name||String(batch[b]);
+    for(var i=0;i<verses.length;i++){var v=verses[i];if(Array.isArray(v)&&quranMatches(v.join(' '),words)){
+     result.push({title:'সূরা '+name+' · '+batch[b]+':'+(i+1),detail:String(v[0]||'').slice(0,210),href:'quran.html#/s/'+batch[b]+'/a/'+(i+1)});
+     if(result.length===8){if(failed)result.short=false;return result;}}
+   }
+  }
+  }
+  /* A missing surah file is disclosed, never shown as «কোনো মিল নেই» */
+  if(failed&&!result.length)throw Error('quran shard');
+  if(failed)result.partial=failed; /* some surahs are missing — the caller says so */
+  return result;
+ }
  async function shardRows(id,section){var url='scripture-hadith-'+id+'-'+section+'.json.gz',r=await fetch(url);if(!r.ok)throw Error('hadith shard');var raw=new Uint8Array(await r.arrayBuffer());if(raw.length>8*1024*1024||!window.fflate)throw Error('hadith size');var bytes=raw[0]===31&&raw[1]===139?window.fflate.gunzipSync(raw):raw;if(bytes.length>8*1024*1024)throw Error('hadith size');var rows=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(!Array.isArray(rows))throw Error('hadith rows');return rows;}
  function populateBooks(meta){if(!meta||meta.version!==1||meta.shards!==32||!Array.isArray(meta.books))throw Error('hadith metadata');if(hadithBook.options.length!==1)return;meta.books.forEach(function(b){if(!b||!/^[a-z]+$/.test(b.id)||typeof b.name!=='string'||typeof b.edition!=='string')return;var opt=document.createElement('option');opt.value=b.id;opt.textContent=b.name+' · '+b.edition;hadithBook.appendChild(opt);});}
  async function hadith(q,words,bookFilter){
@@ -54,7 +78,7 @@
   await Promise.all(selected.map(async function(id){
    try{var value=await tasks[id]();if(ticket!==sequence)return;
     if(id==='hadith'){if(value.failed)failures.push(id);display(id,value.rows,value.short?'হাদিসে খুঁজতে অন্তত চার অক্ষরের একটি শব্দ ব্যবহার করুন।':value.failed?'কিছু হাদিস ফাইল পাওয়া যায়নি; অনুসন্ধান অসম্পূর্ণ।':value.limited?'শুধু কিছু মিল দেখানো হয়েছে। আরও ফলের জন্য হাদিসে খুঁজুন।':'');}
-    else display(id,value,id==='articles'?'লেখার অনুসন্ধান সীমিত; সম্পূর্ণ ফলের জন্য সংশ্লিষ্ট প্রশ্নোত্তর বিভাগে খুঁজুন।':value.length===8?'প্রথম ৮টি মিল দেখানো হয়েছে।':'');
+    else display(id,value,id==='articles'?'লেখার অনুসন্ধান সীমিত; সম্পূর্ণ ফলের জন্য সংশ্লিষ্ট প্রশ্নোত্তর বিভাগে খুঁজুন।':value.partial?'কিছু সূরা ফাইল পাওয়া যায়নি; অনুসন্ধান অসম্পূর্ণ।':value.length===8?'প্রথম ৮টি মিল দেখানো হয়েছে।':'');
    }catch(_){if(ticket!==sequence)return;failures.push(id);message(box(id),'এই বিভাগে অনুসন্ধান সম্পূর্ণ হয়নি। সংযোগ পরীক্ষা করে আবার খুঁজুন।');}
    finally{if(ticket===sequence&&!--pending)status.textContent=failures.length?'কিছু বিভাগে অনুসন্ধান অসম্পূর্ণ। আবার চেষ্টা করুন।':'অনুসন্ধান সম্পন্ন। ফলাফল যাচাইয়ের জন্য মূল পাঠ খুলুন।';}
   }));
