@@ -75,7 +75,20 @@ const checkOverflow=async(page,label)=>{
     await page.keyboard.press('Escape');assert.equal(await panel.isVisible(),false);
     assert.equal(await trigger.getAttribute('aria-expanded'),'false');
    };
-   await visit('search-all.html');await page.locator('#unified-query').fill('উসমানী');await page.locator('#unified-form button').click();await page.waitForFunction(()=>document.querySelector('#unified-status').textContent.includes('সম্পন্ন'),null,{timeout:30000});assert.equal(await page.locator('#unified-books a').count(),3);await checkOverflow(page,`${theme} ${width} unified search results`);
+   await visit('search-all.html');
+   // Count the Quran rows for one word and prove the sharded index actually
+   // fetched shards: the page used to read a single 3.5 MB file.
+   await page.evaluate(()=>{window.__quranShards=[];const original=window.fetch;window.fetch=function(url){const name=String(url&&url.url||url);if(name.includes('unified-search/quran/'))window.__quranShards.push(name);return original.apply(this,arguments)}});
+   for(const input of await page.locator('#unified-form fieldset input').all())await input.setChecked(await input.getAttribute('value')==='quran');
+   await page.locator('#unified-query').fill('আল্লাহ');
+   await page.locator('#unified-form button').click();
+   await page.waitForFunction(()=>document.querySelector('#unified-status').textContent.includes('সম্পন্ন'),null,{timeout:30000});
+   assert.equal(await page.locator('#unified-quran a').count(),8,'a common word fills all eight Quran rows');
+   const shards=await page.evaluate(()=>window.__quranShards.slice());
+   assert(shards.length>0,'the Quran index is read as shards');
+   assert(shards.length<=12,'one search never reads more than the first batch of shards');
+   await checkOverflow(page,`${theme} ${width} unified search results`);
+   await visit('islamic-books.html');
    await visit('islamic-books.html');
    assert.equal(await page.locator('.books-card').count(),10);
    await page.locator('.books-card-main').first().click();
