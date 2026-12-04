@@ -64,6 +64,17 @@ jobs:
         run: |
           node tools/backfill-videos.cjs --minutes 100 2>&1 | tee tools/backfill-report.txt
           exit "${PIPESTATUS[0]}"
+      # প্রতিবেদনটি Actions রানের সারসংক্ষেপেও যায় — আর্টিফ্যাক্ট না খুলেই দেখা যায়
+      # কোন চ্যানেলে কী হলো, কতটি নতুন ভিডিও পাওয়া গেল।
+      - name: Publish the report to the run summary
+        if: always()
+        run: |
+          if [ -f tools/backfill-report.txt ]; then
+            echo '## Backfill report' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 200 tools/backfill-report.txt >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Commit new videos
         run: |
           git config user.name "github-actions[bot]"
