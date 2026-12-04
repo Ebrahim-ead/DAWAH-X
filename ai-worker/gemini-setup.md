@@ -23,6 +23,31 @@ Gemini is the default answering engine. Because free-tier quota is counted per m
 1. `GEMINI_MODEL` if set (a comma-separated list is allowed, e.g. `gemini-2.5-flash-lite,gemini-2.5-flash`). Only `gemini-*` names are accepted, at most four models in total; a variable can never point the secret at another host.
 2. `gemini-2.5-flash-lite` (the built-in default), then `gemini-2.0-flash-lite`.
 
-A 403/429 from a model is treated as that model's quota and moves to the next one. Any other failure (network, 5xx, oversized or empty body) also moves on but is not reported as a quota. A safety block never moves on: it fails closed. When every Gemini model fails, the worker answers with Workers AI (`@cf/openai/gpt-oss-120b`) instead of showing an outage, and only reports `model_reason: "quota"` when every attempt really was a quota response. Nothing about the provider response body is logged.
+A 403/429 from a model is treated as that model's quota and moves to the next one. Any other failure (network, 5xx, oversized or empty body) also moves on but is not reported as a quota. A safety block never moves on: it fails closed. When every Gemini model fails, the request moves to OpenRouter (see below) and finally to Workers AI (`@cf/openai/gpt-oss-120b`) instead of showing an outage, and only reports `model_reason: "quota"` when every attempt really was a quota response. Nothing about the provider response body is logged.
 
 The classifier that decides chat-versus-sources stays on Workers AI (`@cf/openai/gpt-oss-20b`) so a Gemini outage cannot make the assistant treat a factual question as small talk.
+
+## OpenRouter after Gemini (free models only)
+
+`ai-worker/providers.mjs` owns the whole answering order: Gemini models first,
+OpenRouter next, Workers AI last. OpenRouter is contacted **only** when every
+Gemini attempt failed (spent quota or unreachable) or Gemini is not configured.
+
+- Secrets: `key`, `key2`, `key3` (aliases `or1`, `or2`, `or3` are read too).
+  Never a variable. `ai` cannot be used — that is Cloudflare's own Workers AI
+  binding. A key that answers 401/402/403/429 is treated as spent and the next
+  key is tried; a non-quota failure (network, 5xx) does not burn the other keys.
+- `OPENROUTER_ENABLED = "true"` turns it on; without it, or without any valid
+  key, nothing leaves Cloudflare. Previews never set it.
+- `OPENROUTER_MODELS` lists model names, comma separated. Only free ids are
+  accepted: `openrouter/free` (its own router, which falls back only to free
+  models) or names ending in `:free`. A paid id is refused and an all-paid list
+  falls back to `openrouter/free`, so a typo can never spend money.
+- Free usage is capped by OpenRouter globally (20/min, 50/day before $10 of
+  credits, and failed attempts count), so this is a spare engine, not capacity.
+  Several keys do not raise that cap; they only spread which key is used.
+- Clients send `privacyNoticeVersion: 'multi-v1'` after the policy paragraph
+  naming Cloudflare, Google and OpenRouter. Older cached clients
+  (`gemini-v1` or none) are never sent to OpenRouter.
+- Disclosures are honest: `model_reason: "quota"` only when every attempt was a
+  quota response; a transient outage is not shown as an exhausted quota.

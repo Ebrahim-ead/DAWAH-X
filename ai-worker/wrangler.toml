@@ -99,6 +99,16 @@ GEMINI_ENABLED = "true"
 # ai-worker/gemini-setup.md. Names only — never a key here.
 GEMINI_MODEL = "gemini-2.5-flash-lite,gemini-2.0-flash-lite"
 
+# OpenRouter is reached only after Gemini's quota is spent (or Gemini is
+# unreachable) and only for clients showing the multi-provider notice. Keys are
+# secrets, never variables: `key`, `key2`, `key3` (aliases `or1`..`or3` are read
+# too, so no secret has to be renamed). 'ai' cannot be used: it is Cloudflare's
+# own Workers AI binding. A spent key hands over to the next key. Free models
+# only: a paid id here would spend money on every fallback, so a name without
+# ':free' is refused and `openrouter/free` is the fallback name.
+OPENROUTER_ENABLED = "true"
+OPENROUTER_MODELS = "openrouter/free"
+
 # Preview settings do not inherit production bindings. Use an isolated rate
 # limit namespace; AI inference still uses the account's Workers AI quota.
 [previews.ai]
