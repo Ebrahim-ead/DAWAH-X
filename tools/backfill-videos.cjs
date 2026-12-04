@@ -329,14 +329,23 @@ if (require.main === module) (async () => {
   const videos = JSON.parse(fs.readFileSync(LIST, 'utf8'));
   if (!Array.isArray(videos) || videos.length < 1000) throw new Error('youtube-videos.json ঠিক নেই');
   const known = new Set(videos.map(v => v.id));
+  // Least-represented channel first: a channel with no rows yet is completed
+  // before a huge one takes the whole run's time budget. Order only — nothing
+  // is skipped by this.
+  const counted = new Map();
+  for (const v of videos) counted.set(v.channelTitle, (counted.get(v.channelTitle) || 0) + 1);
   const targets = (config.channels || []).filter(c => c.backfill || ONLY)
-    .filter(c => !ONLY || (c.handle === ONLY || c.channelId === ONLY || c.title === ONLY));
+    .filter(c => !ONLY || (c.handle === ONLY || c.channelId === ONLY || c.title === ONLY))
+    .sort((a, b) => (counted.get(a.title) || 0) - (counted.get(b.title) || 0));
   if (!targets.length) { console.log('backfill করার মতো চ্যানেল নেই (video-channels.json-এ "backfill": true দিন)।'); return; }
 
   const fresh = [];
   let configChanged = false;
 
   for (const channel of targets) {
+    // সব চ্যানেলই backfill:true; একটি বিশাল চ্যানেল (৩০০+ ভিডিও) সময় শেষ করে দিলে
+    // পুরোনো চ্যানেলগুলোর পালা আর আসে না। পরে যেটির সবচেয়ে কম ভিডিও আছে সেটি আগে
+    // নেওয়া হয়, আর যেটির সব ভিডিও ইতিমধ্যেই তালিকায় আছে সেটি বাদ পড়ে (নিচে)।
     if (left() < 90000) { warn('সময় শেষের দিকে — বাকি চ্যানেল পরের রানে।'); break; }
     console.log('\n=== ' + (channel.title || channel.handle || channel.channelId));
     let ch;
