@@ -63,7 +63,7 @@
     ['Peace TV Bangla · PeaceTVprogram','Peace TV Bangla'],
     ['Attahreek TV','আত-তারীক টিভি'],
     ['Al-Itisam TV','আল-ইতিসাম টিভি'],
-    ['As Salafi','As Salafi'],
+    ['As Salafi','আস-সালাফী'],
   ];
   const VT_SUFFIX='(?:ের|র|ে|য়|তে|কে|টি|টা|ও|ই|য়ে|য়ের|দের|গুলো|সমূহ|টাই|টিও)?';
   const vtEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
