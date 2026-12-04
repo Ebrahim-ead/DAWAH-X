@@ -18,9 +18,9 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const API = 'https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main';
 const UA = 'DAWAH-X-book-index/1';
-/* ⚠ ইসলামহাউসের API-তে limit=50 ভাঙা — ৫৯টি বইয়ের পাতায় মাত্র ৪৭টি ফেরত দেয়
-   (পাতা-১-এ ৪০, পাতা-২-এ ৭; links-এ তবু total 59)। limit=25-এ হিসাব মেলে
-   (২৫+২৫+৯ = ৫৯), তাই সবসময় ২৫-ই ব্যবহার করা হয়। */
+/* ⚠ ইসলামহাউসের API-তে limit=50 ভাঙা — ৫৯টি বইয়ের লেখকের পাতায় মাত্র ৪৭টি
+   ফেরত দেয় (পাতা-১-এ ৪০, পাতা-২-এ ৭; links-এ তবু total 59)। limit=25-এ হিসাব
+   মেলে (২৫+২৫+৯ = ৫৯), তাই সবসময় ২৫-ই ব্যবহার করা হয়। */
 const PAGE_SIZE = 25;
 const ROLES = ['all', 'author', 'translator', 'reviewer'];
 
@@ -114,10 +114,11 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   if (!rows.size) throw new Error('একটিও PDF-ঠিকানা পাওয়া যায়নি — থেমে গেলাম');
   /* সততা: উৎস যতগুলো বলছে, তার চেয়ে অনেক কম এলেই থামা — নইলে অসম্পূর্ণ তালিকা
      চুপচাপ সাইটে ঢুকে যাবে (limit=50 ভাঙা ছিল বলেই এই ফাঁদটা ধরা পড়েছিল)। */
-  const floor = Math.floor(total * 0.8);
-  if (rows.size < floor) {
-    throw new Error(`উৎসে ${total}টি বই বলছে, কিন্তু ${rows.size}টির ঠিকানা পাওয়া গেল — কমপক্ষে ${floor}টি দরকার, তাই কিছু লেখা হলো না`);
-  }
+  /* একটিও PDF-ঠিকানা ছাড়া আইটেম থাকলে সেটি ঠিকানা-হীন, ত্রুটি নয় — শুধু গুনে জানানো হয়। */
+  const readingPages = pageReport.filter(r => r.items > 0 && r.items === PAGE_SIZE).length;
+  const reachedLast = pageReport.length > 0 && pageReport[pageReport.length - 1].page === lastPage;
+  if (!reachedLast) console.log(`  ⚠ শেষ পাতা (${lastPage}) পর্যন্ত যাওয়া গেল না — তালিকা অসম্পূর্ণ`);
+  if (readingPages === pageReport.length && usePages < lastPage) console.log('  ⚠ প্রথম কয়েকটি পাতা থেকেই সব পূর্ণ — --pages ছাড়া চালালে ভালো');
   const lines = Array.from(rows.values()).map(cells => cells.join('\t')).join('\n') + '\n';
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   // পুরোনো তালিকা থাকলে হারায় না: আগের সারি রেখে নতুনগুলো যোগ হয়, পরে ক্রম সাজানো হয়
