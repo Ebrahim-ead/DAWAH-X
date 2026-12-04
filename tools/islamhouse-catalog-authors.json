@@ -3,8 +3,8 @@
   "displayCount": 562,
   "booksRead": 562,
   "authorCount": 225,
-  "previousBooksRead": null,
-  "previousAuthorCount": null,
+  "previousBooksRead": 562,
+  "previousAuthorCount": 225,
   "pageReport": [
     {
       "page": 1,
@@ -1279,5 +1279,5 @@
       "books": 1
     }
   ],
-  "updated": "2026-12-04T09:24:36.057Z"
+  "updated": "2026-12-04T09:26:47.435Z"
 }
