@@ -10,7 +10,7 @@ function mirrorFor(url){
  if(ead)return 'https://raw.githubusercontent.com/Ebrahim-ead/ead/'+EAD_SNAPSHOT+'/'+ead[1];
  // Search and relation indexes are read-only JSON built by the site's own tools
  // (search/, rel/). They contain titles and word postings, never user data.
- const site=u.pathname.match(/^\/DAWAH-X\/((?:texts\/[a-f0-9]{3}\.json|rel\/[0-9a-f]{2}\.json|search\/(?:meta\.json|keys\.txt|titles\.json|typo-vocab\.json|\d{3}\.json|t\d{2}\.json)|hadith-search\/(?:meta|\d{2})\.json|(?:index|questions|fatwa|about|services|contact|policy|islamic-books)\.html|islamic-books-catalog\.js))$/);
+ const site=u.pathname.match(/^\/DAWAH-X\/((?:texts\/[a-f0-9]{3}\.json|rel\/[0-9a-f]{2}\.json|search\/(?:meta\.json|keys\.txt|titles\.json|typo-vocab\.json|\d{3}\.json|t\d{2}\.json)|hadith-search\/(?:meta|\d{2})\.json|unified-search\/hadith-(?:meta|\d{2})\.json|scripture-hadith-[a-z]+-\d{1,3}\.json\.gz|(?:index|questions|fatwa|about|services|contact|policy|islamic-books)\.html|islamic-books-catalog\.js))$/);
  return site?'https://raw.githubusercontent.com/Ebrahim-ead/DAWAH-X/'+SITE_SNAPSHOT+'/'+site[1]:null;
 }
 // Do not log URLs, questions, exception text, IP addresses or response bodies.

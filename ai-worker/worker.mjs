@@ -16,6 +16,7 @@ import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptur
 import {searchScripture,articleCandidate,topics,score,near,fold as foldForSearch} from './topic-search.mjs';
 import {siteSearch,siteArticle} from './site-search.mjs';
 import {localizeWords} from './query-words.mjs';
+import {hadithRecords,hadithChapterTexts,hadithIndexed,videoHits,bookHits} from './site-coverage.mjs';
 // Cloudflare Worker: the browser sends article IDs, never source text or credentials.
 const SITE = 'https://ebrahim-ead.github.io/DAWAH-X/';
 const MODEL = ANSWER_MODEL;
@@ -227,7 +228,7 @@ async function ownerToken(env, raw) {
 }
 // Only known identifiers and provenance leave the Worker. Candidate links are
 // not citations and are not proof that the texts answer the question.
-function referenceInfo(r,number){return {number,title:r.title,...(r.snapshot?{snapshot:r.snapshot}:{}),...(r.type==='quran'?{type:r.type,surah:r.surah,verse:r.verse}:r.type==='hadith'?{type:r.type,book:r.book,chapter:r.chapter,hadith:r.hadith,...(r.origin==='dawahx'?{origin:r.origin,readerIndex:r.readerIndex}:{})}:r.path?{path:r.path}:{key:r.key})}}
+function referenceInfo(r,number){return {number,title:r.title,...(r.snapshot?{snapshot:r.snapshot}:{}),...(r.type==='video'?{type:r.type,videoId:r.id}:r.type==='book'?{type:r.type,origin:'dawahx'}:r.type==='quran'?{type:r.type,surah:r.surah,verse:r.verse}:r.type==='hadith'?{type:r.type,book:r.book,chapter:r.chapter,hadith:r.hadith,...(r.origin?{origin:r.origin}:{}),...(r.readerIndex?{readerIndex:r.readerIndex}:{})}:r.path?{path:r.path}:{key:r.key})}}
 // Keep paragraph boundaries so long articles can be searched for useful passages.
 function plain(html) { return String(html || '').replace(/<!--[\s\S]*?-->/g,' ').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<\s*(?:br\s*\/?|\/\s*(?:p|div|li|h[1-6]|blockquote|tr))\s*>/gi,'\n').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/[ \t\r]+/g,' ').replace(/\n\s*\n+/g,'\n').trim(); }
 // Small, explicit Banglish vocabulary used only for source search; unknown
@@ -401,6 +402,39 @@ async function siteArticleRefs(query,mirrors){
   }catch(_){failed=true}
  }
  return {items,failed,limited:found.limited===true,correction:found.correction||null};
+}
+// The whole site, not only the article index: the hadith reader's collections,
+// the video catalogue and the Islamic book collections are searched with the
+// same bounded, candidate-only rule, and everything found is reloaded from the
+// file that publishes it before the model sees it. A hit is still a candidate.
+async function siteWideRefs(query,scriptureTerms,mirrors){
+ const [hadith,videos,books]=await Promise.allSettled([hadithRecords(topics(scriptureTerms),mirrors,3),videoHits(localizeWords(query),mirrors,4),bookHits(localizeWords(query),mirrors,4)]);
+ const items=[],failed=[];
+ // The same hadith index feeds the older scripture search. When it is down, that
+ // outage is already reported once as 'hadith'; a second, empty copy of it must
+ // not dress up as its own failure.
+ if(hadith.status==='fulfilled'&&hadithIndexed()){
+  for(const chapter of hadith.value.items){
+   try{
+    const rows=await hadithChapterTexts(chapter,mirrors);
+    if(!rows)continue;
+    for(const row of rows){
+     // The reader's own record shape: number, source number, Arabic, Bengali,
+     // grade. Quote the source's words; never a rewrite of them.
+     const number=row[0],arabic=typeof row[2]==='string'?row[2].slice(0,1200):'',bengali=typeof row[3]==='string'?row[3].slice(0,3000):'',grade=typeof row[4]==='string'?row[4].slice(0,60):'';
+     if(!bengali.trim())continue;
+     items.push({type:'hadith',origin:'dawahx',title:(chapter.book.name||chapter.book.id)+' · হাদিস '+number,book:chapter.book.id,chapter:chapter.section,hadith:number,
+      text:'হাদিস: '+(chapter.book.name||chapter.book.id)+' · '+number+(grade?'\nউৎসে উল্লিখিত মান: '+grade:'')+(arabic?'\nআরবি পাঠ: '+arabic:'')+'\nবাংলা পাঠ: '+bengali});
+    }
+   }catch(_){failed.push('hadith')}
+  }
+  if(hadith.value.failed)failed.push('hadith');
+ }else if(hadithIndexed())failed.push('hadith');
+ if(videos.status==='fulfilled')for(const v of videos.value.items)items.push({type:'video',id:v.id,title:v.title.slice(0,200),text:'ভিডিও: '+v.title+' — চ্যানেল: '+v.channel+' — https://www.youtube.com/watch?v='+v.id});
+ else failed.push('videos');
+ if(books.status==='fulfilled')for(const b of books.value.items)items.push({type:'book',title:b.title.slice(0,200),text:'বই: '+b.title+(b.writer?' — '+b.writer:'')+(b.collection?' (সংগ্রহ: '+b.collection+')':'')});
+ else failed.push('books');
+ return {items:items.slice(0,8),failed:[...new Set(failed)],limited:hadith.status==='fulfilled'&&hadith.value.limited===true};
 }
 // Parse the published data as JSON only, never execute a remote script. The
 // resulting evidence describes the inventory, not the books' contents.
@@ -685,11 +719,13 @@ export default {
    // Whole-site article search for source-shaped questions: the browser's ids
    // are only a starting point, never the limit of what the site contains.
    const wantSiteArticles=body.allSources===true&&sourceFilter==='all';
-   const siteRefs=sourceFilter==='all'?await sitePages(selectedPages,query,mirrors):{items:[],failed:false},articleRefs=sourceFilter==='all'?await references(body.ids,query,mirrors):{items:[],failed:false},corpusRefs=wantSiteArticles?await siteArticleRefs(query,mirrors):{items:[],failed:false};
+   const siteRefs=sourceFilter==='all'?await sitePages(selectedPages,query,mirrors):{items:[],failed:false},articleRefs=sourceFilter==='all'?await references(body.ids,query,mirrors):{items:[],failed:false},corpusRefs=wantSiteArticles?await siteArticleRefs(query,mirrors):{items:[],failed:false},wideRefs=wantSiteArticles?await siteWideRefs(query,terms,mirrors):{items:[],failed:[],limited:false};
    let record=null,directFailed=false;
    if(ref&&sourceFilter!=='all'&&((sourceFilter==='hadith'&&ref.kind!=='hadith')||(sourceFilter==='quran'&&!['quran','surah'].includes(ref.kind))))return reply({answer:'নির্বাচিত উৎসের সঙ্গে নির্দিষ্ট পাঠটি মেলে না। উৎস পরিবর্তন করে আবার চেষ্টা করুন।',sources:[],grounded:false},200,origin,allowed);
    if(ref){try{record=await lookupScripture(ref,mirrors)}catch(error){if(body.allSources!==true)throw error;directFailed=true}}
-   const failures=[...(scriptureRefs.failedSources||[]),...(body.siteSearchFailed===true?['site_search']:[]),...(siteRefs.failed?['site_pages']:[]),...(articleRefs.failed?['articles']:[]),...(corpusRefs.failed?['corpus']:[]),...(directFailed?['direct_lookup']:[])];
+   // A category that failed is named once, in a fixed order, so a reader can
+   // tell which part of the site could not be checked.
+   const failures=[...new Set([...(scriptureRefs.failedSources||[]),...(body.siteSearchFailed===true?['site_search']:[]),...(siteRefs.failed?['site_pages']:[]),...(articleRefs.failed?['articles']:[]),...(corpusRefs.failed?['corpus']:[]),...(wideRefs.failed||[]),...(directFailed?['direct_lookup']:[])])];
    const partial=scriptureRefs.failed||siteRefs.failed||articleRefs.failed||corpusRefs.failed||body.siteSearchFailed===true||directFailed;
    if(partial)console.warn('assistant-search-failed',failures.join(','));
    const catalogRef=siteRefs.items.find(x=>x.path==='islamic-books.html'),catalogAnswer=body.allSources===true?directBookInventory(body.message.trim(),catalogRef):null;
@@ -706,10 +742,14 @@ export default {
    // already scored against the question, so they are added after a dedupe; the
    // model still receives the full question and can ignore any of them.
    const selected=(body.allSources===true||body.scriptureSearch===true)?articleRefs.items.filter(x=>articleCandidate(x.text,terms,correction,x.title)):articleRefs.items;
-   const candidates=[...selected,...corpusRefs.items.filter(x=>!selected.some(y=>y.key===x.key))];
+   // Whole-site hits (hadith reader records, video titles, book names) come
+   // last: they are candidates found by a bounded search, never a verdict.
+   const candidates=[...selected,...corpusRefs.items.filter(x=>!selected.some(y=>y.key===x.key)),...(wideRefs.items||[]).filter(x=>!selected.some(y=>y.key===x.key)&&!corpusRefs.items.some(y=>y.key===x.key))];
    const excluded=candidates.some(x=>AUTO_EVIDENCE_EXCLUDED.has(x.key));
    // A page count is not a verdict on the question; keep the caveat visible.
    if(corpusRefs.limited)limited=true;
+   // The whole-site catalogue search is bounded too: say so plainly.
+   if(wideRefs.limited)limited=true;
    const articles=candidates.filter(x=>!AUTO_EVIDENCE_EXCLUDED.has(x.key));if(excluded)limited=true;
    const same=(a,b)=>a.type===b.type&&(a.type==='quran'?a.surah===b.surah&&a.verse===b.verse:a.type==='hadith'?a.book===b.book&&a.hadith===b.hadith:false);
    const refs=[...(direct?[direct]:[]),...scriptureRefs.items.filter(r=>(sourceFilter==='all'||r.type===sourceFilter)&&(!direct||!same(r,direct))),...siteRefs.items,...articles];
@@ -783,7 +823,9 @@ export default {
     // Overall coverage follows what the visitor asked: any source may answer, so
     // a site article that addresses the question is a real match even when the
     // Quran and hadith indexes hold nothing for the same wording.
-    overall:articles.length>0||siteRefs.items.length>0||foundQuran||foundHadith?'matched':partial&&failures.length>0?'failed':'no_match'
+    // The reader's own records, the video catalogue and the book collections
+    // count as site matches: they are part of the same published site.
+    overall:articles.length>0||siteRefs.items.length>0||foundQuran||foundHadith||(wideRefs.items||[]).length>0?'matched':partial&&failures.length>0?'failed':'no_match'
    }:null;
    const cited=[...new Set(marks)].map(n=>referenceInfo(refs[n-1],n));
    // A spelling the server had to correct is disclosed, never silent.

@@ -11,16 +11,23 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   if(/\/hadith-search\/\d\d\.json$/.test(u))return Response.json({});
   if(u.endsWith('/bukhari/8.json'))return Response.json({book:'bukhari',chapter:8,verses:[{i:8,b:'সালাত বিষয়ে পাঠ',g:'সহিহ'}]});
   if(u.endsWith('/texts/000.json'))return siteBroken?new Response('',{status:503}):Response.json({'034d218703d000':{t:'সাইটের লেখা',h:'<p>সালাত প্রসঙ্গে লেখা</p>'}});
+  if(u.endsWith('/youtube-videos.json'))return siteBroken?new Response('',{status:503}):Response.json([]);
+  if(u.endsWith('/islamic-books-catalog.js'))return siteBroken?new Response('',{status:503}):new Response('window.ISLAMIC_BOOKS=[];');
   throw Error('unexpected '+u);
  };
  const env={ALLOWED_ORIGINS:origin,RATE_LIMITER:{limit:async()=>({success:true})},AI:{run:async(model,args)=>{events.push('AI:'+model);if(model==='@cf/openai/gpt-oss-20b')return {response:'CHAT'};assert(args.messages[1].content.includes('সালাত কায়েম'));assert(args.messages[1].content.includes('সালাত বিষয়ে পাঠ'));if(!siteBroken)assert(args.messages[1].content.includes('সালাত প্রসঙ্গে লেখা'));return {response:modelAnswer}}}};
  const req=(message,extra={})=>new Request('https://worker.test/',{method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},body:JSON.stringify({message,ids:['034d218703d000'],pages:[],history:[],lookupComplete:true,allSources:true,...extra})});
  try{
   let r=await worker.fetch(req('সালাত কী?',{lookupComplete:false}),env),data=await r.json();assert.deepEqual(data,{needs_sources:true,all_sources:true});assert.equal(events.length,0,'no answer before site search');
-  allBroken=true;r=await worker.fetch(req('সালাত কী?'),env);data=await r.json();assert.equal(data.grounded,false);assert.equal(data.partial,true);assert.deepEqual(data.search_failures,['quran','hadith','articles']);assert.match(data.answer,/পর্যাপ্ত তথ্য পাওয়া যায়নি/);assert(!events.some(x=>x.startsWith('AI:')),'outage must not call the model');allBroken=false;events.length=0;
+  allBroken=true;r=await worker.fetch(req('সালাত কী?'),env);data=await r.json();assert.equal(data.grounded,false);assert.equal(data.partial,true);// The whole site is searched now: the video catalogue and the book collections
+  // fail with everything else and are named too, in the same fixed order.
+  assert.deepEqual(data.search_failures,['quran','hadith','articles','videos','books']);assert.match(data.answer,/পর্যাপ্ত তথ্য পাওয়া যায়নি/);assert(!events.some(x=>x.startsWith('AI:')),'outage must not call the model');allBroken=false;events.length=0;
   r=await worker.fetch(req('সালাত কী?'),env);data=await r.json();assert.equal(data.grounded,true);assert.deepEqual(data.sources.map(x=>x.type||'article'),['quran','hadith','article']);let ai=events.findIndex(x=>x.startsWith('AI:'));for(const suffix of ['search-ayahs.js','hadith/data/index.json','bukhari/8.json','texts/000.json'])assert(events.findIndex(x=>x.endsWith(suffix))<ai,'must search '+suffix+' before generating');
   // A failure does not block usable evidence, but must be disclosed.
-  events.length=0;siteBroken=true;modelAnswer='তথ্য [1] [2]';r=await worker.fetch(req('সালাত কী?'),env);data=await r.json();assert.equal(data.grounded,true);assert.equal(data.partial,true);assert.deepEqual(data.search_failures,['articles']);assert(events.some(x=>x.startsWith('AI:')));
+  events.length=0;siteBroken=true;modelAnswer='তথ্য [1] [2]';r=await worker.fetch(req('সালাত কী?'),env);data=await r.json();assert.equal(data.grounded,true);assert.equal(data.partial,true);
+  // The video catalogue and the book collections were cached by the request
+  // above, so they still answer from that copy: a cache hit is not a failure.
+  assert.deepEqual(data.search_failures,['articles']);assert(events.some(x=>x.startsWith('AI:')));
   modelAnswer='তথ্য [99]';events.length=0;r=await worker.fetch(req('সালাত কী?'),env);data=await r.json();assert.equal(data.grounded,false);assert.equal(data.verification_failed,true);assert.deepEqual(data.search_failures,['articles']);
   siteBroken=false;modelAnswer='তথ্য [1] [2] [3]';events.length=0;r=await worker.fetch(req('সালাত কী?',{siteSearchFailed:true}),env);data=await r.json();assert.equal(data.grounded,true);assert.equal(data.partial,true);assert.deepEqual(data.search_failures,['site_search']);assert(events.some(x=>x.startsWith('AI:')));
   events.length=0;r=await worker.fetch(req('কুরআন ২:২৫৫',{ids:[],lookupComplete:false}),env);data=await r.json();assert.equal(data.direct_lookup,true);assert.equal(events.length,0);
