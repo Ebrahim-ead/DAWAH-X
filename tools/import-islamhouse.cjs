@@ -73,8 +73,10 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   const seenTitles = new Map(); // একই শিরোনাম কয়বার (উৎসের নিজের পুনরাবৃত্তি)
   let fetched = 0, noPdf = 0, duplicates = 0;
 
+  const pageReport = [];
   for (let page = 1; page <= usePages; page++) {
     const data = page === 1 ? first : await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/50/json`);
+    pageReport.push({ page, items: (data.data || []).length, total: Number(data.links && data.links.total_items) || null, pages: Number(data.links && data.links.pages_number) || null });
     for (const item of data.data || []) {
       fetched++;
       const title = clean(item.title);
@@ -129,6 +131,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     duplicateFiles: duplicates,
     repeatedTitles: [...seenTitles.entries()].filter(([, n]) => n > 1).map(([title, times]) => ({ title, times })),
     totalOnDisk: merged.size,
+    pageReport,
     previousApiTotal: previous.apiTotal || null,
     // উৎসের সংখ্যা কমে গেলে (আইটেম সরানো/একত্র করা) সেটি স্পষ্ট দেখা যাবে
     totalChanged: previous.apiTotal && previous.apiTotal !== total ? `${previous.apiTotal} → ${total}` : '',
@@ -137,6 +140,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   fs.writeFileSync(META, JSON.stringify(meta, null, 2) + '\n');
   console.log(`লেখা হলো ${rows.size}টি বই · PDF ছাড়া ${noPdf} · একই ফাইল ${duplicates} · উৎসে মোট ${total}`);
   console.log(`  ফাইলে এখন ${merged.size}টি সারি (আগের ${oldRows.length} + নতুন)`);
+  console.log('  পাতা-প্রতি: ' + pageReport.map(r => `p${r.page}=${r.items}/${r.total}/${r.pages}`).join(' · '));
   if (meta[String(authorId)].totalChanged) console.log('  ⚠ উৎসের বই-সংখ্যা বদলেছে: ' + meta[String(authorId)].totalChanged);
   console.log('  ভূমিকা: ' + Object.entries(roleCounts).map(([k, n]) => k + ' ' + n).join(' · '));
 })().catch(e => { console.error(e.message || e); process.exit(1); });
