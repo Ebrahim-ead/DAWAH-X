@@ -11,8 +11,8 @@
 //   1. the feed parser reads YouTube's Atom XML, and refuses anything that is not
 //      an eleven-character video id;
 //   2. one channel that is slow or missing cannot empty the answer;
-//   3. the cache keeps six fetches per reader, not per page-view;
-//   4. the six channels are the same six the cron uses (two lists, one truth).
+//   3. the cache keeps one fetch per channel per reader, not per page-view;
+//   4. the channels are exactly the ones the cron uses (two lists, one truth).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -76,7 +76,7 @@ const FEED = `<?xml version="1.0" encoding="UTF-8"?>
   ]) };
   const channels = videoChannels(env);
   assert.equal(channels.length, 3, 'a deployment can name its own channels');
-  assert.equal(videoChannels({}).length, CHANNELS.length, 'without an override the six known channels are used');
+  assert.equal(videoChannels({}).length, CHANNELS.length, 'without an override the known channels are used');
 
   const origin = 'https://ebrahim-ead.github.io';
   const request = new Request('https://worker.test/new-videos', { method: 'GET', headers: { Origin: origin } });
@@ -106,7 +106,7 @@ const FEED = `<?xml version="1.0" encoding="UTF-8"?>
   assert.deepEqual(
     CHANNELS.map((c) => c.id).sort(),
     cron.map((c) => c.channelId).sort(),
-    'the Worker and the cron watch exactly the same six channels');
+    'the Worker and the cron watch exactly the same channels');
   for (const channel of CHANNELS) {
     const match = cron.find((row) => row.channelId === channel.id);
     assert.equal(channel.title, match.title, 'and they name them the same way: ' + channel.id);

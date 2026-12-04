@@ -197,9 +197,19 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  assert(/id="submit-form"/.test(submitHtml)&&/name="own"/.test(submitHtml)&&/name="website"/.test(submitHtml));
  const reader=fs.readFileSync(path.join(root,'read.html'),'utf8');
  assert(/id="comments"/.test(reader)&&/comments\.js/.test(reader),'the reader page shows a comment section');
- const share=fs.readFileSync(path.join(root,'s/0000150b28862a.html'),'utf8');
- assert(/id="comments"[^>]*data-article="0000150b28862a"/.test(share),'each article page carries its own key');
- assert(/comments\.js/.test(share));
+ /* Two shapes of share page: the newest SHARE_MAX get the full landing page (with
+    the comment block), every older text is a redirect stub with no body — the
+    comment section then lives on the reader page it redirects to. Find one of
+    each rather than pinning one key. */
+ const shareDir=path.join(root,'s');
+ const shareFiles=fs.readdirSync(shareDir).filter(f=>/^[0-9a-f]{14}\.html$/.test(f));
+ const fullShare=shareFiles.map(f=>[f,fs.readFileSync(path.join(shareDir,f),'utf8')]).find(([,h])=>h.includes('data-article='));
+ assert(fullShare,'at least one landing page carries the comment block');
+ const shareKey=fullShare[0].replace(/\.html$/,'');
+ assert(new RegExp('id="comments"[^>]*data-article="'+shareKey+'"').test(fullShare[1]),'each article page carries its own key');
+ assert(/comments\.js/.test(fullShare[1]));
+ const stubShare=shareFiles.map(f=>fs.readFileSync(path.join(shareDir,f),'utf8')).find(h=>h.includes('location.replace'));
+ assert(stubShare&&/noindex/.test(stubShare)&&!stubShare.includes('data-article='),'a redirect stub keeps no comment block of its own');
  for(const page of ['index.html','read.html','questions.html','fatwa.html','quran.html','hadith.html']){
   const html=fs.readFileSync(path.join(root,page),'utf8');
   assert(/href="submit-writing.html"/.test(html),'the footer links the submission page on '+page);

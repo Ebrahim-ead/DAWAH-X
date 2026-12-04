@@ -1,4 +1,4 @@
-// The six channels whose uploads the site shows, in one place.
+// The seven channels whose uploads the site shows, in one place.
 //
 // The list used to live only in tools/video-channels.json, which is a Node file
 // the Worker cannot read. It is repeated here so the Worker can ask YouTube
@@ -15,6 +15,7 @@ export const CHANNELS = [
   { id: 'UCClsYw7y1BTTtTT8-EE_GPw', title: 'Peace TV Bangla · PeaceTVprogram' },
   { id: 'UCc6cxJCSSaLxd4JE_GHxsEA', title: 'Attahreek TV' },
   { id: 'UCtip528n2pKDumGCvftZPIg', title: 'Al-Itisam TV' },
+  { id: 'UCd1RxRQKzgh4tEvZ8K7fnLQ', title: 'As Salafi' },
 ];
 
 // A channel id starts with "UC" and is 24 characters long. The real ids below are

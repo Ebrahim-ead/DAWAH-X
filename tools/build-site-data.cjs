@@ -168,11 +168,10 @@ if(!ONLY||ONLY==='share'){
    (ক) সূচিবদ্ধ ল্যান্ডিং পাতা — নিজের শিরোনাম, বিবরণ, লেখার প্রথম অংশ, Article স্কিমা ও
        ভেতরের লিংক; গুগল/বিং এগুলো পড়ে পাঠক সরাসরি আসে। পুরো লেখা ও সুবিধা (বড় করা,
        শোনা, সংরক্ষণ) পাঠকের পাতায় — read.html।
-       canonical এখন পাঠকের পাতা, ল্যান্ডিং পাতা নয়: একই লেখার দুই কপি দুই ঠিকানায়
-       সূচিবদ্ধ থাকলে গুগল একটিকে বেছে নেয়, আর দুই পাতাই আলাদা করে রাখতে হয় —
-       অর্থাৎ লেখাটা দুইবার প্রকাশিত ফাইলে। canonical এক জায়গায় করলে Google এক
-       কপি রাখে, আর ২৪ হাজার পাতার ভেতরের ৯০০ অক্ষরের অংশটা ছোট করা যায়।
-       s/ পাতা এখনো index,follow — সূচিতে থাকবে, কেবল লেখার মূল ঠিকানা read.html।
+       canonical নিজের ঠিকানা (s/<key>.html): শিরোনাম, লেখার প্রথম অংশ ও Article
+       স্কিমা এই পাতাতেই থাকে, তাই এর canonical অন্য পাতা (read.html?k=…) দেখানো
+       মানে নিজের পাতাকেই «কপি» বলে দেওয়া — দুই পরীক্ষা (check-site, audit-fixes)
+       ঠিক এই কারণেই লাল হয়েছিল। পুরো পাঠ read.html-এ, সেই ঠিকানা og:url-এ।
    (খ) বাকি লেখার শেয়ার-স্টাব — আগের মতোই og-ট্যাগ + সাথে সাথে read.html-এ রিডাইরেক্ট।
    কী কী ল্যান্ডিং পাতা হবে: ডিফল্টে সব লেখা; SHARE_MAX=<n> দিলে কেবল নবীনতম n-টি,
    লেখার অংশ: SHARE_EXCERPT অক্ষর (ডিফল্ট ৯০০)। SHARE_LIMIT=<n> শুধু পরীক্ষার জন্য।
@@ -240,7 +239,7 @@ if(!ONLY||ONLY==='share'){
      +(prev?'<a href="../s/'+prev.k+'.html">← আগের: '+esc(toEn(prev.t))+'</a>':'')
      +(next?'<a href="../s/'+next.k+'.html">পরের: '+esc(toEn(next.t))+' →</a>':'')+'</nav>';
    }
-   const readerUrl=SITE+'read.html?'+esc(q);
+   const readerUrl=SITE+'s/'+d.k+'.html';
    let schema=Object.assign({'@context':'https://schema.org','@type':'Article',
      headline:t,description:desc,inLanguage:'bn',url:readerUrl,mainEntityOfPage:{'@type':'WebPage','@id':readerUrl},
      image:SITE+'og-image.jpg',isAccessibleForFree:true,

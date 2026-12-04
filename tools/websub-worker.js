@@ -32,7 +32,8 @@ const FEEDS = [
   'UCtip528n2pKDumGCvftZPIg', // Al-Itisam TV
   'UCsdrsrt-_eB_x3R85GVqwVQ', // Professor Dr. Abubakar Muhammad Zakaria
   'UCMjwytkTZpf2WhR7iDm3jVw', // Salafi Manhaj 2
-  'UCClsYw7y1BTTtTT8-EE_GPw'  // Peace TV Bangla
+  'UCClsYw7y1BTTtTT8-EE_GPw', // Peace TV Bangla
+  'UCd1RxRQKzgh4tEvZ8K7fnLQ'  // As Salafi
 ];
 const leaseSeconds = 5 * 24 * 60 * 60; // ৫ দিন; scheduled() সময় থাকতে নবায়ন করে
 
