@@ -80,7 +80,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   const pageReport = [];
   for (let page = 1; page <= usePages; page++) {
     const data = page === 1 ? first : await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/${PAGE_SIZE}/json`);
-    pageReport.push({ page, items: (data.data || []).length, total: Number(data.links && data.links.total_items) || null, pages: Number(data.links && data.links.pages_number) || null });
+    pageReport.push({ page, items: (data.data || []).length, ids: (data.data || []).map(x => x.id), total: Number(data.links && data.links.total_items) || null, pages: Number(data.links && data.links.pages_number) || null });
     for (const item of data.data || []) {
       fetched++;
       const title = clean(item.title);
@@ -115,6 +115,12 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   /* সততা: উৎস যতগুলো বলছে, তার চেয়ে অনেক কম এলেই থামা — নইলে অসম্পূর্ণ তালিকা
      চুপচাপ সাইটে ঢুকে যাবে (limit=50 ভাঙা ছিল বলেই এই ফাঁদটা ধরা পড়েছিল)। */
   /* একটিও PDF-ঠিকানা ছাড়া আইটেম থাকলে সেটি ঠিকানা-হীন, ত্রুটি নয় — শুধু গুনে জানানো হয়। */
+  /* একই আইটেম একাধিক পাতায় ফিরে এলে (API-র নিজের খুঁত) সেটি স্পষ্ট দেখা যাবে */
+  const seenIds = new Map(), repeatedIds = [];
+  for (const r of pageReport) for (const id of r.ids || []) {
+    if (seenIds.has(id)) repeatedIds.push({ id, pages: [seenIds.get(id), r.page] });
+    else seenIds.set(id, r.page);
+  }
   const readingPages = pageReport.filter(r => r.items > 0 && r.items === PAGE_SIZE).length;
   const reachedLast = pageReport.length > 0 && pageReport[pageReport.length - 1].page === lastPage;
   if (!reachedLast) console.log(`  ⚠ শেষ পাতা (${lastPage}) পর্যন্ত যাওয়া গেল না — তালিকা অসম্পূর্ণ`);
@@ -142,6 +148,8 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     duplicateFiles: duplicates,
     repeatedTitles: [...seenTitles.entries()].filter(([, n]) => n > 1).map(([title, times]) => ({ title, times })),
     totalOnDisk: merged.size,
+    uniqueItems: seenIds.size,
+    repeatedIds,
     pageReport,
     previousApiTotal: previous.apiTotal || null,
     // উৎসের সংখ্যা কমে গেলে (আইটেম সরানো/একত্র করা) সেটি স্পষ্ট দেখা যাবে
@@ -152,6 +160,8 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   console.log(`লেখা হলো ${rows.size}টি বই · PDF ছাড়া ${noPdf} · একই ফাইল ${duplicates} · উৎসে মোট ${total}`);
   console.log(`  ফাইলে এখন ${merged.size}টি সারি (আগের ${oldRows.length} + নতুন)`);
   console.log('  পাতা-প্রতি: ' + pageReport.map(r => `p${r.page}=${r.items}/${r.total}/${r.pages}`).join(' · '));
+  if (repeatedIds.length) console.log('  ⚠ উৎস একই আইটেম বারবার দিচ্ছে: ' + repeatedIds.map(x => x.id + '@p' + x.pages.join(',')).join(' · '));
+  console.log(`  আলাদা আইটেম ${seenIds.size} · উৎসের দাবি ${total} · PDF-সহ সারি ${merged.size}`);
   if (meta[String(authorId)].totalChanged) console.log('  ⚠ উৎসের বই-সংখ্যা বদলেছে: ' + meta[String(authorId)].totalChanged);
   console.log('  ভূমিকা: ' + Object.entries(roleCounts).map(([k, n]) => k + ' ' + n).join(' · '));
 })().catch(e => { console.error(e.message || e); process.exit(1); });
