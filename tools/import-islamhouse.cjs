@@ -102,35 +102,47 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
     return Number(data.links && data.links.pages_number) || 1;
   };
 
-  let feedTotal = 0, lastPage = 0, donePages = 0;
+  /* বই-তালিকা এক আকারে অসম্পূর্ণ আসে, তাই আকার বদলে কয়েকবার পুরো তালিকা পড়া হয়;
+     যে সেট সবচেয়ে বেশি বই দেয় সেটিই রাখা হয় (পরে যে-কোনো আকারে পাওয়া আইটেম তার
+     সঙ্গে যোগ হয়, তাই কিছু হারায় না)। */
+  const scans = [];               // { size, pages, upto, items: Map }
+  let feedTotal = 0;
   for (const size of [25, 20, 10]) {
     const data = await get(`${API}/get-author-items/${authorId}/books/bn/bn/1/${size}/json`);
     feedTotal = Number(data.links && data.links.total_items) || feedTotal;
-    const pages = absorb(data, 'books', size, 1);
-    lastPage = Math.max(lastPage, pages);
+    const pages = Number(data.links && data.links.pages_number) || 1;
     const upto = pageLimit > 0 ? Math.min(pageLimit, pages) : pages;
-    donePages = Math.max(donePages, upto);
+    const items = new Map();
+    for (const item of (data.data || [])) if (item.type === 'books') items.set(item.id, item);
+    pageReport.push({ feed: 'books', size, page: 1, items: (data.data || []).length, total: feedTotal, pages });
     for (let page = 2; page <= upto; page++) {
-      absorb(await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/${size}/json`), 'books', size, page);
-      if (page < upto) await sleep(700);   // উৎসের সার্ভারে ভদ্রভাবে
+      const more = await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/${size}/json`);
+      for (const item of (more.data || [])) if (item.type === 'books') items.set(item.id, item);
+      pageReport.push({ feed: 'books', size, page, items: (more.data || []).length });
+      await sleep(700);                        // উৎসের সার্ভারে ভদ্রভাবে
     }
-    process.stdout.write(`\r${size}/পাতা · আনা ${itemsById.size}/${feedTotal || '?'}`);
-    if (feedTotal && itemsById.size >= feedTotal) break;   // পুরো তালিকা পেয়ে গেছি
+    scans.push({ size, pages, upto, items });
+    process.stdout.write(`\r${size}/পাতা · আনা ${items.size}/${feedTotal || '?'}`);
+    if (feedTotal && items.size >= feedTotal) break;
     await sleep(700);
   }
+  const main = scans.reduce((a, b) => (b.items.size > a.items.size ? b : a));
+  for (const [, item] of main.items) itemsById.set(item.id, item);
+  const pagesRead = main.upto, lastPage = main.pages;
+  for (const scan of scans) for (const [, item] of scan.items) itemsById.set(item.id, item);
+  if (scans.length > 1) console.log(`  সবচেয়ে পূর্ণ পড়া: ${main.size}/পাতা (${main.items.size}টি বই), মোট আলাদা ${itemsById.size}`);
 
-  /* লেখকের সমস্ত আইটেম (২৭১: প্রবন্ধ/ভিডিও/ফতোয়াও) স্ক্যান — বই-তালিকা থেকে বাদ
-     পড়া বই এখানে পড়ে থাকতে পারে। buku-ধরনের আইটেমই নেওয়া হয়। */
-  let viaAll = 0;
+  /* লেখকের সমস্ত আইটেম-ফিড (প্রবন্ধ/ভিডিও/ফতোয়াসহ) — বই-তালিকা থেকে বাদ পড়া বই
+     এখানে থাকতে পারে। শুধু book-ধরনের আইটেমই নেওয়া হয়। */
   const allFirst = await get(`${API}/get-author-items/${authorId}/showall/bn/bn/1/10/json`);
   const allPages = Number(allFirst.links && allFirst.links.pages_number) || 0;
   const allUpto = pageLimit > 0 ? Math.min(pageLimit, allPages) : allPages;
-  absorb(allFirst, 'showall', 10, 1);
-  for (let page = 2; page <= allUpto; page++) {
-    absorb(await get(`${API}/get-author-items/${authorId}/showall/bn/bn/${page}/10/json`), 'showall', 10, page);
-    await sleep(700);
+  for (let page = 1; page <= allUpto; page++) {
+    const data = page === 1 ? allFirst : await get(`${API}/get-author-items/${authorId}/showall/bn/bn/${page}/10/json`);
+    for (const item of (data.data || [])) if (item.type === 'books') itemsById.set(item.id, item);
+    pageReport.push({ feed: 'showall', size: 10, page, items: (data.data || []).length });
+    if (page < allUpto) await sleep(700);
   }
-  viaAll = itemsById.size;
 
   /* লেখকের HTML বই-পাতা: সংখ্যা মেলাতে ও কোন আইডি কোন পক্ষের তা দেখাতে ব্যবহার হয়।
      ⚠ ওই পাতাগুলো মাঝে মাঝে সাইটের *অন্য* বইয়ের তালিকা ফেরত দেয়, তাই সেখান থেকে
@@ -176,7 +188,7 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   const previous = meta[String(authorId)] || {};
   meta[String(authorId)] = {
     authorId, slug, file: 'books-source/islamhouse/' + slug + '.tsv',
-    apiTotal: feedTotal, pagesRead: donePages, fetched, booksFound: books.length, withPdf: rows.size, withoutPdf: noPdf,
+    apiTotal: feedTotal, pagesRead, fetched, booksFound: books.length, withPdf: rows.size, withoutPdf: noPdf,
     roleFilter, roleCounts,
     duplicateFiles: duplicates,
     repeatedTitles: [...seenTitles.entries()].filter(([, n]) => n > 1).map(([title, times]) => ({ title, times })),
