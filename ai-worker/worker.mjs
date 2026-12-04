@@ -652,7 +652,7 @@ const ROUTES = ['comments','submit-writing','questions','videos','new-videos','a
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-01-live-answer';
+const BUILD = '2026-12-01-live-chat';
 
 // Whether the offer «টিমকে জিজ্ঞাসা করুন» may be shown at all. Returns undefined
 // when the owner is offline, so the reply body carries no `live` key and today's
@@ -661,7 +661,7 @@ const BUILD = '2026-12-01-live-answer';
 async function liveOffer(env){
  try{
   const presence=await presenceState(env);
-  return presence.online===true?{poll_ms:10000,wait_ms:120000}:undefined;
+  return presence.online===true?{poll_ms:12000}:undefined;
  }catch(_){return undefined}
 }
 

@@ -13,7 +13,7 @@
  const trigger=document.createElement('button');trigger.type='button';trigger.className='dxa-trigger';trigger.setAttribute('aria-label','এআই সহকারী চ্যাট খুলুন');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','dxa-panel');
  const logo=document.createElement('img');logo.src=url('assistant-logo.webp');logo.alt='';logo.width=72;logo.height=72;trigger.appendChild(logo);
  const panel=document.createElement('aside');panel.id='dxa-panel';panel.className='dxa-panel';panel.hidden=true;panel.setAttribute('aria-label','DAWAH X এআই সহকারী');
- panel.innerHTML='<header class="dxa-head"><div><span class="dxa-mark" aria-hidden="true">✦</span><div><strong>DAWAH X সহকারী</strong><small>জানুন, বুঝুন, উৎস খুঁজুন</small></div></div><button class="dxa-close" type="button" aria-label="চ্যাট বন্ধ করুন">×</button></header><div class="dxa-chat" role="log" aria-live="polite" aria-relevant="additions"><div class="dxa-welcome"><span>আসসালামু আলাইকুম</span><h2>কী জানতে চান?</h2><div class="dxa-prompts"><button type="button">সালাতের গুরুত্ব কী?</button><button type="button">রোজা সম্পর্কে জানতে চাই</button></div></div></div><div class="dxa-bottom"><p class="dxa-privacy">প্রশ্ন Cloudflare, Google ও (কোটা শেষ হলে) OpenRouter-এর মাধ্যমে পরিচালিত AI সেবায় পাঠানো হতে পারে। নিচে অনুমতি দিলে উত্তর না পাওয়া কিছু প্রশ্ন ৩০ দিন পর্যন্ত রাখা হতে পারে। কোন প্রশ্নের উত্তর এআই দিতে না পারলে আর টিম অনলাইন থাকলে, আপনি অনুমতি দিলে সেই প্রশ্নটি তখনই টিম পড়তে পারেন ও উত্তরটি এখানেই পাঠাতে পারেন। ব্যক্তিগত তথ্য দেবেন না। <a href="'+url('policy.html')+'#ai-privacy">বিস্তারিত</a></p><label class="dxa-log-preference"><input class="dxa-log-toggle" type="checkbox">উত্তর না পাওয়া প্রশ্ন টিমকে উন্নয়নের জন্য সর্বোচ্চ ৩০ দিন সংরক্ষণের অনুমতি দিচ্ছি। ব্যক্তিগত তথ্য দেবেন না।</label><span class="dxa-log-status" role="status"></span><form class="dxa-form"><label class="dxa-sr" for="dxa-input">আপনার প্রশ্ন</label><textarea id="dxa-input" rows="1" maxlength="2000" placeholder="আপনার প্রশ্ন লিখুন…" required></textarea><button type="submit" aria-label="প্রশ্ন পাঠান">➜</button></form><div class="dxa-footer"><button type="button" class="dxa-reset">নতুন কথোপকথন</button><span>এআই-এর উত্তর যাচাই করুন</span><a href="'+url('ask.html')+'">টিমকে প্রশ্ন করুন ↗</a></div></div>';
+ panel.innerHTML='<header class="dxa-head"><div><span class="dxa-mark" aria-hidden="true">✦</span><div><strong>DAWAH X সহকারী</strong><small>জানুন, বুঝুন, উৎস খুঁজুন</small></div></div><button class="dxa-close" type="button" aria-label="চ্যাট বন্ধ করুন">×</button></header><div class="dxa-chat" role="log" aria-live="polite" aria-relevant="additions"><div class="dxa-welcome"><span>আসসালামু আলাইকুম</span><h2>কী জানতে চান?</h2><div class="dxa-prompts"><button type="button">সালাতের গুরুত্ব কী?</button><button type="button">রোজা সম্পর্কে জানতে চাই</button></div></div></div><div class="dxa-bottom"><p class="dxa-privacy">প্রশ্ন Cloudflare, Google ও (কোটা শেষ হলে) OpenRouter-এর মাধ্যমে পরিচালিত AI সেবায় পাঠানো হতে পারে। নিচে অনুমতি দিলে উত্তর না পাওয়া কিছু প্রশ্ন ৩০ দিন পর্যন্ত রাখা হতে পারে। এআই উত্তর দিতে না পারলে আর টিম অনলাইন থাকলে, সম্মতি দিলে টিম পুরো কথোপকথন পড়ে উত্তর দিতে পারেন (সর্বোচ্চ ১৫ মিনিট নিষ্ক্রিয় থাকা পর্যন্ত)। ব্যক্তিগত তথ্য দেবেন না। <a href="'+url('policy.html')+'#ai-privacy">বিস্তারিত</a></p><label class="dxa-log-preference"><input class="dxa-log-toggle" type="checkbox">উত্তর না পাওয়া প্রশ্ন টিমকে উন্নয়নের জন্য সর্বোচ্চ ৩০ দিন সংরক্ষণের অনুমতি দিচ্ছি। ব্যক্তিগত তথ্য দেবেন না।</label><span class="dxa-log-status" role="status"></span><form class="dxa-form"><label class="dxa-sr" for="dxa-input">আপনার প্রশ্ন</label><textarea id="dxa-input" rows="1" maxlength="2000" placeholder="আপনার প্রশ্ন লিখুন…" required></textarea><button type="submit" aria-label="প্রশ্ন পাঠান">➜</button></form><div class="dxa-footer"><button type="button" class="dxa-reset">নতুন কথোপকথন</button><span>এআই-এর উত্তর যাচাই করুন</span><a href="'+url('ask.html')+'">টিমকে প্রশ্ন করুন ↗</a></div></div>';
  document.body.append(trigger,panel);
  const chat=panel.querySelector('.dxa-chat'),form=panel.querySelector('form'),input=panel.querySelector('textarea'),send=form.querySelector('button'),close=panel.querySelector('.dxa-close');
  let history=[],busy=false;
@@ -51,6 +51,14 @@
   });
  }
  const reset=panel.querySelector('.dxa-reset');
+ // The poll pauses while the panel is closed, so nothing is spent on a chat nobody
+ // is looking at. Coming back to it resumes the conversation instead of leaving the
+ // visitor on a page that has quietly stopped listening.
+ let liveResume=null;
+ function liveResumePoll(fn){liveResume=fn}
+ if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&!panel.hidden&&typeof liveResume==='function')try{liveResume()}catch(_){}
+ });
  if(reset)reset.addEventListener('click',()=>{if(busy)return;stopSpeech();if(recognition)recognition.abort();voicePending=false;history=[];chat.replaceChildren();input.value='';bubble('নতুন কথোপকথন শুরু হয়েছে। কী জানতে চান?','status');input.focus()});
  function open(){panel.hidden=false;trigger.setAttribute('aria-expanded','true');input.focus()}
  function shut(){stopSpeech();if(recognition)recognition.abort();panel.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus()}
@@ -143,13 +151,13 @@
  }
  function modeLabel(mode){const el=document.createElement('div');el.className='dxa-mode';el.textContent=mode==='chat'?'সাধারণ আলাপ · সাইটের উৎসভিত্তিক নয়':mode==='source_quote'?'কাছাকাছি প্রশ্নের মূল লেখা · প্রযোজ্যতা যাচাই করা হয়নি':mode==='failed'?'উৎস অনুসন্ধান সম্পূর্ণ হয়নি':mode==='verification'?'উত্তর যাচাই করা যায়নি':mode==='no-source'?'খুঁজে পাওয়া উৎসে পর্যাপ্ত তথ্য নেই':'প্রাপ্ত উৎসভিত্তিক উত্তর';chat.append(el)}
 
- // «টিমকে সরাসরি জিজ্ঞাসা»: only offered when the Worker has just said a person is
- // online (`live` on the refusal), so the button is never a promise nobody keeps.
- // The visitor waits two minutes while the chat asks every ten seconds; the answer
- // that arrives is the team's, and the label above it says exactly that — it is not
- // an AI answer and it carries no AI verification.
- let livePoll=0,liveToken='';
- function stopLivePoll(){if(livePoll){clearTimeout(livePoll);livePoll=0}liveToken=''}
+ // «টিমের সাথে কথা বলুন» — a real conversation with a person, not one answer.
+ // Offered only when the Worker has just said the team is online, and only on an
+ // honest refusal. The visitor opts in once; from then on every turn is written to
+ // the transcript the team reads, and the team's turns appear here, labelled as
+ // theirs. The visitor can end it at any time, and fifteen quiet minutes end it too.
+ let livePoll=0,liveToken='',liveSince=0,liveEnded=false;
+ function stopLivePoll(){if(livePoll){clearTimeout(livePoll);livePoll=0}}
  async function askLive(action,extra){
   const res=await fetch(API_URL+'/questions/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});
   const data=await res.json().catch(()=>({}));
@@ -157,70 +165,111 @@
   if(!res.ok)throw Object.assign(Error('failed'),{code:String(data.error||'failed')});
   return data;
  }
- function offerLive(question,config){
-  stopLivePoll();
+ function offerLive(question,config,aiNote){
+  stopLivePoll();liveToken='';liveSince=0;liveEnded=false;
   const box=document.createElement('div');box.className='dxa-live';
   const intro=document.createElement('p');intro.className='dxa-live-note';
-  intro.textContent='টিমের একজন এখন অনলাইন আছেন। চাইলে এই প্রশ্নটি সরাসরি তাঁকে পাঠাতে পারেন — উত্তর এখানেই আসবে।';
+  intro.textContent='টিমের একজন এখন অনলাইন আছেন। চাইলে এই কথোপকথনটি তাঁর সাথে চালিয়ে যেতে পারেন — আপনার পরের প্রশ্নের উত্তরও তাঁরা দিতে পারবেন।';
+  const consent=document.createElement('p');consent.className='dxa-live-note dxa-live-consent';
+  consent.textContent='সম্মতি দিলে এখনকার এই কথোপকথন (আপনার প্রশ্ন, এআই-এর উত্তর) DAWAH X টিম পড়তে পারবেন এবং উত্তর দিতে পারবেন। কথোপকথন জমা থাকে সর্বোচ্চ ১৫ মিনিট নিষ্ক্রিয় থাকা পর্যন্ত; আপনি যেকোনো সময় «কথোপকথন শেষ করুন» চাপতে পারেন। ব্যক্তিগত তথ্য লিখবেন না।';
   const button=document.createElement('button');button.type='button';button.className='dxa-live-go';
-  button.textContent='টিমকে জিজ্ঞাসা করুন (সর্বোচ্চ ২ মিনিট)';
+  button.textContent='সম্মতি দিয়ে টিমের সাথে কথা বলুন';
   const note=document.createElement('p');note.className='dxa-live-note';note.setAttribute('role','status');
-  box.append(intro,button,note);chat.append(box);
+  box.append(intro,consent,button,note);chat.append(box);
   const askLink=()=>{const p=document.createElement('p');p.className='dxa-live-note';
    p.append('পরে উত্তর চাইলে ');const a=document.createElement('a');a.href=url('ask.html');a.textContent='টিমকে প্রশ্ন পাঠান';p.append(a,' পাতাটি ব্যবহার করুন।');return p};
-  const waitMs=Number(config&&config.wait_ms)||120000,gapMs=Math.max(4000,Number(config&&config.poll_ms)||10000);
-  const giveUp=()=>{stopLivePoll();note.textContent='এই মুহূর্তে কেউ উত্তর দিতে পারেননি — আপনার প্রশ্ন কোথাও জমা হয়নি।';box.append(askLink());button.hidden=true};
-  const poll=async(deadline)=>{
-   if(Date.now()>deadline)return giveUp();
-   if(panel.hidden){note.textContent='অপেক্ষা থেমে গেছে — চ্যাট বন্ধ ছিল। আবার চেষ্টা করুন।';box.append(askLink());button.hidden=true;stopLivePoll();return}
+  const gapMs=Math.max(6000,Number(config&&config.poll_ms)||12000);
+  // Ending it in one place: the poll stops, the chat stops sending to the team, and
+  // the visitor is told plainly why nothing more will arrive.
+  const finish=text=>{stopLivePoll();liveEnded=true;liveDetach();note.textContent=text;box.append(askLink());button.hidden=true;};
+  const showTeam=text=>{
+   const label=document.createElement('div');label.className='dxa-live-label';
+   label.textContent='টিমের লেখা উত্তর · যাচাইকৃত উৎস নয়';
+   const said=bubble(text,'assistant');
+   said.after(label);
+   chat.scrollTop=chat.scrollHeight;
+  };
+  // The visitor's next turn: written to the transcript, then the chat waits for the
+  // team's reply. Failure here must never look like a sent message.
+  const say=async(text)=>{
    try{
-    const data=await askLive('status',{token:liveToken});
-    if(data.state==='answered'&&typeof data.answer==='string'){
-     stopLivePoll();
-     note.remove();button.remove();intro.remove();
-     const label=document.createElement('div');label.className='dxa-live-label';
-     label.textContent='টিমের লেখা উত্তর · যাচাইকৃত উৎস নয়';
-     const said=bubble(data.answer,'assistant');
-     const after=document.createElement('p');after.className='dxa-live-note';
-     after.textContent='এই উত্তরটি DAWAH X টিমের একজন লিখেছেন, এআই তৈরি করেনি। ব্যক্তিগত বিষয়ে যোগ্য আলেমের পরামর্শ নিন।';
-     said.after(label);label.after(after);
-     chat.scrollTop=chat.scrollHeight;
-     return;
-    }
-    if(data.state!=='waiting'){
-     note.textContent='সময় শেষ — কেউ উত্তর দিতে পারেননি।';
-     box.append(askLink());button.hidden=true;stopLivePoll();return;
-    }
-    const left=Math.max(0,Math.round((deadline-Date.now())/1000));
-    note.textContent='টিম একজন উত্তর লিখছেন… '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' বাকি';
-    livePoll=setTimeout(()=>poll(deadline),gapMs);
+    const done=await askLive('say',{token:liveToken,text});
+    liveSince=Number(done.at)||liveSince;
+    note.textContent='টিম পড়ছেন… উত্তর এলে এখানেই আসবে।';
+    poll();
+    return true;
    }catch(error){
-    if(error.code==='rate_limit'){livePoll=setTimeout(()=>poll(deadline),Math.max(10000,(Number(error.retry)||30)*1000));return}
-    note.textContent='অপেক্ষা করা যাচ্ছে না — সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
-    box.append(askLink());button.hidden=true;stopLivePoll();
+    send.disabled=false;
+    if(error.code==='expired'||error.code==='closed'){finish('কথোপকথনটি বন্ধ হয়ে গেছে — টিমের সাথে যোগাযোগ রাখা যায়নি।');return false}
+    note.textContent='আপনার বার্তাটি পাঠানো যায়নি — আবার লিখুন।';
+    return false;
+   }
+  };
+  const poll=async()=>{
+   if(liveEnded)return;
+   if(panel.hidden){stopLivePoll();return}
+   try{
+    const data=await askLive('status',{token:liveToken,since:liveSince});
+    if(data.state==='closed'){finish('টিম কথোপকথনটি শেষ করেছেন। পরে আবার চেষ্টা করুন।');return}
+    if(data.state!=='open'){finish(data.state==='expired'?'কথোপকথনটি ১৫ মিনিট নিষ্ক্রিয় থাকায় শেষ হয়েছে।':'কথোপকথনটি আর নেই।');return}
+    if(Array.isArray(data.turns)&&data.turns.length){
+     for(const turn of data.turns)showTeam(String(turn.text||''));
+     liveSince=Number(data.since)||liveSince;
+     note.textContent='টিমের সাথে কথোপকথন চলছে — আপনার পরের প্রশ্ন লিখুন।';
+    }
+    livePoll=setTimeout(poll,gapMs);
+   }catch(error){
+    const wait=error.code==='rate_limit'?Math.max(12000,(Number(error.retry)||30)*1000):gapMs*2;
+    livePoll=setTimeout(poll,wait);
    }
   };
   button.addEventListener('click',async()=>{
-   button.disabled=true;note.textContent='প্রশ্নটি টিমের কাছে পাঠানো হচ্ছে…';
+   button.disabled=true;note.textContent='কথোপকথন শুরু হচ্ছে…';
    try{
-    const data=await askLive('ask',{question});
+    const data=await askLive('ask',{question,aiNote});
     if(data.online===false||data.error==='offline'){
      // The switch went off between the reply and the press: say so instead of
-     // leaving a question in a queue nobody is watching.
-     note.textContent='টিম এইমাত্র অফলাইন হয়েছেন। এখনই উত্তর দেওয়া যাবে না।';
+     // leaving a transcript nobody is reading.
+     note.textContent='টিম এইমাত্র অফলাইন হয়েছেন। এখনই কথা বলা যাবে না।';
      box.append(askLink());button.hidden=true;return;
     }
-    liveToken=data.token;button.hidden=true;
-    note.textContent='অপেক্ষা করা হচ্ছে — টিম একজন উত্তর লিখছেন…';
-    poll(Date.now()+waitMs);
+    liveToken=data.token;liveSince=0;liveEnded=false;
+    intro.remove();button.hidden=true;
+    // The visitor can always stop it. A stopped conversation is stopped for both.
+    const endBtn=document.createElement('button');endBtn.type='button';endBtn.className='dxa-live-end';
+    endBtn.textContent='কথোপকথন শেষ করুন';
+    endBtn.addEventListener('click',async()=>{
+     endBtn.disabled=true;
+     try{await askLive('close',{token:liveToken})}catch(_){}
+     finish('কথোপকথনটি আপনি শেষ করেছেন। নতুন করে শুরু করতে আবার প্রশ্ন করুন।');
+    });
+    box.appendChild(endBtn);
+    note.textContent='টিম আপনার কথোপকথন পড়ছেন… উত্তর এলে এখানেই আসবে।';
+    liveAttach(say,text=>finish(text));
+    liveResumePoll(()=>{if(!liveEnded&&liveToken)poll()});
+    poll();
    }catch(error){
     button.disabled=false;
-    note.textContent=error.code==='rate_limit'?'একটু দ্রুত পাঠানো হচ্ছে; কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।':'প্রশ্নটি পাঠানো যায়নি — একবার আবার চেষ্টা করুন।';
+    note.textContent=error.code==='rate_limit'?'একটু দ্রুত খোলা হচ্ছে; কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।':'কথোপকথন শুরু করা যায়নি — একবার আবার চেষ্টা করুন।';
    }
   });
  }
-
- async function submit(q){q=q.trim();if(!q||busy)return;const voiceQuestion=voicePending,sourceFilter='all';voicePending=false;stopSpeech();busy=true;send.disabled=true;if(reset)reset.disabled=true;input.value='';bubble(q,'user');const status=bubble('উত্তর তৈরি হচ্ছে…','status');
+ // While a conversation is open, the chat's next question belongs to it: it is
+ // written to the transcript the team reads, and the assistant does not answer it on
+ // its own. A visitor who never pressed the button sees no change at all.
+ let liveSend=null,liveStop=null;
+ function liveAttach(sendTurn,stopTurn){liveSend=sendTurn;liveStop=stopTurn}
+ function liveDetach(){liveSend=null;liveStop=null;stopLivePoll()}
+ async function submit(q){q=q.trim();if(!q||busy)return;
+  // A conversation with the team is open: the visitor's next question is their next
+  // turn, and the team reads it. The assistant does not answer over them, and no
+  // search is run for a question that is not going to the model.
+  if(liveSend){
+   bubble(q,'user');input.value='';
+   busy=true;send.disabled=true;if(reset)reset.disabled=true;
+   try{await liveSend(q)}finally{busy=false;send.disabled=false;if(reset)reset.disabled=false;if(!panel.hidden)input.focus()}
+   return
+  }const voiceQuestion=voicePending,sourceFilter='all';voicePending=false;stopSpeech();busy=true;send.disabled=true;if(reset)reset.disabled=true;input.value='';bubble(q,'user');const status=bubble('উত্তর তৈরি হচ্ছে…','status');
   try{
    if(!API_URL)throw Error('unsupported');
    // Search first and send one Worker request per question. The server still
@@ -235,7 +284,7 @@
    else if(data.grounded===true&&sourceFilter==='all')sources(texts,videos);
    if(typeof data.answer!=='string'||!data.answer.trim()||!Array.isArray(data.sources)||typeof data.grounded!=='boolean'||(data.grounded&&!data.sources.length))throw Error('unsupported');
    status.remove();if(data.grounded===true&&data.sources.some(s=>s&&s.key))bubble('উত্তরটি উল্লেখিত লেখাগুলোর বক্তব্যের সারাংশ; মতভেদ থাকতে পারে। মূল উৎস যাচাই করুন।','status');const corrected=data.searchCorrection&&typeof data.searchCorrection.from==='string'&&typeof data.searchCorrection.to==='string'?data.searchCorrection:spelling;
-   if(corrected&&typeof corrected.from==='string'&&typeof corrected.to==='string')bubble('উৎস খোঁজায় সম্ভাব্য বানান ব্যবহার করা হয়েছে: '+corrected.from+' → '+corrected.to+'। অর্থ ভিন্ন হলে প্রশ্নটি সংশোধন করুন।','status');modeLabel(data.mode==='chat'?'chat':data.mode==='source_quote'?'source_quote':data.grounded?'grounded':data.verification_failed?'verification':data.partial?'failed':'no-source');const answerBubble=bubble(data.answer,'assistant');if(voiceQuestion&&!panel.hidden){if(speakAnswer)speakAnswer(data.answer);else bubble('এই ব্রাউজারে কণ্ঠে উত্তর শোনানোর সুবিধা নেই।','status')}citations(data.sources,data.mode==='source_quote');shareAnswer(q,data);if(data.grounded===false&&data.mode!=='source_quote'&&Array.isArray(data.candidates))citations(data.candidates.slice(0,6),true);if(data.grounded===false&&data.mode!=='chat')manualSearch();if(data.grounded===false&&data.mode!=='chat'&&data.live)offerLive(q,data.live);if(data.partial===true){const labels={quran:'কুরআন',hadith:'হাদিস',site_search:'সাইটের লেখা খোঁজা',site_pages:'সাইটের তথ্য',articles:'বাছাই করা লেখা',corpus:'সাইটের লেখার সূচি',videos:'ভিডিও তালিকা',books:'বইয়ের তালিকা',direct_lookup:'নির্দিষ্ট আয়াত বা হাদিস'};
+   if(corrected&&typeof corrected.from==='string'&&typeof corrected.to==='string')bubble('উৎস খোঁজায় সম্ভাব্য বানান ব্যবহার করা হয়েছে: '+corrected.from+' → '+corrected.to+'। অর্থ ভিন্ন হলে প্রশ্নটি সংশোধন করুন।','status');modeLabel(data.mode==='chat'?'chat':data.mode==='source_quote'?'source_quote':data.grounded?'grounded':data.verification_failed?'verification':data.partial?'failed':'no-source');const answerBubble=bubble(data.answer,'assistant');if(voiceQuestion&&!panel.hidden){if(speakAnswer)speakAnswer(data.answer);else bubble('এই ব্রাউজারে কণ্ঠে উত্তর শোনানোর সুবিধা নেই।','status')}citations(data.sources,data.mode==='source_quote');shareAnswer(q,data);if(data.grounded===false&&data.mode!=='source_quote'&&Array.isArray(data.candidates))citations(data.candidates.slice(0,6),true);if(data.grounded===false&&data.mode!=='chat')manualSearch();if(data.grounded===false&&data.mode!=='chat'&&data.live)offerLive(q,data.live,typeof data.answer==='string'?data.answer:'');if(data.partial===true){const labels={quran:'কুরআন',hadith:'হাদিস',site_search:'সাইটের লেখা খোঁজা',site_pages:'সাইটের তথ্য',articles:'বাছাই করা লেখা',corpus:'সাইটের লেখার সূচি',videos:'ভিডিও তালিকা',books:'বইয়ের তালিকা',direct_lookup:'নির্দিষ্ট আয়াত বা হাদিস'};
     const failed=Array.isArray(data.search_failures)?[...new Set(data.search_failures.filter(x=>Object.prototype.hasOwnProperty.call(labels,x)).map(x=>labels[x]))]:[];
     bubble(failed.length?'এই অংশগুলোতে সমস্যা হয়েছে: '+failed.join(', ')+'। অনুসন্ধান সম্পূর্ণ হয়নি।':'কিছু উৎস এই মুহূর্তে পাওয়া যায়নি; অনুসন্ধান সম্পূর্ণ হয়নি।','status')}if(data.search_limited===true)bubble(data.mode==='chat'?'এই সাধারণ কথায় বিষয়ভিত্তিক উৎস অনুসন্ধান সীমিত ছিল।':'উৎসগুলোতে বিষয়ভিত্তিক অনুসন্ধান সীমিত ছিল; প্রয়োজন হলে বিষয় ও প্রাসঙ্গিক শর্ত স্পষ্ট করে আবার চেষ্টা করুন।','status');if(data.grounded===true&&data.source_coverage){const c=data.source_coverage,names={quran:'কুরআন',hadith:'হাদিস'};
     const missing=Object.keys(names).filter(k=>c[k]==='no_match').map(k=>names[k]),skipped=Object.keys(names).filter(k=>c[k]==='skipped').map(k=>names[k]);
@@ -246,6 +295,9 @@
    // Start a long answer at its beginning instead of jumping past it to citations.
    if(answerBubble.offsetHeight>chat.clientHeight*0.7)chat.scrollTop+=answerBubble.getBoundingClientRect().top-chat.getBoundingClientRect().top-8;
    history.push({role:'user',content:q},{role:'assistant',content:data.answer.slice(0,2000)});history=history.slice(-8);
+   // The team is in this conversation, so they read what was just answered too.
+   // Best effort and silent: a missed copy must never spoil the answer on screen.
+   if(liveToken&&!liveEnded)try{await askLive('note',{token:liveToken,text:data.answer.slice(0,1800)})}catch(_){}
   }catch(e){status.remove();if(!input.value)input.value=q;
    if(e.message==='model_unavailable'){
     bubble((e.quota?'এআই সেবা দৈনিক ব্যবহারের সীমা শেষ হয়েছে বলে জানিয়েছে।':'এআই দিয়ে ব্যাখ্যা তৈরির সেবা এখন কাজ করছে না।')+' নিচে সম্ভাব্য উৎস দেওয়া হলো; এগুলো আপনার প্রশ্নের সঠিক উত্তর কি না যাচাই করা হয়নি। মূল লেখা দেখুন বা পরে আবার চেষ্টা করুন।'+(e.guidance?'\n\n'+e.guidance:''),'assistant');
@@ -254,7 +306,16 @@
 
   finally{busy=false;send.disabled=false;if(reset)reset.disabled=false;if(!panel.hidden)input.focus()}
  }
- form.addEventListener('submit',e=>{e.preventDefault();submit(input.value)});
+ // «নতুন কথোপকথন» ends the live conversation as well: leaving a transcript open
+// while the visitor starts somewhere else would show the team a half-finished chat.
+ if(reset)reset.addEventListener('click',()=>{
+  // Ending a live conversation here also tells the team's console, so it does not
+  // sit on a transcript the visitor has already walked away from.
+  if(liveStop){try{liveStop('কথোপকথনটি শেষ হয়েছে।')}catch(_){}}
+  if(liveToken&&!liveEnded){const token=liveToken;liveEnded=true;try{fetch(API_URL+'/questions/live',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'close',token}),keepalive:true})}catch(_){}}
+  liveDetach();
+},{capture:true});
+form.addEventListener('submit',e=>{e.preventDefault();submit(input.value)});
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
  panel.querySelectorAll('.dxa-prompts button').forEach(b=>b.addEventListener('click',()=>submit(b.textContent)));
 })();
