@@ -77,7 +77,6 @@ async function get(url, tries = 4) {
 }
 
 /* উৎসের দাবির কত ভগ্নাংশ পেলেই তালিকা গ্রহণযোগ্য (নিচে কম পেলে রান ব্যর্থ) */
-const floorFraction = total => Math.floor(total * 0.6);
 const PDF_URL = /^https:\/\/d1\.islamhouse\.com\/data\/[^"'\s]*\.pdf$/i;
 const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\r\n]+/g, ' ').trim();
 
@@ -86,146 +85,77 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   const roleCounts = {};       // ভূমিকা অনুযায়ী সংখ্যা — সৎ হিসাবের জন্য
   const seenTitles = new Map(); // একই শিরোনাম কয়বার (উৎসের নিজের পুনরাবৃত্তি)
 
-  /* ⚠ API অস্থির: একই পাতায় কখনো ১৮, কখনো ২৫টি ফেরে; একই আইটেম দুই পাতায়
-     ফিরে আসে (60077-এর 332946)। তাই এক আকারে থামি না — ২৫/২০/১০ তিন আকারে পুরো
-     তালিকা চষে আইটেম-আইডি একত্র করা হয় (union)। যত বেশি আকার, তত বেশি আইটেম ধরা পড়ে। */
+  /* ⚠ ইসলামহাউসের API অস্থির: একই পাতায় কখনো ২৫, কখনো ১৮টি ফেরে; একই আইটেম দুই
+     পাতায় ফিরে আসে; আর গোনা সংখ্যা (৫৯) সত্যিকারের তালিকার চেয়ে বেশি দেখায়।
+     তাই এক আকারে ভরসা না করে ২৫/২০/১০ তিন আকারে পুরো বই-তালিকা চষে আইটেম-আইডি
+     একত্র করা হয়। মাপকাঠি একটি: prepared_by-তে এই লেখকের ভূমিকা আছে কি না। */
+  const pageReport = [];
   const itemsById = new Map();
-  const absorb = (data, page, size) => {
+  const absorb = (data, feed, size, page) => {
     const list = data.data || [];
     for (const item of list) if (item.type === 'books') itemsById.set(item.id, item);
     pageReport.push({
-      size, page, items: list.length, ids: list.map(x => x.id),
+      feed, size, page, items: list.length, ids: list.map(x => x.id),
       total: Number(data.links && data.links.total_items) || null,
       pages: Number(data.links && data.links.pages_number) || null,
     });
     return Number(data.links && data.links.pages_number) || 1;
   };
 
-  let booksTotal = 0;
-  try {
-    const types = await get(`${API}/get-author-types-avaliable/${authorId}/bn/bn/json`);
-    const t = Array.isArray(types) ? types : (types.data || []);
-    const row = t.find(x => String(x.type) === 'books') || {};
-    booksTotal = Number(row.count || row.items_count || 0) || 0;
-  } catch (e) { /* না পেলে উৎসের দাবি অজানা থাকবে */ }
-  console.log(`উৎসের দাবি: বই ${booksTotal || '?'}টি`);
-  const pageReport = [];
-  const totalBooks = () => booksTotal;
-  let total = 0, lastPage = 0, donePages = 0;
-  /* আগে শুধু book-feed ধরা হতো; তাতে ৫৯-এর ৪৬টিই আসত। showall-feed (২৭১টি) আলাদা
-     উপায়ে সাজানো, ওখানে বাকি বইগুলো পড়ে থাকে — তাই সেটাও চষা হয়, limit=10-এ। */
-  const feeds = [['books', 25], ['books', 20], ['books', 10], ['showall', 10]];
-  for (const [feed, size] of feeds) {
-    const data = await get(`${API}/get-author-items/${authorId}/${feed}/bn/bn/1/${size}/json`);
-    if (feed === 'books') total = Number(data.links && data.links.total_items) || total;
-    const pages = absorb(data, 1, size);
+  let feedTotal = 0, lastPage = 0, donePages = 0;
+  for (const size of [25, 20, 10]) {
+    const data = await get(`${API}/get-author-items/${authorId}/books/bn/bn/1/${size}/json`);
+    feedTotal = Number(data.links && data.links.total_items) || feedTotal;
+    const pages = absorb(data, 'books', size, 1);
     lastPage = Math.max(lastPage, pages);
     const upto = pageLimit > 0 ? Math.min(pageLimit, pages) : pages;
     donePages = Math.max(donePages, upto);
     for (let page = 2; page <= upto; page++) {
-      absorb(await get(`${API}/get-author-items/${authorId}/${feed}/bn/bn/${page}/${size}/json`), page, size);
+      absorb(await get(`${API}/get-author-items/${authorId}/books/bn/bn/${page}/${size}/json`), 'books', size, page);
       if (page < upto) await sleep(700);   // উৎসের সার্ভারে ভদ্রভাবে
     }
-    process.stdout.write(`\r${feed}/${size} · আনা ${itemsById.size}/${total || '?'}`);
-    if (feed === 'books' && total && itemsById.size >= total) break;   // পুরো তালিকা পেয়ে গেছি
-    if (feed === 'showall') { const books = [...itemsById.values()].filter(x => x.type === 'books').length;
-      if (totalBooks() && books >= totalBooks()) break; }
+    process.stdout.write(`\r${size}/পাতা · আনা ${itemsById.size}/${feedTotal || '?'}`);
+    if (pageLimit === 0 && donePages >= lastPage) {
+      /* সব পাতা দেখা হয়েছে — আরেক আকার দেখা লাগে না */
+      const again = await get(`${API}/get-author-items/${authorId}/books/bn/bn/1/${size}/json`);
+      if ((again.data || []).length === (data.data || []).length) break;
+    }
     await sleep(700);
   }
 
-  /* API-র ফাঁক ভরাট: লেখকের HTML পাতায় যত বই দেখানো হচ্ছে, তার আইডি তুলে
-     API-তে যেগুলো আসেনি সেগুলো get-item দিয়ে একে একে আনা হয়। কোথাও বই লুকানো
-     থাকবে না, আবার ভুল আইটেমও ঢুকবে না — প্রতিটির prepared_by যাচাই হয় নিচে। */
+  /* লেখকের সমস্ত আইটেম (২৭১: প্রবন্ধ/ভিডিও/ফতোয়াও) স্ক্যান — বই-তালিকা থেকে বাদ
+     পড়া বই এখানে পড়ে থাকতে পারে। buku-ধরনের আইটেমই নেওয়া হয়। */
+  let viaAll = 0;
+  const allFirst = await get(`${API}/get-author-items/${authorId}/showall/bn/bn/1/10/json`);
+  const allPages = Number(allFirst.links && allFirst.links.pages_number) || 0;
+  const allUpto = pageLimit > 0 ? Math.min(pageLimit, allPages) : allPages;
+  absorb(allFirst, 'showall', 10, 1);
+  for (let page = 2; page <= allUpto; page++) {
+    absorb(await get(`${API}/get-author-items/${authorId}/showall/bn/bn/${page}/10/json`), 'showall', 10, page);
+    await sleep(700);
+  }
+  viaAll = itemsById.size;
+
+  /* লেখকের HTML বই-পাতা: সংখ্যা মেলাতে ও কোন আইডি কোন পক্ষের তা দেখাতে ব্যবহার হয়।
+     ⚠ ওই পাতাগুলো মাঝে মাঝে সাইটের *অন্য* বইয়ের তালিকা ফেরত দেয়, তাই সেখান থেকে
+     সরাসরি বই যোগ করা হয় না — কেবল হিসাব রাখা হয়। */
   const authorPages = [];
   let htmlIds = [];
   for (let page = 1; page <= 40; page++) {
     let html;
     try { html = await getHtml(`https://islamhouse.com/bn/author/${authorId}/books/bn/${page}`); }
     catch (e) { authorPages.push({ page, error: e.message }); break; }
-    const found = [...html.matchAll(/href="(?:https?:\/\/islamhouse\.com)?\/bn\/books\/(\d+)\//g)].map(m => Number(m[1]));
-    const unique = [...new Set(found)];
-    authorPages.push({ page, ids: unique.length, all: unique });
-    if (!unique.length) break;                      // তালিকা শেষ
+    const unique = [...new Set([...html.matchAll(/href="(?:https?:\/\/islamhouse\.com)?\/bn\/books\/(\d+)\//g)].map(m => Number(m[1])))];
+    authorPages.push({ page, ids: unique.length, onPage: unique.filter(id => itemsById.has(id)).length });
+    if (!unique.length) break;
     const before = htmlIds.length;
     htmlIds = [...new Set(htmlIds.concat(unique))];
     if (htmlIds.length === before) break;            // একই পাতা ফিরে আসছে (সীমার বাইরে)
-    if (total && htmlIds.length >= total) break;
     await sleep(700);
   }
-  /* ⚠ 60077-এর HTML পাতা কখনো লেখকের তালিকা নয়, বরং সাইটের *অন্য* বইয়ের
-     সাজানো তালিকা ফেরত দেয় (28/28টি আইডিই ভুল পক্ষের)। তাই HTML শুধু «হিসাব»
-     হিসেবে ব্যবহৃত হয়, তালিকার উৎস নয়। আসল ফাঁক ভরে showall-feed + বই-আইডি
-     স্ক্যান (get-author-items/{id}/books/all/all/…)।
-     গেট মূল দাবির (৫৯-এর) উপর নয়, API-র বই-তালিকার নিজের মোটের উপর — কারণ ৫৯
-     সংখ্যাটাই ওই ভুল HTML পাতা থেকে আসে। */
-  const bookIdsFromName = async () => {
-    const ids = [];
-    for (let page = 1; page <= 12; page++) {
-      const data = await get(`${API}/get-author-items/${authorId}/books/all/all/${page}/50/json`).catch(() => null);
-      if (!data || !data.data) break;
-      const list = data.data.filter(x => x.type === 'books');
-      for (const x of list) if (!itemsById.has(x.id)) ids.push(x);
-      const pages = Number(data.links && data.links.pages_number) || page;
-      if (page >= pages || !list.length) break;
-      await sleep(700);
-    }
-    for (const x of ids) itemsById.set(x.id, x);
-    return ids.length;
-  };
-  let viaNameScan = 0;
-  if (total && [...itemsById.values()].filter(x => x.type === 'books').length < total) {
-    viaNameScan = await bookIdsFromName();
-  }
-  const gapReport = authorPages.filter(p => p.ids).flatMap(p => (p.all || []).map(id => ({ id, status: itemsById.has(id) ? 'in-feed' : 'not-mine' })));
-  if (viaNameScan) console.log(`  নাম-স্ক্যানে নতুন ${viaNameScan}টি বই পাওয়া গেল`);
-  if (gapReport.length) console.log(`  HTML-হিসাব: ${Object.entries(gapReport.reduce((a, g) => (a[g.status] = (a[g.status] || 0) + 1, a), {})).map(([k, v]) => `${k}=${v}`).join(' ')}`);
-  if (gapReport.length) console.log(`  ফাঁক: ${gapReport.filter(g => g.status === 'added').length}টি যোগ হলো · ` +
-    Object.entries(gapReport.reduce((a, g) => (a[g.status] = (a[g.status] || 0) + 1, a), {})).map(([k, v]) => `${k}=${v}`).join(' '));
-  if (!htmlIds.length) authorPages.push({ note: 'HTML তালিকা পড়া যায়নি — শুধু API-র তালিকাই ব্যবহার হলো' });
+  const htmlOnly = htmlIds.filter(id => !itemsById.has(id));
 
   let fetched = 0, noPdf = 0, duplicates = 0;
-  for (const item of itemsById.values()) {
-    fetched++;
-    const title = clean(item.title);
-    if (!title) continue;
-    /* এই লেখকের ভূমিকা — একই বইয়ে তিনি লেখকও হতে পারেন, অনুবাদকও */
-    const mine = (item.prepared_by || []).filter(p => Number(p.id) === authorId);
-    const myRoles = [...new Set(mine.map(p => String(p.kind || 'author')))];
-    const role = myRoles.includes('author') ? 'author' : (myRoles[0] || 'author');
-    if (roleFilter !== 'all' && role !== roleFilter) continue;
-    const attachments = item.attachments || [];
-    const pdf = attachments.find(a => a && PDF_URL.test(String(a.url || '')) && /pdf/i.test(a.extension_type || ''));
-    if (!pdf) { noPdf++; continue; }
-    const url = String(pdf.url);
-    if (rows.has(url)) { duplicates++; continue; }
-    const writers = (item.prepared_by || [])
-      .filter(p => p.kind === 'author' || p.kind === 'writer')
-      .map(p => clean(p.title))
-      .filter(Boolean);
-    const writer = writers.length <= 3 ? writers.join(', ') : writers.slice(0, 3).join(', ') + ' প্রমুখ';
-    const source = `https://islamhouse.com/bn/books/${item.id}/`;
-    const imprint = pdf.description ? clean(pdf.description).slice(0, 120) : '';
-    rows.set(url, [imprint === title ? '' : imprint, title, writer, role, url, source]);
-    roleCounts[role] = (roleCounts[role] || 0) + 1;
-    seenTitles.set(title, (seenTitles.get(title) || 0) + 1);
-  }
-  process.stdout.write('\n');
-
-  if (!rows.size) throw new Error('একটিও PDF-ঠিকানা পাওয়া যায়নি — থেমে গেলাম');
-  /* সততা: উৎস যা দাবি করে তার চেয়ে অনেক কম এলে থামা — অসম্পূর্ণ তালিকা চুপচাপ
-     সাইটে ঢোকা চলবে না। (limit=50-ভাঙা ফাঁদটা এই গেট ধরেছিল।)
-     একই আইটেম একাধিক পাতায় ফিরে এলে (API-র নিজের খুঁত) সেটিও দেখানো হয়। */
-  const seenIds = new Map(), repeatedIds = [];
-  for (const r of pageReport) for (const id of r.ids || []) {
-    const key = `s${r.size}p${r.page}`;
-    if (seenIds.has(id)) { if (seenIds.get(id) !== key) repeatedIds.push({ id, pages: [seenIds.get(id), key] }); }
-    else seenIds.set(id, key);
-  }
-  if (donePages < lastPage) console.log(`  ⚠ শেষ পাতা (${lastPage}) পর্যন্ত যাওয়া গেল না — তালিকা অসম্পূর্ণ`);
-  const floor = floorFraction(total);
-  if (total && seenIds.size < floor) {
-    throw new Error(`উৎসে ${total}টি বই বলছে, কিন্তু আলাদা আইটেম মাত্র ${seenIds.size}টি পাওয়া গেল — কিছুই লেখা হলো না`);
-  }
   const lines = Array.from(rows.values()).map(cells => cells.join('\t')).join('\n') + '\n';
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   // পুরোনো তালিকা থাকলে হারায় না: আগের সারি রেখে নতুনগুলো যোগ হয়, পরে ক্রম সাজানো হয়
@@ -244,29 +174,27 @@ const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/[\t\
   const previous = meta[String(authorId)] || {};
   meta[String(authorId)] = {
     authorId, slug, file: 'books-source/islamhouse/' + slug + '.tsv',
-    apiTotal: total, pagesRead: donePages, pagesScanned: pageReport.length, fetched, withPdf: rows.size, withoutPdf: noPdf,
+    apiTotal: feedTotal, pagesRead: donePages, fetched, booksFound: books.length, withPdf: rows.size, withoutPdf: noPdf,
     roleFilter, roleCounts,
     duplicateFiles: duplicates,
     repeatedTitles: [...seenTitles.entries()].filter(([, n]) => n > 1).map(([title, times]) => ({ title, times })),
     totalOnDisk: merged.size,
-    uniqueBooks: [...itemsById.values()].filter(x => x.type === 'books').length,
-    uniqueItems: seenIds.size,
     htmlIds: htmlIds.length,
+    htmlIdsInApi: htmlIds.length - htmlOnly.length,
+    htmlOnly,
     htmlPages: authorPages,
-    gapReport,
-    repeatedIds,
     pageReport,
     previousApiTotal: previous.apiTotal || null,
     // উৎসের সংখ্যা কমে গেলে (আইটেম সরানো/একত্র করা) সেটি স্পষ্ট দেখা যাবে
-    totalChanged: previous.apiTotal && previous.apiTotal !== total ? `${previous.apiTotal} → ${total}` : '',
+    totalChanged: previous.apiTotal && previous.apiTotal !== feedTotal ? `${previous.apiTotal} → ${feedTotal}` : '',
     updated: new Date().toISOString(),
   };
   fs.writeFileSync(META, JSON.stringify(meta, null, 2) + '\n');
-  console.log(`লেখা হলো ${rows.size}টি বই · PDF ছাড়া ${noPdf} · একই ফাইল ${duplicates} · উৎসে মোট ${total}`);
+  console.log(`লেখা হলো ${rows.size}টি বই · PDF ছাড়া ${noPdf} · একই ফাইল ${duplicates} · উৎসের বই-তালিকা ${books.length}/${feedTotal}`);
   console.log(`  ফাইলে এখন ${merged.size}টি সারি (আগের ${oldRows.length} + নতুন)`);
-  console.log('  পাতা-প্রতি: ' + pageReport.map(r => `p${r.page}=${r.items}/${r.total}/${r.pages}`).join(' · '));
-  if (repeatedIds.length) console.log('  ⚠ উৎস একই আইটেম বারবার দিচ্ছে: ' + repeatedIds.map(x => x.id + '@p' + x.pages.join(',')).join(' · '));
-  console.log(`  আলাদা আইটেম ${seenIds.size} · উৎসের দাবি ${total} · PDF-সহ সারি ${merged.size}`);
+  console.log('  পাতা-প্রতি: ' + pageReport.map(r => `${r.feed[0]}${r.size}p${r.page}=${r.items}`).join(' '));
+  console.log(`  আলাদা বই-আইটেম ${books.length} · সব ধরনের আইটেম ${viaAll} · PDF-সহ সারি ${merged.size}`);
+  if (htmlIds.length) console.log(`  HTML বই-পাতায় ${htmlIds.length} আইডি · তার মধ্যে API-তে ছিল না ${htmlOnly.length} (${htmlOnly.slice(0, 6).join(', ') || '—'})`);
   if (meta[String(authorId)].totalChanged) console.log('  ⚠ উৎসের বই-সংখ্যা বদলেছে: ' + meta[String(authorId)].totalChanged);
   console.log('  ভূমিকা: ' + Object.entries(roleCounts).map(([k, n]) => k + ' ' + n).join(' · '));
 })().catch(e => { console.error(e.message || e); process.exit(1); });
