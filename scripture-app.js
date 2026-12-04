@@ -1062,15 +1062,20 @@
     ayahImage.s = s; ayahImage.a = a;
     var ref = document.getElementById('ayahImageRef');
     if (ref) ref.textContent = label(s, a);
-    if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
-    else dialog.hidden = false;
+    /* পুরোনো ব্রাউজারে <dialog> সমর্থন না থাকলে সাধারণ বাক্স হিসেবেই দেখানো হয় */
+    try {
+      if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
+      else { dialog.hidden = false; dialog.setAttribute('open', ''); }
+    } catch (e) { dialog.hidden = false; dialog.setAttribute('open', ''); }
     drawAyahImage();
   }
   function closeAyahImage() {
     var dialog = document.getElementById('ayahImageDialog');
     if (!dialog) return;
-    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
-    else dialog.hidden = true;
+    try {
+      if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+      else { dialog.hidden = true; dialog.removeAttribute('open'); }
+    } catch (e) { dialog.hidden = true; dialog.removeAttribute('open'); }
     ayahImage.seq++; /* আঁকা শেষ হওয়ার আগেই বন্ধ হলে সেই পুরোনো ছবি আর বসে না */
   }
   function downloadAyahImage() {
