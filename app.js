@@ -1962,5 +1962,19 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
   const script=document.createElement('script');
   script.src=new URL('assistant.js',here).href;
   script.defer=true;
+  /* If the widget's own file cannot be fetched, the page still works — but the
+     reader is told, in a small line, instead of silently losing the assistant. */
+  script.onerror=()=>{
+    if(document.querySelector('.dxa-trigger'))return;
+    let note=document.getElementById('assistant-unavailable');
+    if(!note){
+      note=document.createElement('p');
+      note.id='assistant-unavailable';
+      note.className='assistant-unavailable';
+      note.setAttribute('role','status');
+      note.textContent='এআই সহকারী এই মুহূর্তে খুলছে না — পাতা আগের মতোই কাজ করছে। আবার চেষ্টা করতে পাতা রিফ্রেশ করুন।';
+      (document.querySelector('footer')||document.body).prepend(note);
+    }
+  };
   document.body.appendChild(script);
 }

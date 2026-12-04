@@ -1831,6 +1831,11 @@ html[data-theme="light"] .read-done-count b{color:#0c6b50}
 /* স্ক্রল নিচের দিকে হলে হেডার সরে যায়, উপরে টানলেই ফেরে —স্ক্রিনে লেখা বেশি থাকে */
 header.top{transition:transform .22s ease}
 header.top.is-tucked{transform:translateY(-102%)}
+/* সহকারী না খুললে একটি সৎ, ছোট লাইন — পাতা ভাঙে না, চুপও থাকে না */
+.assistant-unavailable{margin:0;padding:10px 16px;background:rgba(246,196,83,.1);border-top:1px solid rgba(246,196,83,.3);
+ color:var(--muted);font-size:12px;line-height:1.6;text-align:center}
+html[data-theme="light"] .assistant-unavailable{background:rgba(15,127,112,.07);border-top-color:rgba(15,127,112,.25)}
+
 @media(prefers-reduced-motion:reduce){
  /* the design-system pass: entrances and hover lifts stop, the layout stays */
  /* this pass: the new doors, the loading shimmer and the floating TOC stay still */
