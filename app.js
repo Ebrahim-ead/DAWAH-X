@@ -1784,9 +1784,54 @@ if(readBody&&readArticle){
   const crumbs=readArticle.querySelector(".crumbs");
   if(crumbs)crumbs.insertAdjacentElement("afterend",bar);else readArticle.querySelector(".article-wrap")?.prepend(bar);
  };
- const afterPaint=()=>{paintTime();offerResume()};
+ const afterPaint=()=>{paintTime();offerResume();offerDone()};
  if(typeof MutationObserver==="function")new MutationObserver(afterPaint).observe(readBody,{childList:true,subtree:false});
  setTimeout(afterPaint,260);setTimeout(afterPaint,1200);
+ /* ---- পড়া শেষ হয়েছে — একবার গুনে রাখা হয়, যাতে সংখ্যাটি সৎ থাকে ----
+    কেবল একটি সংখ্যা ব্রাউজারে জমা থাকে (কোন্ লেখা, কখন) — কোনো সার্ভারে যায় না।
+    পুরোটা পড়ার পর লেখার নিচে ছোট করে «পড়া শেষ» লেখা ওয়েবপেজের মতো দেখানো হয়,
+    কিন্তু কোনো ব্যাজ/পুরস্কার নেই: পাঠকের তথ্য সাজিয়ে রাখা এখানে উদ্দেশ্য নয়। */
+ const DONE_KEY="dawahx-read-done";
+ const doneMap=()=>{try{const v=JSON.parse(localStorage.getItem(DONE_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch(e){return{}}};
+ const markDone=()=>{
+  if(!RK)return 0;
+  const m=doneMap();if(m[RK])return 0;
+  m[RK]=Date.now();
+  const ks=Object.keys(m);if(ks.length>500)ks.sort((a,b)=>m[a]-m[b]).slice(0,ks.length-500).forEach(k=>delete m[k]);
+  try{localStorage.setItem(DONE_KEY,JSON.stringify(m))}catch(e){return 0}
+  return Object.keys(m).length;
+ };
+ const readDoneBox=$("read-done-count");
+ const paintDoneCount=()=>{
+  if(!readDoneBox)return;
+  const n=Object.keys(doneMap()).length;
+  readDoneBox.hidden=n<1;
+  const out=readDoneBox.querySelector("[data-read-done-count]");
+  if(out)out.textContent=formatCount(n);
+ };
+ const offerDone=()=>{
+  if(!RK||readBody.dataset.loaded!=="true")return;
+  if(document.querySelector(".read-done"))return;
+  if(readBody.innerText.trim().length<400)return;
+  const p=document.createElement("p");
+  p.className="read-done";
+  /* সংখ্যাটি «সংরক্ষিত» বারের পাশে দেখানো হয় — ছোট, সৎ, আর কোনো ব্যাজ নেই */
+  p.textContent="এখানেই লেখাটি শেষ। পুরোটা পড়ার জন্য ধন্যবাদ।";
+  const count=readDoneBox;
+  const setCount=n=>{if(count){count.hidden=n<1;const out=count.querySelector("[data-read-done-count]");if(out)out.textContent=formatCount(n)}};
+  const save=()=>{const n=markDone();if(n)setCount(n)};
+  let timer=0;
+  const near=()=>{
+   const r=readArticle.getBoundingClientRect();
+   if(r.bottom-window.innerHeight<120)save();
+  };
+  window.addEventListener("scroll",()=>{if(timer)return;timer=requestAnimationFrame(()=>{timer=0;near()})},{passive:true});
+  p.setAttribute("aria-live","polite");
+  readBody.append(p);
+  setCount(Object.keys(doneMap()).length);
+  near();
+ };
+ paintDoneCount();
  const saveNow=()=>{
   if(!RK||readBody.innerText.trim().length<200)return;
   const p=Math.round(frac()*100);

@@ -1816,6 +1816,16 @@ html[data-theme="light"] .article-outline a{color:#23383f}
 html[data-theme="light"] .video-action-btn{background:#fff;border-color:rgba(15,127,112,.22)}
 html[data-theme="light"] .video-action-btn:hover,html[data-theme="light"] .video-action-btn:focus-visible{color:#12262d;border-color:rgba(15,127,112,.5)}
 
+/* «এখানেই লেখাটি শেষ» — লেখার নিচে এক লাইন, আর পড়া-শেষ সংখ্যাটি ছোট করে সরঞ্জাম-বারে */
+.read-done{margin:26px 0 4px;padding:12px 0 0;border-top:1px solid rgba(173,193,215,.18);
+ font-size:12.5px;color:var(--muted);text-align:center}
+.read-done-count{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:5px 12px;border-radius:999px;
+ border:1px solid rgba(115,223,196,.28);font-size:11.5px;color:var(--muted)}
+.read-done-count b{color:#9af0d5;font-size:12px}
+html[data-theme="light"] .read-done-count{border-color:rgba(15,127,112,.28)}
+html[data-theme="light"] .read-done-count b{color:#0c6b50}
+@media print{.read-done-count{display:none!important}}
+
 @media(prefers-reduced-motion:reduce){
  /* the design-system pass: entrances and hover lifts stop, the layout stays */
  /* this pass: the new doors, the loading shimmer and the floating TOC stay still */
