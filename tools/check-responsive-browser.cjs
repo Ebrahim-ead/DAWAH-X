@@ -97,8 +97,9 @@ const checkOverflow=async(page,label)=>{
    assert(shards.length<=12,'one search never reads more than the first batch of shards');
    await checkOverflow(page,`${theme} ${width} unified search results`);
    await visit('islamic-books.html');
-   await visit('islamic-books.html');
-   assert.equal(await page.locator('.books-card').count(),10);
+   assert.equal(await page.locator('.books-card').count(),24,'both book sources are listed');
+   assert.match(await page.locator('#books-count').textContent(),/854/);
+   await checkOverflow(page,`${theme} ${width} books catalogue`);
    await page.locator('.books-card-main').first().click();
    assert(page.url().includes('islamic-book-collection.html?collection='));await page.locator('.books-volume').first().waitFor();assert.equal(await page.locator('.books-volume').count(),14);
    await checkOverflow(page,`${theme} ${width} book collection`);
@@ -107,6 +108,19 @@ const checkOverflow=async(page,label)=>{
    await page.waitForFunction(()=>document.querySelector('#books-status').textContent.includes('পৃষ্ঠা 1 / 10'));
    await checkOverflow(page,`${theme} ${width} book reader`);await page.locator('#books-next').click();await page.waitForFunction(()=>document.querySelector('#books-status').textContent.includes('পৃষ্ঠা 2 / 10'));
    await page.locator('#books-back').click();assert(page.url().includes('islamic-book-collection.html?collection='));
+   // দ্বিতীয় উৎস: Google Drive সংগ্রহ — ডাউনলোড লিংক আছে, নিজের রিডার নেই, পৃষ্ঠা-স্মৃতি নেই
+   await visit('islamic-book-collection.html?collection=ibzakir');
+   await page.locator('.books-volume').first().waitFor();assert.equal(await page.locator('.books-volume').count(),49,'Drive collection lists every file');
+   assert.equal(await page.locator('.books-volume-download').count(),49,'each Drive row downloads');
+   await checkOverflow(page,`${theme} ${width} drive collection`);
+   await page.locator('.books-volume').first().click();assert(page.url().includes('islamic-book-read.html?book=zn0'));
+   assert.equal(await page.locator('#books-drive-block').isVisible(),true,'Drive preview block is shown');
+   assert.match(await page.locator('#books-drive-frame').getAttribute('src'),/^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]{20,}\/preview$/,'Drive preview is a Drive URL');
+   assert.equal(await page.locator('#books-pdf-block').isVisible(),false,'no PDF.js pane for Drive files');
+   assert(await page.locator('#books-download').isVisible());
+   assert.equal(await page.locator('#books-bookmark').isVisible(),false,'no page memory for Drive files');
+   await checkOverflow(page,`${theme} ${width} drive reader`);
+   await visit('islamic-books.html');
    await visit('index.html');await checkAssistant();
    assert(await page.locator('.home-scripture').isVisible(),'home Quran/Hadith section must be visible');
    assert(await page.locator('.home-scripture .scripture-card[href="quran.html"]').isVisible());
