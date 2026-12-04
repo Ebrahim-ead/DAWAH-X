@@ -35,7 +35,7 @@
       "channelId": "UCc6cxJCSSaLxd4JE_GHxsEA",
       "backfill": true,
       "lastLatest": "2026-12-02T14:00:07.000Z",
-      "lastCount": 2306
+      "lastCount": 3021
     },
     {
       "title": "Al-Itisam TV",
@@ -43,7 +43,7 @@
       "channelId": "UCtip528n2pKDumGCvftZPIg",
       "backfill": true,
       "lastLatest": "2026-12-04T12:51:28.000Z",
-      "lastCount": 1992
+      "lastCount": 2400
     },
     {
       "title": "Haramain Bangla TV",
@@ -51,7 +51,7 @@
       "channelId": "UCiqrAAWEzcRZttPHFyeJDpA",
       "backfill": true,
       "lastLatest": "2026-12-04T10:00:35.000Z",
-      "lastCount": 15
+      "lastCount": 333
     },
     {
       "title": "As Salafi",
@@ -59,7 +59,7 @@
       "channelId": "UCd1RxRQKzgh4tEvZ8K7fnLQ",
       "backfill": true,
       "lastLatest": "2026-12-04T14:00:40.000Z",
-      "lastCount": 2473
+      "lastCount": 3025
     }
   ]
 }
