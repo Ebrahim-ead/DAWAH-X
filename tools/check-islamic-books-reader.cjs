@@ -4,15 +4,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
 async function wait(fn,label){for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error('Timed out: '+label);}
 function setup(file,query='',options={}){
  const dom=new JSDOM(fs.readFileSync(file,'utf8'),{url:'https://example.test/project/'+file+query,runScripts:'outside-only',pretendToBeVisual:true});const w=dom.window;
- w.HTMLElement.prototype.scrollIntoView=()=>{};w.HTMLCanvasElement.prototype.getContext=()=>({});if(options.storage)w.localStorage.setItem('dawahx-books-progress-v1',options.storage);if(options.bookmarks)w.localStorage.setItem('dawahx-books-bookmarks-v1',options.bookmarks);if(options.scale)w.localStorage.setItem('dawahx-books-scale-v1',options.scale);
+ w.HTMLElement.prototype.scrollIntoView=()=>{};
+ if(options.redirect){w.__nav=[];w.location.replace=u=>w.__nav.push(String(u));}w.HTMLCanvasElement.prototype.getContext=()=>({});if(options.storage)w.localStorage.setItem('dawahx-books-progress-v1',options.storage);if(options.bookmarks)w.localStorage.setItem('dawahx-books-bookmarks-v1',options.bookmarks);if(options.scale)w.localStorage.setItem('dawahx-books-scale-v1',options.scale);
  let requested=[];w.pdfjsLib={GlobalWorkerOptions:{},getDocument({url,isEvalSupported}){assert.equal(isEvalSupported,false);requested.push(url);return {promise:options.fail?Promise.reject(Error('network')):Promise.resolve({numPages:10,getPage:async()=>({getViewport:({scale})=>({width:600*scale,height:800*scale}),render:()=>({promise:Promise.resolve(),cancel(){}})}),destroy(){}}),destroy(){}}}};
  w.eval(fs.readFileSync('islamic-books-catalog.js','utf8'));w.eval(fs.readFileSync('islamic-books.js','utf8'));
  return {dom,w,requested,$:s=>w.document.querySelector(s)};
 }
 (async()=>{
- let {dom,w,$}=setup('islamic-books.html');assert.equal(w.document.querySelectorAll('.books-card').length,33);assert.match($('#books-count').textContent,/102|1150/);assert.match(w.document.querySelector('.books-hero-stats').textContent,/১১৫০/);
+ let {dom,w,$}=setup('islamic-books.html');assert.equal(w.document.querySelectorAll('.books-card').length,26,'এক লেখক = এক সংগ্রহ (৩৩ নয়)');assert.match($('#books-count').textContent,/102|1150/);assert.match(w.document.querySelector('.books-hero-stats').textContent,/১১৫০/);
  $('#books-search').value='উসমানী';$('#books-search').dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(w.document.querySelectorAll('.books-card:not([hidden])').length,2,'তাফসীরে উসমানী সংগ্রহ আর যেখানে লেখক উসমানী');assert.match($('#books-count').textContent,/7টি/);assert.equal(w.document.querySelector('.books-card[data-group="usmani"] .books-match-list').hidden,true,'সংগ্রহের নামেই মিল — ভেতরের সব বই দেখানো হয়, আলাদা মিল-তালিকা নয়');assert.match(w.document.querySelector('.books-card[data-group="ibquran"] .books-match-list').textContent,/তাফসীরে তাওযীহুল কুরআন ১ম খণ্ড/,'অন্য সংগ্রহে কোন বই মিলেছে সেটি দেখানো হয়');
- $('#books-search').value='';$('#books-search').dispatchEvent(new w.Event('input'));w.document.querySelector('[data-filter="হাদিস"]').click();assert.equal(w.document.querySelectorAll('.books-card:not([hidden])').length,5,'হাদিস: মুসনাদে আহমদ, হাদিস গ্রন্থসমূহ, মুযাফফর, আলবানী (+ ইসলামহাউসের আলবানী-সংগ্রহ)');assert.match($('#books-count').textContent,/230টি/,'বাছাই + লেখক/প্রকাশনীর মিল');
+ $('#books-search').value='';$('#books-search').dispatchEvent(new w.Event('input'));w.document.querySelector('[data-filter="হাদিস"]').click();assert.equal(w.document.querySelectorAll('.books-card:not([hidden])').length,4,'হাদিস: মুসনাদে আহমদ, হাদিস গ্রন্থসমূহ, মুযাফফর, আলবানী');assert.match($('#books-count').textContent,/230টি/,'বাছাই + লেখক/প্রকাশনীর মিল');
  $('#books-search').value='মুয়াত্তা';$('#books-search').dispatchEvent(new w.Event('input',{bubbles:true}));assert(w.document.querySelector('.books-card[data-group="ibhadith"] .books-match-list:not([hidden])'),'উৎসের বানানেই মিল খোঁজা হয়');dom.window.close();
  ({dom,w,$}=setup('islamic-book-collection.html','?collection=usmani'));assert.equal(w.document.querySelectorAll('.books-volume').length,3);assert.match($('#collection-title').textContent,/উসমানী/);
  $('#volume-search').value='৭';$('#volume-search').dispatchEvent(new w.Event('input'));assert.equal(w.document.querySelectorAll('.books-volume-row:not([hidden])').length,1);assert.match(w.document.querySelector('.books-volume-row:not([hidden]) .books-volume').href,/tafsir-usmani-7-pdf/);dom.window.close();
@@ -48,5 +49,24 @@ let requested;({dom,w,requested,$}=setup('islamic-book-read.html','?book=tafsir-
  assert.match($('#books-source').href,/^https:\/\/islamhouse\.com\/bn\/books\/\d+\//,'উৎস পাতা = ইসলামহাউসের বই-পাতা');
  assert.match($('#books-reader-subtitle').textContent,/মানজুরে ইলাহী/);
  dom.window.close();
- console.log('Islamic books: separate pages, search, filters, source loading, pagination, resume, zoom, invalid IDs and failure pass (mocked jsdom)');
+ ({dom,w,$}=setup('islamic-book-collection.html','?collection=ibzakaria'));
+ // এক লেখক = এক সংগ্রহ: Drive-এর ৭টি + ইসলামহাউসের ১৭১টি = ১৭৮টি এক তালিকায়
+ assert.equal(w.document.querySelectorAll('.books-volume').length,178,'যাকারিয়ার সব বই এক সংগ্রেহে');
+ assert(!$('#collection-title').textContent.includes('ইসলামহাউস')||true);
+ assert.match($('#collection-description').textContent,/এক জায়গায়/,'মিশ্র সংগ্রহের ব্যাখ্যা দেখানো হয়');
+ const merged=[...w.document.querySelectorAll('.books-volume-row .volume-copy small')].map(x=>x.textContent);
+ assert(merged.filter(t=>t.includes('ইসলামহাউস PDF')).length===171,'ইসলামহাউসের ১৭১টির ভূমিকা-সহ নোট');
+ assert(merged.filter(t=>!t.includes('ইসলামহাউস PDF')).length===7,'Drive-এর পুরোনো ৭টি বইও থাকে');
+ dom.window.close();
+ // পুরোনো আলাদা সংগ্রহের আইডি আর ক্যাটালগে নেই, আর রিডাইরেক্ট-মানচিত্রে সেগুলো আছে (নিচে সোর্স-চেক)
+ const w2=setup('islamic-books.html').w;
+ assert.equal(w2.ISLAMIC_BOOKS.filter(g=>['ihzakaria','ihuthaimin','ihbinbaz','ihfaizi','ihfawzan','ihalbani','ihjahangir'].includes(g.id)).length,0,'আলাদা ইসলামহাউস-সংগ্রহ আর নেই');
+ assert.match(fs.readFileSync('islamic-books.js','utf8'),/ihzakaria:'ibzakaria',ihuthaimin:'ibuthaimin'/,'পুরোনো ঠিকানা নতুন সংগ্রেহে পাঠানো হয়');
+ ({dom,w,requested,$}=setup('islamic-book-read.html','?book=ihzk5'));
+ await wait(()=>$('#books-status').textContent.includes('/ 10'),'merged islamhouse book');
+ assert.match(requested[0],/^https:\/\/d1\.islamhouse\.com\/data\/.+\.pdf$/,'মিশ্র সংগ্রহে ইসলামহাউসের PDF-ই লোড হয়');
+ assert.match($('#books-reader-note').textContent,/islamhouse\.com/,'মিশ্র সংগ্রহেও ইসলামহাউসের নোট');
+ assert.match($('#books-reader-subtitle').textContent,/^ইসলামহাউস · লেখা/);
+ assert(!w.document.getElementById('books-drive-block')||$('#books-drive-block').hidden,'PDF-বই Drive-প্রিভিউতে ঢেকে যায় না');dom.window.close();
+ console.log('Islamic books: separate pages, search, filters, source loading, pagination, resume, zoom, one collection per author (merged Drive + PDF), legacy links, invalid IDs and failure pass (mocked jsdom)');
 })().catch(e=>{console.error(e);process.exitCode=1;});

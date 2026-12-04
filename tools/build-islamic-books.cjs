@@ -109,21 +109,24 @@ const islamhouseGroups=IH_SITES.map(site=>{
    (/bn/books/bn/1) থেকে নেওয়া। যেগুলো আগে থেকেই সাইটে ছিল সেগুলো বাদ (শিরোনাম/PDF
    মিলিয়ে), তাই একই বই দুইবার আসে না। উৎসের ফাইল books-source/islamhouse/catalog/। */
 const IH_CATALOG=[
- {file:'zakaria',id:'ihzakaria',prefix:'ihzk',name:'আবু বকর মুহাম্মাদ যাকারিয়া',kind:'আকীদা ও ফিকহ',total:172},
- {file:'manzure',id:'ihmanzure2',prefix:'ihmz',name:'ড. মোহাম্মদ মানজুরে ইলাহী',kind:'আকীদা ও ফিকহ',total:0},
- {file:'uthaimin',id:'ihuthaimin',prefix:'ihum',name:'মুহাম্মাদ বিন সালেহ আল-উসাইমীন',kind:'আকীদা ও ফিকহ',total:27},
- {file:'binbaz',id:'ihbinbaz',prefix:'ihbz',name:'আব্দুল আযীয বিন বায',kind:'আকীদা ও ফিকহ',total:25},
- {file:'faizi',id:'ihfaizi',prefix:'ihfz',name:'আবদুল হামীদ ফাইযী আল মাদানী',kind:'আদব ও জীবনযাপন',total:9},
- {file:'fawzan',id:'ihfawzan',prefix:'ihfw',name:'ড. সালেহ ইবন ফাওযান',kind:'আকীদা ও ফিকহ',total:3},
- {file:'albani',id:'ihalbani',prefix:'ihal',name:'মুহাম্মাদ নাসিরুদ্দীন আল-আলবানী',kind:'হাদিস',total:1},
- {file:'jahangir',id:'ihjahangir',prefix:'ihjh',name:'ড. খোন্দকার আব্দুল্লাহ জাহাঙ্গীর',kind:'আকীদা ও ফিকহ',total:5}
+ // target: এই লেখকের বিদ্যমান সংগ্রহ (এক লেখক = এক সংগ্রহ); নতুন বই সেখানেই যোগ হয়
+ {file:'zakaria',id:'ihzakaria',prefix:'ihzk',target:'ibzakaria',total:172},
+ {file:'manzure',id:'ihmanzure2',prefix:'ihmz',target:'',total:0},
+ {file:'uthaimin',id:'ihuthaimin',prefix:'ihum',target:'ibuthaimin',total:27},
+ {file:'binbaz',id:'ihbinbaz',prefix:'ihbz',target:'ibbinbaz',total:25},
+ {file:'faizi',id:'ihfaizi',prefix:'ihfz',target:'ibfaizi',total:9},
+ {file:'fawzan',id:'ihfawzan',prefix:'ihfw',target:'ibfawzan',total:3},
+ {file:'albani',id:'ihalbani',prefix:'ihal',target:'ibalbani',total:1},
+ {file:'jahangir',id:'ihjahangir',prefix:'ihjh',target:'ibjahangir',total:5}
 ];
 /* শিরোনাম-তুলনার চাবি: একই নামে দুটি সারি এলে সেটি একবারই রাখা হয় (নকল এড়াতে) */
 const catalogTitleKey=value=>String(value||'').replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
  .replace(/[ًٌٍَُِّْـ\u09BC\u09CD]/g,'').replace(/য়/g,'য').replace(/ড়/g,'ড').replace(/ঢ়/g,'ঢ')
  .replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 const catalogTitles=new Set(), skippedCatalogTitles=[];
-const islamhouseCatalogGroups=IH_CATALOG.filter(site=>site.total>0).map(site=>{
+/* প্রতিটি সারি পড়া হয় আলাদা করে; এরপর সেগুলো ওই লেখকের **বিদ্যমান** সংগ্রহেই যোগ হয় —
+   এক লেখকের দুটি আলাদা সংগ্রহ থাকবে না (আগে সারিটা আলাদা কার্ড হয়ে দেখা যাচ্ছিল)। */
+const catalogExtras=IH_CATALOG.filter(site=>site.total>0).map(site=>{
  const file=path.join(IH_DIR,'catalog',site.file+'.tsv');
  if(!fs.existsSync(file))throw Error('Missing islamhouse catalogue file '+site.file+'.tsv');
  const rows=fs.readFileSync(file,'utf8').split('\n').filter(line=>line.trim()!==''&&line.includes('\t'));
@@ -146,12 +149,12 @@ const islamhouseCatalogGroups=IH_CATALOG.filter(site=>site.total>0).map(site=>{
   if(imprint)out.imprint=imprint;
   items.push(out);
  });
- // একই ফাইল (একই PDF) দুই শিরোনামে থাকলে দুটোই রাখা হয় — উৎসের মতোই; সংখ্যা জানানো হয়
- return {id:site.id,name:site.name,kind:site.kind,source:'https://islamhouse.com/bn/books/bn/1',lang:'bn',reader:'pdf',host:'islamhouse',catalog:true,
-  counts:{items:items.length,author:items.filter(x=>x.role==='author').length,translator:items.filter(x=>x.role==='translator').length,reviewer:items.filter(x=>x.role==='reviewer').length},items};
+ return {file:site.file,target:site.target,id:site.id,items};
 });
 
+
 /* ---------- ৩. তাওহীদ সংগ্রহ ---------- */
+// (উপরের ক্যাটালগ-ব্লক এখানেই সংজ্ঞায়িত সংগ্রহগুলো খুঁজে পায় — নিচে দেখুন)
 const tauhidGroups=tauhid.categories.map(group=>{
  if(!names[group.id]||group.items.length!==group.expected)throw Error('Unexpected category '+group.id);
  return {id:group.id,name:names[group.id],kind:labels[group.id]||'তাফসীর',source:'https://book.tauhiderdak.com/r3d_category',lang:'bn',reader:'pdf',
@@ -163,7 +166,28 @@ const tauhidGroups=tauhid.categories.map(group=>{
   })}
 });
 
-const catalog=tauhidGroups.concat(driveGroups,islamhouseGroups,islamhouseCatalogGroups);
+/* ---------- ৩খ. ইসলামহাউসের বই যুক্ত করা — লেখকের নিজের সংগ্রেহেই ----------
+   target: যে সংগ্রহে নতুন বইগুলো বসবে (ওই লেখকের একমাত্র সংগ্রহ), অথবা নতুন সংগ্রহ।
+   reader:'drive' হলে Drive-এর বই আগে, islamhouse-এর PDF পরে — দুটোই এক তালিকায়। */
+const groupsById=new Map(tauhidGroups.concat(driveGroups,islamhouseGroups).map(group=>[group.id,group]));
+const IH_MERGE=IH_CATALOG.filter(site=>site.total>0);
+for(const merge of catalogExtras){
+ const host=groupsById.get(merge.target);
+ if(!host)throw Error('islamhouse catalogue collection not found: '+merge.target);
+ if(host.items.some(x=>x.pdf))throw Error('islamhouse catalogue can only merge into a Drive collection: '+merge.target);
+ host.items=host.items.concat(merge.items);
+ host.mixed=true;host.ihSource='https://islamhouse.com/bn/books/bn/1';host.ihCount=merge.items.length;
+}
+/* যাচাই: প্রতিটি লেখকের ঠিক একটি সংগ্রহ, আর প্রতিটি ইসলামহাউস-সারি ঠিক একবার কোথাও আছে */
+const hostChecks=IH_MERGE.map(site=>{
+ const host=groupsById.get(site.target);
+ if(!host||!host.ihCount)throw Error('islamhouse merge failed: '+site.target);
+ if(host.items.filter(x=>x.pdf).length!==host.ihCount)throw Error('islamhouse rows lost in '+site.target);
+ return {id:host.id,items:host.items.length,ih:host.ihCount};
+});
+const duplicateNames=Object.entries(tauhidGroups.concat(driveGroups,islamhouseGroups).reduce((map,group)=>{(map[group.name]=map[group.name]||[]).push(group.id);return map;},{})).filter(([,ids])=>ids.length>1);
+if(duplicateNames.length)throw Error('same author has two collections: '+duplicateNames.map(([name,ids])=>name+' ('+ids.join(', ')+')').join('; '));
+const catalog=tauhidGroups.concat(driveGroups,islamhouseGroups);
 const totals=catalog.reduce((sum,group)=>({groups:sum.groups+1,items:sum.items+group.items.length,drive:sum.drive+group.items.filter(x=>x.drive).length}),{groups:0,items:0,drive:0});
 const BENGALI_NUMBERS='০১২৩৪৫৬৭৮৯';
 const bn=value=>String(value).replace(/\d/g,d=>BENGALI_NUMBERS[Number(d)]);
