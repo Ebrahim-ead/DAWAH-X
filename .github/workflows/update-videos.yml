@@ -44,6 +44,11 @@ jobs:
           node-version: 20
       - name: Look for new uploads
         run: node tools/update-videos.cjs
+      - name: Fetch first-page thumbnails
+        # প্রথম পাতার ছবিগুলো সাইটের নিজের ফোল্ডারে নামানো হয় (রিমোট ডোমেইনের সাথে
+        # আরেকটি সংযোগ লাগে না)। ব্যর্থ হলে কিছুই ভাঙে না — গ্যালারি রিমোট ছবিতেই চলে।
+        continue-on-error: true
+        run: node tools/fetch-video-thumbs.cjs --limit 20
       - name: Audit old videos
         if: github.event.schedule == '15 */6 * * *'
         run: node tools/audit-videos.cjs
@@ -59,6 +64,8 @@ jobs:
           git add -A -- youtube-videos.json stats.json tools/video-channels.json recent-data.json source-data.json source-index.json 'source-??-*.json' sources.html recent.html feed.xml cross-links.json app.js
           if [ -f tools/video-audit-state.json ]; then git add tools/video-audit-state.json; fi
           if [ -f tools/video-dates-unknown.json ]; then git add tools/video-dates-unknown.json; fi
+          # প্রথম পাতার ছবি (tools/fetch-video-thumbs.cjs) — শুধু ফাইল থাকলেই যোগ হয়
+          ls video-thumb-*.jpg >/dev/null 2>&1 && git add -- 'video-thumb-*.jpg' || true
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "নতুন কিছু নেই"
