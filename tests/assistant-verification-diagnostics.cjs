@@ -23,6 +23,16 @@ const assert=require('node:assert/strict');
  // A reason must never contain model output or a source excerpt.
  for(const code of [bad.reason,missing.reason,hand.reason])assert(/^[a-z_]{3,40}$/.test(code),'reason is a fixed code: '+code);
 
+ // Live review of a "জুমার দিনের ফজিলত" answer: a quotation attributed to a
+ // hadith with only an article cited, a claim that no authentic hadith exists,
+ // and paragraphs about unrelated occasions.
+ assert.equal(verifyAnswer('হাদিসে এসেছে, জুমার দিনে গোসল করলে গোনাহ মাফ হয় [1]।',articles).reason,'hadith_claim_unattributed');
+ assert.equal(verifyAnswer('জুমার দিনে কোনো সহিহ হাদিস পাওয়া যায়নি [3]।',articles).reason,'negative_existence_claim');
+ const jumua=verifyAnswer('জুমার দিনের ফজিলত অনেক [1]।\n\nআরাফার দিনের ফজিলতও অনেক [3]।',articles,'জুমার দিনের ফজিলত কী');
+ assert.equal(jumua.valid,true,'the asked occasion is kept');
+ assert(!jumua.answer.includes('আরাফা'),'a paragraph about another occasion is dropped');
+ const onlyOther=verifyAnswer('আরাফার দিনে রোজা রাখা ফজিলতপূর্ণ [3]।',articles,'জুমার দিনের ফজিলত কী');
+ assert.equal(onlyOther.reason,'other_occasion','an answer only about another occasion is rejected');
  const origin='https://ebrahim-ead.github.io',old=global.fetch;
  const article=key=>({t:'গীবত থেকে বাঁচার উপায়',h:'<p>উত্তর : গীবত থেকে বাঁচতে জিহ্বাকে সংযত রাখা ও অন্যের দোষ আলোচনা বর্জন করা কর্তব্য। কারো অনুপস্থিতিতে তার দোষ বলা গীবত, আর তা থেকে বিরত থাকা ঈমানের দাবি।</p>'});
  const env=(reply)=>({ALLOWED_ORIGINS:origin,RATE_LIMITER:{limit:async()=>({success:true})},AI:{run:async()=>({response:reply})}});

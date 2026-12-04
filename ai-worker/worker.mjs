@@ -79,7 +79,7 @@ export function reviewedQuestionVerse(question){
 const AUTO_EVIDENCE_EXCLUDED=new Set(['008c1cb3e535f0']);
 
 // A valid citation number is necessary, not proof of semantic support.
-export function verifyAnswer(raw,refs){
+export function verifyAnswer(raw,refs,question){
  const answer=raw.trim().replace(/\[\s*([0-9০-৯]+(?:\s*[,،]\s*[0-9০-৯]+)+)\s*\]/g,(_,nums)=>nums.split(/\s*[,،]\s*/).map(n=>'['+n+']').join(' '));
  if(answer.includes('NOT_ENOUGH_INFORMATION'))return {answer,abstained:true};
  // Narrow fail-closed checks for actual reviewed errors, not a general
@@ -123,6 +123,41 @@ export function verifyAnswer(raw,refs){
  // unqualified cause and attributed an altered rationale to it. Avoid
  // generating this combination pending independent scholarly review.
  if(/(?:রোজা|সিয়াম|সাওম)/u.test(normalized)&&/(?:সিঙ্গা|হিজামা)/u.test(normalized))return {answer,valid:false,reason:'reviewed_cupping'};
+ // Live review caught "হাদিসে এসেছে …" supported only by an article excerpt, and
+ // a flat "no authentic hadith exists" statement. Neither can be established
+ // from a site article, so both fail closed until a direct hadith is cited.
+ // "হাদিসে এসেছে/বর্ণিত আছে …" attributes a quotation to a hadith; an article
+ // excerpt is not that hadith, so require a directly cited collection.
+ if(/(?:হাদিস|হাদিসে|হাদিসের|হাদীস|হাদীছ)[^\n।]{0,25}(?:এসে[সশ]ে|এসেছে|বর্ণিত|উল্লেখ|পাওয়া\s*[\u09af\u09af][\u09be\u09bf][\u09df])/u.test(normalized)
+  &&!/(?:সহিহ|সহীহ)\s*(?:বুখারি|বুখারী|মুসলিম|তিরমিজি|আবু দাউদ|নাসাঈ|ইবনে মাজাহ)/u.test(normalized))return {answer,valid:false,reason:'hadith_claim_unattributed'};
+ // "কোনো সহিহ হাদিস পাওয়া যায়নি / নেই" is a claim about the whole corpus that a
+ // site article cannot establish. The sources' own spellings survive folding
+ // inconsistently (যায়নি / জািনি), so match by character class.
+ // "কোনো সহিহ হাদিস পাওয়া যায়নি / নেই" is a claim about the whole corpus that a
+ // site article cannot establish. fold() rewrites য/য় inconsistently, so the
+ // ending is matched by character class rather than one exact spelling.
+ if(/(?:কোনো|কোন)\s*(?:সহি(?:হ|হ্)|সহীহ)?\s*(?:হাদি(?:স|সে|সো)|হাদীছ|হাদীল)\s*[^\n।]{0,20}?(?:[\u099c\u09af][\u09be\u09bf][\u09df]নি|পাওয়া\s*[\u099c\u09af][\u09be\u09bf][\u09df]\s*না|যাচ্ছে\s*না|নেই|নাই)/u.test(normalized))return {answer,valid:false,reason:'negative_existence_claim'};
+ // A question about one occasion must not be padded with whole paragraphs about
+ // a different one. Narrow list of named occasions; a paragraph naming a
+ // different occasion and not the asked one is dropped from the answer.
+ const OCCASIONS=[['জুমা','জুমআ','জুমুআ','জুম‘আ','জুম’আ'],['রমজান','রমযান','রামাদান','রামাযান'],['আরাফা','আরাফাহ'],['যিলহজ্জ','জিলহজ','জিলহজ্জ'],['আশুরা'],['শবে বরাত','শবেবরাত'],['শবে কদর','লাইলাতুল কদর'],['ঈদ'],['মুহাররম']].map(g=>g.map(fold));
+ {
+  const asked=(question||'').length?fold(question):'';
+  const askedIdx=OCCASIONS.map((g,i)=>g.some(w=>asked.includes(w))?i:-1).filter(i=>i>=0);
+  if(askedIdx.length){
+   const kept=answer.split(/\n\s*\n/u).filter(paragraph=>{
+    const f=fold(paragraph);
+    if(askedIdx.some(i=>OCCASIONS[i].some(w=>f.includes(w))))return true;
+    return !OCCASIONS.some((g,i)=>!askedIdx.includes(i)&&g.some(w=>f.includes(w)));
+   });
+   if(kept.length!==answer.split(/\n\s*\n/u).length){
+    if(!kept.length)return {answer,valid:false,reason:'other_occasion'};
+    // Keep the asked subject only; the removed text was never cited to it.
+    const trimmed=kept.join('\n\n').trim();
+    if(trimmed)return verifyAnswer(trimmed,refs,question);
+   }
+  }
+ }
  const marks=[...answer.matchAll(/\[([0-9০-৯]+)\]/g)].map(m=>Number(m[1].replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-0x09e6))));
  if(!marks.length)return {answer,valid:false,reason:'missing_citation'};
  if(marks.some(n=>!Number.isInteger(n)||n<1||n>refs.length))return {answer,valid:false,reason:'citation_out_of_range'};
@@ -867,6 +902,9 @@ function retryReminder(reason,refs){
   reviewed_missed_fast:'Do not state a general rule about making up a fast from a source that covers one specific situation. ',
   reviewed_cupping:'Do not present cupping as a cause of breaking a fast; leave that disputed narration out. ',
   reviewed_tawhid_levels:'Do not list unrelated categories as levels of one concept. ',
+  hadith_claim_unattributed:'Do not say "হাদিসে এসেছে" unless a supplied excerpt is that hadith with its collection and number. ',
+  negative_existence_claim:'Do not state that no authentic hadith exists; say only what the excerpts contain. ',
+  other_occasion:'Answer only about the occasion the question asks about; do not add paragraphs about different days. ',
  };
  return base+(map[reason]||'Previous answer failed a citation or wording check; use only what the excerpts state. ')+(types.has('quran')?'':'No direct Quran text was retrieved, so do not cite a verse. ')+(types.has('hadith')?'':'No direct hadith text was retrieved, so do not cite a hadith number. ');
 }
@@ -895,13 +933,13 @@ function verifiedFallbackQuote(articles,question){
  if(!/\p{L}/u.test(body))return null;
  return {article:pick,body};
 }
-  let checked=verifyAnswer(result.text,refs);
+  let checked=verifyAnswer(result.text,refs,body.message);
    if(!checked.valid&&!checked.abstained&&!result.incomplete){
     // One fresh attempt with the same evidence, never the rejected output.
     // Reference validation still runs in full; this does not verify semantics.
     const reminder=retryReminder(checked.reason,refs);
     try{const retry=await answerModel.run(result.model,{messages:[...messages,{role:'user',content:reminder}],max_tokens:ANSWER_TOKENS}),text=modelText(retry);
-     if(text.trim()){result={text,incomplete:lengthLimited(retry,ANSWER_TOKENS),model:result.model};checked=verifyAnswer(result.text,refs)}
+     if(text.trim()){result={text,incomplete:lengthLimited(retry,ANSWER_TOKENS),model:result.model};checked=verifyAnswer(result.text,refs,body.message)}
     }catch(_){}
    }
    if(checked.abstained){
