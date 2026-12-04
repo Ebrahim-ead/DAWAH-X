@@ -250,6 +250,13 @@
       time.dateTime=date.toISOString();
       time.textContent=dateFormat.format(date)+' যোগ হয়েছে';
       info.append(time);
+    }else{
+      /* তারিখ সত্যিই অজানা (ব্যাকফিল করা পুরোনো আর্কাইভের বড় অংশ) — ফাঁকা রাখার
+         চেয়ে স্পষ্ট করে লেখা হয়; কোনো তারিখ অনুমান করা হয় না। */
+      const time=document.createElement('time');
+      time.textContent='তারিখ অজানা';
+      time.title='ইউটিউব ফিডে এই ভিডিওর প্রকাশের তারিখ পাওয়া যায়নি';
+      info.append(time);
     }
     info.append(note);
     const find=document.createElement('button');find.type='button';find.className='tool-btn video-find-texts';find.textContent='মিল থাকতে পারে এমন লেখা খুঁজুন';
