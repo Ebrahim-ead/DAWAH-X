@@ -726,7 +726,9 @@ export default {
    // A category that failed is named once, in a fixed order, so a reader can
    // tell which part of the site could not be checked.
    const failures=[...new Set([...(scriptureRefs.failedSources||[]),...(body.siteSearchFailed===true?['site_search']:[]),...(siteRefs.failed?['site_pages']:[]),...(articleRefs.failed?['articles']:[]),...(corpusRefs.failed?['corpus']:[]),...(wideRefs.failed||[]),...(directFailed?['direct_lookup']:[])])];
-   const partial=scriptureRefs.failed||siteRefs.failed||articleRefs.failed||corpusRefs.failed||body.siteSearchFailed===true||directFailed;
+   // A part of the whole-site search that failed makes the answer partial too:
+   // the model is told which sources could not be checked, and says so.
+   const partial=scriptureRefs.failed||siteRefs.failed||articleRefs.failed||corpusRefs.failed||(wideRefs.failed||[]).length>0||body.siteSearchFailed===true||directFailed;
    if(partial)console.warn('assistant-search-failed',failures.join(','));
    const catalogRef=siteRefs.items.find(x=>x.path==='islamic-books.html'),catalogAnswer=body.allSources===true?directBookInventory(body.message.trim(),catalogRef):null;
    if(catalogAnswer)return reply({answer:catalogAnswer,sources:[referenceInfo(catalogRef,1)],grounded:true,mode:'grounded',partial,search_limited:true,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{})},200,origin,allowed);

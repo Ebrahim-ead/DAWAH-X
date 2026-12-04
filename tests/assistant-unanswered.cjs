@@ -13,6 +13,11 @@ const assert=require('node:assert/strict');
   if(url.endsWith('/assets/hadith/data/index.json'))return Response.json({books:[]});
   if(url.endsWith('/hadith-search/meta.json'))return Response.json({version:1,shards:32,books:['bukhari','muslim','abu-dawud','tirmidhi','nasai','ibn-majah','mishkat'],docs:[[0,1,1]]});
   if(/\/hadith-search\/\d\d\.json$/.test(url))return Response.json({});
+  // The whole-site catalogue search is part of the same request: an empty
+  // catalogue answers it without inventing a hit, so only the scripture sources
+  // are what this test is about.
+  if(url.endsWith('/youtube-videos.json'))return Response.json([]);
+  if(url.endsWith('/islamic-books-catalog.js'))return new Response('window.ISLAMIC_BOOKS=[];');
   throw Error('unexpected source');
  };
  try{
