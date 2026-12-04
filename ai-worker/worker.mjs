@@ -943,7 +943,11 @@ function verifiedFallbackQuote(articles,question){
  if(words.length<1)return null;
  const scoreOf=text=>{const f=fold(text);return words.filter(w=>f.includes(w)).length};
  const usable=x=>x&&typeof (x.quote||x.text)==='string'&&(x.quote||x.text).trim().length>=80;
- const ranked=(articles||[]).filter(usable).map(x=>({article:x,title:scoreOf(x.title||''),body:scoreOf(x.quote||x.text||'')}))
+ // Whole-site refs (videos, books, hadith reader rows) carry no article quote, so
+ // they are not quoted here; only article text is shown verbatim.
+ const quoted=x=>typeof x.quote==='string'&&x.quote.trim().length>=80;
+ const ranked=(articles||[]).filter(x=>quoted(x)||(typeof x.text==='string'&&x.text.trim().length>=80))
+  .map(x=>({article:x,title:scoreOf(x.title||''),body:scoreOf(x.quote||x.text||'')}))
   .filter(x=>x.title>=2||x.body>=3).sort((a,b)=>(b.title+b.body)-(a.title+a.body));
  const pick=ranked[0]?.article;
  if(!pick)return null;
