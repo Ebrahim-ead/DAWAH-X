@@ -723,7 +723,7 @@ export default {
   if(path==='/owner/sync')return ownerSync(request,env,origin);
   if (request.method==='OPTIONS') return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600','Vary':'Origin'}});
   if (request.method!=='POST') return reply({error:'Method not allowed'},405,origin,allowed);
-  if (!env.AI || !env.RATE_LIMITER) return reply({error:'Service not configured'},503,origin,allowed);
+  if (!env.AI || !env.RATE_LIMITER) return reply({error:'Service not configured',error_code:'service_not_configured',...(env.AI?{}:{missing:'ai'}),...(env.RATE_LIMITER?{}:{missing:'rate_limiter'})},503,origin,allowed);
   const ip=request.headers.get('CF-Connecting-IP');
   if (!ip) return reply({error:'Unable to verify request'},403,origin,allowed);
   // The limiter is a courtesy, not an answer. A transient failure of its binding
@@ -735,7 +735,7 @@ export default {
    catch (_) { if (attempt === 0) await new Promise(r => setTimeout(r, 150)); }
   }
   if (limited === true) return reply({ error: 'Too many requests' }, 429, origin, allowed);
-  if (limited === null) console.warn('assistant-ratelimit-unavailable');
+  if (limited === null) { console.warn('assistant-ratelimit-unavailable'); }
   if (!(request.headers.get('content-type')||'').toLowerCase().startsWith('application/json')) return reply({error:'Expected JSON'},415,origin,allowed);
   // Enforce a real body limit even when Content-Length is absent or dishonest.
   let body;
@@ -985,6 +985,9 @@ function verifiedFallbackQuote(articles,question){
    const spellingCorrection=corpusRefs.correction&&body.searchCorrection?.to!==corpusRefs.correction.to?corpusRefs.correction:null;
    return reply({answer:answer+(camelUrine(query)?'\n\n'+CAMEL_URINE_WARNING:''),sources:cited,...(spellingCorrection?{searchCorrection:spellingCorrection}:{}),grounded:true,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(sourceCoverage?{source_coverage:sourceCoverage}:{}),...(limited?{search_limited:true}:{}),...(result.incomplete?{incomplete:true}:{})},200,origin,allowed);
   } catch (error) {
+   // A worker-level misconfiguration has its own fixed code; anything else is an
+   // answer-path failure, and it keeps its public reason (a spent free quota is
+   // not the same as an outage) and still offers a route to the published text.
    // A failure inside the answer path must keep its public reason (a spent free
    // quota is not the same as an outage), and must still give the reader a route
    // to the published text instead of a bare technical error.

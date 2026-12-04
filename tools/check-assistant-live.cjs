@@ -11,7 +11,11 @@ const read=async(url,options={})=>{let response;for(let attempt=0;attempt<2;atte
  response=await fetch(url,{...options,signal:AbortSignal.timeout(120000)});
  // Production is limited to 10 requests per minute. Do not turn a useful
  // multi-question review into a false failure or increase the free-plan cap.
- if(response.status===429&&url===API&&attempt===0){await new Promise(r=>setTimeout(r,65000));continue}break;
+ if(response.status===429&&url===API&&attempt===0){await new Promise(r=>setTimeout(r,65000));continue}
+ // A bare 5xx from the Worker carries no JSON: it is infrastructure (an
+ // exceeded limit or a dropped upstream call), not a wrong answer. Retry once.
+ if(url===API&&response.status>=500&&!response.headers.get('content-type')?.includes('json')){await new Promise(r=>setTimeout(r,8000));continue}
+ break;
  }if(!response.ok){let code='';if(url===API){try{const data=await response.json();if(['model_unavailable','processing_failed'].includes(data.error_code))code=' ('+data.error_code+(data.model_reason==='quota'?', quota':'')+')';else if(response.status===503&&typeof data.error==='string')code=' ('+data.error.slice(0,40)+')'}catch(_){}}throw Error(`HTTP ${response.status} at ${new URL(url).pathname}`+code)}return response};
 // A 503 from the Worker is its own fixed code: 'Service unavailable' (a binding,
 // usually the rate limiter) or 'Service not configured'. Record which one, so a
