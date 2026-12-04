@@ -12,7 +12,10 @@ const read=async(url,options={})=>{let response;for(let attempt=0;attempt<2;atte
  // Production is limited to 10 requests per minute. Do not turn a useful
  // multi-question review into a false failure or increase the free-plan cap.
  if(response.status===429&&url===API&&attempt===0){await new Promise(r=>setTimeout(r,65000));continue}break;
- }if(!response.ok){let code='';if(url===API){try{const data=await response.json();if(['model_unavailable','processing_failed'].includes(data.error_code))code=' ('+data.error_code+(data.model_reason==='quota'?', quota':'')+')'}catch(_){}}throw Error(`HTTP ${response.status} at ${new URL(url).pathname}`+code)}return response};
+ }if(!response.ok){let code='';if(url===API){try{const data=await response.json();if(['model_unavailable','processing_failed'].includes(data.error_code))code=' ('+data.error_code+(data.model_reason==='quota'?', quota':'')+')';else if(response.status===503&&typeof data.error==='string')code=' ('+data.error.slice(0,40)+')'}catch(_){}}throw Error(`HTTP ${response.status} at ${new URL(url).pathname}`+code)}return response};
+// A 503 from the Worker is its own fixed code: 'Service unavailable' (a binding,
+// usually the rate limiter) or 'Service not configured'. Record which one, so a
+// transient full-request failure is never mistaken for a wrong answer.
 const request=async(payload,stage='request')=>{try{const r=await read(API,{method:'POST',headers:{'Content-Type':'application/json',Origin:ORIGIN},body:JSON.stringify(payload)});return r.json()}catch(error){throw Error(stage+': '+error.message)}};
 const annotation=(level,text)=>{if(process.env.GITHUB_ACTIONS==='true')console.log('::'+level+'::'+String(text).slice(0,500).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'))};
 // One notice at the end avoids GitHub's per-step annotation cap hiding later

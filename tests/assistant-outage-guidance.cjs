@@ -28,6 +28,16 @@ const assert=require('node:assert/strict');
   let n=0;
   data=await ask('নামাজ কী?',{run:async()=>{n++;if(n===1)throw new Error('busy');return {response:'উৎসের তথ্য [1]'}}});
   assert.equal(n,2);assert.equal(data.grounded,true);
+  // A failing rate-limit binding must not drop the visitor's question.
+  let limiterCalls=0;
+  const flaky={ALLOWED_ORIGINS:origin,RATE_LIMITER:{limit:async()=>{limiterCalls++;if(limiterCalls===1)throw new Error('binding unavailable');return {success:true}}},AI:{run:async()=>({response:'উৎসের তথ্য [1]'})}};
+  const ok=await (await worker.fetch(new Request('https://worker.test/',{method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},body:JSON.stringify({message:'নামাজ কী?',ids:['034d218703d000'],history:[],lookupComplete:true})}),flaky)).json();
+  assert.equal(limiterCalls,2,'a transient limiter failure is retried once');
+  assert.equal(ok.grounded,true,'the question is still answered');
+  // When the limiter is down for good, the answer is served rather than a 503.
+  const down={ALLOWED_ORIGINS:origin,RATE_LIMITER:{limit:async()=>{throw new Error('down')}},AI:{run:async()=>({response:'উৎসের তথ্য [1]'})}};
+  const served=await worker.fetch(new Request('https://worker.test/',{method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},body:JSON.stringify({message:'নামাজ কী?',ids:['034d218703d000'],history:[],lookupComplete:true})}),down);
+  assert.equal(served.status,200,'a rate-limit outage is not reported as a service failure');
   console.log('assistant outage guidance: quota is not retried, outages are, and a route is always offered');
  }finally{global.fetch=old}
 })().catch(e=>{console.error(e);process.exitCode=1});

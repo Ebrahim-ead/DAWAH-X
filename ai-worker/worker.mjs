@@ -726,8 +726,16 @@ export default {
   if (!env.AI || !env.RATE_LIMITER) return reply({error:'Service not configured'},503,origin,allowed);
   const ip=request.headers.get('CF-Connecting-IP');
   if (!ip) return reply({error:'Unable to verify request'},403,origin,allowed);
-  try { if (!(await env.RATE_LIMITER.limit({key:ip})).success) return reply({error:'Too many requests'},429,origin,allowed); }
-  catch (_) { return reply({error:'Service unavailable'},503,origin,allowed); }
+  // The limiter is a courtesy, not an answer. A transient failure of its binding
+  // must not turn a visitor's question into a 503: retry once, and on a second
+  // failure serve the answer rather than drop the request.
+  let limited = null;
+  for (let attempt = 0; attempt < 2 && limited === null; attempt++) {
+   try { limited = (await env.RATE_LIMITER.limit({ key: ip })).success !== true; }
+   catch (_) { if (attempt === 0) await new Promise(r => setTimeout(r, 150)); }
+  }
+  if (limited === true) return reply({ error: 'Too many requests' }, 429, origin, allowed);
+  if (limited === null) console.warn('assistant-ratelimit-unavailable');
   if (!(request.headers.get('content-type')||'').toLowerCase().startsWith('application/json')) return reply({error:'Expected JSON'},415,origin,allowed);
   // Enforce a real body limit even when Content-Length is absent or dishonest.
   let body;
