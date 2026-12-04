@@ -1,0 +1,21 @@
+{
+  "60077": {
+    "authorId": 60077,
+    "slug": "mohammad-manzure-elahi",
+    "file": "books-source/islamhouse/mohammad-manzure-elahi.tsv",
+    "apiTotal": 59,
+    "pagesRead": 2,
+    "fetched": 47,
+    "withPdf": 46,
+    "withoutPdf": 0,
+    "roleFilter": "all",
+    "roleCounts": {
+      "reviewer": 24,
+      "author": 17,
+      "translator": 5
+    },
+    "duplicateFiles": 1,
+    "repeatedTitles": [],
+    "updated": "2026-12-04T08:46:18.973Z"
+  }
+}
