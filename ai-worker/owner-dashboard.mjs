@@ -17,6 +17,7 @@
 import { json, preflight, readJson } from './feedback-common.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 import { reviewOwnArticles } from './own-articles.mjs';
+import { signOwner } from './owner-actions.mjs';
 
 const LIST_MAX = 100;
 
@@ -111,9 +112,31 @@ export async function ownerDashboard(request, env, origin) {
   // the answer carries both that list and the pending counts the «today» strip
   // needs — so a filter click is still one request, and the strip stays true.
   const wanted = (value, allowed, fallback) => (allowed.includes(value) ? value : fallback);
-  const commentStatus = wanted(input.comments, ['pending', 'approved', 'rejected'], 'pending');
-  const questionStatus = wanted(input.questions, ['pending', 'answered', 'rejected'], 'pending');
-  const writingStatus = wanted(input.writings, ['pending', 'accepted', 'rejected'], 'pending');
+  // Two of the console's views are saved queries, not statuses: «সব» is every row
+  // whatever its state, and «সংগ্রহ» is the rejected ones the owner may still want
+  // back. They are spelled out as SQL here, from a fixed list — the value is never
+  // interpolated into the query, so a filter can never carry an expression.
+  const VIEWS = {
+    pending: { where: 'status = ?', bind: null },
+    approved: { where: 'status = ?', bind: null },
+    // `questions` calls the published state `approved` in the database and
+    // «প্রকাশিত» on the page; the API name stays the one the route already uses.
+    rejected: { where: 'status = ?', bind: null },
+    accepted: { where: 'status = ?', bind: null },
+    all: { where: '1 = 1', bind: null },
+    archive: { where: 'status = ?', bind: 'rejected' },
+  };
+  const view = (value, allowed, fallback) => {
+    const picked = allowed.includes(value) ? value : fallback;
+    const entry = VIEWS[picked] || VIEWS[fallback];
+    return { name: picked, where: entry.where, bind: entry.bind || picked };
+  };
+  const commentView = view(input.comments, ['pending', 'approved', 'rejected', 'archive', 'all'], 'pending');
+  const questionView = view(input.questions, ['pending', 'approved', 'rejected', 'archive', 'all'], 'pending');
+  const writingView = view(input.writings, ['pending', 'accepted', 'rejected', 'archive', 'all'], 'pending');
+  const commentStatus = commentView.name;
+  const questionStatus = questionView.name;
+  const writingStatus = writingView.name;
 
   // The console used to show the newest hundred rows and nothing else, so a
   // three-hundred-question queue hid its own oldest work «pending» below the fold.
@@ -129,21 +152,26 @@ export async function ownerDashboard(request, env, origin) {
     questions: cursor(input.before_questions || input.before),
     writings: cursor(input.before_writings || input.before),
   };
-  const page = async (sql, status, at) => {
-    const list = await rows(store, sql, status, ...(at ? [at] : []), PAGE + 1);
+  const page = async (sql, view, at) => {
+    // `bind` is the status to match, or nothing at all for «সব» — the where clause
+    // already says `1 = 1`, so no placeholder is left unbound.
+    const args = VIEWS[view.name]?.where === '1 = 1' ? [] : [view.bind];
+    if (at) args.push(at);
+    args.push(PAGE + 1);
+    const list = await rows(store, sql, ...args);
     const more = list.length > PAGE;
     return { list: more ? list.slice(0, PAGE) : list, more };
   };
   const [commentPage, questionPage, writingPage] = await Promise.all([
     page(`SELECT id, name, body, article, created_at, status FROM comments
-            WHERE status = ?${before.comments ? ' AND created_at < ?' : ''}
-            ORDER BY created_at DESC LIMIT ?`, commentStatus, before.comments),
+            WHERE ${commentView.where}${before.comments ? ' AND created_at < ?' : ''}
+            ORDER BY created_at DESC LIMIT ?`, commentView, before.comments),
     page(`SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status FROM questions
-            WHERE status = ?${before.questions ? ' AND created_at < ?' : ''}
-            ORDER BY created_at DESC LIMIT ?`, questionStatus, before.questions),
+            WHERE ${questionView.where}${before.questions ? ' AND created_at < ?' : ''}
+            ORDER BY created_at DESC LIMIT ?`, questionView, before.questions),
     page(`SELECT id, name, title, body, created_at, status FROM submissions
-            WHERE status = ?${before.writings ? ' AND created_at < ?' : ''}
-            ORDER BY created_at DESC LIMIT ?`, writingStatus, before.writings),
+            WHERE ${writingView.where}${before.writings ? ' AND created_at < ?' : ''}
+            ORDER BY created_at DESC LIMIT ?`, writingView, before.writings),
   ]);
   const comments = commentPage.list;
   const questions = questionPage.list;
@@ -213,6 +241,96 @@ export async function ownerDashboard(request, env, origin) {
   const oldestPending = await rows(store,
     'SELECT MIN(created_at) AS at FROM questions WHERE status = ?', 'pending');
 
+  // «কে কী করল» — the console's own change log, newest first. One indexed read;
+  // the table is bounded at five hundred rows, so this is never a large answer.
+  const changeLog = (await rows(store, 'SELECT id, kind, row_id, action, title, created_at FROM owner_log ORDER BY id DESC LIMIT 60'))
+    .map((row) => ({
+      id: Number(row.id) || 0,
+      kind: String(row.kind || ''),
+      row_id: Number(row.row_id) || 0,
+      action: String(row.action || ''),
+      title: String(row.title || ''),
+      at: Number(row.created_at) || 0,
+    }));
+
+  // The addresses that asked for no more mail, and a signed link for each so the
+  // panel can put an unsubscribe link in the mail it sends. A link is built from
+  // the secret here, server-side: it never travels to a page without one.
+  const unsubscribed = [];
+  try {
+    const found = await rows(store, 'SELECT email, created_at FROM owner_unsubscribed ORDER BY created_at DESC LIMIT 200');
+    for (const row of found) {
+      const email = String(row.email || '');
+      unsubscribed.push({
+        email,
+        at: Number(row.created_at) || 0,
+        unsub_link: 'owner/unsubscribe?email=' + encodeURIComponent(email) + '&sig=' + (await signOwner(env, email)),
+      });
+    }
+  } catch (_) {}
+
+  // The questions the assistant could not answer from the site's sources. They
+  // live in KV (one key per question, thirty days, no IP and no history), written
+  // by `unanswered.mjs` when a complete search found nothing. The console has
+  // never shown them, which is the one place the site's gaps are already written
+  // down. Read only when the store accepts a list; a missing binding is an empty
+  // list, not an error, and the panel says so in its own words.
+  let unanswered = null;
+  if (input.unanswered === true) {
+    unanswered = [];
+    try {
+      const bucket = env?.UNANSWERED_QUESTIONS;
+      if (bucket && typeof bucket.list === 'function') {
+        const listed = await bucket.list({ prefix: 'unanswered/', limit: 100 });
+        const keys = Array.isArray(listed?.keys) ? listed.keys.slice(-50).reverse() : [];
+        for (const entry of keys) {
+          let record = null;
+          try { record = await bucket.get(entry.name, 'json'); } catch (_) {}
+          if (!record || typeof record !== 'object') continue;
+          unanswered.push({
+            key: String(entry.name || ''),
+            day: String(record.day || ''),
+            reason: String(record.reason || ''),
+            question: String(record.question || ''),
+          });
+        }
+      }
+    } catch (_) {
+      unanswered = [];
+    }
+  }
+
+  // The last seven days, counted from stored timestamps only: questions that
+  // arrived, comments that arrived, writings that were submitted, articles that
+  // were published. A day with nothing is a zero, not a missing day — the strip
+  // draws seven bars and says which day is which.
+  const daySpan = 7;
+  const today = new Date();
+  const days = [];
+  for (let i = daySpan - 1; i >= 0; i -= 1) {
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const from = Math.floor(start.getTime() / 1000);
+    days.push({ start: from, end: from + 86400, day: start.toISOString().slice(0, 10) });
+  }
+  const since = days[0].start;
+  const inDay = (list, field, from, to) => list.filter((row) => {
+    const at = Number(row[field]) || 0;
+    return at >= from && at < to;
+  });
+  const [weekQuestions, weekComments, weekWritings, weekEvents] = await Promise.all([
+    rows(store, 'SELECT created_at FROM questions WHERE created_at >= ?', since),
+    rows(store, 'SELECT created_at FROM comments WHERE created_at >= ?', since),
+    rows(store, 'SELECT created_at FROM submissions WHERE created_at >= ?', since),
+    rows(store, 'SELECT created_at FROM own_events WHERE action = ? AND created_at >= ?', 'publish', since),
+  ]);
+  const week = days.map((day) => ({
+    day: day.day,
+    questions: inDay(weekQuestions, 'created_at', day.start, day.end).length,
+    comments: inDay(weekComments, 'created_at', day.start, day.end).length,
+    writings: inDay(weekWritings, 'created_at', day.start, day.end).length,
+    published: inDay(weekEvents, 'created_at', day.start, day.end).length,
+  }));
+
   // A full copy of everything stored, on request (`backup: true`).
   //
   // The console can already download the hundred rows on screen as CSV; that is a
@@ -262,6 +380,12 @@ export async function ownerDashboard(request, env, origin) {
     // What a «আরও দেখুন» press sends back, per section. `more: false` means this
     // list really ends here — the console must not offer a button that cannot work.
     ...(backup ? { backup } : {}),
+    log: changeLog,
+    unsubscribed,
+    // `null` means «not asked for», which is different from an empty list: the
+    // console only opens the unanswered panel when it has asked.
+    ...(unanswered ? { unanswered } : {}),
+    week,
     paging: {
       comments: { more: commentPage.more, before: comments.length ? Number(comments[comments.length - 1].created_at) || 0 : 0 },
       questions: { more: questionPage.more, before: questions.length ? Number(questions[questions.length - 1].created_at) || 0 : 0 },
@@ -284,6 +408,8 @@ const BACKUP_TABLES = {
   // backup that lost them would lose the text a wrong edit replaced.
   own_article_versions: 'SELECT id, article_id, title, body, status, created_at FROM own_article_versions ORDER BY id',
   owner_notes: 'SELECT question_id, note, updated_at FROM owner_notes ORDER BY question_id',
+  owner_log: 'SELECT id, kind, row_id, action, title, created_at FROM owner_log ORDER BY id',
+  owner_unsubscribed: 'SELECT email, created_at FROM owner_unsubscribed ORDER BY created_at',
   videos: 'SELECT id, title, channel, published_at, added_at FROM videos ORDER BY added_at',
 };
 

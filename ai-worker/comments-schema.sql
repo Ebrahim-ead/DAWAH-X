@@ -99,3 +99,24 @@ CREATE TABLE IF NOT EXISTS owner_notes (
   updated_at  INTEGER NOT NULL,             -- epoch seconds, server clock only
   CHECK (length(note) <= 1000)
 );
+
+-- কী কী করা হলো: every approval, rejection, answer or backup the console made,
+-- with the instant it happened. Bounded — the Worker trims it to the newest 500
+-- rows on every write, so it is the console's memory, not an archive.
+CREATE TABLE IF NOT EXISTS owner_log (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind       TEXT    NOT NULL DEFAULT '',  -- comments | questions | writings | own
+  row_id     INTEGER NOT NULL DEFAULT 0,   -- the row that changed
+  action     TEXT    NOT NULL DEFAULT '',  -- set:approved, answer:approved, delete, …
+  title      TEXT    NOT NULL DEFAULT '',  -- what it was about, cut to 120 characters
+  created_at INTEGER NOT NULL              -- epoch seconds, server clock only
+);
+CREATE INDEX IF NOT EXISTS owner_log_recent ON owner_log (id DESC);
+
+-- এক ইমেইল, এক লাইন: the reader pressed the unsubscribe link in an email. The
+-- link carries a signature made from ADMIN_PASSWORD, so it works without the
+-- password but cannot be guessed, and it only ever names one address.
+CREATE TABLE IF NOT EXISTS owner_unsubscribed (
+  email      TEXT    PRIMARY KEY,
+  created_at INTEGER NOT NULL
+);
