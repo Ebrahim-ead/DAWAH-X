@@ -674,3 +674,37 @@ The reader now uses the seven-book Ebrahim Ead dataset, pinned to `c2ade06108774
 - **The granted moment needs the card to still exist.** `body.admin-unlocked .admin-desk{display:none}` hid it the instant the panel opened, so `admin-gate-fx.js` sets `data-ad-gate-closing` on `<body>` for 1.5 s (0 s under reduced motion) and a stylesheet rule keeps the desk as a fixed curtain that fades out. `.admin-brief` is hidden during it, or the two-column desk would show the brief beside the card.
 - Layers inside the form must not become grid items: `.admin-gate>*` once stretched the burst canvas and the pedestal into 185–983 px rows. The rule now excludes `.ad-gate-fx`, `.ad-gate-tag`, `.ad-gate-burst` and `.ad-gate-pedestal`.
 - `tests/owner-console-redesign.cjs` now asserts the hooks, the keyframes, the absence of a flip, the reduced-motion coverage, and that the motion script is storage-free, network-free and never touches the password. The sheet has **several** `@media(prefers-reduced-motion:reduce)` blocks — `lastIndexOf` picks the wrong one; use `indexOf`.
+
+## The performance, reading and honesty pass (2026-12-03/04)
+
+Thirty small improvements, landed in one branch. The rules that shaped them:
+
+- **Numbers come from the repo, never from imagination.** Every count on a page is read
+  from a file that ships with the site: `stats.json`, `content-index.json`,
+  `content-history.json`, `live.json`, `youtube-videos.json`, `series.json`. When a file is
+  missing the page says «পাওয়া যায়নি» instead of drawing a zero.
+- **Weight is budgeted.** `tools/size-budget.cjs` measures the checkout (646.6 MB / 1 GB,
+  60 %) and fails the build at 75 %. `s/` alone was 244.5 MB of the 646.6; the workflow now
+  regenerates it with `SHARE_MAX=2500`, `SHARE_EXCERPT=420`.
+- **Heavy things load on demand.** `quran.html` no longer ships the 451 KB
+  `scripture-hadith-index.js`: `ensureHadithIndex()` fetches it the first time a hadith page
+  needs it and `paintHadithTotal()` fills the hero sentence when it arrives.
+- **Public indexes are sharded.** `unified-search/quran.json` (3.5 MB) became
+  `quran-meta.json` (8 KB) plus `unified-search/quran/<surah>.json`; a search reads 12
+  surahs at a time and stops at eight matches. A missing shard is shown as «অনুসন্ধান
+  অসম্পূর্ণ», never as «কোনো মিল নেই».
+- **`youtube-videos.json` is one shape.** The long-unused `duration` field is gone
+  (4.2 MB → 2.69 MB); `tools/update-videos.cjs` writes that shape back, and the gallery keeps
+  only seven fields per record in memory.
+- **`tools/check-a11y.cjs`** (new, runs in `check-site.yml`) asserts the things markup
+  decides: one `<h1>`, no skipped heading levels, no duplicate ids, `alt` on every image, a
+  name on every link/button, a label on every input, a skip link, `:focus-visible` somewhere,
+  and exactly one global reduced-motion switch. It caught real defects while being written.
+- **New scripts are precached.** `series.js`, `read-outline.js` and `admin-health.js` are in
+  `sw.js`'s PRECACHE; `VERSION` is `v127`.
+- **Console health panel** (`admin-health.js`) reads only public files — it never touches the
+  Worker API and cannot see a token. `tests/admin-health-panel.cjs` guards that.
+- **Thumbnails.** `tools/fetch-video-thumbs.cjs` saves first-page images into the repo
+  (`--dry` first, ≤25 KB each, lowercase names, `continue-on-error` in the workflow). The
+  sandbox has no outbound network, so no image was actually downloaded here; the workflow
+  will do it.
