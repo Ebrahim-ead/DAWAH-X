@@ -1744,6 +1744,53 @@ html[data-theme="light"] .keep-card small{color:#0c6b50}
 .video-share-btn:hover,.video-share-btn:focus-visible{border-color:var(--gold2);color:#fff;background:rgba(246,196,83,.1)}
 html[data-theme="light"] .video-share-btn{border-color:rgba(15,127,112,.26);color:#23383f}
 
+/* সিরিজের সূচি: খোঁজার ঘর, অক্ষরের বোতাম আর পৃষ্ঠা — ২১২টি সিরিজের ভেতরে
+   পথ খোঁজার সহজ উপায়। জাভাস্ক্রিপ্ট ছাড়া এই বোতামগুলো থাকে না, তালিকা থাকে। */
+.series-filter{display:grid;gap:10px;margin:14px 0 4px}
+.series-search{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.series-search-label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.series-search input{flex:1 1 240px;min-width:0;min-height:44px;padding:9px 13px;border-radius:12px;
+ border:1px solid rgba(173,193,215,.22);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:13.5px}
+.series-search input:focus-visible{border-color:var(--gold2);outline:none}
+.series-letters{display:flex;flex-wrap:wrap;gap:6px}
+.series-letter{min-height:36px;padding:5px 11px;border-radius:999px;border:1px solid rgba(173,193,215,.2);
+ background:none;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
+.series-letter:hover,.series-letter:focus-visible{border-color:rgba(246,196,83,.5);color:#fff}
+.series-letter.on{border-color:rgba(246,196,83,.65);background:rgba(246,196,83,.14);color:#ffe6ae}
+.series-filter-note{margin:10px 0 6px;font-size:12px;color:var(--muted)}
+.series-pager{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 0}
+.series-page-btn{min-height:42px;padding:8px 15px;border-radius:999px;border:1px solid rgba(173,193,215,.24);
+ background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.series-page-btn:hover:not(:disabled),.series-page-btn:focus-visible:not(:disabled){border-color:rgba(246,196,83,.55)}
+.series-page-btn:disabled{opacity:.45;cursor:default}
+.series-page-label{font-size:12.5px;color:var(--muted)}
+html[data-theme="light"] .series-search input{background:#fff;border-color:rgba(15,127,112,.25)}
+html[data-theme="light"] .series-letter.on{background:rgba(15,127,112,.12);border-color:rgba(15,127,112,.45);color:#0c5b48}
+html[data-theme="light"] .series-letter:hover,html[data-theme="light"] .series-letter:focus-visible{color:#12262d}
+html[data-theme="light"] .series-page-btn{background:#fff}
+@media print{.series-filter,.series-pager{display:none!important}}
+
+/* আয়াতের ছবির জানালা — ফোনে ছবিটি জায়গায় বসে, বোতাম দুটি নাগালে থাকে। */
+.ayah-image-dialog{border:1px solid rgba(173,193,215,.24);border-radius:20px;padding:16px;width:min(94vw,520px);
+ max-height:92vh;overflow:auto;background:#08191d;color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.ayah-image-dialog::backdrop{background:rgba(3,10,12,.72)}
+.ayah-image-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.ayah-image-head h2{margin:0;font-size:16px;color:#fff}
+.ayah-image-ref{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.ayah-image-canvas{display:block;width:100%;height:auto;border-radius:14px;background:#08191d}
+.ayah-image-note{margin:8px 0 0;min-height:1em;font-size:12px;color:var(--gold2)}
+.ayah-image-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ayah-image-save,.ayah-image-cancel{min-height:44px;padding:9px 16px;border-radius:999px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.ayah-image-save{border:1px solid rgba(246,196,83,.5);background:rgba(246,196,83,.16);color:#ffe6ae}
+.ayah-image-save:disabled{opacity:.45;cursor:default}
+.ayah-image-cancel{border:1px solid rgba(173,193,215,.24);background:none;color:var(--text)}
+.ayah-image-save:hover:not(:disabled),.ayah-image-save:focus-visible:not(:disabled){background:rgba(246,196,83,.26)}
+.ayah-image-cancel:hover,.ayah-image-cancel:focus-visible{border-color:rgba(173,193,215,.5)}
+.ayah-image-fine{margin:10px 0 0;font-size:11px;line-height:1.6;color:var(--muted)}
+html[data-theme="light"] .ayah-image-dialog{background:#fff;border-color:rgba(15,127,112,.24)}
+html[data-theme="light"] .ayah-image-head h2{color:#12262d}
+html[data-theme="light"] .ayah-image-save{background:rgba(15,127,112,.12);border-color:rgba(15,127,112,.4);color:#0c5b48}
+
 @media(prefers-reduced-motion:reduce){
  /* the design-system pass: entrances and hover lifts stop, the layout stays */
  /* this pass: the new doors, the loading shimmer and the floating TOC stay still */

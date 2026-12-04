@@ -20,6 +20,14 @@
   let page=1;
   let requestedId=new URLSearchParams(location.search).get('v')||'';
   if(!/^[\w-]{11}$/.test(requestedId))requestedId='';
+  /* তালিকার অবস্থা (বিষয়, চ্যানেল, খোঁজা, পৃষ্ঠা) ঠিকানার অংশ — বন্ধুকে লিংক
+     পাঠালে সে ঠিক একই তালিকা দেখে, আর পেছনের বোতামেও আগের অবস্থায় ফেরা যায়। */
+  const boot=new URLSearchParams(location.search);
+  const bootText=value=>String(value||'').slice(0,60);
+  let topicState=bootText(boot.get('t'));
+  let channelState=bootText(boot.get('ch'));
+  const bootQuery=bootText(boot.get('q'));
+  let userTouched=false; // লিংকের অবস্থা তখনই খাটে, যখন ব্যবহারকারী নিজে কিছু বদলাননি
 
   /* ===== বিষয় ও চ্যানেলের বোতাম (ফতোয়ার পাতার বিভাগ-বোতামের মতো) =====
      ভিডিওর তালিকায় (youtube-videos.json) কোনো বিভাগ নেই, তাই বিষয় ঠিক হয় শিরোনামের শব্দ মিলিয়ে।
@@ -71,8 +79,8 @@
     if(!list){const t=vtFold(video.title);list=vtRules.filter(rule=>rule.re.test(t)).map(rule=>rule.label);topicsOf.set(video,list);}
     return list;
   };
-  let topic='';   // '' = সব বিষয়
-  let channel=''; // '' = সব চ্যানেল (মান: channelTitle)
+  let topic=topicState;     // '' = সব বিষয়
+  let channel=channelState; // '' = সব চ্যানেল (মান: channelTitle)
   const channelName=title=>(VIDEO_CHANNELS.find(row=>row[0]===title)||[0,title])[1];
 
   /* বোতামের সারি: পাতায় #video-filters না থাকলে সার্চ-বক্সের ঠিক পরে তৈরি হয় */
@@ -148,9 +156,11 @@
     const b=event.target.closest('button.chip');if(!b)return;
     const kind=b.closest('[data-kind]')?.dataset.kind,value=b.dataset.value||'';
     requestedId='';
+    userTouched=true;
     if(kind==='topic')topic=value;else if(kind==='channel')channel=value;else return;
     b.parentElement.querySelectorAll('button.chip').forEach(other=>{const on=other===b;other.classList.toggle('on',on);other.setAttribute('aria-pressed',String(on));});
     page=1;
+    sync();
     if(videos.length)render(); // তালিকা লোডের আগে চাপলে বাছাইটি মনে থাকে, লোড হলে খাটে
   });
   drawFilters();
@@ -296,6 +306,18 @@
     return article;
   }
 
+  /* ঠিকানায় তালিকার অবস্থা লিখি — অথচ পাতা লাফায় না, নতুন ইতিহাস-এন্ট্রিও জমে না */
+  function sync(){
+    const p=new URLSearchParams(location.search),q=String(search?.value||'').trim().slice(0,60);
+    if(topic)p.set('t',topic);else p.delete('t');
+    if(channel)p.set('ch',channel);else p.delete('ch');
+    if(q)p.set('q',q);else p.delete('q');
+    if(page>1)p.set('p',String(page));else p.delete('p');
+    if(requestedId)p.set('v',requestedId);else p.delete('v');
+    const url=location.pathname+(p.toString()?'?'+p.toString():'')+location.hash;
+    try{history.replaceState(history.state,'',url)}catch(_){/* পুরোনো ব্রাউজারে ঠিকানা বদলাবে না, তালিকা ঠিক থাকবে */}
+  }
+
   function render(){
     /* শ্রেণিবিন্যাস শেষ হওয়ার আগেই বিষয় বাছলে অপেক্ষা দেখাই; সব ভিডিও একসাথে না গুনি। */
     if(topic&&!topicsPresent){status.textContent='বিষয় অনুযায়ী ভিডিও সাজানো হচ্ছে…';return}
@@ -321,9 +343,11 @@
     if(prev)prev.disabled=page<=1;
     if(next)next.disabled=page>=pages;
     if(pageGo)pageGo.disabled=pages<=1;
+    sync();
   }
 
   function goToPage(value,scroll=false){
+    userTouched=true;
     const target=Number.parseInt(value,10);
     if(!Number.isFinite(target)){if(pageInput)pageInput.value=String(page);return;}
     page=target; // render() clamps to the valid range
@@ -331,8 +355,13 @@
     if(scroll)document.getElementById('video-gallery')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
 
+  /* লিংক থেকে আসা খোঁজা ঘরে বসানো হয় — ব্যবহারকারীর নিজের লেখা কোনোদিন ঢেকে যায় না */
+  if(bootQuery&&search&&!search.value)search.value=bootQuery;
+  const bootPage=Math.max(1,Number.parseInt(boot.get('p'),10)||1);
+  if(bootPage>1)page=bootPage;
+
   let searchTimer;
-  search?.addEventListener('input',()=>{requestedId='';clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=1;render();},140);});
+  search?.addEventListener('input',()=>{requestedId='';userTouched=true;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=1;render();sync();},140);});
   prev?.addEventListener('click',()=>goToPage(page-1,true));
   next?.addEventListener('click',()=>goToPage(page+1,true));
   pageGo?.addEventListener('click',()=>goToPage(pageInput?.value,true));
@@ -422,7 +451,13 @@
       fresh.forEach(place);
       extras.forEach(place);
       videos=merged;
-      page=1;
+      /* লিংক থেকে আসা পৃষ্ঠা/বাছাই আগে খাটানো হয়; ব্যবহারকারী এর মধ্যে নিজে কিছু
+         বদলে ফেললে সেটিই প্রাধান্য পায়। */
+      if(!userTouched){
+        if(bootPage>1)page=bootPage;
+        const wanted=channelState&&merged.some(video=>video.channelTitle===channelState)?channelState:'';
+        if(wanted!==channel){channel=wanted;if(!wanted)channelState='';}
+      }
       drawFilters();
       render();
       prepareTopics();

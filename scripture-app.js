@@ -49,7 +49,9 @@
     book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M9 7h7M9 11h5"/></svg>',
     // The same drawing as the copy button but with a citation mark: «only the
     // reference», so the two presses cannot be confused by their icon alone.
-    ref: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>'
+    ref: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>',
+    // A picture frame with a small sun — «make an image of this ayah».
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 15.5 16 11l-6.5 6"/></svg>'
   };
 
   // One on-demand player: individual verses or one continuous full-surah recording.
@@ -484,6 +486,13 @@
         ' নং টীকা দেখুন" aria-label="' + n + ' নং টীকা">' + m + '</button>';
     });
   }
+  /* ছবিতে টীকা-নম্বর বা HTML চলে না — শুধু পরিষ্কার অনুবাদ, ব্র্যাকেট ছাড়া।
+     অনুবাদ না এলে ছবিতে সেই কথা সৎভাবে লেখা থাকে, ফাঁকা জায়গা নয়। */
+  function bnPlain(s, a) {
+    var t = bnText(s, a);
+    if (!t) return 'বাংলা অনুবাদ এখনো লোড হয়নি — অনুবাদ চালু করে আবার চেষ্টা করুন।';
+    return String(t).replace(/\[[০-৯]+\]/g, '').trim();
+  }
   function fnLegend(s, a) {
     return /\[[০-৯]+\]/.test(bnText(s, a))
       ? '<p class="fn-legend">সংখ্যাগুলো টীকার নম্বর — চাপলে ঐ টীকায় যাবে।</p>' : '';
@@ -733,6 +742,7 @@
         audioButton(s, a) +
         '<button type="button" class="act-btn" data-action="copy" data-s="' + s + '" data-a="' + a + '" aria-label="আয়াত কপি" title="কপি">' + ICON.copy + '</button>' +
         '<button type="button" class="act-btn" data-action="copy-ref" data-s="' + s + '" data-a="' + a + '" aria-label="শুধু সূত্র কপি" title="শুধু সূত্র (যেমন সূরা ২:২৫৫)">' + ICON.ref + '</button>' +
+        '<button type="button" class="act-btn" data-action="ayah-image" data-s="' + s + '" data-a="' + a + '" aria-label="আয়াতের ছবি তৈরি করুন" title="আয়াতের ছবি">' + ICON.image + '</button>' +
         '<button type="button" class="act-btn' + (saved ? ' saved' : '') + '" data-action="bookmark" data-s="' + s + '" data-a="' + a + '" aria-label="সংরক্ষণ" title="সংরক্ষণ">' + ICON.star + '</button>' +
         '<button type="button" class="act-btn" data-action="share" data-s="' + s + '" data-a="' + a + '" aria-label="লিংক কপি" title="লিংক কপি">' + ICON.link + '</button>' +
       '</div>';
@@ -963,6 +973,122 @@
       '<div class="modal-tafsir"></div>' +
       '<p class="source-note">' + (state.tafsirSource === 'ibn-kathir' ? IBN_KATHIR_LINE : SOURCE_LINE) + '</p>';
     fillTafsirModal(s, a);
+  }
+  /* ===== আয়াতের ছবি (৯০০×৯০০) — সব কিছু এই ব্রাউজারেই আঁকা হয় =====
+     কোনো সার্ভার বা বাইরের ছবি লাগে না; আরবি আয়াত, বাংলা অনুবাদ ও সূত্র
+     একসাথে এক ছবিতে। ফন্ট না এলে ডিফল্ট ফন্টেই ছবি তৈরি হয়, কিছু আটকে যায় না। */
+  var ayahImage = { s: 0, a: 0, blob: null, seq: 0, drawing: false };
+  function ayahImageCanvas() {
+    var canvas = document.getElementById('ayahImageCanvas');
+    return canvas && canvas.getContext ? canvas : null;
+  }
+  function wrapText(ctx, text, maxWidth) {
+    var words = String(text || '').split(/\s+/), lines = [], line = '';
+    for (var i = 0; i < words.length; i++) {
+      var next = line ? line + ' ' + words[i] : words[i];
+      if (line && ctx.measureText(next).width > maxWidth) { lines.push(line); line = words[i]; }
+      else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  function drawAyahImage() {
+    var canvas = ayahImageCanvas();
+    if (!canvas) return;
+    var s = ayahImage.s, a = ayahImage.a, seq = ++ayahImage.seq;
+    canvas.width = 900; canvas.height = 900;
+    var ctx = canvas.getContext('2d');
+    var finish = function () {
+      if (seq !== ayahImage.seq) return;
+      ctx.fillStyle = '#08191d'; ctx.fillRect(0, 0, 900, 900);
+      ctx.strokeStyle = 'rgba(213,169,65,.75)'; ctx.lineWidth = 3; ctx.strokeRect(46, 46, 808, 808);
+      ctx.fillStyle = '#ffd56a'; ctx.font = '700 26px "Hind Siliguri", sans-serif';
+      ctx.textAlign = 'left'; ctx.fillText('DAWAH X', 96, 130);
+      ctx.fillStyle = '#9af0d5'; ctx.font = '500 22px "Hind Siliguri", sans-serif';
+      ctx.textAlign = 'right'; ctx.fillText('সূরা ' + bnSuraName(s) + ' · আয়াত ' + bn(a), 804, 130);
+
+      /* আরবি আয়াত — ডান থেকে বাঁয়ে, লাইন ভেঙে, বড় অক্ষরে */
+      var arabic = String(verse(s, a) || '');
+      ctx.textAlign = 'right'; ctx.fillStyle = '#f7f4ea';
+      var size = 44, lines = [];
+      while (size >= 26) {
+        ctx.font = size + 'px "Noto Naskh Arabic", "Amiri", serif';
+        lines = wrapText(ctx, arabic, 700);
+        if (lines.length * size * 1.85 <= 330) break;
+        size -= 2;
+      }
+      var y = 240;
+      for (var i = 0; i < lines.length; i++) { ctx.fillText(lines[i], 780, y); y += size * 1.85; }
+
+      ctx.strokeStyle = 'rgba(189,155,80,.7)'; ctx.beginPath();
+      ctx.moveTo(96, Math.max(y + 10, 430)); ctx.lineTo(804, Math.max(y + 10, 430)); ctx.stroke();
+
+      /* বাংলা অনুবাদ */
+      var bengali = String(bnPlain(s, a) || '');
+      ctx.textAlign = 'left'; ctx.fillStyle = '#e8edf0';
+      var bsize = 30, blines = [];
+      while (bsize >= 20) {
+        ctx.font = '500 ' + bsize + 'px "Hind Siliguri", sans-serif';
+        blines = wrapText(ctx, bengali, 700);
+        if (blines.length * bsize * 1.7 <= 300) break;
+        bsize -= 2;
+      }
+      var by = Math.max(y + 42, 470);
+      for (var j = 0; j < blines.length && by < 800; j++) { ctx.fillText(blines[j], 96, by); by += bsize * 1.7; }
+
+      ctx.fillStyle = '#c9d6da'; ctx.font = '400 20px "Hind Siliguri", sans-serif';
+      ctx.fillText('অনুবাদ: ড. আবূ বকর মুহাম্মদ যাকারিয়া · QuranEnc.com', 96, 836);
+      canvas.toBlob(function (blob) {
+        if (seq !== ayahImage.seq) return;
+        ayahImage.blob = blob; ayahImage.drawing = false;
+        var note = document.getElementById('ayahImageNote');
+        if (note) note.textContent = blob ? '' : 'ছবি তৈরি করা যায়নি — ব্রাউজারটি ছবি বানানো সমর্থন করে না।';
+        var download = document.getElementById('ayahImageDownload');
+        if (download) download.disabled = !blob;
+      }, 'image/png');
+    };
+    ayahImage.blob = null; ayahImage.drawing = true;
+    var note = document.getElementById('ayahImageNote');
+    if (note) note.textContent = 'ছবি তৈরি হচ্ছে…';
+    var download = document.getElementById('ayahImageDownload');
+    if (download) download.disabled = true;
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(finish); setTimeout(function () { if (ayahImage.drawing) finish(); }, 600);
+    } else finish();
+  }
+  function openAyahImage(s, a) {
+    var dialog = document.getElementById('ayahImageDialog');
+    if (!dialog) return;
+    ayahImage.s = s; ayahImage.a = a;
+    var ref = document.getElementById('ayahImageRef');
+    if (ref) ref.textContent = label(s, a);
+    if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
+    else dialog.hidden = false;
+    drawAyahImage();
+  }
+  function closeAyahImage() {
+    var dialog = document.getElementById('ayahImageDialog');
+    if (!dialog) return;
+    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+    else dialog.hidden = true;
+    ayahImage.seq++; /* আঁকা শেষ হওয়ার আগেই বন্ধ হলে সেই পুরোনো ছবি আর বসে না */
+  }
+  function downloadAyahImage() {
+    if (!ayahImage.blob) return;
+    var name = 'dawahx-ayah-' + ayahImage.s + '-' + ayahImage.a + '.png';
+    var url = URL.createObjectURL(ayahImage.blob);
+    var link = document.createElement('a');
+    link.href = url; link.download = name;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('ছবিটি ডাউনলোড হচ্ছে');
+    /* ছবির শরিং শেয়ার-শিটে গেলে আগে বন্ধ করা হয়, নইলে ছবিটা আটকে যেতে পারে */
+    if (navigator.share && navigator.canShare) {
+      var file = new File([ayahImage.blob], name, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], text: label(ayahImage.s, ayahImage.a) }).catch(function () {});
+      }
+    }
   }
   function closeTafsirModal() {
     var m = document.getElementById('tafsirModal');
@@ -2101,6 +2227,9 @@
         if (bar) bar.hidden = true;
         break;
       }
+      case 'ayah-image': openAyahImage(s, a); break;
+      case 'close-ayah-image': closeAyahImage(); break;
+      case 'ayah-image-download': downloadAyahImage(); break;
       case 'copy-ref':
         // The bare citation — «সূরা আল-বাকারা ২:২৫৫» — for a caption, a slide or a
         // message where the whole ayah would be too long. Same source, no extra.
@@ -2221,6 +2350,13 @@
       go('/s/' + clamp(parseInt(e.target.value, 10), 1, 114));
     }
   });
+  /* ছবির জানালায় বাইরে চাপলে বন্ধ হয় — ফোনে বন্ধের বোতাম খুঁজতে হয় না */
+  (function () {
+    var dialog = document.getElementById('ayahImageDialog');
+    if (!dialog) return;
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) closeAyahImage(); });
+    dialog.addEventListener('close', function () { ayahImage.seq++; });
+  })();
   document.addEventListener('keydown', function (e) {
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
     if (e.key === 'Escape') {
