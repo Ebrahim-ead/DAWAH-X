@@ -11,9 +11,11 @@
   function normalize(value){return String(value||'').toLowerCase().replace(/[০-৯]/g,function(d){return String('০১২৩৪৫৬৭৮৯'.indexOf(d));}).replace(/\s+/g,' ').trim();}
   function bookURL(item,n){return 'islamic-book-read.html?book='+encodeURIComponent(item.id)+(n?'&page='+n:'');}
   function groupURL(group){return 'islamic-book-collection.html?collection='+encodeURIComponent(group.id);}
-  function whereURL(entry){return entry.item.link||('https://drive.google.com/file/d/'+entry.item.drive+'/view');}
-  function downloadURL(entry){var item=entry.item;return item.download||(item.drive?'https://drive.google.com/uc?export=download&id='+item.drive:(item.pdf||whereURL(entry)));}
-  function mainURL(entry){return entry.group.reader==='pdf'?entry.item.pdf:('https://drive.google.com/file/d/'+entry.item.drive+'/preview');}
+  // উৎস পাতা: Drive-এ থাকলে Drive, ব্লগ-লিংক হলে সেটি, নইলে তাওহীদ লাইব্রেরীর ফ্লিপবুক পাতা
+  function whereURL(entry){var item=entry.item;if(item.link)return item.link;if(item.drive)return 'https://drive.google.com/file/d/'+item.drive+'/view';return item.page||item.pdf;}
+  function downloadURL(entry){var item=entry.item;return item.download||(item.drive?'https://drive.google.com/uc?export=download&id='+item.drive:(item.pdf||item.link||whereURL(entry)));}
+  // মূল ফাইল: নথির নিজের PDF, নইলে Drive প্রিভিউ; Drive আইডি না থাকলে (ব্লগ-লিংক সারি) উৎসের পাতা
+  function mainURL(entry){var item=entry.item;if(entry.group.reader==='pdf')return item.pdf;if(item.drive)return 'https://drive.google.com/file/d/'+item.drive+'/preview';return item.link||entry.group.source;}
   function imprint(entry){return entry.item.imprint||(entry.item.writer&&entry.item.writer!==entry.group.name?entry.item.writer:'');}
   function subtitle(entry){var bits=[entry.item.writer,entry.item.imprint].filter(Boolean);return bits.length?bits.join(' · '):entry.group.name;}
   function saved(){try{var data=JSON.parse(localStorage.getItem(storageKey)||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?data:{};}catch(_){return {};}}
@@ -53,7 +55,7 @@
     var group=byGroup.get(params.get('collection'));
     if(!group){$('collection-content').hidden=true;$('collection-error').hidden=false;return;}
     document.title=group.name+' — DAWAH X';$('collection-crumb').textContent=group.name;$('collection-kind').textContent=group.kind+' · বইয়ের সংগ্রহ';$('collection-title').textContent=group.name;
-    $('collection-description').textContent=group.reader==='pdf'?'উৎসে পাওয়া খণ্ডগুলো থেকে একটি বেছে নিন। প্রতিটি খণ্ড সাইটের নিজের পাঠকে খুলবে।':'প্রতিটি বইয়ের পাশে ডাউনলোড ও অনলাইনে পড়ার ব্যবস্থা আছে। বই খুললে Google Drive-এর প্রিভিউ দেখা যাবে।';
+    $('collection-description').textContent=group.reader==='pdf'?'উৎসে পাওয়া খণ্ডগুলো থেকে একটি বেছে নিন। প্রতিটি খণ্ড সাইটের নিজের পাঠকে খুলবে।':'প্রতিটি বইয়ের পাশে ডাউনলোড বা উৎসের পাতার লিংক আছে। বই খুললে Google Drive-এর প্রিভিউ দেখা যাবে; ড্রাইভে ফাইল না থাকলে উৎসের নিজের পাতা খুলবে।';
     $('collection-count').textContent=group.items.length+'টি বই / খণ্ড';$('collection-reader-mode').textContent=group.reader==='pdf'?'অনলাইন PDF পাঠক':'Google Drive প্রিভিউ';
     var list=$('volume-list'),s=saved();group.items.forEach(function(item,i){
       var entry={item:item,group:group,index:i};
@@ -61,7 +63,11 @@
       var detail=subtitle(entry),note=group.reader==='pdf'?(progress?'পৃষ্ঠা '+progress+' থেকে পড়া চালিয়ে যান':'অনলাইন PDF · খণ্ড খুলুন'):(detail||'Google Drive · অনলাইনে পড়ুন');
       copy.append(name,element('small','',note));a.append(icon,copy,element('span','volume-arrow','→'));a.dataset.search=normalize(item.name+' '+(item.writer||'')+' '+(item.imprint||''));
       row.appendChild(a);
-      var grab=aLink('ডাউনলোড','','books-volume-download');grab.href=downloadURL(entry);grab.setAttribute('download','');grab.target='_blank';grab.rel='noopener noreferrer';grab.title=item.name+' ডাউনলোড';row.appendChild(grab);
+      // Drive আইডি নেই = ব্লগ-পৃষ্ঠার লিংক; তখন ডাউনলোডের দাবি নয়, «উৎসের পাতা» খোলে
+      var grab=aLink(item.drive||item.pdf?'ডাউনলোড':'উৎসের পাতা','','books-volume-download');grab.href=downloadURL(entry);
+      if(item.drive||item.pdf){grab.setAttribute('download','');grab.title=item.name+' ডাউনলোড';}
+      else{grab.classList.add('books-volume-link');grab.title=item.name+' — উৎসের পাতায় পড়ুন';}
+      grab.target='_blank';grab.rel='noopener noreferrer';row.appendChild(grab);
       list.appendChild(row);
     });
     function filterVolumes(){var q=normalize($('volume-search').value),n=0;list.querySelectorAll('.books-volume-row').forEach(function(row){row.hidden=!!q&&row.dataset.search.indexOf(q)===-1;if(!row.hidden)n++;});$('volume-count').textContent=n+'টি বই / খণ্ড';$('volume-empty').hidden=n>0;}
