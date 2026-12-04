@@ -41,6 +41,12 @@ assert(/tawk-chat\.css/.test(read('sw.js')), 'and its stylesheet');
 assert(/\.dxc-trigger\{position:fixed;right:22px;bottom:22px/.test(css), 'the chat button is on the right');
 assert(/\.dxa-trigger\{position:fixed;left:22px;bottom:22px/.test(read('assistant.css')), 'and the assistant keeps the left');
 assert(/@media\(max-width:480px\)/.test(css), 'the phone gets its own size, not the desktop one squeezed in');
+// The one control that already lived in that corner («উপরে যান») moves up above it,
+// on the phone too, or the chat button would cover it.
+assert(/\.back-to-top\{position:fixed;[^}]*bottom:calc\(max\(20px,env\(safe-area-inset-bottom\)\) \+ 68px\)/.test(read('style.css')),
+  '«উপরে যান» sits above the chat button, not under it');
+assert(/@media\(max-width:560px\)\{\.back-to-top\{[^}]*bottom:calc\(max\(16px,env\(safe-area-inset-bottom\)\) \+ 62px\)/.test(read('style.css')),
+  'and stays above it on a phone');
 
 (async () => {
   const { JSDOM } = (() => { try { return require('jsdom'); } catch (_) { return {}; } })();
