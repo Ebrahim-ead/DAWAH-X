@@ -2,17 +2,29 @@
 // server-side secret only. Never log requests, responses, provider error
 // bodies, or credentials.
 export const GEMINI_MODEL = 'gemini-2.5-flash-lite';
-// Quotas are per model and per day. A long day can exhaust the newest model
-// while a neighbouring one still answers, so the chain moves down the list
-// before the worker gives the question to Workers AI.
-const DEFAULT_CHAIN = [GEMINI_MODEL, 'gemini-2.0-flash-lite'];
+// Quotas are per model and per day. A long day can exhaust one model while a
+// neighbouring one still answers, so the chain walks new to old before the
+// worker hands the question to OpenRouter and finally Workers AI.
+//
+// Only free-tier text models are named here. Google shut down gemini-2.5-flash
+// and gemini-2.5-pro on 2026-12-01, and 3.x-only projects cannot use 2.5, so the
+// newest path is tried first and the older, still-served models stay behind it
+// as spares (a 400/404 for a model this key cannot use simply moves on).
+const DEFAULT_CHAIN = [
+  'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite',
+];
+// A fast, small model answers the chat-versus-sources classifier. Keeping this
+// on Gemini would make an outage there turn a factual question into small talk,
+// so it stays on Workers AI; this list is only a reminder of what is cheap.
+export const GEMINI_CHAIN_LIMIT = 4;
 // Only these model names may ever be requested; a variable cannot point the
 // secret at an arbitrary URL path.
 const ALLOWED = /^gemini-[a-z0-9.-]{3,60}$/;
 export function geminiModels(env) {
   const listed = typeof env?.GEMINI_MODEL === 'string' ? env.GEMINI_MODEL.split(',') : [GEMINI_MODEL];
   const chain = [...listed, ...DEFAULT_CHAIN].map(x => String(x).trim().toLowerCase()).filter(x => ALLOWED.test(x));
-  return [...new Set(chain)].slice(0, 4);
+  return [...new Set(chain)].slice(0, GEMINI_CHAIN_LIMIT);
 }
 const endpoint = model => 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
 const unavailable = reason => Object.assign(new Error('Gemini unavailable'), { geminiUnavailable: true, ...(reason ? { reason } : {}) });
