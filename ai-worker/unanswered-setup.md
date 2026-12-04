@@ -18,3 +18,40 @@ The production Wrangler configuration specifies a dedicated Cloudflare KV namesp
 3. Build and deploy the Worker and site together after reviewing the branch and privacy notice. Verify the correct Worker is bound in the Cloudflare dashboard. A successful code build alone does not establish that KV is configured or that records are being stored.
 4. Review records in the Cloudflare KV dashboard, or with an already-authorized Wrangler session: `npx wrangler kv key list --binding UNANSWERED_QUESTIONS --remote --prefix unanswered/`, then `npx wrangler kv key get --binding UNANSWERED_QUESTIONS --remote --text '<key from the list>'`. Run from the directory containing the appropriate configured `wrangler.toml`. Treat output as sensitive: don't paste it into public issues, CI logs or chats. Delete a selected key with Wrangler's `kv key delete` or the dashboard.
 5. Test with a deliberately public synthetic question only after the owner authorizes a production check. Confirm a successful qualifying answer does not create a record, a previously saved opt-out prevents a write, a qualifying no-answer creates one with a 30-day expiry, and source/model outages do not create one. Clean up that synthetic record afterwards.
+
+## «টিমকে সরাসরি জিজ্ঞাসা» — the live path
+
+The KV namespace above also carries the live path (`ai-worker/live-ask.mjs`). Two
+kinds of key live beside the thirty-day `unanswered/` records:
+
+| key | what it holds | lifetime |
+|---|---|---|
+| `presence/owner` | one instant: when the console's switch stops counting as online | 90 s after the last heartbeat |
+| `live/<day>.<uuid>` | one visitor's question, then that question and the team's answer | 15 minutes |
+
+What it costs and what it needs:
+
+* No new binding and no new database. It reuses `UNANSWERED_QUESTIONS` and the
+  existing `ADMIN_PASSWORD`.
+* One new rate-limit binding, `LIVE_LIMITER` (twenty a minute per location): a
+  visitor's chat asks every ten seconds for two minutes, which is twelve reads —
+  a poll must not be charged as twelve questions.
+* The owner's console writes nothing to browser storage; the switch is on only for
+  as long as the tab is open and the toggle is on.
+
+What it deliberately does not do:
+
+* It never presents the owner's words as an AI answer. The chat labels them
+  «টিমের লেখা উত্তর · যাচাইকৃত উৎস নয়», and no route can change that label.
+* It never opens a question while the switch is off: the Worker checks presence
+  again on `ask`, so a page left open overnight cannot leave a question in a queue
+  nobody is watching.
+* It stores no IP, no history and no page address; the question is masked with the
+  same rules as the thirty-day queue (address, link, phone number).
+* Nothing is written unless the visitor presses the button, and the record is gone
+  after fifteen minutes whether or not it was answered.
+
+Deploying: the route list now names `questions/live`, and the console's health
+panel treats it as the newest route — a deploy that predates it says so instead of
+showing an empty queue.
+
