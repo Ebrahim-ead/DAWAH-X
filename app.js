@@ -1989,10 +1989,10 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
   document.body.appendChild(script);
 }
 
-/* «কথা বলুন» — tawk.to লাইভ চ্যাট। এআই সহকারীর মতোই এখান থেকেই লোড হয়, তাই
-   ২৩৯টি পাতায় আলাদা করে কিছু বসাতে হয় না। ফাইলটিই ঠিক করে কখন tawk.to-র
-   স্ক্রিপ্ট নামবে: বাটনে চাপ না পড়া পর্যন্ত নয়, যাতে প্রথম পাতা ধীর না হয়।
-   চ্যাট অ্যাডমিন প্যানেলে যায় না — ওই পাতা এই app.js লোড করে না। */
+/* tawk.to লাইভ চ্যাট — tawk.to-র নিজের ভাসমান বাটন। এআই সহকারীর মতোই এখান
+   থেকেই লোড হয়, তাই ২৩৯টি পাতায় আলাদা করে কিছু বসাতে হয় না। স্ক্রিপ্ট async,
+   তাই পাতা তার জন্য অপেক্ষা করে না। চ্যাট অ্যাডমিন প্যানেলে যায় না — ওই পাতা
+   এই app.js লোড করে না। */
 {
   const here=(document.currentScript&&document.currentScript.src)||
     (document.querySelector('script[src$="app.js"]')||{}).src||
@@ -2000,16 +2000,15 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
   const script=document.createElement('script');
   script.src=new URL('tawk-chat.js',here).href;
   script.defer=true;
-  /* বাটনটি না এলেও সাইট আগের মতোই চলে; কেবল নিচে জানানো হয়, নীরবে হারায় না। */
+  /* চ্যাট না এলেও সাইট আগের মতোই চলে; কেবল নিচে জানানো হয়, নীরবে হারায় না। */
   script.onerror=()=>{
-    if(document.querySelector('.dxc-trigger'))return;
     let note=document.getElementById('chat-unavailable');
     if(!note){
       note=document.createElement('p');
       note.id='chat-unavailable';
       note.className='assistant-unavailable';
       note.setAttribute('role','status');
-      note.textContent='চ্যাট বাটনটি এই মুহূর্তে খুলছে না — পাতা আগের মতোই কাজ করছে। পরে আবার চেষ্টা করুন।';
+      note.textContent='চ্যাট এই মুহূর্তে খুলছে না — পাতা আগের মতোই কাজ করছে। পরে আবার চেষ্টা করুন।';
       (document.querySelector('footer')||document.body).prepend(note);
     }
   };

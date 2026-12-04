@@ -169,14 +169,14 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}
 ::view-transition-new(root){animation:routeEnter .3s cubic-bezier(.2,.75,.25,1) both}
 @keyframes routeLeave{to{opacity:.94}}
 @keyframes routeEnter{from{opacity:.7;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-.back-to-top{position:fixed;z-index:40;right:max(18px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + 68px);width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(246,196,83,.48);border-radius:50%;color:#fff2c5;background:linear-gradient(145deg,rgba(22,35,41,.94),rgba(6,14,20,.92));box-shadow:0 10px 28px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px) scale(.9);transition:opacity .24s ease,visibility .24s ease,transform .28s cubic-bezier(.2,.75,.25,1),border-color .2s ease,box-shadow .2s ease;cursor:pointer}
+.back-to-top{position:fixed;z-index:40;right:max(18px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(246,196,83,.48);border-radius:50%;color:#fff2c5;background:linear-gradient(145deg,rgba(22,35,41,.94),rgba(6,14,20,.92));box-shadow:0 10px 28px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px) scale(.9);transition:opacity .24s ease,visibility .24s ease,transform .28s cubic-bezier(.2,.75,.25,1),border-color .2s ease,box-shadow .2s ease;cursor:pointer}
 .back-to-top.is-visible{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
 .back-to-top:hover{transform:translateY(-4px) scale(1.05);border-color:var(--gold2);box-shadow:0 14px 32px rgba(0,0,0,.38),0 0 18px rgba(246,196,83,.18)}
 .back-to-top:active{transform:translateY(-1px) scale(.96)}
 .back-to-top svg{width:20px;height:20px;transition:transform .24s ease}
 .back-to-top:hover svg{transform:translateY(-2px)}
 .back-to-top:focus-visible{outline:2px solid var(--gold2);outline-offset:4px}
-@media(max-width:560px){.back-to-top{right:max(14px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);width:44px;height:44px}}
+@media(max-width:560px){.back-to-top{right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}::view-transition-old(root),::view-transition-new(root){animation:none!important}}
 .skip-link{position:fixed;z-index:200;top:9px;left:12px;padding:10px 14px;border-radius:10px;background:var(--gold2);color:#111!important;font-weight:800;text-decoration:none;transform:translateY(-160%);transition:transform .2s ease}.skip-link:focus{transform:translateY(0)}
 a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold2)!important;outline-offset:3px!important}
@@ -519,11 +519,8 @@ a,button,input,select,textarea,.chip,.qcard{touch-action:manipulation;-webkit-ta
 .ask-copy:hover{border-color:var(--gold2)}
 #subm a{color:var(--gold);text-decoration:underline}
 .qmore:disabled{opacity:.65;cursor:progress}
-/* The chat button (bottom-right, tawk-chat.css) owns that corner; «উপরে যান»
-   sits directly above it, so the two never overlap and neither hides the
-   footer's last line — the padding below reserves both. */
 /* Keep the fixed back-to-top button from covering the last footer line on small screens */
-@media (max-width:700px){footer .copy{padding-right:58px;min-height:44px;padding-bottom:64px}}
+@media (max-width:700px){footer .copy{padding-right:58px;min-height:44px}}
 /* Easier to tap on phones: small source links */
 .guidance-source{margin-top:5px;padding:8px 0}
 .video-footnote a{display:inline-block;padding:6px 2px}
