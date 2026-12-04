@@ -1,0 +1,324 @@
+{
+  "60077": {
+    "authorId": 60077,
+    "slug": "mohammad-manzure-elahi",
+    "file": "books-source/islamhouse/mohammad-manzure-elahi.tsv",
+    "apiTotal": 59,
+    "pagesRead": 3,
+    "fetched": 46,
+    "booksFound": 46,
+    "withPdf": 46,
+    "withoutPdf": 0,
+    "roleFilter": "all",
+    "roleCounts": {
+      "reviewer": 24,
+      "author": 17,
+      "translator": 5
+    },
+    "duplicateFiles": 0,
+    "repeatedTitles": [],
+    "totalOnDisk": 46,
+    "htmlIds": 64,
+    "htmlIdsInApi": 46,
+    "htmlOnly": [
+      2806328,
+      2837322,
+      828186,
+      410093,
+      340528,
+      344608,
+      172432,
+      2829719,
+      2653,
+      2792340,
+      2847119,
+      2846724,
+      2846474,
+      2846159,
+      2845267,
+      385551,
+      344626,
+      309744
+    ],
+    "skipped": [],
+    "htmlPages": [
+      {
+        "page": 1,
+        "ids": 13,
+        "onPage": 13
+      },
+      {
+        "page": 2,
+        "ids": 14,
+        "onPage": 14
+      },
+      {
+        "page": 3,
+        "ids": 19,
+        "onPage": 19
+      },
+      {
+        "page": 4,
+        "ids": 20,
+        "onPage": 2
+      },
+      {
+        "page": 5,
+        "ids": 20,
+        "onPage": 2
+      }
+    ],
+    "pageReport": [
+      {
+        "feed": "books",
+        "size": 25,
+        "page": 1,
+        "items": 18,
+        "total": 59,
+        "pages": 3
+      },
+      {
+        "feed": "books",
+        "size": 25,
+        "page": 2,
+        "items": 22
+      },
+      {
+        "feed": "books",
+        "size": 25,
+        "page": 3,
+        "items": 7
+      },
+      {
+        "feed": "books",
+        "size": 20,
+        "page": 1,
+        "items": 15,
+        "total": 59,
+        "pages": 3
+      },
+      {
+        "feed": "books",
+        "size": 20,
+        "page": 2,
+        "items": 15
+      },
+      {
+        "feed": "books",
+        "size": 20,
+        "page": 3,
+        "items": 16
+      },
+      {
+        "feed": "books",
+        "size": 10,
+        "page": 1,
+        "items": 8,
+        "total": 59,
+        "pages": 6
+      },
+      {
+        "feed": "books",
+        "size": 10,
+        "page": 2,
+        "items": 8
+      },
+      {
+        "feed": "books",
+        "size": 10,
+        "page": 3,
+        "items": 7
+      },
+      {
+        "feed": "books",
+        "size": 10,
+        "page": 4,
+        "items": 8
+      },
+      {
+        "feed": "books",
+        "size": 10,
+        "page": 5,
+        "items": 10
+      },
+      {
+        "feed": "books",
+        "size": 10,
+        "page": 6,
+        "items": 7
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 1,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 2,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 3,
+        "items": 8
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 4,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 5,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 6,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 7,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 8,
+        "items": 10
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 9,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 10,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 11,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 12,
+        "items": 8
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 13,
+        "items": 10
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 14,
+        "items": 7
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 15,
+        "items": 8
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 16,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 17,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 18,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 19,
+        "items": 10
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 20,
+        "items": 10
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 21,
+        "items": 8
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 22,
+        "items": 10
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 23,
+        "items": 9
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 24,
+        "items": 7
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 25,
+        "items": 7
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 26,
+        "items": 7
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 27,
+        "items": 10
+      },
+      {
+        "feed": "showall",
+        "size": 10,
+        "page": 28,
+        "items": 1
+      }
+    ],
+    "previousApiTotal": 59,
+    "totalChanged": "",
+    "claimMismatch": "59 → 46",
+    "updated": "2026-12-04T09:35:15.340Z"
+  }
+}

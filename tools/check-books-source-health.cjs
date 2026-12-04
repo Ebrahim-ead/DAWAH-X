@@ -5,8 +5,14 @@
 const fs=require('node:fs'),path=require('node:path');
 const source=require('./islamic-books-source.json');
 const origin='https://book.tauhiderdak.com';
+// দুই PDF-উৎস: তাওহীদ লাইব্রেরী ও ইসলামহাউস — দুটোই বাইট-রেঞ্জ + CORS দেয়, তাই একই পরীক্ষা
+const PDF_HOSTS={
+ 'https://book.tauhiderdak.com':target=>target.pathname.startsWith('/wp-content/uploads/')&&target.pathname.endsWith('.pdf'),
+ 'https://d1.islamhouse.com':target=>target.pathname.startsWith('/data/')&&/\.pdf$/i.test(target.pathname),
+};
 async function checkOne(url,request=fetch){
- const target=new URL(url);if(target.origin!==origin||!target.pathname.startsWith('/wp-content/uploads/')||!target.pathname.endsWith('.pdf'))throw Error('unexpected source URL');
+ const target=new URL(url);const allowed=PDF_HOSTS[target.origin];
+ if(!allowed||!allowed(target))throw Error('unexpected source URL');
  const response=await request(target.href,{headers:{Range:'bytes=0-4',Origin:'https://ebrahim-ead.github.io'},redirect:'manual',signal:AbortSignal.timeout(20000)});
  if(response.status!==206){await response.body?.cancel();throw Error('expected byte-range HTTP 206, got '+response.status);}
  if(!/^bytes 0-4\/\d+$/.test(response.headers.get('content-range')||'')){await response.body?.cancel();throw Error('invalid content range');}
@@ -27,13 +33,24 @@ async function checkDrive(id,request=fetch){
 }
 function inventory(){
  const tauhid=source.categories.flatMap(x=>x.items.map(item=>({name:item.name,url:item.pdf,kind:'pdf'})));
+ // islamhouse: উৎসের TSV থেকে সরাসরি PDF (কিছু কপি করা হয় না)
+ const ihDir=path.join(__dirname,'..','books-source/islamhouse');
+ const islamhouse=[];
+ const ihFiles=[];
+ if(fs.existsSync(ihDir))for(const file of fs.readdirSync(ihDir).filter(f=>f.endsWith('.tsv')))ihFiles.push(path.join(ihDir,file));
+ const ihCatDir=path.join(ihDir,'catalog');
+ if(fs.existsSync(ihCatDir))for(const file of fs.readdirSync(ihCatDir).filter(f=>f.endsWith('.tsv')))ihFiles.push(path.join(ihCatDir,file));
+ for(const filePath of ihFiles){
+  const rows=fs.readFileSync(filePath,'utf8').split('\n').filter(l=>l.trim());
+  rows.forEach((row,i)=>{const cells=row.split('\t');const pdf=(cells[4]||'').trim();if(/^https:\/\/d1\.islamhouse\.com\/data\/.+\.pdf$/i.test(pdf))islamhouse.push({name:path.basename(filePath)+' #'+(i+1)+' '+cells[1],url:pdf,kind:'pdf'});});
+ }
  const dir=path.join(__dirname,'..','books-source/islamicboisomahar');
  const drive=[];
  if(fs.existsSync(dir))for(const file of fs.readdirSync(dir).filter(f=>f.endsWith('.tsv'))){
   const rows=fs.readFileSync(path.join(dir,file),'utf8').split('\n').filter(l=>l.trim());
   rows.forEach((row,i)=>{const cells=row.split('\t');const target=(cells[3]||'').trim();if(DRIVE_ID.test(target))drive.push({name:file+' #'+(i+1)+' '+cells[1],url:'https://drive.google.com/file/d/'+target+'/view',kind:'drive',id:target});});
  }
- return tauhid.concat(drive);
+ return tauhid.concat(islamhouse,drive);
 }
 async function main(){
  const all=inventory();

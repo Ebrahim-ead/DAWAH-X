@@ -10,9 +10,9 @@ function setup(file,query='',options={}){
  return {dom,w,requested,$:s=>w.document.querySelector(s)};
 }
 (async()=>{
- let {dom,w,$}=setup('islamic-books.html');assert.equal(w.document.querySelectorAll('.books-card').length,25);assert.match($('#books-count').textContent,/102|865/);assert.match(w.document.querySelector('.books-hero-stats').textContent,/৮৬৫/);
+ let {dom,w,$}=setup('islamic-books.html');assert.equal(w.document.querySelectorAll('.books-card').length,33);assert.match($('#books-count').textContent,/102|1150/);assert.match(w.document.querySelector('.books-hero-stats').textContent,/১১৫০/);
  $('#books-search').value='উসমানী';$('#books-search').dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(w.document.querySelectorAll('.books-card:not([hidden])').length,2,'তাফসীরে উসমানী সংগ্রহ আর যেখানে লেখক উসমানী');assert.match($('#books-count').textContent,/7টি/);assert.equal(w.document.querySelector('.books-card[data-group="usmani"] .books-match-list').hidden,true,'সংগ্রহের নামেই মিল — ভেতরের সব বই দেখানো হয়, আলাদা মিল-তালিকা নয়');assert.match(w.document.querySelector('.books-card[data-group="ibquran"] .books-match-list').textContent,/তাফসীরে তাওযীহুল কুরআন ১ম খণ্ড/,'অন্য সংগ্রহে কোন বই মিলেছে সেটি দেখানো হয়');
- $('#books-search').value='';$('#books-search').dispatchEvent(new w.Event('input'));w.document.querySelector('[data-filter="হাদিস"]').click();assert.equal(w.document.querySelectorAll('.books-card:not([hidden])').length,4,'হাদিস: মুসনাদে আহমদ, হাদিস গ্রন্থসমূহ, মুযাফফর, আলবানী');assert.match($('#books-count').textContent,/229টি/,'বাছাই + লেখক/প্রকাশনীর মিল: ২২৯টি বই');
+ $('#books-search').value='';$('#books-search').dispatchEvent(new w.Event('input'));w.document.querySelector('[data-filter="হাদিস"]').click();assert.equal(w.document.querySelectorAll('.books-card:not([hidden])').length,5,'হাদিস: মুসনাদে আহমদ, হাদিস গ্রন্থসমূহ, মুযাফফর, আলবানী (+ ইসলামহাউসের আলবানী-সংগ্রহ)');assert.match($('#books-count').textContent,/230টি/,'বাছাই + লেখক/প্রকাশনীর মিল');
  $('#books-search').value='মুয়াত্তা';$('#books-search').dispatchEvent(new w.Event('input',{bubbles:true}));assert(w.document.querySelector('.books-card[data-group="ibhadith"] .books-match-list:not([hidden])'),'উৎসের বানানেই মিল খোঁজা হয়');dom.window.close();
  ({dom,w,$}=setup('islamic-book-collection.html','?collection=usmani'));assert.equal(w.document.querySelectorAll('.books-volume').length,3);assert.match($('#collection-title').textContent,/উসমানী/);
  $('#volume-search').value='৭';$('#volume-search').dispatchEvent(new w.Event('input'));assert.equal(w.document.querySelectorAll('.books-volume-row:not([hidden])').length,1);assert.match(w.document.querySelector('.books-volume-row:not([hidden]) .books-volume').href,/tafsir-usmani-7-pdf/);dom.window.close();
@@ -30,5 +30,23 @@ let requested;({dom,w,requested,$}=setup('islamic-book-read.html','?book=tafsir-
  ({dom,w,$}=setup('islamic-book-read.html','?book=tafsir-usmani-1-pdf',{storage}));await wait(()=>$('#books-status').textContent.includes('পৃষ্ঠা 7 / 10'),'resume');dom.window.close();
  ({dom,$}=setup('islamic-book-read.html','?book=invalid'));assert.equal($('#books-error').hidden,false);dom.window.close();
  let failWindow;({dom:failWindow,$}=setup('islamic-book-read.html','?book=tafsir-usmani-1-pdf',{fail:true}));await wait(()=>$('#books-status').textContent.includes('লোড করা যায়নি'),'network failure');assert($('#books-prev').disabled);assert.equal($('#books-retry').hidden,false);assert($('#books-original').href.includes('.pdf'));failWindow.window.close();
+ ({dom,w,$}=setup('islamic-book-collection.html','?collection=ihmanzure'));
+ assert.equal(w.document.querySelectorAll('.books-volume').length,46,'ইসলামহাউসের ৪৬টি বই');
+ assert.match($('#collection-title').textContent,/মানজুরে ইলাহী/);
+ const notes=[...w.document.querySelectorAll('.books-volume-row .volume-copy small')].map(x=>x.textContent);
+ assert(notes.filter(t=>t.includes('অনুবাদ')).length===5,'অনুবাদ ৫টি আলাদা করে দেখানো হয়');
+ assert(notes.filter(t=>t.includes('সম্পাদনা')).length===24,'সম্পাদনা ২৪টি আলাদা করে দেখানো হয়');
+ assert(!notes.some(t=>t.includes('Google Drive')),'ইসলামহাউসের বই Drive নয়');
+ dom.window.close();
+ ({dom,w,$}=setup('islamic-book-collection.html','?collection=ihmanzure'));
+ $('#volume-search').value='কুরআন ও হাদীসের আলোকে';$('#volume-search').dispatchEvent(new w.Event('input'));
+ assert.equal(w.document.querySelectorAll('.books-volume-row:not([hidden])').length,1,'ISO-আইটেমের বানানেই খোঁজা');dom.window.close();
+ ({dom,w,requested,$}=setup('islamic-book-read.html','?book=me0'));
+ await wait(()=>$('#books-status').textContent.includes('/ 10'),'islamhouse book');
+ assert.match(requested[0],/^https:\/\/d1\.islamhouse\.com\/data\/.+\.pdf$/,'ফাইল ইসলামহাউসের সার্ভার থেকেই আসে');
+ assert.match($('#books-reader-note').textContent,/islamhouse\.com/);
+ assert.match($('#books-source').href,/^https:\/\/islamhouse\.com\/bn\/books\/\d+\//,'উৎস পাতা = ইসলামহাউসের বই-পাতা');
+ assert.match($('#books-reader-subtitle').textContent,/মানজুরে ইলাহী/);
+ dom.window.close();
  console.log('Islamic books: separate pages, search, filters, source loading, pagination, resume, zoom, invalid IDs and failure pass (mocked jsdom)');
 })().catch(e=>{console.error(e);process.exitCode=1;});

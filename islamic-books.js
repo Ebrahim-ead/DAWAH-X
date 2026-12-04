@@ -4,6 +4,8 @@
   //   reader:'pdf'   — তাওহীদ লাইব্রেরীর PDF, সাইটের নিজের পাঠকে (PDF.js) পড়া যায়
   //   reader:'drive' — ইসলামিক বই সমাহারের Google Drive ফাইল; ব্রাউজার থেকে সরাসরি PDF আনা যায় না,
   //                    তাই Drive-এর নিজের প্রিভিউ (iframe) দেখানো হয়, পাশে ডাউনলোড ও মূল ফাইলের লিংক।
+  //   host:'islamhouse' — একই PDF পাঠক, কিন্তু ফাইল islamhouse-এর সার্ভারে (CORS ও Range আছে)।
+  //                    ভূমিকা (লেখা/অনুবাদ/সম্পাদনা) আলাদা দেখানো হয় — সবই «তাঁর লেখা» নয়।
   var groups=window.ISLAMIC_BOOKS||[], root=document.querySelector('[data-books-page]');
   if(!root)return;
   var $=function(id){return document.getElementById(id);}, entries=new Map(), byGroup=new Map(), storageKey='dawahx-books-progress-v1';
@@ -18,6 +20,8 @@
   function mainURL(entry){var item=entry.item;if(entry.group.reader==='pdf')return item.pdf;if(item.drive)return 'https://drive.google.com/file/d/'+item.drive+'/preview';return item.link||entry.group.source;}
   function imprint(entry){return entry.item.imprint||(entry.item.writer&&entry.item.writer!==entry.group.name?entry.item.writer:'');}
   function subtitle(entry){var bits=[entry.item.writer,entry.item.imprint].filter(Boolean);return bits.length?bits.join(' · '):entry.group.name;}
+  // ইসলামহাউসের বইয়ে ভূমিকা আগে: «লেখা · লেখকেরা» / «অনুবাদ · লেখকেরা» / «সম্পাদনা · লেখকেরা»
+  function roleText(entry){var item=entry.item;if(!item.roleLabel)return subtitle(entry);return item.roleLabel+(item.writer?' · '+item.writer:'');}
   function saved(){try{var data=JSON.parse(localStorage.getItem(storageKey)||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?data:{};}catch(_){return {};}}
   function savedPage(data,id){var n=data.pages&&Number(data.pages[id]);return Number.isSafeInteger(n)&&n>0&&n<=100000?n:0;}
   function savePage(id,n){try{var data=saved();if(!data.pages||typeof data.pages!=='object'||Array.isArray(data.pages))data.pages={};data.pages[id]=n;data.last=id;localStorage.setItem(storageKey,JSON.stringify(data));}catch(_){} }
@@ -55,12 +59,14 @@
     var group=byGroup.get(params.get('collection'));
     if(!group){$('collection-content').hidden=true;$('collection-error').hidden=false;return;}
     document.title=group.name+' — DAWAH X';$('collection-crumb').textContent=group.name;$('collection-kind').textContent=group.kind+' · বইয়ের সংগ্রহ';$('collection-title').textContent=group.name;
-    $('collection-description').textContent=group.reader==='pdf'?'উৎসে পাওয়া খণ্ডগুলো থেকে একটি বেছে নিন। প্রতিটি খণ্ড সাইটের নিজের পাঠকে খুলবে।':'প্রতিটি বইয়ের পাশে ডাউনলোড বা উৎসের পাতার লিংক আছে। বই খুললে Google Drive-এর প্রিভিউ দেখা যাবে; ড্রাইভে ফাইল না থাকলে উৎসের নিজের পাতা খুলবে।';
+    $('collection-description').textContent=group.host==='islamhouse'
+      ?'ইসলামহাউসে এই লেখকের পাতায় থাকা সব বই — কিছু তাঁর লেখা, কিছু তাঁর অনুবাদ ও সম্পাদনা; প্রতিটি বইয়ের পাশে ভূমিকা লেখা আছে। বই সাইটের নিজের পাঠকে ইসলামহাউসের PDF থেকে খোলে, তাই ইন্টারনেট সংযোগ লাগবে।'
+      :group.reader==='pdf'?'উৎসে পাওয়া খণ্ডগুলো থেকে একটি বেছে নিন। প্রতিটি খণ্ড সাইটের নিজের পাঠকে খুলবে।':'প্রতিটি বইয়ের পাশে ডাউনলোড বা উৎসের পাতার লিংক আছে। বই খুললে Google Drive-এর প্রিভিউ দেখা যাবে; ড্রাইভে ফাইল না থাকলে উৎসের নিজের পাতা খুলবে।';
     $('collection-count').textContent=group.items.length+'টি বই / খণ্ড';$('collection-reader-mode').textContent=group.reader==='pdf'?'অনলাইন PDF পাঠক':'Google Drive প্রিভিউ';
     var list=$('volume-list'),s=saved();group.items.forEach(function(item,i){
       var entry={item:item,group:group,index:i};
       var row=element('div','books-volume-row'),a=aLink('',bookURL(item),'books-volume'),icon=element('span','volume-number',String(i+1).padStart(2,'0')),copy=element('span','volume-copy'),name=element('strong','',item.name),progress=savedPage(s,item.id);
-      var detail=subtitle(entry),note=group.reader==='pdf'?(progress?'পৃষ্ঠা '+progress+' থেকে পড়া চালিয়ে যান':'অনলাইন PDF · খণ্ড খুলুন'):(detail||'Google Drive · অনলাইনে পড়ুন');
+      var detail=roleText(entry),note=group.reader==='pdf'?(progress?'পৃষ্ঠা '+progress+' থেকে পড়া চালিয়ে যান':(group.host==='islamhouse'?'অনলাইন PDF · '+detail:'অনলাইন PDF · খণ্ড খুলুন')):(detail||'Google Drive · অনলাইনে পড়ুন');
       copy.append(name,element('small','',note));a.append(icon,copy,element('span','volume-arrow','→'));a.dataset.search=normalize(item.name+' '+(item.writer||'')+' '+(item.imprint||''));
       row.appendChild(a);
       // Drive আইডি নেই = ব্লগ-পৃষ্ঠার লিংক; তখন ডাউনলোডের দাবি নয়, «উৎসের পাতা» খোলে
@@ -81,7 +87,7 @@
   var requestedPage=Number(params.get('page')),progress=savedPage(saved(),item.id);
   var page=params.has('page')?(Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage:1):(progress||1);
   document.title=item.name+' — DAWAH X';$('books-reader-title').textContent=item.name;
-  $('books-reader-subtitle').textContent=mode==='pdf'?(entry.group.name+' · উৎসের PDF অনলাইনে পড়ুন'):subtitle(entry);
+  $('books-reader-subtitle').textContent=mode==='pdf'?(entry.group.name+' · '+roleText(entry)):subtitle(entry);
   $('books-back').textContent=entry.group.name;$('books-back').href=groupURL(entry.group);$('books-all-volumes').href=groupURL(entry.group);
   $('books-source').href=whereURL(entry);$('books-original').href=mainURL(entry);
   $('books-download').href=downloadURL(entry);$('books-download').setAttribute('download','');
@@ -89,6 +95,8 @@
   if(entry.index>0){$('books-previous-volume').hidden=false;$('books-previous-volume').href=bookURL(entry.group.items[entry.index-1]);}
   if(entry.index+1<entry.group.items.length){$('books-next-volume').hidden=false;$('books-next-volume').href=bookURL(entry.group.items[entry.index+1]);}
   function message(text){$('books-status').textContent=text;}
+  // ইসলামহাউসের বই: ফাইল অন্য সার্ভারে — পাঠকের নোটে সেটি স্পষ্ট রাখা হয়
+  if(entry.group.host==='islamhouse'){$('books-reader-note').textContent='ইসলামহাউস (islamhouse.com) থেকে লোড হয় · ইন্টারনেট সংযোগ প্রয়োজন';}
 
   if(mode==='drive'){
     // Drive প্রিভিউ: নিজের রিডার নয় — Drive-এর ভেতরের পর্দা। নিয়ন্ত্রণ ও পৃষ্ঠা شمار Drive-এর।
