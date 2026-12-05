@@ -233,24 +233,43 @@ const path = require('node:path');
   assert(/CREATE TABLE IF NOT EXISTS suggestions/.test(read('ai-worker/comments-schema.sql')),
     'the manual schema file documents it too');
 
-  // --- 7. the footer box is on every page, and the console has a section ----
+  // --- 7. the footer links to the page; the form lives there ---------------
+  // The owner asked for the suggestion box to open as a page of its own instead
+  // of a form squeezed into the footer. So every page carries the invitation and
+  // a real link, and the fields live on `suggest.html` alone.
   const pages = fs.readdirSync(root).filter((name) => name.endsWith('.html'));
   const withFooter = pages.filter((name) => /<footer id="footer">/.test(read(name)));
   assert(withFooter.length > 200, 'the shared footer is on every page');
   for (const name of withFooter) {
     const html = read(name);
-    assert(/data-suggest/.test(html), name + ': the «পরামর্শ» box is in the footer');
-    assert(/id="sug-body"/.test(html), name + ': with the box the reader writes in');
-    assert(/suggestions\.js/.test(html), name + ': and the script that sends it');
-    assert(/href="ask\.html"/.test(html), name + ': a real question is pointed at ask.html');
+    // The page the footer opens carries the form itself, so the two "not in the
+    // footer" rules below do not apply to it.
+    const isOwnPage = name === 'suggest.html';
+    assert(/class="fg-suggest"/.test(html), name + ': the «পরামর্শ» block is in the footer');
+    assert(/<a class="fg-suggest-btn" data-suggest-open href="suggest\.html">/.test(html),
+      name + ': and it opens the suggestion page');
+    assert(/<h2><a href="suggest\.html">পরামর্শ<\/a><\/h2>/.test(html), name + ': the heading is a link as well');
+    // The form itself must not be duplicated into every page again.
+    if (isOwnPage) continue;
+    assert(!/name="sug-body"|id="sug-body"/.test(html), name + ': the form is not repeated in the footer');
+    assert(!/src="suggestions\.js"/.test(html), name + ': the page keeps the payload, not the footer');
   }
-  // Nothing in the box is a question form with a required name: anyone may send.
-  for (const name of ['index.html', 'read.html', 'saved.html']) {
-    const html = read(name);
-    const box = html.slice(html.indexOf('class="fg-suggest"'));
-    assert(!/<input[^>]*name="name"[^>]*required/.test(box), name + ': the name is optional');
-    assert(/name="website"/.test(box), name + ': the honeypot field is there');
-  }
+
+  const page = read('suggest.html');
+  assert(/<form[^>]*data-suggest/.test(page), 'suggest.html carries the form');
+  assert(/id="sug-body"/.test(page) && /id="sug-name"/.test(page) && /id="sug-kind"/.test(page),
+    'with the fields a reader fills in');
+  assert(/name="website"/.test(page), 'the honeypot field is there');
+  assert(/src="suggestions\.js"/.test(page), 'and the script that sends it');
+  assert(/<h1>পরামর্শ<\/h1>/.test(page), 'the page has its own title');
+  assert(/href="ask\.html"/.test(page), 'a real question is still pointed at ask.html');
+  assert(!/<input[^>]*name="name"[^>]*required/.test(page), 'the name is optional — anyone may send');
+  assert(/data-page="suggest"/.test(page) && /<section id="suggest"/.test(page), 'the page names its own section');
+  assert(/<link href="https:\/\/ebrahim-ead\.github\.io\/DAWAH-X\/suggest\.html" rel="canonical"/.test(page),
+    'and its canonical address is the page itself');
+  assert(/data-suggest-count/.test(page), 'the box counts what has been typed');
+  assert(/suggest\.html/.test(read('sitemap-static.xml')), 'the page is in the static sitemap');
+  assert(/'suggest\.html'/.test(read('sw.js')), 'and in the offline shell');
 
   const adminHtml = read('admin.html');
   const adminJs = read('admin.js');
@@ -277,11 +296,12 @@ const path = require('node:path');
     console.log('suggestions: the Worker contract passes (jsdom is not installed here, so the form itself was not driven)');
     return;
   }
-  const start = read('index.html').indexOf('<div class="fg-suggest"');
-  const end = read('index.html').indexOf('<div class="copy">', start);
-  const dom = new JSDOM('<!doctype html><html lang="bn"><body>' + read('index.html').slice(start, end) + '</body></html>', {
+  const pageHtml = read('suggest.html');
+  const start = pageHtml.indexOf('<form autocomplete="off" class="sug-form" data-suggest');
+  const end = pageHtml.indexOf('</form>', start) + '</form>'.length;
+  const dom = new JSDOM('<!doctype html><html lang="bn"><body>' + pageHtml.slice(start, end) + '</body></html>', {
     runScripts: 'outside-only',
-    url: 'https://ebrahim-ead.github.io/DAWAH-X/index.html',
+    url: 'https://ebrahim-ead.github.io/DAWAH-X/suggest.html',
   });
   const { window } = dom;
   const calls = [];

@@ -745,3 +745,16 @@ Thirty small improvements, landed in one branch. The rules that shaped them:
   storage in `admin.js`); `tests/worker-self-migration.cjs`, `tests/owner-dashboard.cjs`,
   `tests/admin-followups.cjs`, `tests/owner-console-redesign.cjs` and
   `tests/admin-daily-console-2.cjs` (BUILD pin) were updated with it.
+
+### «পরামর্শ» is a page, not a footer form (2026-12-07)
+
+The owner asked for the suggestion box to open as a page of its own. Since PR #198 the
+footer carries only a heading (`<h2><a href="suggest.html">পরামর্শ</a></h2>`), one line of
+explanation and a `data-suggest-open` button to **`suggest.html`**; the fields, the
+character counter, the honeypot and `suggestions.js` live on that page alone — do not paste
+the form back into the shared footer. `suggest.html` is built from `contact.html`'s shell
+(header, sprite, clock bar, footer) with `data-page="suggest"` and `<section id="suggest">`,
+so a change to the shared chrome has to reach it like every other page. It is precached by
+`sw.js` (`VERSION` v142) and listed in `sitemap-static.xml` by hand — `tools/build-sitemaps.cjs`
+rewrites `lastmod` and would restyle unrelated rows if it were run for this. The Worker table,
+routes and console section are unchanged.

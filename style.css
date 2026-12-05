@@ -1863,6 +1863,11 @@ html[data-theme="light"] .assistant-unavailable{background:rgba(15,127,112,.07);
  .submit-count[data-tone="ok"],.submit-count[data-tone="near"],.submit-count[data-tone="over"],
  .submit-consent input:checked,.submit-row:focus-within>small{transform:none!important}
  .submit-actions button[data-busy]::after,.submit-progress::after{animation:none!important}
+ /* «পরামর্শ»: the footer button keeps still and the page's status line does not
+    fade in; the form and its messages are unchanged. */
+ .fg-suggest-btn{transition:none!important}
+ .fg-suggest-btn:hover{transform:none!important}
+ .sug-status.is-fresh{animation:none!important}
  .submit-progress::before{transition:none!important}
 }
 
@@ -2129,34 +2134,57 @@ html[data-theme="light"] input[type="time"]::-webkit-calendar-picker-indicator{f
    focus rules stay. No new motion switch is introduced. */
 
 /* 8. footer «পরামর্শ» ------------------------------------------------------
-   A suggestion box, not a page: any reader can say what would make the site
-   better or what broke on it, with no account and no password. It sits at the
-   end of the shared footer on every page, under the link columns, so it never
-   pushes the four columns apart — one full-width row of its own.
-   The form is a real <form> so Enter works and a browser without script still
-   sees the fields; `suggestions.js` takes over the submit when it loads. */
-.fg-suggest{display:grid;gap:14px;margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+   The footer carries a short invitation and one button. Pressing it opens
+   `suggest.html`, a page of its own, so the box is not squeezed into a footer
+   column and the reader has room to write. These rules only style the footer
+   row; the page's own form is styled by `.sug-*` below. */
+.fg-suggest{display:grid;gap:12px;margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
 .fg-suggest-head{margin:0}
 .fg-suggest-head h2{margin:0 0 4px}
 .fg-suggest-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.8;max-width:70ch}
-.fg-suggest form{display:grid;gap:10px;max-width:760px}
-.fg-suggest .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.fg-suggest label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
-.fg-suggest label small{color:var(--muted);opacity:.8}
-.fg-suggest input,.fg-suggest select,.fg-suggest textarea{width:100%;min-width:0;font:inherit;font-size:14px;
-  color:var(--text);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
-.fg-suggest textarea{resize:vertical;min-height:96px;line-height:1.7}
-.fg-suggest :is(input,select,textarea):focus-visible{outline:2px solid var(--gold2);outline-offset:2px;border-color:var(--gold2)}
-.fg-suggest .send{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.fg-suggest button{min-height:42px;padding:9px 20px;border:0;border-radius:10px;cursor:pointer;
-  font:inherit;font-weight:700;color:#1a1300;background:linear-gradient(180deg,var(--gold2,#ffd651),var(--gold,#f5a800))}
-.fg-suggest button:hover:not([disabled]){filter:brightness(1.06)}
-.fg-suggest button[disabled]{opacity:.65;cursor:progress}
-.fg-suggest .hint{margin:0;font-size:12px;color:var(--muted);line-height:1.7}
-.fg-suggest .sug-status{margin:0;font-size:13px;line-height:1.8;min-height:1.4em}
-.fg-suggest .sug-status[data-tone="ok"]{color:var(--gold2,#ffe09a)}
-.fg-suggest .sug-status[data-tone="error"]{color:#ffb4a8}
-.fg-suggest .hp{position:absolute!important;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
-@media(max-width:560px){.fg-suggest .row{grid-template-columns:minmax(0,1fr)}}
-html[data-theme="light"] .fg-suggest :is(input,select,textarea){background:#fffdf8;border-color:rgba(15,127,112,.25)}
-html[data-theme="light"] .fg-suggest .sug-status[data-tone="error"]{color:#a3200f}
+.fg-suggest-go{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.fg-suggest-btn{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:10px 20px;border-radius:11px;
+  border:1px solid rgba(246,196,83,.5);background:linear-gradient(180deg,rgba(246,196,83,.16),rgba(246,196,83,.08));
+  color:var(--gold2,#ffe09a);font-weight:700;font-size:14.5px;text-decoration:none;transition:background .2s,transform .2s}
+.fg-suggest-btn:hover{background:linear-gradient(180deg,rgba(246,196,83,.26),rgba(246,196,83,.14));transform:translateY(-1px)}
+.fg-suggest-btn svg{width:16px;height:16px}
+.fg-suggest-btn:focus-visible{outline:3px solid var(--gold2,#ffe09a);outline-offset:3px}
+.fg-suggest .hint{margin:0;font-size:12px;color:var(--muted);line-height:1.7;max-width:62ch}
+html[data-theme="light"] .fg-suggest-btn{color:#6b4b00}
+
+/* 9. the «পরামর্শ» page ----------------------------------------------------
+   A page of its own (`suggest.html`) with one form and nothing else to read:
+   the fields are the comment form's shape, at a comfortable width, and every
+   message the Worker can answer with has somewhere to appear. */
+.sug-page{max-width:760px}
+.sug-card{margin-top:6px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);padding:22px}
+.sug-form{display:grid;gap:14px}
+.sug-form label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.sug-form label small{opacity:.85}
+.sug-form input,.sug-form select,.sug-form textarea{width:100%;min-width:0;font:inherit;font-size:15px;color:var(--text);
+  background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.sug-form textarea{resize:vertical;min-height:170px;line-height:1.8}
+.sug-form :is(input,select,textarea):focus-visible{outline:2px solid var(--gold2,#ffe09a);outline-offset:2px;border-color:var(--gold2,#ffe09a)}
+.sug-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.sug-count{margin:6px 0 0;font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.sug-send{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.sug-send button{min-height:46px;padding:11px 24px;border:0;border-radius:11px;cursor:pointer;font:inherit;font-weight:700;
+  color:#1a1300;background:linear-gradient(180deg,var(--gold2,#ffd651),var(--gold,#f5a800))}
+.sug-send button:hover:not([disabled]){filter:brightness(1.07)}
+.sug-send button[disabled]{opacity:.65;cursor:progress}
+.sug-status{margin:0;font-size:13.5px;line-height:1.8;min-height:1.5em}
+.sug-status[data-tone="ok"]{color:var(--gold2,#ffe09a)}
+.sug-status[data-tone="error"]{color:#ffb4a8}
+.sug-note{margin:14px 0 0;font-size:12.5px;color:var(--muted);line-height:1.8}
+.sug-hp{position:absolute!important;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.sug-back{margin-top:18px;font-size:13px}
+@media(max-width:560px){.sug-row{grid-template-columns:minmax(0,1fr)}.sug-card{padding:16px}}
+html[data-theme="light"] .sug-card{background:#fffdf8;border-color:rgba(15,127,112,.22)}
+html[data-theme="light"] .sug-form :is(input,select,textarea){background:#fff;border-color:rgba(15,127,112,.25)}
+html[data-theme="light"] .sug-status[data-tone="error"]{color:#a3200f}
+html[data-theme="light"] .sug-status[data-tone="ok"]{color:#0f6b52}
+.sug-status.is-fresh{animation:sugFresh .3s ease-out}
+@keyframes sugFresh{from{opacity:.35;transform:translateY(-2px)}to{opacity:1;transform:none}}
+.sug-count[data-state="near"]{color:var(--gold2,#ffe09a)}
+.sug-count[data-state="over"]{color:#ffb4a8}
+html[data-theme="light"] .sug-count[data-state="over"]{color:#a3200f}
