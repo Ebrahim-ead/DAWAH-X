@@ -1,4 +1,4 @@
-/* footer «পরামর্শ» — the suggestion box every page carries.
+/* «পরামর্শ» — the page a footer button opens (`suggest.html`).
  *
  * Any reader may use it: no account, no password, no permission. Two things it
  * accepts, in the reader's own words — an idea that would make the site better,
@@ -18,11 +18,13 @@
   if (!found) return;
   const form = found.tagName === 'FORM' ? found : (found.querySelector('form') || found);
   const section = found;
+
   const nameEl = form.querySelector('[name="name"]');
   const kindEl = form.querySelector('[name="kind"]');
   const bodyEl = form.querySelector('[name="body"]');
   const honeyEl = form.querySelector('[name="website"]');
   const statusEl = form.querySelector('[data-suggest-status]') || section.querySelector('[data-suggest-status]');
+  const countEl = form.querySelector('[data-suggest-count]') || section.querySelector('[data-suggest-count]');
   const sendBtn = form.querySelector('[data-suggest-send]') || form.querySelector('button[type="submit"]');
 
   // Same origin the reader pages already talk to (comments.js, app.js).
@@ -40,25 +42,65 @@
     offline: 'ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। সংযোগ ফিরলে আবার পাঠান।',
     failed: 'পরামর্শ পাঠানো যায়নি। একবার আবার চেষ্টা করুন।',
     notReady: 'সার্ভার এখনো নতুন সংস্করণে আপডেট হয়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।',
+    again: 'আরেকটি পরামর্শ লিখুন',
   };
 
   function say(text, tone) {
     if (!statusEl) return;
     statusEl.textContent = text || '';
     statusEl.dataset.tone = tone || '';
+    // Re-run the entrance so a repeated message still reads as new; a browser
+    // without the animation simply shows the text.
+    if (text) {
+      statusEl.classList.remove('is-fresh');
+      void statusEl.offsetWidth;
+      statusEl.classList.add('is-fresh');
+    }
   }
 
   // The browser's own length rule and the Worker's are the same number; this only
   // catches the obvious cases early so the reader is not left waiting for a reply.
   const MIN = 5;
   const MAX = 1200;
+  const bn = (n) => new Intl.NumberFormat('bn-BD').format(n);
+
+  function paintCount() {
+    if (!countEl || !bodyEl) return;
+    const used = [...bodyEl.value].length;
+    countEl.textContent = bn(used) + ' / ' + bn(MAX);
+    // The same sentence the counter would say if it were a warning, so a full
+    // box is visible before the press, not after it.
+    countEl.dataset.state = used > MAX ? 'over' : used > MAX - 60 ? 'near' : '';
+  }
+  if (bodyEl) {
+    bodyEl.addEventListener('input', paintCount);
+    paintCount();
+  }
+
+  // After a successful send the form steps aside and says so, with one button back
+  // to it. A second suggestion from the same reader is fine — but the box they
+  // just emptied should not look like it silently swallowed their words.
+  function afterSend(message, tone) {
+    say(message, tone);
+    if (!sendBtn) return;
+    sendBtn.textContent = TEXTS.again;
+    sendBtn.dataset.again = 'yes';
+  }
+
+  sendBtn?.addEventListener('click', () => {
+    if (sendBtn.dataset.again !== 'yes') return;
+    delete sendBtn.dataset.again;
+    sendBtn.textContent = 'পরামর্শ পাঠান';
+    say('', '');
+    bodyEl?.focus();
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     // A bot filling the hidden field gets the success line and nothing is sent —
     // the same pretence the comment route uses, so it learns nothing.
     if (honeyEl && honeyEl.value.trim()) {
-      say(TEXTS.sent, 'ok');
+      afterSend(TEXTS.sent, 'ok');
       return;
     }
     const body = (bodyEl?.value || '').trim();
@@ -68,7 +110,6 @@
 
     if (sendBtn) sendBtn.disabled = true;
     say(TEXTS.sending, 'info');
-    let payload;
     try {
       const response = await fetch(ENDPOINT, {
         method: 'POST',
@@ -84,11 +125,12 @@
           website: '',
         }),
       });
-      payload = await response.json().catch(() => ({}));
+      const payload = await response.json().catch(() => ({}));
       if (response.status === 200 && payload && payload.saved === true) {
-        say(payload.duplicate ? TEXTS.duplicate : TEXTS.sent, 'ok');
+        afterSend(payload.duplicate ? TEXTS.duplicate : TEXTS.sent, 'ok');
         if (bodyEl) bodyEl.value = '';
         if (nameEl) nameEl.value = '';
+        paintCount();
         return;
       }
       if (response.status === 429) return say(TEXTS.limited, 'error');
@@ -99,6 +141,8 @@
     } catch (_) {
       return say(navigator.onLine === false ? TEXTS.offline : TEXTS.failed, 'error');
     } finally {
+      // The button comes back either way: a refusal must leave it pressable, and
+      // the «আরেকটি পরামর্শ লিখুন» state is a label, not a disabled control.
       if (sendBtn) sendBtn.disabled = false;
     }
   });
