@@ -25,6 +25,7 @@ import { moderateComments } from './comments.mjs';
 import { reviewQuestions } from './questions.mjs';
 import { reviewWritings } from './submit-writing.mjs';
 import { reviewOwnArticles } from './own-articles.mjs';
+import { reviewSuggestions } from './suggestions.mjs';
 import { markFailed } from './unanswered.mjs';
 
 // The kinds the console can name in one batch and the route each one belongs to.
@@ -33,6 +34,8 @@ const KINDS = {
   questions: '/admin/questions',
   writings: '/admin/writings',
   own: '/admin/own',
+  // The footer's «পরামর্শ» queue: «দেখা হয়েছে» marks a row, «বাতিল» puts it away.
+  suggestions: '/admin/suggestions',
 };
 
 // A batch is bounded on both sides: twenty changes is a whole loop of the queue,
@@ -172,7 +175,9 @@ async function applyOne(item, env, origin, password) {
   // Deleting a comment, a question or an article is a route each of them already
   // has; a writing has no delete at all, so the batch refuses it here rather than
   // inventing one.
-  if (action === 'delete' && !['comments', 'questions', 'own'].includes(String(item.kind))) {
+  // A suggestion can be deleted outright as well as put away: a line of machine
+  // text is not a suggestion, and «বাতিল» would keep it in the archive forever.
+  if (action === 'delete' && !['comments', 'questions', 'own', 'suggestions'].includes(String(item.kind))) {
     return { ok: false, error: 'invalid' };
   }
 
@@ -187,6 +192,7 @@ async function applyOne(item, env, origin, password) {
   }
   if (kind === '/admin/own' && action === 'set' && item.clear_publish_at === true) body.clear_publish_at = true;
   if (kind === '/admin/writings') body.note = String((item && item.note) || '');
+  if (kind === '/admin/suggestions' && typeof item.note === 'string') body.note = String(item.note || '');
 
   const request = new Request('https://worker.test' + kind, {
     method: 'POST',
@@ -195,6 +201,7 @@ async function applyOne(item, env, origin, password) {
   });
   const route = kind === '/admin/comments' ? moderateComments
     : kind === '/admin/questions' ? reviewQuestions
+    : kind === '/admin/suggestions' ? reviewSuggestions
     : kind === '/admin/writings' ? reviewWritings : reviewOwnArticles;
   const response = await route(request, env, origin);
   const answer = await response.json().catch(() => ({}));

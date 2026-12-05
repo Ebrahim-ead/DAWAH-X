@@ -41,9 +41,11 @@
     writings: [['pending', 'নতুন জমা'], ['accepted', 'গৃহীত'], ['rejected', 'বাতিল'],
       ['archive', 'সংগ্রহ'], ['all', 'সব']],
     own: [['published', 'প্রকাশিত'], ['draft', 'খসড়া'], ['archived', 'সংরক্ষিত']],
-    // «ব্যর্থ প্রশ্ন» is a queue with two groups of its own (new, then read), not a
-    // filter of the review list; the empty row says so and keeps renderFilters honest.
+    // «ব্যর্থ প্রশ্ন» and «পরামর্শ» are queues with their own controls, not
+    // filters of the review list; the empty row says so and keeps renderFilters
+    // honest.
     failed: [],
+    suggestions: [],
   };
 
   const timeFormat = new Intl.DateTimeFormat('bn-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
@@ -215,6 +217,8 @@
       for (const key of ['comments', 'questions', 'writings']) {
         if (typeof filters[key] === 'string' && filters[key]) ask[key] = filters[key];
       }
+      // The footer's «পরামর্শ» section asks for one status of its own queue.
+      if (typeof filters.suggestions === 'string' && filters.suggestions) ask.suggestions = filters.suggestions;
       // `before_<section>` is the cursor of the last row on screen, for the
       // «আরও দেখুন» page. Only a real timestamp is passed on; zero means the
       // first page, which is what the route shows when the key is absent.
@@ -252,6 +256,11 @@
         log: Array.isArray(data.log) ? data.log : [],
         week: Array.isArray(data.week) ? data.week : [],
         unsubscribed: Array.isArray(data.unsubscribed) ? data.unsubscribed : [],
+        // The footer's suggestion queue rides the same answer, so the rail badge can
+        // be true the moment the console opens. An older Worker sends nothing and
+        // the badge stays empty rather than showing a zero it cannot prove.
+        suggestions: Array.isArray(data.suggestions) ? data.suggestions : null,
+        suggestion_counts: data.suggestion_counts && typeof data.suggestion_counts === 'object' ? data.suggestion_counts : null,
       };
     } catch (error) {
       // A refused password is the owner's business; everything else (an old
@@ -279,6 +288,8 @@
         own: null,
         // An old Worker has no cursor; the button stays hidden.
         paging: null,
+        suggestions: null,
+        suggestion_counts: null,
       };
     }
   }
@@ -2796,18 +2807,24 @@
     // on screen. Skipping load() matters too: the queue is read by paintFailed(),
     // so opening it must not spend a second admin request on a list it will hide.
     const queue = next === 'failed';
+    // «পরামর্শ» is a queue as well, with its own panel: the review list and the
+    // other queue step aside so only the list that fits is on screen.
+    const suggestQueue = next === 'suggestions';
     const reviewList = document.querySelector('[data-admin-review-list]');
     const failedPanel = document.querySelector('[data-admin-failed-panel]');
-    if (reviewList) reviewList.hidden = queue;
+    const suggestPanel = document.querySelector('[data-admin-suggest-panel]');
+    if (reviewList) reviewList.hidden = queue || suggestQueue;
     if (failedPanel) failedPanel.hidden = !queue;
+    if (suggestPanel) suggestPanel.hidden = !suggestQueue;
     // The owner's articles open on what is already public; other sections on
     // what is still waiting for a decision.
     status = mode === 'own' ? 'published' : 'pending';
     syncSections();
     setRail(false);
-    if (filtersEl) filtersEl.hidden = queue;
+    if (filtersEl) filtersEl.hidden = queue || suggestQueue;
     renderFilters();
     if (queue) return paintFailed();
+    if (suggestQueue) return paintSuggest();
     return load();
   }
 
@@ -2886,6 +2903,10 @@
       setCount('questions', dashboard.counts.questions);
       setCount('writings', dashboard.counts.writings);
       setCount('own', dashboard.counts.drafts);
+      // The footer's suggestion box: the rail badge says how many are waiting. The
+      // dashboard carries the number already, so a sign-in costs nothing extra —
+      // and the list itself is read when the section is opened.
+      if (dashboard.suggestions) paintSuggestSummary(dashboard.suggestion_counts);
       lastCounts = dashboard.counts;
       rememberPaging(dashboard);
       paintDayHead();
@@ -3005,7 +3026,7 @@
   // The address carries the section (`admin.html#comments`), so the manifest's
   // shortcuts — and a bookmark, and the browser's back button — open the same
   // place. `history.replaceState` keeps one entry per section change, not two.
-  const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own', 'failed'];
+  const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own', 'failed', 'suggestions'];
   let hashListener = false;
   let helloWire = false;
   function rememberSection(kind) {
@@ -3471,6 +3492,194 @@
     startFailedClock();
   });
 
+  // --- «পরামর্শ» ---------------------------------------------------------------
+  // The footer's suggestion box, on every page of the site and open to every
+  // reader: an idea for the site, or something broken on it. Nothing here is
+  // published — the list is the owner's alone, read in the one dashboard request
+  // the console already sends (`/owner/dashboard` carries `suggestions`).
+  //
+  // Three states, all real writes in D1: «অপেক্ষায়» (pending), «দেখা হয়েছে»
+  // (seen — read, still worth keeping) and «বাতিল» (rejected — put away). The
+  // «সংগ্রহ» tab brings the rejected ones back, so a dismissal is not a delete
+  // unless the owner presses «মুছে ফেলুন» on a line of machine text.
+  const SUGGEST_FILTERS = [['pending', 'অপেক্ষায়'], ['seen', 'দেখা হয়েছে'], ['rejected', 'সংগ্রহ']];
+  let suggestStatus = 'pending';
+  let suggestCounts = { pending: 0, seen: 0, rejected: 0 };
+
+  // The head line and the rail badge read the same two numbers, so one function
+  // paints both — at sign-in (from the dashboard's counts) and after every write.
+  function paintSuggestSummary(counts) {
+    if (counts) suggestCounts = counts;
+    const total = (Number(suggestCounts.pending) || 0) + (Number(suggestCounts.seen) || 0) + (Number(suggestCounts.rejected) || 0);
+    const summary = document.querySelector('[data-admin-suggest-summary]');
+    if (summary) {
+      summary.textContent = !total
+        ? 'এখনও কোনো পরামর্শ আসেনি'
+        : 'অপেক্ষায় ' + bnDigits(suggestCounts.pending) + ' · মোট ' + bnDigits(total);
+    }
+    const badge = document.querySelector('[data-admin-suggest-count]');
+    if (badge) {
+      badge.textContent = Number(suggestCounts.pending) > 0 ? bnDigits(suggestCounts.pending) : '';
+      badge.hidden = !(Number(suggestCounts.pending) > 0);
+    }
+    return total;
+  }
+
+  function paintSuggestFilters() {
+    const box = document.querySelector('[data-admin-suggest-filters]');
+    if (!box) return;
+    box.replaceChildren();
+    for (const [value, label] of SUGGEST_FILTERS) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label + (suggestCounts[value] ? ' (' + bnDigits(suggestCounts[value]) + ')' : '');
+      button.dataset.suggestStatus = value;
+      button.setAttribute('aria-pressed', value === suggestStatus ? 'true' : 'false');
+      button.addEventListener('click', () => {
+        suggestStatus = value;
+        paintSuggestFilters();
+        paintSuggest();
+      });
+      box.appendChild(button);
+    }
+  }
+
+  function suggestNote(text, className) {
+    const note = document.createElement('p');
+    note.className = className || 'ad-supply-empty';
+    note.textContent = text;
+    return note;
+  }
+
+  async function suggestWrite(id, status, kind) {
+    return writeOne('suggestions', { id, action: kind || 'set', status });
+  }
+
+  function suggestRow(row) {
+    const item = document.createElement('li');
+    item.className = 'ad-supply-item';
+    item.dataset.suggestId = String(row.id);
+    // The kind is one of the form's three fixed words; the name is optional and
+    // the body is the reader's own text — all of it goes in as textContent.
+    const who = document.createElement('b');
+    who.textContent = (String(row.name || '').trim() || 'অতিথি') + ' · ' + String(row.kind || 'পরামর্শ');
+    const words = document.createElement('small');
+    words.textContent = String(row.body || '');
+    words.style.whiteSpace = 'pre-wrap';
+    const meta = document.createElement('small');
+    meta.textContent = when(row.created_at) + ' · ' + (row.status === 'seen' ? 'দেখা হয়েছে' : row.status === 'rejected' ? 'বাতিল' : 'অপেক্ষায়');
+
+    const actions = document.createElement('div');
+    actions.className = 'ad-failed-actions';
+
+    const act = async (button, status, done, kind) => {
+      button.disabled = true;
+      try {
+        await suggestWrite(Number(row.id), status, kind);
+        await paintSuggest();
+        say(messageEl, done, 'ok');
+      } catch (error) {
+        button.disabled = false;
+        if (error.code === 'incorrect') { closeOn401(); return; }
+        item.appendChild(suggestNote('কাজটি সম্পন্ন হয়নি — একবার আবার চেষ্টা করুন।'));
+      }
+    };
+
+    if (row.status === 'pending') {
+      const seen = document.createElement('button');
+      seen.type = 'button';
+      seen.className = 'ad-btn';
+      seen.textContent = 'দেখা হয়েছে';
+      seen.addEventListener('click', () => act(seen, 'seen', 'দেখা হয়েছে হিসেবে চিহ্ন দেওয়া হয়েছে।'));
+      actions.appendChild(seen);
+    }
+
+    if (row.status !== 'rejected') {
+      // «বাতিল» — the press the owner asked for. Two steps, so a slip of the
+      // thumb does not put a real suggestion away.
+      const drop = document.createElement('button');
+      drop.type = 'button';
+      drop.className = 'ad-btn';
+      drop.textContent = 'বাতিল';
+      drop.addEventListener('click', () => {
+        confirmOnce(drop, 'নিশ্চিত? আবার চাপুন', () => act(drop, 'rejected', 'পরামর্শটি বাতিল করা হয়েছে। «সংগ্রহ»-তে আছে।'));
+      });
+      actions.appendChild(drop);
+    } else {
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'ad-btn';
+      back.textContent = 'ফিরিয়ে আনুন';
+      back.addEventListener('click', () => act(back, 'pending', 'পরামর্শটি আবার তালিকায় ফিরেছে।'));
+      actions.appendChild(back);
+    }
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'ad-btn';
+    remove.textContent = 'মুছে ফেলুন';
+    remove.addEventListener('click', () => {
+      confirmOnce(remove, 'নিশ্চিত? আবার চাপুন', () => act(remove, '', 'পরামর্শটি মুছে ফেলা হয়েছে।', 'delete'));
+    });
+    actions.appendChild(remove);
+
+    item.append(who, words, meta, actions);
+    return item;
+  }
+
+  // The list, from the dashboard's own answer. No extra route and no extra
+  // request: the one `/owner/dashboard` call the console already makes for this
+  // section carries `suggestions` and `suggestion_counts`.
+  let suggestRows = [];
+
+  async function paintSuggest() {
+    const box = document.querySelector('[data-admin-suggest-list]');
+    const panel = document.querySelector('[data-admin-suggest-panel]');
+    if (panel && mode === 'suggestions') panel.hidden = false;
+    if (box) {
+      box.replaceChildren(suggestNote('পরামর্শ আনা হচ্ছে…'));
+    }
+    const visible = document.querySelector('[data-admin-suggest-visible]');
+    try {
+      const data = await call('/owner/dashboard', { suggestions: suggestStatus });
+      const list = Array.isArray(data && data.suggestions) ? data.suggestions : [];
+      suggestRows = list.filter((row) => String(row.status || 'pending') === suggestStatus);
+      suggestCounts = (data && data.suggestion_counts) || { pending: 0, seen: 0, rejected: 0 };
+      paintSuggestSummary();
+      paintSuggestFilters();
+      if (!box) return;
+      box.replaceChildren();
+      if (visible) visible.textContent = bnDigits(suggestRows.length);
+      if (!suggestRows.length) {
+        box.appendChild(suggestNote(suggestStatus === 'pending'
+          ? 'এখন কোনো নতুন পরামর্শ অপেক্ষায় নেই। পাঠকেরা ফুটারের বাক্স থেকে লিখলে এখানে দেখা যাবে।'
+          : suggestStatus === 'seen'
+            ? 'দেখা হয়েছে বলে চিহ্নিত কোনো পরামর্শ নেই।'
+            : 'বাতিল করা কোনো পরামর্শ নেই।'));
+        return;
+      }
+      for (const row of suggestRows) box.appendChild(suggestRow(row));
+    } catch (_) {
+      if (box) box.replaceChildren(suggestNote('পরামর্শের তালিকা এখন আনা যাচ্ছে না — একবার আবার চেষ্টা করুন।'));
+      if (visible) visible.textContent = '—';
+    }
+  }
+
+  // The section's one control: ask for the list again by hand, for a suggestion
+  // sent a minute ago. Nothing else is pressed here — each row's own buttons are
+  // the whole job, so there is no batch to get wrong.
+  document.addEventListener('click', async (event) => {
+    const refresh = event.target.closest && event.target.closest('[data-admin-suggest-refresh]');
+    if (!refresh) return;
+    refresh.disabled = true;
+    await paintSuggest();
+    refresh.disabled = false;
+  });
+
+  // The panel is read when the section opens — `openSection` above is the one
+  // path every entry takes (rail, shortcut row, hash), so no second listener is
+  // added here: two would mean two requests for one press.
+
   function reasonText(reason) {
     const known = {
       no_candidates: 'মিলে যাওয়া কিছু পাওয়া যায়নি',
@@ -3489,12 +3698,21 @@
   // extra request on a page that has just loaded it.
   const LOG_WORDS = {
     comments: 'মন্তব্য', questions: 'প্রশ্ন', writings: 'জমা লেখা', own: 'নিজের লেখা',
+    // The footer's suggestion box, and the two older sections whose lines used to
+    // print their raw code (`failed`, `seen`, `seen-all`, `live`, `say`).
+    suggestions: 'পরামর্শ', failed: 'ব্যর্থ প্রশ্ন',
   };
   const LOG_ACTIONS = {
     'set:approved': 'অনুমোদিত', 'set:rejected': 'বাতিল', 'set:pending': 'অপেক্ষায় ফেরানো',
     'set:accepted': 'গৃহীত', 'set:published': 'প্রকাশিত', 'set:draft': 'খসড়া',
     'set:archived': 'সংরক্ষিত', 'answer:approved': 'উত্তর দিয়ে প্রকাশিত',
     'answer:pending': 'উত্তর সংরক্ষিত', delete: 'মুছে ফেলা', backup: 'ব্যাকআপ',
+    // A suggestion read, put away, or brought back — written by the section above.
+    // (`set:rejected` above already says «বাতিল»; one word for both sections.)
+    'set:seen': 'দেখা হয়েছে',
+    // The failed-question queue's own two writes, and the old live-chat answer.
+    'seen': 'দেখা হয়েছে', 'seen-all': 'সব দেখা হয়েছে', 'live': 'লাইভ চ্যাট (বন্ধ)',
+    'say': 'উত্তর',
   };
 
   function paintLog(rows) {

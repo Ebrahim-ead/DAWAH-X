@@ -17,6 +17,7 @@
 import { json, preflight, readJson } from './feedback-common.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 import { reviewOwnArticles } from './own-articles.mjs';
+import { reviewSuggestions } from './suggestions.mjs';
 import { readFailed } from './unanswered.mjs';
 import { signOwner } from './owner-actions.mjs';
 
@@ -88,6 +89,18 @@ const shapeWriting = (row) => ({
   body: String(row.body || ''),
   created_at: Number(row.created_at) || 0,
   status: String(row.status || 'pending'),
+});
+
+// «পরামর্শ» — one row of the footer's suggestion box, as the console shows it.
+// `name` is optional (a reader may stay anonymous) and `note` is the owner's own.
+const shapeSuggestion = (row) => ({
+  id: Number(row.id),
+  name: String(row.name || ''),
+  kind: String(row.kind || ''),
+  body: String(row.body || ''),
+  created_at: Number(row.created_at) || 0,
+  status: String(row.status || 'pending'),
+  note: String(row.note || ''),
 });
 
 export async function ownerDashboard(request, env, origin) {
@@ -236,6 +249,31 @@ export async function ownerDashboard(request, env, origin) {
     // An older deployment without the editor route simply has no articles.
   }
 
+  // «পরামর্শ»: the footer's suggestion box, read through the route that owns it so
+  // the password check, the limiter and the shapes are not written twice. A
+  // Worker deployed before this section simply sends an empty list and the panel
+  // says «এখনও কোনো পরামর্শ আসেনি» rather than failing the whole dashboard.
+  let suggestions = [];
+  let suggestionCounts = { pending: 0, seen: 0, rejected: 0 };
+  let suggestionStatus = 'pending';
+  try {
+    const answer = await reviewSuggestions(new Request(request.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+      body: JSON.stringify({
+        password: input.password,
+        action: 'list',
+        status: ['pending', 'seen', 'rejected'].includes(input.suggestions) ? input.suggestions : 'pending',
+      }),
+    }), env, origin);
+    if (answer.status === 200) {
+      const body = await answer.json().catch(() => null);
+      if (body && Array.isArray(body.suggestions)) suggestions = body.suggestions;
+      if (body && body.counts && typeof body.counts === 'object') suggestionCounts = body.counts;
+      if (body && typeof body.status === 'string') suggestionStatus = body.status;
+    }
+  } catch (_) {}
+
   // «একটি প্রশ্ন ৯ দিন অপেক্ষায়» needs the age of the oldest pending one, and that
   // is a different question from the page of rows on screen (which a filter may
   // have narrowed to approved). One indexed read answers it.
@@ -334,6 +372,9 @@ export async function ownerDashboard(request, env, origin) {
       });
     }),
     submissions: writings.map(shapeWriting),
+    // What a reader thinks of the site, and what broke on it. Owner-only: there is
+    // no public route for this table at all.
+    suggestions: suggestions.map(shapeSuggestion),
     articles,
     events,
     // `shown` is the list on screen (it depends on the filter), `pending` is the
@@ -354,7 +395,8 @@ export async function ownerDashboard(request, env, origin) {
         oldestQuestion: Number(oldestPending[0] && oldestPending[0].at) || 0,
       },
     },
-    shown: { comments: commentStatus, questions: questionStatus, writings: writingStatus },
+    shown: { comments: commentStatus, questions: questionStatus, writings: writingStatus, suggestions: suggestionStatus },
+    suggestion_counts: suggestionCounts,
     // What a «আরও দেখুন» press sends back, per section. `more: false` means this
     // list really ends here — the console must not offer a button that cannot work.
     ...(backup ? { backup } : {}),
@@ -389,6 +431,9 @@ const BACKUP_TABLES = {
   owner_log: 'SELECT id, kind, row_id, action, title, created_at FROM owner_log ORDER BY id',
   owner_unsubscribed: 'SELECT email, created_at FROM owner_unsubscribed ORDER BY created_at',
   videos: 'SELECT id, title, channel, published_at, added_at FROM videos ORDER BY added_at',
+  // A copy of the suggestion box belongs in a backup for the same reason the
+  // questions do: what readers asked for is not recoverable from anywhere else.
+  suggestions: 'SELECT id, name, kind, body, created_at, status, note FROM suggestions ORDER BY id',
 };
 
 async function fullBackup(store) {

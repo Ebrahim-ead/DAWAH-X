@@ -711,3 +711,37 @@ Thirty small improvements, landed in one branch. The rules that shaped them:
   will do it.
 
 - **Fake publish dates from the backfill (fixed 2026-12-04).** Pulling As Salafi's whole archive exposed a long-standing trap: the lookup service used for dates sometimes returns the moment it created *its own* record (millisecond precision, dozens of videos in the same minute) instead of the upload time — 84 new rows and 43 already-dated rows got such a stamp, and older runs had done the same to Attahreek/Al-Itisam rows. `tools/backfill-videos.cjs` now has `clusteredDates()`: three or more millisecond-precision dates for one channel inside one minute are treated as artifacts, the date is emptied (honest «তারিখ অজানা», never an invented one), and the id goes into `tools/video-dates-unknown.json` so it is never re-stamped. The same guard also cleans existing rows, and `tests/audit-fixes.cjs` fails if the catalogue ever holds such a clump or a future date — it caught 284 such rows (90 As Salafi, 100 Attahreek, 94 Al-Itisam) when it was first written.
+## Footer «পরামর্শ» (2026-12-06)
+
+- **Where.** One full-width row, `<div class="fg-suggest" id="suggestion">`, inside the shared
+  footer of every page — after the four `.fg` columns and before `.copy` (so the columns keep
+  their grid and the box never squeezes them). Styles are section 8 at the end of `style.css`;
+  the form is a real `<form novalidate>` so Enter works with no script.
+- **What it takes.** Two things the owner asked for: an idea that would improve the site, and a
+  report of something broken on it. `kind` is one of three fixed Bengali choices
+  (`সাইট সুন্দর করার পরামর্শ` · `সাইটে সমস্যা` · `অন্য কিছু`); a name is optional, and an unnamed
+  suggestion is shown as «অতিথি». Anonymous by design: no account, no password, no permission.
+- **Worker.** `POST /suggestions` (`ai-worker/suggestions.mjs` `submitSuggestion`) — honeypot
+  `website`, `looksLikeSpam`, 5–1200 characters, a 10-minute duplicate check on the salted IP
+  hash, and `SUGGESTION_LIMITER` (5/min/location, namespace 1015 production / 1016 preview —
+  both `wrangler.toml` files must keep it). There is deliberately **no GET**: a reader can never
+  read another reader's words.
+- **Owner side.** `POST /admin/suggestions` `list` (one status, newest first, plus a per-status
+  tally) and `set` (`seen` | `rejected` | `pending`) / `delete`. «বাতিল» is `status = 'rejected'`,
+  a real D1 write, and «সংগ্রহ» lists the rejected ones so it can be undone. The console reaches
+  it three ways: the rail entry (`data-manage="suggestions"`), the `dawahx:section` event, and
+  `/owner/actions` `single`/`batch` with `kind: 'suggestions'` (routed to `reviewSuggestions`).
+- **One request.** `/owner/dashboard` carries `suggestions` + `suggestion_counts` by asking
+  `reviewSuggestions` with the same password, so the rail badge is true at sign-in and a section
+  visit is still one call. The table joins `BACKUP_TABLES`.
+- **Table.** `suggestions` is created on first use by `ai-worker/ensure-tables.mjs` (and
+  documented in `ai-worker/comments-schema.sql`), so a deploy is the only step: no terminal.
+  Never add a column to it that way — the statements are `IF NOT EXISTS` only.
+- **Console copy.** `LOG_WORDS` gains `suggestions: 'পরামর্শ'` and `failed: 'ব্যর্থ প্রশ্ন'`;
+  `LOG_ACTIONS` gains `set:seen`, `seen`, `seen-all`, `live`, `say`, so no raw English token
+  reaches the change log any more.
+- **Tests.** `tests/footer-suggestions.cjs` (open route, honeypot, duplicate, limit, no public
+  GET, owner list/dismiss/restore/delete, dashboard + backup, the box on every page, no web
+  storage in `admin.js`); `tests/worker-self-migration.cjs`, `tests/owner-dashboard.cjs`,
+  `tests/admin-followups.cjs`, `tests/owner-console-redesign.cjs` and
+  `tests/admin-daily-console-2.cjs` (BUILD pin) were updated with it.

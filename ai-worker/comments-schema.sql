@@ -120,3 +120,26 @@ CREATE TABLE IF NOT EXISTS owner_unsubscribed (
   email      TEXT    PRIMARY KEY,
   created_at INTEGER NOT NULL
 );
+
+-- «পরামর্শ» — a suggestion from any reader, or a report of something broken on
+-- the site. The footer form writes here; there is no public list, so a row is
+-- only ever read by the owner in admin.html. «বাতিল» is a real write: the row
+-- moves to status 'rejected' and leaves the queue.
+CREATE TABLE IF NOT EXISTS suggestions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT    NOT NULL DEFAULT '',      -- ইচ্ছিক; না দিলে «অতিথি»
+  kind       TEXT    NOT NULL DEFAULT 'পরামর্শ',
+  body       TEXT    NOT NULL,                 -- পাঠকের লেখা, যেমন লেখা হয়েছে
+  created_at INTEGER NOT NULL,                 -- epoch seconds, server clock only
+  status     TEXT    NOT NULL DEFAULT 'pending', -- pending | seen | rejected
+  note       TEXT    NOT NULL DEFAULT '',      -- মালিকের নোট; কখনো সাইটে যায় না
+  ip_hash    TEXT    NOT NULL DEFAULT '',
+  salt       TEXT    NOT NULL DEFAULT '',
+  CHECK (status IN ('pending','seen','rejected')),
+  CHECK (length(body) BETWEEN 1 AND 1200),
+  CHECK (length(name) <= 80),
+  CHECK (length(kind) <= 60),
+  CHECK (length(note) <= 1000)
+);
+CREATE INDEX IF NOT EXISTS suggestions_status
+  ON suggestions (status, created_at DESC);

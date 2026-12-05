@@ -86,8 +86,26 @@
 <div><h2>আপডেট পেতে সাথে থাকুন</h2>
 <div class="follow"><a class="follow-btn" data-link="facebook" href="https://www.facebook.com/profile.php?id=61595349861689" rel="noopener" target="_self"><svg class="ic"><use href="#fb"></use></svg>Facebook Page ফলো করুন</a><a class="follow-btn" data-link="youtube" href="https://www.youtube.com/@ead-s3b" rel="noopener" target="_self"><svg class="ic"><use href="#yt"></use></svg>YouTube সাবস্ক্রাইব করুন</a></div></div>
 </div>
+<div class="fg-suggest" id="suggestion">
+<div class="fg-suggest-head">
+<h2>পরামর্শ</h2>
+<p>সাইটটি আরও সুন্দর করতে আপনার পরামর্শ দিন, অথবা সাইটে কোনো সমস্যা (ভাঙা লিংক, লেখা না খোলা, ভুল তথ্য) দেখলে জানান। কোনো অ্যাকাউন্ট বা অনুমতি লাগবে না — লিখে পাঠিয়ে দিলেই হবে।</p>
+</div>
+<form autocomplete="off" data-suggest novalidate>
+<div class="row">
+<div><label for="sug-name">আপনার নাম <small>(ঐচ্ছিক)</small></label><input autocomplete="name" id="sug-name" maxlength="80" name="name" placeholder="না লিখলে «অতিথি» হিসেবে যাবে" type="text"/></div>
+<div><label for="sug-kind">পরামর্শের ধরন</label><select id="sug-kind" name="kind"><option selected="selected" value="সাইট সুন্দর করার পরামর্শ">সাইট সুন্দর করার পরামর্শ</option><option value="সাইটে সমস্যা">সাইটে সমস্যা বা ভুল তথ্য</option><option value="অন্য কিছু">অন্য কিছু</option></select></div>
+</div>
+<div><label for="sug-body">আপনার পরামর্শ বা সমস্যাটি লিখুন</label><textarea id="sug-body" maxlength="1200" name="body" placeholder="যেমন: ভিডিও পাতায় পুরোনো ভিডিওগুলো খুঁজে পাওয়া যাচ্ছে না…" required=""></textarea></div>
+<p class="hp" aria-hidden="true"><label for="sug-website">এই ঘরটি খালি রাখুন</label><input autocomplete="off" id="sug-website" name="website" tabindex="-1" type="text"/></p>
+<div class="send"><button data-suggest-send type="submit">পরামর্শ পাঠান</button><p class="sug-status" data-suggest-status="" role="status" aria-live="polite"></p></div>
+<p class="hint">পরামর্শ শুধু সাইট পরিচালকের কাছে দেখা যায়, কোথাও প্রকাশ করা হয় না। ব্যক্তিগত তথ্য (ঠিকানা, ফোন, পাসওয়ার্ড) লিখবেন না। জরুরি কোনো প্রশ্নের উত্তর চাইলে <a href="ask.html">প্রশ্ন করুন</a> পাতাটি ব্যবহার করুন।</p>
+</form>
+</div>
+
 <div class="copy"><span class="copy-by">পরিচালনায়: <a data-link="personal" href="https://ebrahim-ead.github.io/ead/" rel="noopener" target="_blank">Ebrahim Ead</a></span><span>© <span id="yr"></span> DAWAH X | Calling to the Truth. All rights reserved.</span></div>
 </div></footer>
 <script defer fetchpriority="low" src="app.js"></script>
-<script defer src="effects.js"></script></body>
+<script defer src="effects.js"></script><script defer src="suggestions.js"></script>
+</body>
 </html>
