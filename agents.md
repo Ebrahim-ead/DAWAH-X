@@ -758,3 +758,27 @@ so a change to the shared chrome has to reach it like every other page. It is pr
 `sw.js` (`VERSION` v142) and listed in `sitemap-static.xml` by hand — `tools/build-sitemaps.cjs`
 rewrites `lastmod` and would restyle unrelated rows if it were run for this. The Worker table,
 routes and console section are unchanged.
+
+### The console shows one panel and a dashboard of rows (2026-12-08)
+
+Two things the owner saw, and the rules that keep them fixed.
+
+- **«নিজের লেখা» no longer shows up under «পরামর্শ».** The article editor is one of four
+  panels of the «manage» view — review list, «ব্যর্থ প্রশ্ন», «পরামর্শ», editor. They are
+  named once in `MANAGE_PANELS` (admin.js) and only `showPanels()` touches `hidden`; opening
+  a section hides every panel that is not its own. The bug was that the queue sections hid
+  the review list and their own panel but nothing hid the editor, which stayed open from an
+  earlier visit. Any new panel of this view must be added to `MANAGE_PANELS`, not toggled
+  ad hoc in `openSection()`.
+- **The dashboard is rows, in five steps.** `#cms-view-overview` reads ① «আজকের কাজ» →
+  ② `.ad-stats` → ③ «কনটেন্ট লাইব্রেরি» beside «দ্রুত কাজ» → ④ «সাইট ও সংযোগ» band, then the
+  health and chart panels beside «সার্ভার ও সংযোগ» + «সাইট হালনাগাদ» → ⑤ «সাম্প্রতিক
+  কার্যক্রম» full width. Each two-column step is `.ad-grid` with a `.ad-grid-main` (stacks
+  its panels) and an `.ad-grid-rail`; never nest one `.ad-grid` inside another — that is how
+  the sync panel ended up stacked under the library the first time. Below 1080px `.ad-grid`
+  is one column, in the same order. The long record is full width with
+  `.ad-record .ad-panel-body{max-width:760px}`, not squeezed into a 318px rail.
+- **Tests.** `tests/console-overview-layout.cjs` (panel switching driven in jsdom in the
+  order that produced the bug, the five steps and their bands, three hooks the dashboard
+  reads) and the `responsive-browser` CI job (`tools/check-console-panels.cjs`), which
+  walks every panel at phone and laptop widths.

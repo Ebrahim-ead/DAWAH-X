@@ -2134,7 +2134,7 @@
     say(messageEl, 'লোড হচ্ছে…', 'info');
     try {
       if (mode === 'own') {
-        if (ownEditor) ownEditor.hidden = false;
+        showPanels('own');
         offerDraft();
         // The editor keeps its own list and filters; the review list below the
         // tabs would otherwise sit there empty.
@@ -2145,7 +2145,9 @@
         say(messageEl, '', '');
         return;
       }
-      if (ownEditor) ownEditor.hidden = true;
+      // Coming back to a review section closes the editor, or a half-written
+      // article would be left sitting above the list.
+      showPanels(mode);
       if (listEl) listEl.hidden = false;
       // A queue section hid the filter row; coming back to a review section puts it
       // back, so the tabs are never missing on «মন্তব্য».
@@ -2799,6 +2801,30 @@
 
   // One function so a rail button, a tab and the router in admin-cms.js all open
   // a section the same way.
+  // Every panel of the «manage» view, named once. Exactly one of them belongs to
+  // the section on screen; the rest are hidden by `showPanels()`. Before this, the
+  // queue sections hid the review list and their own panel but nothing hid the
+  // article editor, which was left open from an earlier visit — it painted itself
+  // under «পরামর্শ» and under «ব্যর্থ প্রশ্ন».
+  const MANAGE_PANELS = {
+    review: '[data-admin-review-list]',
+    failed: '[data-admin-failed-panel]',
+    suggestions: '[data-admin-suggest-panel]',
+    own: '#admin-own-editor',
+  };
+
+  function showPanels(next) {
+    const wanted = next === 'failed' ? 'failed'
+      : next === 'suggestions' ? 'suggestions'
+      : next === 'own' ? 'own'
+      : 'review';
+    for (const [name, selector] of Object.entries(MANAGE_PANELS)) {
+      const node = document.querySelector(selector);
+      if (node) node.hidden = name !== wanted;
+    }
+    return wanted;
+  }
+
   function openSection(next) {
     mode = next;
     if (SECTIONS.includes(next)) rememberSection(next);
@@ -2807,15 +2833,10 @@
     // on screen. Skipping load() matters too: the queue is read by paintFailed(),
     // so opening it must not spend a second admin request on a list it will hide.
     const queue = next === 'failed';
-    // «পরামর্শ» is a queue as well, with its own panel: the review list and the
-    // other queue step aside so only the list that fits is on screen.
+    // «পরামর্শ» is a queue as well, with its own panel. One function hides every
+    // panel that is not this section's — including the article editor.
     const suggestQueue = next === 'suggestions';
-    const reviewList = document.querySelector('[data-admin-review-list]');
-    const failedPanel = document.querySelector('[data-admin-failed-panel]');
-    const suggestPanel = document.querySelector('[data-admin-suggest-panel]');
-    if (reviewList) reviewList.hidden = queue || suggestQueue;
-    if (failedPanel) failedPanel.hidden = !queue;
-    if (suggestPanel) suggestPanel.hidden = !suggestQueue;
+    showPanels(next);
     // The owner's articles open on what is already public; other sections on
     // what is still waiting for a decision.
     status = mode === 'own' ? 'published' : 'pending';
@@ -2857,6 +2878,9 @@
     if (!FILTERS[next]) return;
     if (!password) {
       mode = next;
+      // The panels are switched even before the password: the review list must not
+      // sit under a queue panel that a bookmark opened.
+      showPanels(next);
       syncSections();
       renderFilters();
       return;

@@ -893,6 +893,18 @@ body.admin-unlocked #admin-panel{animation:adPanelIn .46s .06s cubic-bezier(.22,
 
 /* desk: review list + right rail */
 .ad-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,318px);gap:16px;align-items:start}
+/* A row of the overview: the main column keeps its panels in order and the rail
+   carries the short ones, so no row is left with a tall empty half. */
+.ad-grid-main{display:grid;gap:16px;min-width:0;align-content:start}
+/* The words that say what the row below them is about — «সাইট ও সংযোগ» — so the
+   dashboard reads as steps instead of a pile of panels. */
+.ad-sec-band{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:4px 2px -6px}
+.ad-sec-band h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--ad-text)}
+.ad-sec-band h2::before{content:"";display:inline-block;width:14px;height:2px;margin-right:8px;vertical-align:middle;border-radius:2px;background:linear-gradient(90deg,var(--ad-gold),var(--ad-teal))}
+.ad-sec-band span{font-size:11px;color:var(--ad-muted)}
+/* The record is long; on a wide screen it stays one readable column instead of
+   stretching a two-line note across the whole page. */
+.ad-record .ad-panel-body{max-width:760px}
 /* style.css gives every <section> a 56px block padding; these panels are not
    page sections, so that is reset here or the head floats in empty space. */
 .ad-panel{min-width:0;margin:0;padding:0;border:1px solid var(--ad-line);border-radius:var(--ad-radius);
@@ -2471,6 +2483,16 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 
 <!-- ── overview ─────────────────────────────────────────────────────────── -->
 <section class="cm-view" id="cms-view-overview">
+<!-- The dashboard reads top to bottom in five steps, each its own row:
+     ① আজকের কাজ — what is left, what you finished, all in Dhaka time
+     ② পরিসংখ্যান — four numbers, one line
+     ③ কনটেন্ট লাইব্রেরি beside দ্রুত কাজ — the tall panel and the short list
+     ④ সার্ভার ও সংযোগ beside সাইট হালনাগাদ — the checks and the one button
+     ⑤ সাম্প্রতিক কার্যক্রম — the record, full width, because it is long
+     Every row is `.ad-grid` with `.ad-grid-main` beside `.ad-grid-rail`, so the
+     rail never floats in the empty half of a short panel. Below 1080px each row
+     becomes one column, in that order. -->
+
 <!-- «আজকের কাজ» — একটাই প্যানেল, দুই কলাম: বাঁয়ে কী বাকি (Worker-এর গোনা,
      প্রতিটি সারি নিজের বিভাগে নিয়ে যায়), ডানে আজ কী সেরে ফেলেছেন (শুধু
      সংরক্ষিত সময় থেকে গোনা, দর্শক-সংখ্যা নেই)। আগে এ কথাই তিনবার লেখা ছিল
@@ -2505,14 +2527,14 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <article class="ad-stat" data-tone="gold"><span class="ad-stat-ic" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect height="13" rx="4" width="19" x="2.5" y="5.5"/><path d="m10 9.5 4.5 2.5-4.5 2.5z" stroke-linejoin="round"/></svg></span><div><p class="ad-stat-label">ইউটিউব ভিডিও</p><p class="ad-stat-value" data-cms-stat="videos">—</p><p class="ad-stat-note" data-cms-note="videos">সর্বশেষ ২৪ ঘণ্টায়</p></div></article>
 </section>
 
-
-
+<!-- ── ③ library and shortcuts ─────────────────────────────────────────── -->
 <div class="ad-grid">
+<div class="ad-grid-main">
 <section class="ad-panel" aria-labelledby="cms-lib-title">
 <div class="ad-panel-head"><h2 id="cms-lib-title">কনটেন্ট লাইব্রেরি</h2><span class="ad-panel-hint">সাইটের নিজের ফাইল থেকে গোনা</span></div>
 <div class="ad-panel-body"><div class="cm-lib" data-cms-library></div></div>
 </section>
-
+</div>
 <aside class="ad-grid-rail" aria-label="দ্রুত কাজ">
 <section class="ad-panel">
 <div class="ad-panel-head"><h2>দ্রুত কাজ</h2></div>
@@ -2526,34 +2548,13 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 </ul>
 </div>
 </section>
-<section class="ad-panel">
-<div class="ad-panel-head"><h2>সাম্প্রতিক কার্যক্রম</h2></div>
-<div class="ad-panel-body">
-<ol class="ad-activity" data-admin-activity></ol>
-<p class="ad-activity-empty" data-admin-activity-empty>লগইন করার পর নতুন মন্তব্য, প্রশ্ন ও জমা পড়া লেখা এখানে দেখা যাবে।</p>
-<p class="cm-note">এটি এই ট্যাবে যা লোড হয়েছে তার সারসংক্ষেপ — বানানো সময় নয়।</p>
-<noscript><p class="cm-note">এই তালিকা দেখতে জাভাস্ক্রিপ্ট চালু রাখুন।</p></noscript>
-<hr class="ad-hr">
-<h3 class="ad-sub-head">কী কী করা হলো <span class="ad-panel-hint">শেষ ৬০টি</span></h3>
-<ol class="ad-log" data-admin-log></ol>
-<p class="ad-supply-empty" data-admin-log-empty>অনুমোদন, বাতিল বা ব্যাকআপের পর এখানে সময়সহ লেখা থাকবে। পুরোনো ৫০০টি পর্যন্ত রাখা হয়।</p>
-<p class="cm-note">প্রতিটি লাইন Worker-এ লেখা সময় থেকে — কেউ হাতে বদলায়নি।</p>
-<div class="ad-unsub-box" data-admin-unsub hidden></div>
-<p class="cm-note">উপরে যাঁদের নাম আছে তাঁরা ইমেইলের লিংকে চাপ দিয়ে লেখা বন্ধ করতে বলেছেন — ঢাকার সময়ে, ওই লিংকের নিজের স্বাক্ষর দিয়ে।</p>
-</div>
-</section>
-<section class="ad-panel" aria-labelledby="ad-sync-title">
-<div class="ad-panel-head"><h2 id="ad-sync-title">সাইট হালনাগাদ</h2><span class="ad-panel-hint">এক চাপে</span></div>
-<div class="ad-panel-body ad-sync-row">
-<button class="ad-btn primary" type="button" data-admin-sync>সাইটের ডেটা নতুন করে বানান</button>
-<p class="cm-note">GitHub Actions-এ «Build site data» চালু হবে — সাইটম্যাপ, লেখার পাতা ও ফিড নতুন করে তৈরি হয়। টোকেন শুধু Worker-এ থাকে, এই পাতায় নয়।</p>
-<p class="cm-note" data-admin-sync-state></p>
-</div>
-</section>
 </aside>
 </div>
 
+<!-- ── ④ the site and the server ──────────────────────────────────────── -->
+<div class="ad-sec-band"><h2>সাইট ও সংযোগ</h2><span>ফাইল ও প্রকৃত অনুরোধ থেকে</span></div>
 <div class="ad-grid">
+<div class="ad-grid-main">
 <section class="ad-panel" aria-labelledby="ad-health-title">
 <div class="ad-panel-head"><h2 id="ad-health-title">এক নজরে সাইটের স্বাস্থ্য</h2><span class="ad-panel-hint">ফাইল থেকে, অনুমান নয়</span></div>
 <div class="ad-panel-body ad-health" data-admin-health>
@@ -2570,6 +2571,8 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <div class="cm-chart-legend"><span><b data-cms-chart-total>—</b> এই সময়ে যোগ হয়েছে</span><span>দিনপ্রতি গড় <b data-cms-chart-avg>—</b></span><span>সর্বোচ্চ <b data-cms-chart-max>—</b></span></div>
 </div>
 </section>
+</div>
+<aside class="ad-grid-rail" aria-label="সার্ভার ও সংযোগ">
 <section class="ad-panel" aria-labelledby="cms-diag-title">
 <div class="ad-panel-head"><h2 id="cms-diag-title">সার্ভার ও সংযোগ</h2><span class="ad-panel-hint">প্রকৃত পরীক্ষা</span></div>
 <div class="ad-panel-body">
@@ -2583,7 +2586,35 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <p class="admin-diag-help">প্রথমে ঢুকুন; তারপর সংযোগ পরীক্ষা নিজে থেকেই চলে যাবে।</p>
 </div>
 </section>
+
+<section class="ad-panel" aria-labelledby="ad-sync-title">
+<div class="ad-panel-head"><h2 id="ad-sync-title">সাইট হালনাগাদ</h2><span class="ad-panel-hint">এক চাপে</span></div>
+<div class="ad-panel-body ad-sync-row">
+<button class="ad-btn primary" type="button" data-admin-sync>সাইটের ডেটা নতুন করে বানান</button>
+<p class="cm-note">GitHub Actions-এ «Build site data» চালু হবে — সাইটম্যাপ, লেখার পাতা ও ফিড নতুন করে তৈরি হয়। টোকেন শুধু Worker-এ থাকে, এই পাতায় নয়।</p>
+<p class="cm-note" data-admin-sync-state></p>
 </div>
+</section>
+</aside>
+</div>
+
+<!-- ── ⑤ the record ───────────────────────────────────────────────────── -->
+<section class="ad-panel ad-record" aria-labelledby="ad-record-title">
+<div class="ad-panel-head"><h2 id="ad-record-title">সাম্প্রতিক কার্যক্রম</h2><span class="ad-panel-hint">এই ট্যাবে যা লোড হলো, তারপর করা কাজ</span></div>
+<div class="ad-panel-body">
+<ol class="ad-activity" data-admin-activity></ol>
+<p class="ad-activity-empty" data-admin-activity-empty>লগইন করার পর নতুন মন্তব্য, প্রশ্ন ও জমা পড়া লেখা এখানে দেখা যাবে।</p>
+<p class="cm-note">এটি এই ট্যাবে যা লোড হয়েছে তার সারসংক্ষেপ — বানানো সময় নয়।</p>
+<noscript><p class="cm-note">এই তালিকা দেখতে জাভাস্ক্রিপ্ট চালু রাখুন।</p></noscript>
+<hr class="ad-hr">
+<h3 class="ad-sub-head">কী কী করা হলো <span class="ad-panel-hint">শেষ ৬০টি</span></h3>
+<ol class="ad-log" data-admin-log></ol>
+<p class="ad-supply-empty" data-admin-log-empty>অনুমোদন, বাতিল বা ব্যাকআপের পর এখানে সময়সহ লেখা থাকবে। পুরোনো ৫০০টি পর্যন্ত রাখা হয়।</p>
+<p class="cm-note">প্রতিটি লাইন Worker-এ লেখা সময় থেকে — কেউ হাতে বদলায়নি।</p>
+<div class="ad-unsub-box" data-admin-unsub hidden></div>
+<p class="cm-note">উপরে যাঁদের নাম আছে তাঁরা ইমেইলের লিংকে চাপ দিয়ে লেখা বন্ধ করতে বলেছেন — ঢাকার সময়ে, ওই লিংকের নিজের স্বাক্ষর দিয়ে।</p>
+</div>
+</section>
 </section>
 
 <!-- ── content ──────────────────────────────────────────────────────────── -->
