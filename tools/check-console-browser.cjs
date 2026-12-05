@@ -70,7 +70,7 @@ const shot = async (page, name) => {
         if (url.hostname === 'dawahx-assistant.www-mdrazu55555.workers.dev') {
           const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Dawahx-Token' };
           if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-          const body = { ok: true, build: 'test', routes: ['admin/own'], comments: [], questions: [], submissions: [], articles: [], events: [], videos: [] };
+          const body = { ok: true, build: 'test', routes: ['admin/own'], comments: [], questions: [], submissions: [], articles: [], events: [], videos: [], suggestions: [], suggestion_counts: { pending: 0, seen: 0, rejected: 0 } };
           return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
         }
         return route.abort();
@@ -161,7 +161,9 @@ const shot = async (page, name) => {
       }
 
       // --- every section, measured -----------------------------------------
-      for (const [key, view] of [['overview', 'cms-view-overview'], ['collection', 'cms-view-collection'], ['youtube', 'cms-view-youtube'], ['comments', 'cms-view-manage'], ['questions', 'cms-view-manage'], ['writings', 'cms-view-manage'], ['own', 'cms-view-manage']]) {
+      // «failed» and «suggestions» are queues of their own inside the manage view;
+      // they are measured like the rest so a new panel cannot overflow a phone.
+      for (const [key, view] of [['overview', 'cms-view-overview'], ['collection', 'cms-view-collection'], ['youtube', 'cms-view-youtube'], ['comments', 'cms-view-manage'], ['questions', 'cms-view-manage'], ['writings', 'cms-view-manage'], ['own', 'cms-view-manage'], ['failed', 'cms-view-manage'], ['suggestions', 'cms-view-manage']]) {
         const selector = ['.ad-link[data-manage="' + key + '"]', '.ad-link[data-cms-view="' + key + '"]'].join(',');
         await page.evaluate((sel) => document.querySelector(sel).click(), selector);
         await page.waitForTimeout(500);

@@ -827,6 +827,8 @@
     writings: { title: 'জমা পড়া লেখা' },
     own: { title: 'নিজের লেখা' },
     failed: { title: 'ব্যর্থ প্রশ্ন' },
+    // The footer's «পরামর্শ» box: a queue of its own, read in admin.js.
+    suggestions: { title: 'পরামর্শ' },
   };
 
   // The bell, the rail badges and the count cards are written by admin.js: it is

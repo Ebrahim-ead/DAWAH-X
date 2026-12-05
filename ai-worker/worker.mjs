@@ -6,6 +6,7 @@ import {queueUnanswered} from './unanswered.mjs';
 import {comments,moderateComments} from './comments.mjs';
 import {submitWriting,reviewWritings} from './submit-writing.mjs';
 import {questions,reviewQuestions} from './questions.mjs';
+import {submitSuggestion,reviewSuggestions} from './suggestions.mjs';
 import {publicVideos,reviewVideos} from './videos.mjs';
 import {ownerDashboard} from './owner-dashboard.mjs';
 import {ownerActions, ownerUnsubscribe} from './owner-actions.mjs';
@@ -644,11 +645,11 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync'];
+const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync','suggestions','admin/suggestions'];
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-05-no-consent';
+const BUILD = '2026-12-06-suggestions';
 
 const TOPIC_FALLBACK=[
  {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
@@ -723,6 +724,10 @@ export default {
   if(path==='/admin/comments')return moderateComments(request,env,origin);
   if(path==='/admin/writings')return reviewWritings(request,env,origin);
   if(path==='/admin/questions')return reviewQuestions(request,env,origin);
+  // «পরামর্শ»: the footer form is open to every reader — no account, no password
+  // — and the list it fills is read and dismissed only from the owner's console.
+  if(path==='/suggestions')return submitSuggestion(request,env,origin);
+  if(path==='/admin/suggestions')return reviewSuggestions(request,env,origin);
   if(path==='/own-writing')return ownWriting(request,env,origin);
   // «নিজের লেখা» is open to every reader now, and the owner writes into it from
   // admin.html. The public list needs no secret; the editor route does.

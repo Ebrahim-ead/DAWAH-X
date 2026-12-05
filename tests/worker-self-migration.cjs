@@ -78,7 +78,7 @@ function request(method, body, headers) {
     ensureMod.TABLE_NAMES.slice().sort(),
     // `owner_notes` is the owner's private note on a question: a second table
     // rather than a new column, because every migration here is IF NOT EXISTS.
-    ['own_articles', 'own_events', 'owner_notes', 'videos'],
+    ['own_articles', 'own_events', 'owner_notes', 'suggestions', 'videos'],
     'ensure-tables must create exactly the tables the console writes to',
   );
 

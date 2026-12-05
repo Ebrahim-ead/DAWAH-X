@@ -88,6 +88,28 @@ const STATEMENTS = [
     email      TEXT    PRIMARY KEY,
     created_at INTEGER NOT NULL
   )`,
+  // «পরামর্শ»: what a reader thinks would make the site better, or what broke on
+  // it. The footer form writes here; the console reads the queue and can put a row
+  // away («বাতিল» = status 'rejected', which leaves the list). Nothing in this
+  // table is ever served to a reader — there is no public list for it.
+  `CREATE TABLE IF NOT EXISTS suggestions (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT    NOT NULL DEFAULT '',
+    kind       TEXT    NOT NULL DEFAULT 'পরামর্শ',
+    body       TEXT    NOT NULL,
+    created_at INTEGER NOT NULL,
+    status     TEXT    NOT NULL DEFAULT 'pending',
+    note       TEXT    NOT NULL DEFAULT '',
+    ip_hash    TEXT    NOT NULL DEFAULT '',
+    salt       TEXT    NOT NULL DEFAULT '',
+    CHECK (status IN ('pending','seen','rejected')),
+    CHECK (length(body) BETWEEN 1 AND 1200),
+    CHECK (length(name) <= 80),
+    CHECK (length(kind) <= 60),
+    CHECK (length(note) <= 1000)
+  )`,
+  `CREATE INDEX IF NOT EXISTS suggestions_status
+     ON suggestions (status, created_at DESC)`,
   `CREATE TABLE IF NOT EXISTS owner_notes (
     question_id INTEGER PRIMARY KEY,
     note        TEXT    NOT NULL DEFAULT '',
@@ -121,4 +143,4 @@ export async function ensureTables(db) {
 // Exposed for the deployment-visibility test, which checks that every table the
 // console writes to is created here — the whole point is that there is no
 // terminal step left for the owner.
-export const TABLE_NAMES = ['videos', 'own_articles', 'own_events', 'owner_notes'];
+export const TABLE_NAMES = ['videos', 'own_articles', 'own_events', 'owner_notes', 'suggestions'];

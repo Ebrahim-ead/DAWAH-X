@@ -49,6 +49,15 @@ name = "ADMIN_LIMITER"
 namespace_id = "1009"
 simple = { limit = 10, period = 60 }
 
+# Footer «পরামর্শ»: a suggestion, or a report of something broken on the site,
+# from any reader. Five a minute per location is generous for a person writing a
+# real paragraph and stops a scripted flood. The owner's side of the section reads
+# and dismisses rows through ADMIN_LIMITER above.
+[[ratelimits]]
+name = "SUGGESTION_LIMITER"
+namespace_id = "1015"
+simple = { limit = 5, period = 60 }
+
 # Two D1 databases hold reader-written text. comments -> reader comments on an
 # article; writings -> submitted articles awaiting review. See
 # ai-worker/d1-setup.md and the schema files next to it.
@@ -145,6 +154,11 @@ simple = { limit = 2, period = 60 }
 name = "ADMIN_LIMITER"
 namespace_id = "1012"
 simple = { limit = 10, period = 60 }
+
+[[previews.ratelimits]]
+name = "SUGGESTION_LIMITER"
+namespace_id = "1016"
+simple = { limit = 5, period = 60 }
 
 [[previews.ratelimits]]
 name = "QUESTION_LIMITER"

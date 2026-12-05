@@ -2209,6 +2209,10 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5 2.8 20h18.4L12 3.5Z" stroke-linejoin="round"/><path d="M12 9.5v5M12 17.2h.01" stroke-linecap="round"/></svg>
 ব্যর্থ প্রশ্ন <span class="ad-badge" data-admin-failed-count hidden></span>
 </button>
+<button aria-pressed="false" class="ad-link" data-cms-view="manage" data-manage="suggestions" type="button">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5h16v10H9l-4.5 4v-4H4v-10Z" stroke-linejoin="round"/><path d="M8.5 9.5h7M8.5 12.6h4.5" stroke-linecap="round"/></svg>
+পরামর্শ <span class="ad-badge" data-admin-suggest-count hidden></span>
+</button>
 
 <p class="ad-rail-title">সাইট</p>
 <a class="ad-link" href="index.html">
@@ -2746,6 +2750,23 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
      is showing. Revealed only while the Worker says that list has more. -->
 <button class="ad-more" type="button" data-admin-more hidden>আরও দেখুন</button>
 <div class="ad-undo" data-admin-undo role="status" hidden></div>
+</div>
+</section>
+
+<section class="ad-panel" aria-labelledby="ad-suggest-title" hidden data-admin-suggest-panel>
+<div class="ad-panel-head"><h2 id="ad-suggest-title">পরামর্শ</h2><span class="ad-panel-hint" data-admin-suggest-summary>—</span></div>
+<div class="ad-panel-body">
+<!-- «পরামর্শ»: the footer's suggestion box, on every page of the site. Any reader
+     can write here — an idea for the site, or something broken on it — with no
+     account. Nothing is published: the list is the owner's, and «বাতিল» puts a
+     row away for good (it writes status = 'rejected' in D1, not a hidden flag). -->
+<p class="cm-note">ফুটারের «পরামর্শ» বাক্স থেকে পাঠকেরা যা লিখেছেন। কোনো পরামর্শ সাইটে প্রকাশ হয় না — শুধু এই প্যানেলে দেখা যায়। কাজ শেষ হলে «দেখা হয়েছে», আর দরকার না হলে «বাতিল» চাপুন; বাতিল করা পরামর্শ তালিকা থেকে সরে «সংগ্রহ»-তে জমা থাকে এবং চাইলে ফিরিয়ে আনা যায়। দেখা হয়েছে চিহ্নটি সারি ধরে দেওয়া হয়, যাতে না পড়া কোনো পরামর্শ এক চাপে সরে না যায়।</p>
+<div class="ad-failed-bar">
+<button type="button" class="ad-btn" data-admin-suggest-refresh>তালিকা হালনাগাদ করুন</button>
+</div>
+<div class="admin-tabs" role="group" aria-label="পরামর্শের অবস্থা" data-admin-suggest-filters></div>
+<p class="cm-count">এই তালিকায় <b data-admin-suggest-visible>—</b></p>
+<ul class="ad-supply" data-admin-suggest-list></ul>
 </div>
 </section>
 

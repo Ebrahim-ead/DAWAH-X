@@ -79,8 +79,8 @@ assert(manifest.start_url !== './index.html', 'the reader\'s manifest is left al
 assert(/'admin\.webmanifest'/.test(sw), 'the manifest is available offline as well');
 // A shortcut is a hash on the same page, so the console has to honour it — and
 // keep the address in step as the owner moves between sections.
-assert(/const SECTIONS = \['overview', 'comments', 'questions', 'writings', 'own', 'failed'\]/.test(admin),
-  'the sections a shortcut may name are listed in one place — including «ব্যর্থ প্রশ্ন»');
+assert(/const SECTIONS = \['overview', 'comments', 'questions', 'writings', 'own', 'failed', 'suggestions'\]/.test(admin),
+  'the sections a shortcut may name are listed in one place — including «ব্যর্থ প্রশ্ন» and «পরামর্শ»');
 assert(/history\.replaceState\(null, '', hash\)/.test(admin), 'the address follows the section, without stacking entries');
 assert(/sectionFromHash\(\)/.test(admin), 'and a hash opens the section it names after sign-in');
 
