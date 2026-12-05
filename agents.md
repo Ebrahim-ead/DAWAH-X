@@ -782,3 +782,14 @@ Two things the owner saw, and the rules that keep them fixed.
   order that produced the bug, the five steps and their bands, three hooks the dashboard
   reads) and the `responsive-browser` CI job (`tools/check-console-panels.cjs`), which
   walks every panel at phone and laptop widths.
+
+### `data-reveal` only on a class effects.js reveals (2026-12-08)
+
+`style.css` holds `[data-reveal]{opacity:0}` until `is-visible` arrives, and only
+`effects.js` adds that class — and only to the classes in its `revealSelector`. So a hand-written
+`data-reveal` on anything else is a permanently invisible element with no console error.
+That is exactly how `suggest.html` shipped: `.title` was revealed, `.sug-card` (the whole form)
+was not, and the page showed a heading, a blank gap and the footer. Never add `data-reveal` to a
+new component without also adding its class to `revealSelector`, or leave the attribute off.
+`tests/reveal-orphans.cjs` scans all 240 pages for the mismatch and drives `suggest.html` in
+jsdom to prove the form card and its four fields are live.
