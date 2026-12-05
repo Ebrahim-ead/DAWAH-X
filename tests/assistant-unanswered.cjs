@@ -1,5 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const read=(name)=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 (async()=>{
  const worker=(await import('../ai-worker/worker.mjs')).default,old=global.fetch,origin='https://ebrahim-ead.github.io',records=[];
  let answer='NOT_ENOUGH_INFORMATION',failPut=false,rateOK=true,logRateOK=true;
@@ -23,7 +25,11 @@ const assert=require('node:assert/strict');
  try{
   let d=await run({message:'রোজার অতিবিরল বিষয়ে লিখুন test@example.com 01712345678 https://example.test/page'});assert.equal(d.res.status,200);assert.equal(d.data.grounded,false);assert.equal(records.length,1);
   const {key,value,options}=records[0];assert.match(key,/^unanswered\/\d{4}-\d\d-\d\d\/[0-9a-f-]{36}$/);assert.equal(options.expirationTtl,30*86400);assert.equal(value.reason,'no_candidates');assert.equal(value.search,'bounded');assert(!JSON.stringify(value).includes('192.0.2.1'));assert(!value.question.includes('test@example.com'));assert(!value.question.includes('01712345678'));assert(!value.question.includes('https://'));assert.deepEqual(Object.keys(value).sort(),['day','question','reason','search','version']);
-  records.length=0;await run({unansweredLogging:false});await run({unansweredLogging:undefined});await run({siteSearchFailed:true});await run({sourceFilter:'quran'});await run({message:'আরও বলুন',history:[{role:'user',content:'রোজার অতিবিরল বিষয়ে বলুন'},{role:'assistant',content:'আগের উত্তর'}]});assert.equal(records.length,0,'opt-out, old clients, partial, filtered and follow-up searches do not log');
+  // No permission is asked any more: an older cached client's «off» still records,
+  // because the owner wants every real gap.
+  records.length=0;await run({unansweredLogging:false});await run({unansweredLogging:undefined});
+  assert(records.length>=1,'a missing or «off» preference no longer suppresses the record');
+  records.length=0;await run({siteSearchFailed:true});await run({sourceFilter:'quran'});await run({message:'আরও বলুন',history:[{role:'user',content:'রোজার অতিবিরল বিষয়ে বলুন'},{role:'assistant',content:'আগের উত্তর'}]});assert.equal(records.length,0,'partial, filtered and follow-up searches still do not log');
   d=await run({unansweredLogging:'true'});assert.equal(d.res.status,400);
   d=await run({message:'নামাজ কী?'});assert.equal(d.data.grounded,false);assert.equal(records.length,1);assert.equal(records[0].value.reason,'model_abstained');
   records.length=0;answer='উত্তর [9]';d=await run({message:'নামাজ কী?'});assert(d.data.verification_failed);assert.equal(records.length,0,'invalid citations are not missing-content logs');
@@ -32,6 +38,22 @@ const assert=require('node:assert/strict');
   logRateOK=false;d=await run();assert.equal(d.res.status,200);assert.equal(records.length,0,'independent write limiter throttles KV writes');logRateOK=true;
   failPut=true;const warn=console.warn;console.warn=()=>{};try{d=await run();assert.equal(d.res.status,200);assert.equal(records.length,0,'storage failure does not prevent an answer')}finally{console.warn=warn;failPut=false}
   const without={...env,UNANSWERED_QUESTIONS:undefined};d=await run({},without);assert.equal(d.res.status,200);assert.equal(records.length,0,'unconfigured binding does not collect or break responses');
-  console.log('Unanswered tracker: user preference, bounded search, privacy, retention, outage isolation and KV failure pass');
+
+// The panel asks for nothing: the failed question is kept because the owner
+// decided so, and the notice says it plainly instead of asking.
+{
+  const client = read('assistant.js');
+  assert(!/dxa-log-toggle|dxa-log-preference/.test(client), 'no permission checkbox ships');
+  assert(!/localStorage/.test(client), 'and nothing about it is remembered');
+  assert(/উত্তর না পাওয়া প্রশ্ন উন্নয়নের জন্য সর্বোচ্চ ৩০ দিন রাখা হতে পারে/.test(client)
+    || /উত্তর না পাওয়া প্রশ্ন উন্নয়নের জন্য সর্বোচ্চ ৩০ দিন রাখা হতে পারে/.test(client),
+    'the panel still says the question is kept, in plain words');
+  assert(/unansweredLogging:true/.test(client), 'every request says the record may be kept');
+  const policy = read('policy.html');
+  assert(/আলাদা অনুমতি চাওয়া হয় না|আলাদা অনুমতি চাওয়া হয় না/.test(policy), 'and the privacy page says no permission is asked');
+  assert(!/অনুমতি দিলে|পছন্দ চালু করলে|ডিফল্টভাবে বন্ধ/.test(policy), 'the old consent wording is gone');
+}
+
+  console.log('Unanswered tracker: an always-kept record, bounded search, masking, retention, outage isolation and KV failure pass');
  }finally{global.fetch=old}
 })().catch(e=>{console.error(e);process.exitCode=1});

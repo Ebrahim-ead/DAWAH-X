@@ -648,7 +648,7 @@ const ROUTES = ['comments','submit-writing','questions','videos','new-videos','a
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-01-failed-questions';
+const BUILD = '2026-12-05-no-consent';
 
 const TOPIC_FALLBACK=[
  {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
@@ -895,7 +895,10 @@ export default {
     const result=await generateAnswer(answerModel,messages,CHAT_TOKENS,false);
     return reply({answer:result.text.trim(),sources:[],grounded:false,mode:'chat',...(partial?{partial:true,search_failures:failures}:{}),...(mirrors.size?{snapshot_search:true}:{}),...(limited?{search_limited:true}:{}),...(result.incomplete?{incomplete:true}:{})},200,origin,allowed);
    }
-   const mayLog=!excluded&&body.unansweredLogging===true&&body.lookupComplete===true&&body.allSources===true&&sourceFilter==='all'&&!partial&&!isFollowUp(body.message.trim());
+   // The failed question is kept whatever the visitor said: the site no longer
+  // asks for permission (the panel says plainly that it is kept thirty days),
+  // and an older cached client's «off» must not hide a real gap from the owner.
+  const mayLog=!excluded&&body.lookupComplete===true&&body.allSources===true&&sourceFilter==='all'&&!partial&&!isFollowUp(body.message.trim());
    if(!refs.length&&partial&&body.allSources!==true)throw Error('Sources unavailable');
    if(!refs.length&&partial)return reply({answer:'প্রাসঙ্গিক উৎস থেকে পর্যাপ্ত তথ্য পাওয়া যায়নি। উৎস অনুসন্ধানে সমস্যাও হয়েছে; অনুগ্রহ করে পরে আবার চেষ্টা করুন।',sources:[],grounded:false,partial:true,search_failures:failures,...(mirrors.size?{snapshot_search:true}:{}),...(limited?{search_limited:true}:{})},200,origin,allowed);
    if (!refs.length){if(mayLog&&!scriptureRefs.skipped)queueUnanswered(env,ctx,body.message.trim(),'no_candidates',ip);return reply({answer:NO_ANSWER,sources:[],grounded:false,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(limited?{search_limited:true}:{})},200,origin,allowed)}
