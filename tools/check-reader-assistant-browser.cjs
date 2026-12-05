@@ -25,7 +25,7 @@ const server=http.createServer((req,res)=>{let name;try{name=decodeURIComponent(
   assert.equal(payloads[0].unansweredLogging,true);assert(payloads[0].ids.length>0,`${file} ${width}: real local search returned candidates`);assert.equal(payloads[0].siteSearchFailed,false);assert(await page.locator('.dxa-sources a[href*="read.html?k="]').count());
   await page.fill('#dxa-input','এটা কেন?');await page.locator('.dxa-form').evaluate(f=>f.requestSubmit());await page.waitForFunction(()=>!document.querySelector('.dxa-form button[type="submit"]').disabled);assert.equal(payloads[1].history.length,2);assert.equal(payloads[1].unansweredLogging,true);
   await page.click('.dxa-reset');assert.equal(await page.locator('.dxa-message.user').count(),0);
-  await page.fill('#dxa-input','সূরা ১ আয়াত ১');await page.locator('.dxa-form').evaluate(f=>f.requestSubmit());await page.waitForFunction(()=>!document.querySelector('.dxa-form button[type="submit"]').disabled);assert.equal(payloads[2].history.length,0);assert.equal(payloads[2].unansweredLogging,false);assert.equal(payloads[2].lookupComplete,true);
+  await page.fill('#dxa-input','সূরা ১ আয়াত ১');await page.locator('.dxa-form').evaluate(f=>f.requestSubmit());await page.waitForFunction(()=>!document.querySelector('.dxa-form button[type="submit"]').disabled);assert.equal(payloads[2].history.length,0);assert.equal(payloads[2].unansweredLogging,true);assert.equal(payloads[2].lookupComplete,true);
   await page.keyboard.press('Escape');assert.equal(await page.getAttribute('.dxa-trigger','aria-expanded'),'false');
   assert.deepEqual(errors,[]);await ctx.close();
  }
