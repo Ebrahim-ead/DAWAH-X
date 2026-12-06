@@ -61,7 +61,9 @@ assert(/NEWEST_ROUTE = 'owner\/site-status'/.test(cms),
   'the health card knows the newest route it should expect');
 assert(/নতুন ডিপ্লয় বাকি/.test(cms), 'and says plainly when that route is missing');
 assert(/routes\.includes\('admin\/own'\)/.test(cms), 'the older route check stays');
-assert(/const BUILD = '2026-12-10-closure-schedule'/.test(read('ai-worker/worker.mjs')),
+// The name is a date plus a short word, so a newer deploy only has to be
+// believable — pinning the exact string here would fail every release.
+assert(/const BUILD = '\d{4}-\d{2}-\d{2}-[a-z0-9-]{3,}'/.test(read('ai-worker/worker.mjs')),
   'the Worker names this deploy something the owner can recognise');
 
 // --- 5. the page a comment belongs to --------------------------------------

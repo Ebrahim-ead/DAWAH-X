@@ -809,7 +809,7 @@ jsdom to prove the form card and its four fields are live.
   `credits-scripture.html` and `islamic-books-credits.md` → `credits-books.html` inside
   `policy.html`'s shell. The `.md` files stay the source; re-run the tool after editing them.
   Links point at the pages (quran/hadith/books/collection/reader + `scripture-app.js`), both
-  pages are in `sw.js` PRECACHE (`VERSION` v145) and `sitemap-static.xml` by hand.
+  pages are in `sw.js` PRECACHE (`VERSION` v146) and `sitemap-static.xml` by hand.
 - **Book counts.** `tools/build-stats.cjs` counts `islamic-books-catalog.js` into
   `stats.json` (`books`, `bookCollections`); the home card carries `[data-books-line]` and
   `app.js` fills it. There is no hand-typed book number anywhere.
@@ -865,3 +865,47 @@ jsdom to prove the form card and its four fields are live.
   - This is a notice, not a teardown: GitHub Pages cannot be switched off from a
     panel, so the pages still exist and search engines still reach them (which is
     what the owner wants — no SEO damage from a short pause).
+  - **Everything that happened is written down, by the database itself.** The owner
+    asked for a permanent record of when the site was closed, when it reopened or
+    will reopen, and what changed. `site_status_events` (append-only) is filled by
+    two SQLite triggers, `site_status_events_ins` and `site_status_events_upd`, so
+    the row exists even if the Worker forgets to write it: a press, a booking, a
+    cancellation, an expiry and a plain `UPDATE` all land there. Each row keeps the
+    **previous and the new** `closed`/`starts_at`/`until`/`reason`, plus who
+    (`by_ip_hash`, a salted hash — never an address) and `source`
+    (`trigger`/`console`/`api`). The action is classified in the trigger, in this
+    order: `cancelled` → `opened_early` → `opened` → `scheduled`/`rescheduled` →
+    `extended` → `reason` → `restored`. Cancelling a booking folds `cancelled_at`
+    into the same UPSERT as the state change, because a second `UPDATE` fired the
+    trigger first and wrote a phantom `rescheduled` line.
+  - Three views save the console from doing the thinking: `site_status_timeline`
+    (`at`, `at_dhaka`, `at_utc`, `action`, the Bengali `what_happened`, the booked
+    `start_dhaka`/`open_dhaka`/`prev_open_dhaka`, `source`), `site_status_now`
+    (`state` = নির্ধারিত / এখন বন্ধ / খোলা, `minutes_left`, `version`) and
+    `site_status_daily` (per-day counts). Dhaka time is `+6 hours` in SQL — the same
+    hand-formatting rule as `BN_MONTHS`/`partOfDay` on the page, because `Intl` is
+    not dependable for Bengali.
+  - **The views are created last in `ensure-tables.mjs`.** SQLite validates a view
+    at creation, so a view reading `updated_at` fails if the `ALTER TABLE` that adds
+    that column has not run yet; `tests/site-status.cjs` asserts the last `ALTER`
+    comes before the first `CREATE VIEW`. A view also needs every column it sorts by
+    in its select list (`e.at`), or D1 answers `no such column: at`.
+  - «বন্ধ-খোলার রেকর্ড» is the second half of the closure section: 30 rows, dot
+    colour per action (red closed/extended, green opened/opened_early/expired, gold
+    scheduled/rescheduled/cancelled), `১ ডিসেম্বর, দুপুর ৩:৫৯ · কারণ: …`. One
+    `action: 'history'` request returns both the events and the current state, so
+    the record and the switch can never disagree on screen; a failed read leaves the
+    previous list alone, because an old record beats an empty one. The re-read
+    happens after every press and whenever the closure section is entered.
+  - **Two triggers mean some presses write two rows** (the state change and
+    `stamp()`'s bookkeeping update). Accepted: every row is truthful, and hiding one
+    would need `WHEN` clauses that also swallow real changes.
+  - `ai-worker/comments-schema.sql` carries the same tables, indexes, triggers and
+    views, so an owner who would rather paste SQL into the D1 console gets exactly
+    what a deploy would have built — safe to re-run (`IF NOT EXISTS`, duplicate
+    column tolerated). `schema_migrations` records `2026-12-11-audit` (the
+    `INSERT OR IGNORE` is `'2026-12-11-audit'`).
+  - **Still missing on purpose:** nothing writes `site_status.note` from the UI yet;
+    `readHistory` falls back to the base table when a database predates the
+    timeline view, and says so on the console's own log rather than pretending the
+    record is empty.

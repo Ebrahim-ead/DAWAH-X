@@ -44,6 +44,9 @@ function makeDb() {
   };
   async function run(sql, args) {
     sqlSeen.push(sql.replace(/\s+/g, ' ').trim());
+    // Triggers and views are accepted as-is: SQLite reads them as code and only
+    // fails when they run, so the stand-in does not try to interpret their bodies.
+    if (/^\s*CREATE\s+(?:TRIGGER|VIEW)\s+IF\s+NOT\s+EXISTS/i.test(sql)) return { results: [] };
     const created = /CREATE\s+(?:TABLE|INDEX)\s+IF\s+NOT\s+EXISTS\s+([a-z_]+)/i.exec(sql);
     if (created) { tables.add(created[1]); return { results: [] }; }
     // `ALTER TABLE site_status ADD COLUMN x …` — the migration that lets an old
@@ -304,6 +307,19 @@ const ownerRoute = (body, db) => ownerSiteStatus(
   assert.ok(css.includes('#site-closed'), 'the notice needs its styles');
   const ensure = await import(pathToFileURL(path.join(workerDir, 'ensure-tables.mjs')).href);
   assert.ok(ensure.TABLE_NAMES.includes('site_status'), 'the table must be created on deploy, with no terminal');
+  // The record is the database's job: the table, its triggers and its views are all
+  // created by the same migration that a deploy runs.
+  assert.ok(ensure.TABLE_NAMES.includes('site_status_events'), 'the history table is part of the migration');
+  const statements = ensure.STATEMENTS.join('\n');
+  assert.equal((statements.match(/CREATE TRIGGER/g) || []).length, 2, 'two triggers write the history');
+  for (const view of ensure.VIEW_NAMES) {
+    assert.ok(statements.includes('CREATE VIEW IF NOT EXISTS ' + view), `${view} is created by the migration`);
+  }
+  // Views read columns the ALTERs add, so they must come after every ALTER: SQLite
+  // validates a view when it is created, and one out of order stops the migration.
+  const lastAlter = statements.lastIndexOf('ALTER TABLE');
+  const firstView = statements.indexOf('CREATE VIEW');
+  assert.ok(lastAlter < firstView, 'every ALTER must run before the first CREATE VIEW');
 
   // 9. The notice itself, in a DOM. jsdom is not installed by tools/run-tests.cjs;
   //    the console-page CI job installs it and runs this file with NODE_PATH, so
@@ -452,7 +468,44 @@ const ownerRoute = (body, db) => ownerSiteStatus(
     dom.window.close();
   }
 
-  console.log('✓ site status: one switch, its own section, a booked window, and time alone reopens the site');
+  // 11. The record: the console paints the database's own history, newest first,
+  //     with the Bengali words the view supplies — and it can be driven without a
+  //     Worker by handing it the same shape the route returns.
+  if (JSDOM) {
+    const dom = new JSDOM(fs.readFileSync(path.join(root, 'admin.html'), 'utf8'),
+      { url: 'https://dawahx.example/admin.html', runScripts: 'outside-only', pretendToBeVisual: true });
+    const win = dom.window;
+    const events = [
+      { id: 3, at: Date.parse('2026-12-06T10:00:00Z'), at_dhaka: '2026-12-06 16:00:00', action: 'opened', what_happened: 'সাইট চালু করা হলো', reason: '' },
+      { id: 2, at: Date.parse('2026-12-06T04:00:00Z'), at_dhaka: '2026-12-06 10:00:00', action: 'closed', what_happened: 'সাইট বন্ধ করা হলো', reason: 'রক্ষণাবেক্ষণ', open_dhaka: '2026-12-06 16:00:00' },
+      { id: 1, at: Date.parse('2026-12-05T18:00:00Z'), at_dhaka: '2026-12-06 00:00:00', action: 'scheduled', what_happened: 'ভবিষ্যতের জন্য বন্ধ নির্ধারিত হলো', start_dhaka: '2026-12-06 10:00:00', open_dhaka: '2026-12-06 16:00:00' },
+    ];
+    win.fetch = () => Promise.resolve({
+      ok: true, status: 200,
+      json: async () => ({ ok: true, events, closed: false, until: 0, reason: '', scheduled: false, starts_at: 0, now: Date.now() }),
+    });
+    win.eval(fs.readFileSync(path.join(root, 'admin-queue.js'), 'utf8'));
+    win.eval(fs.readFileSync(path.join(root, 'admin.js'), 'utf8'));
+    await new Promise((r) => setTimeout(r, 60));
+    win.document.getElementById('admin-password').value = 'right';
+    win.document.getElementById('admin-enter').click();
+    await new Promise((r) => setTimeout(r, 80));
+    await win.DawahxConsole.closure.history();
+    await new Promise((r) => setTimeout(r, 60));
+    const list = win.document.querySelector('[data-admin-closed-history]');
+    const rows = [...list.children];
+    assert.equal(rows.length, 3, 'every event the database returned is shown');
+    assert.equal(rows[0].dataset.action, 'opened', 'newest first, as the view returns them');
+    assert.ok(rows[0].textContent.includes('সাইট চালু করা হলো'), 'with the Bengali sentence');
+    assert.ok(/\d/.test(rows[0].textContent) === false, 'and a Bengali date, no Latin digits: ' + rows[0].textContent);
+    assert.ok(rows[1].textContent.includes('কারণ: রক্ষণাবেক্ষণ'), 'the reason travels with the line');
+    assert.ok(rows[2].textContent.includes('শুরু'), 'a booking shows when it begins');
+    assert.equal(win.document.querySelector('[data-admin-closed-history-empty]').hidden, true, 'the empty note stays away');
+    assert.equal(win.document.querySelector('[data-admin-closed-history-state]').textContent.includes('টি সারি'), true, 'the count is Bengali too');
+    dom.window.close();
+  }
+
+  console.log('✓ site status: one switch, its own section, a booked window, a written record, and time alone reopens the site');
 })().catch((error) => {
   console.error(error);
   process.exit(1);

@@ -2175,6 +2175,26 @@ html[data-theme="light"] .ad-closed-picks .ad-btn[aria-pressed="true"]{color:#1a
 .ad-gate-theme{position:absolute;top:18px;left:18px;z-index:2;width:38px;height:38px;
  background:rgba(255,255,255,.06);color:var(--ad-text)}
 html[data-theme="light"] .ad-gate-theme{background:rgba(12,40,32,.06)}
+/* «বন্ধ-খোলার রেকর্ড»: a plain list of what the database remembers. The dot on
+   each line is the kind of change — red for closed, green for opened, gold for a
+   booking — so the shape of the last few days is readable without the words. */
+.ad-closed-history{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.ad-closed-history li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;align-items:start;
+ padding:9px 12px;border:1px solid var(--ad-line2);border-radius:11px;background:rgba(255,255,255,.025);
+ font-size:13px;line-height:1.7;color:var(--ad-text)}
+.ad-closed-history li::before{content:"";width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--ad-muted)}
+.ad-closed-history li[data-action="closed"]::before,
+.ad-closed-history li[data-action="extended"]::before{background:#ff9685}
+.ad-closed-history li[data-action="opened"]::before,
+.ad-closed-history li[data-action="opened_early"]::before,
+.ad-closed-history li[data-action="expired"]::before{background:var(--ad-green)}
+.ad-closed-history li[data-action="scheduled"]::before,
+.ad-closed-history li[data-action="rescheduled"]::before,
+.ad-closed-history li[data-action="cancelled"]::before{background:var(--ad-gold)}
+.ad-closed-history b{font-weight:800}
+.ad-closed-history time{display:block;font-size:11.5px;color:var(--ad-muted);font-variant-numeric:tabular-nums}
+.ad-closed-history small{display:block;font-size:12px;color:var(--ad-muted)}
+html[data-theme="light"] .ad-closed-history li{background:rgba(12,40,32,.02)}
 html[data-theme="light"] .ad-closed-field input{background:#fff}
 .ad-sync-row{display:grid;gap:6px}
 .ad-sync-row .cm-note{margin:0}
@@ -2823,6 +2843,25 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <button class="ad-btn" type="button" data-admin-closed-cancel hidden>নির্ধারিত বন্ধ বাতিল করুন</button>
 </div>
 <p class="cm-note" data-admin-closed-message role="status" aria-live="polite"></p>
+</div>
+</section>
+
+<!-- «বন্ধ-খোলার রেকর্ড»: every press, kept by the database itself (two triggers on
+     `site_status` write a row of `site_status_events`), read through the timeline
+     view — which is why the times arrive already in Dhaka and already in Bengali.
+     Nothing here can be edited: the record is history, not a setting. -->
+<section class="ad-panel" aria-labelledby="ad-closed-history-title">
+<div class="ad-panel-head">
+<h2 id="ad-closed-history-title">বন্ধ-খোলার রেকর্ড</h2>
+<span class="ad-panel-hint" data-admin-closed-history-state>—</span>
+</div>
+<div class="ad-panel-body">
+<p class="cm-note">কখন সাইট বন্ধ হয়েছে, কখন খুলেছে (বা খুলবে), কেন — সব সারি ডাটাবেজে জমা থাকে, কেউ মুছতে পারে না। শেষ ৩০টি দেখানো হচ্ছে।</p>
+<ol class="ad-closed-history" data-admin-closed-history></ol>
+<p class="cm-empty" data-admin-closed-history-empty hidden>এখনো কোনো রেকর্ড নেই — প্রথমবার «সাইট বন্ধ করুন» চাপলে এখানে জমা হবে।</p>
+<div class="ad-closed-buttons">
+<button class="ad-btn" type="button" data-admin-closed-history-refresh>রেকর্ড হালনাগাদ করুন</button>
+</div>
 </div>
 </section>
 

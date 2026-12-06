@@ -84,10 +84,23 @@ async function run() {
         // it with "open, nothing booked" so the section is checked with a real
         // state instead of an error.
         if (url.pathname === '/owner/site-status') {
+          // «বন্ধ-খোলার রেকর্ড» asks with `action: 'history'`: answer with a few
+          // rows shaped exactly like the timeline view, so the panel is checked
+          // filled rather than empty. The rest of the route answers "open".
+          let asked = {};
+          try { asked = JSON.parse(route.request().postData() || '{}'); } catch (_) { asked = {}; }
+          const state = { ok: true, closed: false, until: 0, reason: '', since: 0, opened_at: 0, scheduled: false, starts_at: 0, starts_in: 0, now: Date.now() };
+          if (asked.action === 'history') {
+            state.events = [
+              { id: 3, at: Date.now() - 600e3, at_dhaka: '2026-12-01 21:47:00', action: 'closed', what_happened: 'সাইট বন্ধ করা হলো', reason: 'রক্ষণাবেক্ষণ', start_dhaka: '2026-12-01 21:47:00', open_dhaka: '2026-12-01 22:47:00', prev_open_dhaka: '', source: 'trigger' },
+              { id: 2, at: Date.now() - 86400e3, at_dhaka: '2026-11-30 08:05:00', action: 'scheduled', what_happened: 'ভবিষ্যতের জন্য বন্ধ নির্ধারিত হলো', reason: '', start_dhaka: '2026-12-01 21:47:00', open_dhaka: '2026-12-01 22:47:00', prev_open_dhaka: '', source: 'trigger' },
+              { id: 1, at: Date.now() - 172800e3, at_dhaka: '2026-11-29 16:20:00', action: 'opened_early', what_happened: 'নির্ধারিত সময়ের আগেই চালু করা হলো', reason: '', start_dhaka: '', open_dhaka: '2026-11-29 16:20:00', prev_open_dhaka: '2026-11-29 19:00:00', source: 'trigger' },
+            ];
+          }
           return route.fulfill({
             status: 200, contentType: 'application/json',
             headers: { 'access-control-allow-origin': '*' },
-            body: JSON.stringify({ ok: true, closed: false, until: 0, reason: '', since: 0, opened_at: 0, scheduled: false, starts_at: 0, starts_in: 0, now: Date.now() }),
+            body: JSON.stringify(state),
           });
         }
         if (!url.pathname.startsWith('/admin/')) {
@@ -171,6 +184,26 @@ async function run() {
         if (audit.open !== 1) note(`${where}: ${audit.open} panels are open at once`);
         if (audit.lit > 1) note(`${where}: ${audit.lit} rail entries are lit at once`);
         if (audit.chips.length) note(`${where}: cut-off status chip ${audit.chips.join(', ')}`);
+        // «বন্ধ-খোলার রেকর্ড» lives inside the closure panel: it must have painted
+        // the rows it was handed, with Bengali words and no Latin digits.
+        if (view === 'closure') {
+          const record = await page.evaluate(() => {
+            const rows = [...document.querySelectorAll('[data-admin-closed-history] li')];
+            const text = document.querySelector('[data-admin-closed-history]')?.textContent || '';
+            return {
+              rows: rows.length,
+              emptyHidden: Boolean(document.querySelector('[data-admin-closed-history-empty]')?.hidden),
+              latin: /[0-9]/.test(text),
+              hasReason: /রক্ষণাবেক্ষণ/.test(text),
+              count: document.querySelector('[data-admin-closed-history-state]')?.textContent || '',
+            };
+          });
+          if (record.rows !== 3) note(`${where}: the record shows ${record.rows} rows instead of 3`);
+          if (record.rows && !record.emptyHidden) note(`${where}: the record's empty line is still showing`);
+          if (record.latin) note(`${where}: the record prints Latin digits`);
+          if (!record.hasReason) note(`${where}: the record dropped the reason`);
+          if (record.rows && !/[০-৯]/.test(record.count)) note(`${where}: the record's count is not in Bengali digits`);
+        }
         if (ARTIFACTS) {
           await page.screenshot({ path: path.join(ARTIFACTS, `console-${tag}-${scheme}-${view}${manage ? '-' + manage : ''}.png`) });
         }
