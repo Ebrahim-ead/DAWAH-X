@@ -76,6 +76,21 @@ async function run() {
       });
       await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
+        // The console POSTs JSON with an `X-Dawahx-Token` header, which makes every
+        // request non-simple: the browser asks with OPTIONS first. Answering that
+        // with the full allow-list is what lets the stubbed answers below be read
+        // at all — without it the record looked empty in CI while it painted fine
+        // in jsdom, which answers without CORS.
+        if (route.request().method() === 'OPTIONS') {
+          return route.fulfill({
+            status: 204,
+            headers: {
+              'access-control-allow-origin': '*',
+              'access-control-allow-headers': '*',
+              'access-control-allow-methods': 'GET, POST, OPTIONS',
+            },
+          });
+        }
         // The Worker lives on another origin: its /admin/* routes are stubbed
         // here, whatever the host. Everything else outside the local server (the
         // AI gossip, YouTube stills) is aborted, so a half-open outside request
@@ -99,7 +114,7 @@ async function run() {
           }
           return route.fulfill({
             status: 200, contentType: 'application/json',
-            headers: { 'access-control-allow-origin': '*' },
+            headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
             body: JSON.stringify(state),
           });
         }
@@ -115,7 +130,7 @@ async function run() {
         if (key === 'own') payload.writings = DATA.own;
         await route.fulfill({
           status: 200, contentType: 'application/json',
-          headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(payload),
+          headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(payload),
         });
       });
 
