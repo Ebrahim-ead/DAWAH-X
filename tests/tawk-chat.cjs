@@ -24,6 +24,9 @@ assert(!/hideWidget/.test(chat), 'tawk.to\'s own bubble is not hidden — it is 
 assert(/PROPERTY = '6b13105ce2258aa1a44594eb'/.test(chat) && /WIDGET = '1k917frbb'/.test(chat),
   'the owner\'s property and widget are the ones loaded');
 assert(/script\.async = true/.test(chat), 'the embed is async, so the page never waits for it');
+assert(/requestIdleCallback/.test(chat) && /addEventListener\('load', schedule/.test(chat),
+  'the embed waits for the page to go quiet instead of competing with the first paint');
+assert(/data-tawk-open/.test(chat), 'and a click on our own chat button loads it at once');
 assert(!/tawk-chat\.css/.test(sw), 'and nothing caches a stylesheet that no longer exists');
 
 // --- 2. one embed per page --------------------------------------------------
@@ -34,17 +37,42 @@ assert(!/tawk-chat\.css/.test(sw), 'and nothing caches a stylesheet that no long
     return;
   }
 
-  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>',
+  const dom = new JSDOM('<!doctype html><html><head><title>DAWAH X</title></head><body><button data-tawk-open type="button">চ্যাট</button></body></html>',
     { url: 'https://example.test/DAWAH-X/index.html', runScripts: 'outside-only' });
   const w = dom.window;
+  const idle = [];
+  w.requestIdleCallback = (callback) => { idle.push(callback); return idle.length; };
   w.eval(chat);
   w.eval(chat);                 // a second copy (two app.js on one page) must be a no-op
-  const embeds = [...w.document.querySelectorAll('script')].filter((one) => /embed\.tawk\.to/.test(one.src));
-  assert.equal(embeds.length, 1, 'one embed, however many times the loader runs');
-  assert.equal(embeds[0].src, 'https://embed.tawk.to/6b13105ce2258aa1a44594eb/1k917frbb');
-  assert.equal(embeds[0].async, true);
-  assert.equal(w.document.querySelectorAll('button').length, 0, 'and the page gets no chat button from us');
+  const embeds = () => [...w.document.querySelectorAll('script')].filter((one) => /embed\.tawk\.to/.test(one.src));
+  // nothing is fetched while the reader is still looking at the first paint
+  assert.equal(embeds().length, 0, 'the embed is not requested during the first paint');
+  await new Promise((r) => setTimeout(r, 30));   // jsdom finishes parsing its own document
+  // a quiet moment, or the reader asking for chat — either one loads it
+  assert(idle.length >= 1, 'the loader waits for an idle moment');
+  idle[0]();
+  assert.equal(embeds().length, 1, 'one embed, however many times the loader runs');
+  assert.equal(embeds()[0].src, 'https://embed.tawk.to/6b13105ce2258aa1a44594eb/1k917frbb');
+  assert.equal(embeds()[0].async, true);
+  assert.equal(typeof w.Tawk_API.setTitle, 'function', 'tawk.to may not rename the tab');
+
+  // the tab keeps the page's own name when tawk.to tries to write its counter
+  w.Tawk_API.setTitle('1 new message');
+  w.document.title = '1 নতুন মেসেজ';
+  await new Promise((r) => setTimeout(r, 20));
+  assert.notEqual(w.document.title, '1 নতুন মেসেজ', 'the counter never replaces the page title');
   dom.window.close();
+
+  // and a click on our own button loads it immediately, before any idle callback
+  const eager = new JSDOM('<!doctype html><html><head></head><body><button data-tawk-open type="button">চ্যাট</button></body></html>',
+    { url: 'https://example.test/DAWAH-X/index.html', runScripts: 'outside-only' });
+  const e = eager.window;
+  e.requestIdleCallback = () => 0;
+  e.eval(chat);
+  e.document.querySelector('[data-tawk-open]').click();
+  assert([...e.document.querySelectorAll('script')].some((one) => /embed\.tawk\.to/.test(one.src)),
+    'the reader who asks for chat does not wait for the idle callback');
+  eager.window.close();
 
   // --- 3. app.js is what loads it, beside the assistant --------------------
   const page = new JSDOM(read('index.html'),
@@ -69,5 +97,5 @@ assert(!/tawk-chat\.css/.test(sw), 'and nothing caches a stylesheet that no long
   // --- 4. the console stays chat-free -------------------------------------
   assert(!/tawk/i.test(read('admin.html')), 'admin.html carries no chat');
 
-  console.log('tawk chat: tawk.to\'s own bubble only, one async embed with the owner\'s widget, and the console kept chat-free pass');
+  console.log('tawk chat: tawk.to\'s own bubble, one async embed loaded when the page is quiet or the reader asks, the tab keeps its own title, and the console stays chat-free');
 })().catch((error) => { console.error(error); process.exit(1); });

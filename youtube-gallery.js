@@ -208,6 +208,8 @@
     image.decoding='async';
     // বোতামের অ্যাক্সেসিবল নামে শিরোনাম আছে; ছবিটি সেই নামের পুনরাবৃত্তি নয়।
     image.alt='';
+    /* ছবি আসার আগেই কার্ডের জায়গা ঠিক থাকে, তাই তালিকা লোডের সময় লাফায় না */
+    image.width=480; image.height=270;
     image.addEventListener('error',()=>{
       if(!image.dataset.fallback){image.dataset.fallback='1';image.src=remoteThumb(video.id,'mqdefault');return}
       image.hidden=true;button.classList.add('thumb-unavailable');

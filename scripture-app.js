@@ -18,7 +18,7 @@
   var BUILD = { v: '14', date: '২৪ নভেম্বর ২০২৬' };
   var app = document.getElementById('app');
   var BISMILLAH = Q.verses[0][0];
-  var IBN_KATHIR_LINE = 'তাফসীর ইবনে কাসীর · বাংলা: তাওহীদ পাবলিকেশন · QUL (Tarteel) resource 31 · spa5k/tafsir_api — <a href="scripture-credits.md">ক্রেডিট</a>';
+  var IBN_KATHIR_LINE = 'তাফসীর ইবনে কাসীর · বাংলা: তাওহীদ পাবলিকেশন · QUL (Tarteel) resource 31 · spa5k/tafsir_api — <a href="credits-scripture.html">ক্রেডিট</a>';
   var SOURCE_LINE = 'অনুবাদ ও টীকা: ড. আবূ বকর মুহাম্মাদ যাকারিয়া · ' +
     '<a href="https://quranenc.com/bn/browse/bengali_zakaria" target="_blank" rel="noopener noreferrer">QuranEnc.com</a> ' +
     '(bengali_zakaria v1.1.1) · লেখা অপরিবর্তিত';
@@ -820,7 +820,7 @@
               return out;
             })() +
           '</div>' +
-          '<p class="meta-credit">পারা/পৃষ্ঠা/হিযব/সিজদা ও নযিল-ক্রম: <a href="scripture-credits.md">quran-meta v7.0.0 (MIT), Hafs</a> — কুরআনের পাঠ নয়, আলাদা মেটাডেটা।</p>' +
+          '<p class="meta-credit">পারা/পৃষ্ঠা/হিযব/সিজদা ও নযিল-ক্রম: <a href="credits-scripture.html">quran-meta v7.0.0 (MIT), Hafs</a> — কুরআনের পাঠ নয়, আলাদা মেটাডেটা।</p>' +
         '</div>' +
 
         '<div class="reader-toolbar">' +
@@ -880,7 +880,7 @@
         '<p class="source-note">' + (state.tafsirSource === 'ibn-kathir' ? IBN_KATHIR_LINE : SOURCE_LINE) +
         (state.showEnglish && !mushaf ? ' · English: Saheeh International, Noor International Center · <a href="https://quranenc.com/en/browse/english_saheeh" target="_blank" rel="noopener noreferrer">QuranEnc.com</a> v1.1.2' : '') +
         ' · তিলাওয়াত: ইয়াসির আদ-দুসারি · আয়াত: <a href="https://everyayah.com/" target="_blank" rel="noopener noreferrer">EveryAyah</a> · সম্পূর্ণ সূরা: <a href="https://quranicaudio.com/quran/97" target="_blank" rel="noopener noreferrer">QuranicAudio</a> (ইন্টারনেট প্রয়োজন)' +
-        ' · <a href="scripture-credits.md">ক্রেডিট</a></p>' +
+        ' · <a href="credits-scripture.html">ক্রেডিট</a></p>' +
 
         '<div class="reader-bottom">' +
           '<button type="button" class="btn" data-action="prev-surah" ' + (s <= 1 ? 'disabled' : '') + '>← ' + (s > 1 ? esc(surah(s - 1).bn) : 'প্রথম সূরা') + '</button>' +
@@ -1335,7 +1335,7 @@
         '</div>' +
       '</div>' +
       '<div class="juz-grid">' + cards + '</div>' +
-      '<p class="meta-credit">পারার সীমানা: <a href="scripture-credits.md">quran-meta v7.0.0 (MIT), Hafs কিরাআত</a> — মাদিনা মুসহাফের প্রচলিত ৩০ পারা।</p>';
+      '<p class="meta-credit">পারার সীমানা: <a href="credits-scripture.html">quran-meta v7.0.0 (MIT), Hafs কিরাআত</a> — মাদিনা মুসহাফের প্রচলিত ৩০ পারা।</p>';
     updateBookmarkCount();
     window.scrollTo(0, 0);
   }
@@ -1535,7 +1535,7 @@
     }).join('');
   }
   function hadithCredit() {
-    return '<p class="meta-credit hadith-credit">হাদিসের উৎস: <a href="https://ebrahim-ead.github.io/ead/hadith.html" target="_blank" rel="noopener noreferrer">Ebrahim Ead</a>, <a href="https://ihadis.com/hadith-books" target="_blank" rel="noopener noreferrer">iHadis</a> ও দারেমীর পুরোনো অনুলিপি: <a href="https://www.tauhiderdak.com/sunan-darimi-bangla" target="_blank" rel="noopener noreferrer">তাওহীদের ডাক</a> · <a href="https://www.waytojannah.com/blog/2017/12/25/dbht-hadith-software-version-7/" target="_blank" rel="noopener noreferrer">DBHT 7 অনুলিপি</a> · মিশকাত: মুসলিম বাংলা · <a href="scripture-credits.md">ক্রেডিট</a></p>';
+    return '<p class="meta-credit hadith-credit">হাদিসের উৎস: <a href="https://ebrahim-ead.github.io/ead/hadith.html" target="_blank" rel="noopener noreferrer">Ebrahim Ead</a>, <a href="https://ihadis.com/hadith-books" target="_blank" rel="noopener noreferrer">iHadis</a> ও দারেমীর পুরোনো অনুলিপি: <a href="https://www.tauhiderdak.com/sunan-darimi-bangla" target="_blank" rel="noopener noreferrer">তাওহীদের ডাক</a> · <a href="https://www.waytojannah.com/blog/2017/12/25/dbht-hadith-software-version-7/" target="_blank" rel="noopener noreferrer">DBHT 7 অনুলিপি</a> · মিশকাত: মুসলিম বাংলা · <a href="credits-scripture.html">ক্রেডিট</a></p>';
   }
   function hadithSearchForm(q, scope, grade) {
     var opts = '<option value="all"' + (scope === 'all' ? ' selected' : '') + '>সব গ্রন্থ</option>' +

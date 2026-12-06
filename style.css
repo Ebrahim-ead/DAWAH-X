@@ -169,14 +169,21 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}
 ::view-transition-new(root){animation:routeEnter .3s cubic-bezier(.2,.75,.25,1) both}
 @keyframes routeLeave{to{opacity:.94}}
 @keyframes routeEnter{from{opacity:.7;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-.back-to-top{position:fixed;z-index:40;right:max(18px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(246,196,83,.48);border-radius:50%;color:#fff2c5;background:linear-gradient(145deg,rgba(22,35,41,.94),rgba(6,14,20,.92));box-shadow:0 10px 28px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px) scale(.9);transition:opacity .24s ease,visibility .24s ease,transform .28s cubic-bezier(.2,.75,.25,1),border-color .2s ease,box-shadow .2s ease;cursor:pointer}
+.back-to-top{position:fixed;z-index:90;right:max(18px,env(safe-area-inset-right));
+ bottom:calc(max(20px,env(safe-area-inset-bottom)) + 68px);width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(246,196,83,.48);border-radius:50%;color:#fff2c5;background:linear-gradient(145deg,rgba(22,35,41,.94),rgba(6,14,20,.92));box-shadow:0 10px 28px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px) scale(.9);transition:opacity .24s ease,visibility .24s ease,transform .28s cubic-bezier(.2,.75,.25,1),border-color .2s ease,box-shadow .2s ease;cursor:pointer}
 .back-to-top.is-visible{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
 .back-to-top:hover{transform:translateY(-4px) scale(1.05);border-color:var(--gold2);box-shadow:0 14px 32px rgba(0,0,0,.38),0 0 18px rgba(246,196,83,.18)}
 .back-to-top:active{transform:translateY(-1px) scale(.96)}
 .back-to-top svg{width:20px;height:20px;transition:transform .24s ease}
 .back-to-top:hover svg{transform:translateY(-2px)}
 .back-to-top:focus-visible{outline:2px solid var(--gold2);outline-offset:4px}
-@media(max-width:560px){.back-to-top{right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px}}
+@media(max-width:560px){.back-to-top{right:max(12px,env(safe-area-inset-right));
+  bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);width:42px;height:42px}}
+/* The chat bubble and the assistant both sit at the bottom corners; the last
+   row of the footer would be covered by them. This keeps a clear strip under
+   the text on phones, and the copy line already reserves room on the right. */
+@media(max-width:700px){footer#footer{padding-bottom:96px}}
+
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}::view-transition-old(root),::view-transition-new(root){animation:none!important}}
 .skip-link{position:fixed;z-index:200;top:9px;left:12px;padding:10px 14px;border-radius:10px;background:var(--gold2);color:#111!important;font-weight:800;text-decoration:none;transform:translateY(-160%);transition:transform .2s ease}.skip-link:focus{transform:translateY(0)}
 a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold2)!important;outline-offset:3px!important}
@@ -705,7 +712,7 @@ a,button,input,select,textarea,.chip,.qcard{touch-action:manipulation;-webkit-ta
 .stat-strip a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 6px;border-radius:12px;color:inherit;text-align:center;text-decoration:none;transition:background .25s ease}
 .stat-strip a:hover,.stat-strip a:focus-visible{background:rgba(246,196,83,.07)}
 .stat-strip b{color:var(--gold2);font-size:clamp(19px,2.5vw,26px);font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:.2px}
-.stat-strip span{color:#a3b1c2;font-size:12px;line-height:1.35}
+.stat-strip span{color:#bcc8d6;font-size:12px;line-height:1.35}
 @media(max-width:900px){.stat-strip{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px}.stat-strip li:nth-child(3n+1){border-left:0}}
 @media(max-width:560px){.home-stats{padding:2px 0 20px}.stat-strip{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 4px;border-radius:16px}.stat-strip b{font-size:17px}.stat-strip span{font-size:11.5px}}
 @media(max-width:360px){.stat-strip b{font-size:16px}.stat-strip span{font-size:11.5px}}
@@ -984,6 +991,32 @@ html[data-paper="1"] #read .resume-close{background:#fff;border-color:#e0d5c0;co
 .policy-jump a{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;color:var(--text);background:var(--card);transition:border-color .2s,color .2s,background .2s}
 .policy-jump a:hover,.policy-jump a:focus-visible{border-color:var(--gold);color:var(--gold);background:rgba(245,184,28,.08)}
 .policy{max-width:860px;margin:0 auto;display:grid;gap:18px}
+/* उৎস ও ক্রেডিট পাতা (tools/build-credits-pages.cjs) — the .md files rendered
+   inside the site's own shell. Long reference text, so it keeps one readable
+   column, tables that scroll instead of pushing the page sideways, and a
+   quiet quote style for the licence blocks. */
+.credits{display:block;max-width:none}
+.credits h2{margin:22px 0 8px;font-size:20px}
+.credits h3{margin:18px 0 6px;font-size:17px}
+.credits h4{margin:14px 0 4px;font-size:15px}
+.credits h2:first-child{margin-top:0}
+.credits p,.credits li{line-height:1.85;font-size:15px}
+.credits p{margin:8px 0}
+.credits ul,.credits ol{margin:8px 0;padding-inline-start:22px;display:grid;gap:4px}
+.credits hr{margin:22px 0;border:0;border-top:1px solid var(--line)}
+.credits code{font-size:12.5px;background:rgba(255,255,255,.06);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.credits a{color:var(--gold);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.credits blockquote{margin:12px 0;padding:10px 14px;border-left:3px solid var(--gold);border-radius:0 10px 10px 0;
+  background:rgba(255,255,255,.035);color:var(--muted)}
+.credits blockquote p{margin:4px 0;font-size:14px;line-height:1.75}
+.credits-table{margin:10px 0;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.credits-table table{width:100%;min-width:min(100%,520px);border-collapse:collapse;font-size:14px}
+.credits-table th,.credits-table td{padding:7px 10px;border:1px solid var(--line);text-align:start;vertical-align:top;line-height:1.7}
+.credits-table th{width:34%;font-weight:600;color:var(--muted);background:rgba(255,255,255,.03)}
+html[data-theme="light"] .credits code{background:rgba(23,36,44,.06)}
+html[data-theme="light"] .credits blockquote{background:rgba(162,112,10,.06)}
+html[data-theme="light"] .credits-table th{background:rgba(162,112,10,.05)}
+@media(max-width:560px){.credits p,.credits li{font-size:14.5px}.credits-table th{width:40%}}
 .pol{border:1px solid var(--line);border-radius:16px;padding:24px 26px;background:var(--card);scroll-margin-top:96px}
 .pol h2{font-size:clamp(19px,2.6vw,22px);color:var(--gold);margin:0 0 12px;font-weight:600;line-height:1.55}
 .pol h3{font-size:16px;margin:18px 0 6px;font-weight:600;color:var(--text)}
@@ -1041,6 +1074,16 @@ html[data-theme="light"] .hero h1,html[data-theme="light"] .hero .brandline,html
 html[data-theme="light"] .hero p.lead{color:rgba(255,255,255,.88)}
 html[data-theme="light"] .hero h1 span{background:linear-gradient(100deg,#f5b81c 5%,#fff0b4 45%,#f5b81c 78%);-webkit-background-clip:text;background-clip:text}
 html[data-theme="light"] .hero .btn.ghost{background:rgba(8,16,26,.62);color:#fff}
+/* The hero stays a dark photograph in light mode, so the two outline buttons
+   must stay light on it. A later, more general light-mode rule (".btn.ghost"
+   for ordinary pages) used to repaint them ink-on-glass, which was the
+   unreadable text the owner reported. These three lines win on specificity
+   and keep the hero legible in both themes. */
+html[data-theme="light"] .hero .btn.ghost:is(.youtube-hero,.ask-hero){color:#fff;border-color:rgba(246,196,83,.75)}
+html[data-theme="light"] .hero .btn.ghost .tx small{color:rgba(255,255,255,.8)}
+html[data-theme="light"] .hero .btn.ghost .arr span{background:rgba(255,255,255,.14);color:#fff}
+html[data-theme="light"] .hero .btn.ask-hero{border-color:rgba(124,225,209,.7)}
+html[data-theme="light"] .hero .btn.ask-hero .arr span{color:#9ff3e7;background:rgba(44,196,174,.22)}
 
 /* সাধারণ বোতাম */
 html[data-theme="light"] .btn.ghost{background:rgba(255,255,255,.72);color:var(--text);box-shadow:0 8px 24px rgba(23,36,44,.10),inset 0 0 0 1px rgba(23,36,44,.06)}
@@ -1067,6 +1110,7 @@ html[data-theme="light"] .library-kind{background:rgba(15,106,96,.07);border-col
 html[data-theme="light"] .library-new{background:rgba(15,106,96,.08);border-color:rgba(15,106,96,.24);color:#0f6a60}
 html[data-theme="light"] .stat-strip{background:linear-gradient(135deg,rgba(255,253,248,.95),rgba(248,245,236,.9));border-color:rgba(162,112,10,.18)}
 html[data-theme="light"] .stat-strip li+li{border-left-color:rgba(162,112,10,.16)}
+html[data-theme="light"] .stat-strip span{color:#43555f}
 /* দিনের থিমে আজকের পাঠের পটভূমিও হালকা: গাঢ় লেখা যেন হারিয়ে না যায়। */
 html[data-theme="light"] .guidance-card{background:#fffdf8;border-color:rgba(162,112,10,.25);box-shadow:0 8px 24px rgba(23,36,44,.08)}
 html[data-theme="light"] .guidance-card:hover{border-color:rgba(162,112,10,.48);box-shadow:0 12px 28px rgba(23,36,44,.12)}

@@ -25,11 +25,19 @@ for(const rows of Object.values(fatwaParts))for(const r of rows){
 }
 const questions=count(loadCatalog('questions','DAWAH_QUESTIONS_PARTS'));
 
+/* বই: পাঠকের তালিকা (islamic-books-catalog.js) থেকেই গোনা — হোমপেজের «৮৫৪টি
+   বই» হাতে লেখা ছিল, তালিকা বেড়ে ১১৫০ হওয়ার পরও পুরোনো সংখ্যাই দেখাত। */
+const bookCtx={window:{}};vm.createContext(bookCtx);
+try{vm.runInContext(read('islamic-books-catalog.js'),bookCtx)}catch(e){}
+const bookGroups=Array.isArray(bookCtx.window.ISLAMIC_BOOKS)?bookCtx.window.ISLAMIC_BOOKS:[];
+const books=bookGroups.reduce((n,g)=>n+((g.items||[]).length),0);
+const bookCollections=bookGroups.length;
+
 const meta=parse('search/meta.json')||{};
 const texts=Number(meta.n)||0;
 const videos=Number((parse('youtube-videos.json')||[]).length)||0;
 
-const stats={texts,fatwas,articles,questions,videos,updated:new Date().toISOString().slice(0,10)};
+const stats={texts,fatwas,articles,questions,videos,books,bookCollections,updated:new Date().toISOString().slice(0,10)};
 const out=path.join(ROOT,'stats.json'),next=JSON.stringify(stats)+'\n';
 let old='';try{old=fs.readFileSync(out,'utf8')}catch(e){}
 if(old===next)console.log('stats.json অপরিবর্তিত');else{fs.writeFileSync(out,next);console.log('stats.json লেখা হয়েছে: '+next.trim())}

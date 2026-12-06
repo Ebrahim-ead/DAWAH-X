@@ -793,3 +793,34 @@ was not, and the page showed a heading, a blank gap and the footer. Never add `d
 new component without also adding its class to `revealSelector`, or leave the attribute off.
 `tests/reveal-orphans.cjs` scans all 240 pages for the mismatch and drives `suggest.html` in
 jsdom to prove the form card and its four fields are live.
+
+### Seven things the owner found, and the rules they leave behind (2026-12-08)
+
+- **Light mode hero.** The hero stays a dark photo in light mode, so its two outline buttons
+  must stay light on it. `html[data-theme="light"] .hero .btn.ghost:is(.youtube-hero,.ask-hero)`
+  is the rule that wins; the general `html[data-theme="light"] .btn.ghost` (ordinary pages)
+  painted them ink-on-glass before. Never add a light-mode rule that can reach hero buttons
+  without checking it.
+- **Floating corners.** Bottom-right belongs to tawk.to's bubble (its own `z-index`), so
+  `.back-to-top` sits at `z-index:90` and `bottom: calc(safe-area + 68px)`, above it. On
+  phones `footer#footer` keeps `padding-bottom:96px`, and `.dxa-trigger` shrinks to 46/42px
+  (that rule lives in `assistant.css`, because it loads after `style.css`).
+- **Credits are pages.** `tools/build-credits-pages.cjs` renders `scripture-credits.md` →
+  `credits-scripture.html` and `islamic-books-credits.md` → `credits-books.html` inside
+  `policy.html`'s shell. The `.md` files stay the source; re-run the tool after editing them.
+  Links point at the pages (quran/hadith/books/collection/reader + `scripture-app.js`), both
+  pages are in `sw.js` PRECACHE (`VERSION` v143) and `sitemap-static.xml` by hand.
+- **Book counts.** `tools/build-stats.cjs` counts `islamic-books-catalog.js` into
+  `stats.json` (`books`, `bookCollections`); the home card carries `[data-books-line]` and
+  `app.js` fills it. There is no hand-typed book number anywhere.
+- **`saved.html` lights no menu entry** — saved articles are not a section. `read.html` keeps
+  its `data-read-nav` hook, which `app.js` moves to «ইসলামিক প্রশ্নোত্তর» when `from=f`.
+- **Search selects** draw their own arrow (`appearance:none` + gradient) pinned right and
+  mid-line, with ellipsis, so a long Bengali option never pushes it down a line.
+- **tawk.to is lazy and must not rename the tab.** `tawk-chat.js` loads the embed on
+  `requestIdleCallback` after `load` (or immediately on a `[data-tawk-open]` click), and a
+  MutationObserver puts the page's own `<title>` back if tawk writes «1 নতুন মেসেজ».
+- **Tests.** `tests/site-polish.cjs` pins all seven; `tests/tawk-chat.cjs` pins the lazy load
+  and the title guard; `tests/reveal-orphans.cjs` also checks that the generated credit pages
+  carry no `data-reveal`. Video thumbnails created in JS (`app.js`, `youtube-gallery.js`,
+  `admin-cms.js`) carry explicit width/height so cards do not jump.

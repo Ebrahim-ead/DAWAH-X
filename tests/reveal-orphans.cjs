@@ -25,6 +25,11 @@ assert(revealed.includes('ccard'), 'and the contact cards');
 
 // --- every page -------------------------------------------------------------
 const pages = fs.readdirSync(root).filter((name) => name.endsWith('.html')).sort();
+for (const generated of ['credits-scripture.html', 'credits-books.html']) {
+  assert(pages.includes(generated), generated + ' is part of the site');
+  assert(!/data-reveal/.test(fs.readFileSync(path.join(root, generated), 'utf8')),
+    generated + ' is reference text: nothing in it may wait for a reveal');
+}
 assert(pages.length > 200, 'the whole site is scanned');
 
 const orphans = [];

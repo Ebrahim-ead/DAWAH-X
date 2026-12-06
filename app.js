@@ -1307,7 +1307,7 @@ const askDbSave=async data=>{
    const r=await SUGGEST.find(q);if(my!==sugSeq)return;
    if(!r){clear();return}
    const draw=videos=>{if(!r.texts.length&&!videos.length){clear();return}
-   const vids=videos.map(v=>`<button type="button" class="ask-vid" data-video-id="${escAttr(v.id)}" data-video-title="${escAttr(v.title)}" aria-label="${escAttr(v.title)} — ভিডিওটি এই পেজে চালান"><span class="ask-vid-thumb"><img alt="" loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${escAttr(v.id)}/mqdefault.jpg"><i aria-hidden="true"></i></span><span class="ask-vid-info"><small>ভিডিও${v.channel?" · "+escHTML(v.channel):""}</small><b>${escHTML(v.title)}</b><em>এখানেই দেখুন ›</em></span></button>`).join("");
+   const vids=videos.map(v=>`<button type="button" class="ask-vid" data-video-id="${escAttr(v.id)}" data-video-title="${escAttr(v.title)}" aria-label="${escAttr(v.title)} — ভিডিওটি এই পেজে চালান"><span class="ask-vid-thumb"><img alt="" loading="lazy" decoding="async" height="180" src="https://i.ytimg.com/vi/${escAttr(v.id)}/mqdefault.jpg" width="320"><i aria-hidden="true"></i></span><span class="ask-vid-info"><small>ভিডিও${v.channel?" · "+escHTML(v.channel):""}</small><b>${escHTML(v.title)}</b><em>এখানেই দেখুন ›</em></span></button>`).join("");
    const texts=r.texts.map(x=>`<a class="qcard qcard-own" href="read.html?k=${x.k}&from=${x.side}" target="_blank" rel="noopener"><small>${escHTML(!x.cat?(x.side==="f"?"ফতোয়া":"প্রশ্নোত্তর"):x.side==="f"&&!x.cat.includes("প্রবন্ধ")?"ফতোয়া · "+x.cat:x.cat)}</small><b>${escHTML(x.title)}</b><span>এখানেই পড়ুন ›</span></a>`).join("");
    sug.innerHTML=`<p class="ask-sug-head"><b>আপনার প্রশ্নের সাথে মিল আছে — এগুলো সাইটেই আছে</b><span>পাঠানোর আগে একবার দেখে নিন; উত্তর পেয়ে গেলে অপেক্ষা করতে হবে না। না পেলে নিচের বোতামে প্রশ্নটি পাঠিয়ে দিন।</span></p>${vids?`<div class="ask-sug-videos">${vids}</div>`:""}${texts?`<div class="ask-sug-list">${texts}</div>`:""}`;
    sug.hidden=false};
@@ -1941,6 +1941,13 @@ if(statStrip){
     if(t<1)requestAnimationFrame(step);else el.textContent=formatCount(v)};
    requestAnimationFrame(step);
   });
+  /* বইয়ের সংখ্যা একই ফাইল থেকে: হোমপেজের কার্ডে হাতে লেখা সংখ্যা আর নেই, তাই
+     তালিকা বাড়লে বা কমলে নিজে থেকেই ঠিক দেখায়। */
+  const bookLine=document.querySelector("[data-books-line]");
+  if(bookLine&&typeof s.books==="number"&&s.books>0){
+   const tail=bookLine.textContent.trim();   // «বই ও খণ্ড — ডাউনলোড ও অনলাইন পাঠ»
+   bookLine.textContent=formatCount(s.books)+"টি "+tail;
+  }
  }).catch(()=>{});
 }
 

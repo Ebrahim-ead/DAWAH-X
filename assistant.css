@@ -12,3 +12,6 @@
 .dxa-share{padding:8px 10px;border:1px solid #dae4d8;border-radius:10px;font-size:12px}.dxa-share span{display:block;color:#64756c}.dxa-share a,.dxa-share button{display:inline-block;margin:6px 8px 0 0;padding:5px 9px;border:1px solid #cfdad0;border-radius:7px;background:white;color:#25614d;font:inherit;cursor:pointer}
 .dxa-privacy a{color:#25614d}
 
+/* ফোনে বাটনটি একটু ছোট ও কোণে গুটিয়ে রাখা হয়, যাতে ফুটারের লেখা ঢাকা না পড়ে। */
+@media(max-width:700px){.dxa-trigger{width:46px;height:46px;left:14px;bottom:14px}}
+@media(max-width:380px){.dxa-trigger{width:42px;height:42px}}
