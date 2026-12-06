@@ -897,6 +897,18 @@ jsdom to prove the form card and its four fields are live.
     the record and the switch can never disagree on screen; a failed read leaves the
     previous list alone, because an old record beats an empty one. The re-read
     happens after every press and whenever the closure section is entered.
+  - **A grid row with a `::before` marker holds ONE cell.** `.ad-closed-history li`
+    is `10px minmax(0,1fr)` (dot, then text). Grid auto-placement fills cells in
+    order, so appending `time`, `b`, `small` as three children put `time` in the
+    wide column and `b` in the dot's 10px column — «সাইট চালু করা হলো» rendered one
+    letter per line while every word was present, which is why jsdom and a text
+    assertion both passed. `paintClosedHistory` now appends one
+    `.ad-closed-history-row` wrapper, and the CSS pins the dot to `grid-column:1`
+    and the wrapper to `grid-column:2`. The rule for any list like this: **one
+    wrapper child, explicit columns — never rely on auto-placement beside a
+    marker.** `tools/check-console-panels.cjs` measures the real browser render
+    (the change text must fill its row, and no node may be a short box holding long
+    text), which is the only place this class of bug is visible.
   - **Two triggers mean some presses write two rows** (the state change and
     `stamp()`'s bookkeeping update). Accepted: every row is truthful, and hiding one
     would need `WHEN` clauses that also swallow real changes. The one exception is

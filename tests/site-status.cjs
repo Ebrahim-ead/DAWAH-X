@@ -543,6 +543,21 @@ const ownerRoute = (body, db) => ownerSiteStatus(
     assert.ok(rows[0].textContent.includes('সাইট চালু করা হলো'), 'with the Bengali sentence');
     assert.ok(/\d/.test(rows[0].textContent) === false, 'and a Bengali date, no Latin digits: ' + rows[0].textContent);
     assert.ok(rows[1].textContent.includes('কারণ: রক্ষণাবেক্ষণ'), 'the reason travels with the line');
+    // One cell per row. The row is a two-column grid (dot | text), so loose children
+    // would be auto-placed into the dot's narrow column — that is exactly how this
+    // list once rendered one letter per line. jsdom has no layout, so this is the
+    // half of the guard that can be checked without a browser.
+    for (const row of rows) {
+      assert.equal(row.children.length, 1, 'a row holds one cell, not loose pieces');
+      assert.ok(row.firstElementChild.classList.contains('ad-closed-history-row'), 'and that cell is the wrapper');
+    }
+    assert.equal(rows[1].firstElementChild.querySelector('time').textContent, '৬ ডিসেম্বর, সকাল ১০:০০',
+      'the wrapper keeps the Bengali time inside it');
+    const adminCss = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
+    assert.ok(/\.ad-closed-history-row\{grid-column:2;grid-row:1/.test(adminCss),
+      'the cell is pinned to the wide column, not auto-placed');
+    assert.ok(/\.ad-closed-history li::before\{[^}]*grid-column:1/.test(adminCss),
+      'and the dot owns column one');
     assert.ok(rows[2].textContent.includes('শুরু'), 'a booking shows when it begins');
     assert.equal(win.document.querySelector('[data-admin-closed-history-empty]').hidden, true, 'the empty note stays away');
     assert.equal(win.document.querySelector('[data-admin-closed-history-state]').textContent.includes('টি সারি'), true, 'the count is Bengali too');
