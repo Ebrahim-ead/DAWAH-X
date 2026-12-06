@@ -274,6 +274,23 @@ const ownerRoute = (body, db) => ownerSiteStatus(
   // The closure is a section of the console, not a card in a corner: one rail
   // entry opens it, and the router knows the view by name.
   assert.ok(/id="cms-view-closure"/.test(adminHtml), 'the closure must have its own console section');
+  // It has to be a *sibling* of the other views: nested inside one, the router
+  // would hide it with its parent and the section would never open. (That is a
+  // real bug this test caught after the first attempt.)
+  {
+    let JSDOMx = null;
+    try { ({ JSDOM: JSDOMx } = require('jsdom')); } catch (_) {}
+    if (JSDOMx) {
+      const doc = new JSDOMx(adminHtml).window.document;
+      const overview = doc.getElementById('cms-view-overview');
+      const closure = doc.getElementById('cms-view-closure');
+      assert.ok(closure && overview, 'both views must exist');
+      assert.equal(closure.parentElement, overview.parentElement,
+        'the closure view must sit beside the other views, not inside one');
+      assert.equal(doc.querySelectorAll('.cm-view').length, 5, 'five views, one visible at a time');
+      assert.ok(doc.querySelector('.ad-link[data-cms-view="closure"]'), 'and the rail opens it');
+    }
+  }
   assert.ok(/data-cms-view="closure"/.test(adminHtml), 'the rail must open that section');
   assert.ok(/VIEWS = \[[^\]]*'closure'/.test(fs.readFileSync(path.join(root, 'admin-cms.js'), 'utf8')),
     'the console router must accept the closure view');

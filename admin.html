@@ -2646,68 +2646,6 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
      the two presses, and what is planned. The Worker keeps the truth (D1
      `site_status`), app.js draws the notice on every page, and this panel is never
      covered because the console does not load app.js. -->
-<section class="cm-view" id="cms-view-closure" hidden>
-<div class="ad-wrap">
-
-<section class="ad-panel ad-closure" aria-labelledby="ad-closed-title">
-<div class="ad-panel-head">
-<h2 id="ad-closed-title">সাইট বন্ধকরণ</h2>
-<span class="ad-panel-hint" data-admin-closed-state>—</span>
-</div>
-<div class="ad-panel-body">
-<p class="cm-note">বন্ধ থাকার সময় পাঠকেরা সাইটে ঢুকলে বড় করে লেখা «ওয়েবসাইটটি সাময়িকভাবে বন্ধ» পর্দা দেখবেন — সাথে কত সময় বাকি তার গোনা, কারণ ও যোগাযোগের লিংক। নির্ধারিত সময় পার হলে সাইট নিজেই আবার খুলে যায়; এই প্যানেল কখনো বন্ধ হয় না।</p>
-
-<div class="ad-closure-status" data-admin-closed-banner hidden>
-<span class="ad-closure-dot" aria-hidden="true"></span>
-<b data-admin-closed-banner-text></b>
-</div>
-
-<!-- ১) এখনই বন্ধ: কতক্ষণ -->
-<h3 class="ad-closure-step"><span aria-hidden="true">১</span> এখনই বন্ধ করুন — কতক্ষণ?</h3>
-<div class="ad-closed-picks" role="group" aria-label="কতক্ষণ বন্ধ থাকবে">
-<button type="button" class="ad-btn" data-admin-closed-for="30">৩০ মিনিট</button>
-<button type="button" class="ad-btn" data-admin-closed-for="120">২ ঘণ্টা</button>
-<button type="button" class="ad-btn" data-admin-closed-for="1440">১ দিন</button>
-<button type="button" class="ad-btn" data-admin-closed-for="4320">৩ দিন</button>
-</div>
-
-<!-- ২) নির্দিষ্ট সময়: শুরু ও শেষ, দুটোই হাতে লেখা যায় -->
-<h3 class="ad-closure-step"><span aria-hidden="true">২</span> অথবা নির্দিষ্ট সময় ঠিক করুন</h3>
-<p class="cm-note">শুরু ও শেষ — দুটোই দিলে সাইট তখনই বন্ধ হবে, আর শেষ সময়ে নিজেই খুলবে। শুধু «খুলবে» দিলে এখন থেকেই বন্ধ ধরা হবে।</p>
-<div class="ad-closure-times">
-<label class="ad-closed-field" for="admin-closed-from">বন্ধ শুরু<input id="admin-closed-from" type="datetime-local" data-admin-closed-from/></label>
-<label class="ad-closed-field" for="admin-closed-until">আবার খুলবে<input id="admin-closed-until" type="datetime-local" data-admin-closed-until/></label>
-</div>
-<div class="ad-closed-picks" role="group" aria-label="খোলার সময় দ্রুত বাছুন">
-<button type="button" class="ad-btn" data-admin-closed-open-in="60">১ ঘণ্টা পরে খুলবে</button>
-<button type="button" class="ad-btn" data-admin-closed-open-in="360">৬ ঘণ্টা পরে</button>
-<button type="button" class="ad-btn" data-admin-closed-open-in="1440">কাল একই সময়ে</button>
-</div>
-<label class="ad-closed-field" for="admin-closed-reason">কারণ (ঐচ্ছিক — পাঠকের পর্দায় দেখা যাবে)<input id="admin-closed-reason" maxlength="140" type="text" placeholder="যেমন: রক্ষণাবেক্ষণ" data-admin-closed-reason/></label>
-
-<div class="ad-closed-buttons">
-<button class="ad-btn primary" type="button" data-admin-closed-close>সাইট বন্ধ করুন</button>
-<button class="ad-btn" type="button" data-admin-closed-open>সাইট চালু করুন</button>
-<button class="ad-btn" type="button" data-admin-closed-cancel hidden>নির্ধারিত বন্ধ বাতিল করুন</button>
-</div>
-<p class="cm-note" data-admin-closed-message role="status" aria-live="polite"></p>
-</div>
-</section>
-
-<section class="ad-panel" aria-labelledby="ad-closed-how-title">
-<div class="ad-panel-head"><h2 id="ad-closed-how-title">কীভাবে কাজ করে</h2><span class="ad-panel-hint">তিনটি নিয়ম</span></div>
-<div class="ad-panel-body">
-<ul class="ad-closure-rules">
-<li><b>ব্যর্থ হলে খোলাই থাকে</b> — Worker-এ পৌঁছানো না গেলে, ইন্টারনেট ধীর হলে বা ভুল হলে সাইট আগের মতোই চলবে। সার্ভারের সমস্যায় পাঠককে আটকে রাখা হয় না।</li>
-<li><b>সময়ই ঠিক করে</b> — নির্ধারিত সময় পার হলে সাইট নিজে থেকেই খুলে যায়; «চালু করুন» চাপতে ভুলে গেলেও সাইট বন্ধ থাকে না।</li>
-<li><b>এই প্যানেল কখনো ঢাকে না</b> — অ্যাডমিন পাতা ওভারলে লোডই করে না, তাই বন্ধ থাকলেও আপনি সব সময় ঢুকতে পারবেন।</li>
-</ul>
-</div>
-</section>
-
-</div>
-</section>
-
 <!-- ── ⑤ the record ───────────────────────────────────────────────────── -->
 <section class="ad-panel ad-record" aria-labelledby="ad-record-title">
 <div class="ad-panel-head"><h2 id="ad-record-title">সাম্প্রতিক কার্যক্রম</h2><span class="ad-panel-hint">এই ট্যাবে যা লোড হলো, তারপর করা কাজ</span></div>
@@ -2836,6 +2774,68 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 </section>
 
 <!-- ── review: comments / questions / writings / own ─────────────────────── -->
+<section class="cm-view" id="cms-view-closure" hidden>
+<div class="ad-wrap">
+
+<section class="ad-panel ad-closure" aria-labelledby="ad-closed-title">
+<div class="ad-panel-head">
+<h2 id="ad-closed-title">সাইট বন্ধকরণ</h2>
+<span class="ad-panel-hint" data-admin-closed-state>—</span>
+</div>
+<div class="ad-panel-body">
+<p class="cm-note">বন্ধ থাকার সময় পাঠকেরা সাইটে ঢুকলে বড় করে লেখা «ওয়েবসাইটটি সাময়িকভাবে বন্ধ» পর্দা দেখবেন — সাথে কত সময় বাকি তার গোনা, কারণ ও যোগাযোগের লিংক। নির্ধারিত সময় পার হলে সাইট নিজেই আবার খুলে যায়; এই প্যানেল কখনো বন্ধ হয় না।</p>
+
+<div class="ad-closure-status" data-admin-closed-banner hidden>
+<span class="ad-closure-dot" aria-hidden="true"></span>
+<b data-admin-closed-banner-text></b>
+</div>
+
+<!-- ১) এখনই বন্ধ: কতক্ষণ -->
+<h3 class="ad-closure-step"><span aria-hidden="true">১</span> এখনই বন্ধ করুন — কতক্ষণ?</h3>
+<div class="ad-closed-picks" role="group" aria-label="কতক্ষণ বন্ধ থাকবে">
+<button type="button" class="ad-btn" data-admin-closed-for="30">৩০ মিনিট</button>
+<button type="button" class="ad-btn" data-admin-closed-for="120">২ ঘণ্টা</button>
+<button type="button" class="ad-btn" data-admin-closed-for="1440">১ দিন</button>
+<button type="button" class="ad-btn" data-admin-closed-for="4320">৩ দিন</button>
+</div>
+
+<!-- ২) নির্দিষ্ট সময়: শুরু ও শেষ, দুটোই হাতে লেখা যায় -->
+<h3 class="ad-closure-step"><span aria-hidden="true">২</span> অথবা নির্দিষ্ট সময় ঠিক করুন</h3>
+<p class="cm-note">শুরু ও শেষ — দুটোই দিলে সাইট তখনই বন্ধ হবে, আর শেষ সময়ে নিজেই খুলবে। শুধু «খুলবে» দিলে এখন থেকেই বন্ধ ধরা হবে।</p>
+<div class="ad-closure-times">
+<label class="ad-closed-field" for="admin-closed-from">বন্ধ শুরু<input id="admin-closed-from" type="datetime-local" data-admin-closed-from/></label>
+<label class="ad-closed-field" for="admin-closed-until">আবার খুলবে<input id="admin-closed-until" type="datetime-local" data-admin-closed-until/></label>
+</div>
+<div class="ad-closed-picks" role="group" aria-label="খোলার সময় দ্রুত বাছুন">
+<button type="button" class="ad-btn" data-admin-closed-open-in="60">১ ঘণ্টা পরে খুলবে</button>
+<button type="button" class="ad-btn" data-admin-closed-open-in="360">৬ ঘণ্টা পরে</button>
+<button type="button" class="ad-btn" data-admin-closed-open-in="1440">কাল একই সময়ে</button>
+</div>
+<label class="ad-closed-field" for="admin-closed-reason">কারণ (ঐচ্ছিক — পাঠকের পর্দায় দেখা যাবে)<input id="admin-closed-reason" maxlength="140" type="text" placeholder="যেমন: রক্ষণাবেক্ষণ" data-admin-closed-reason/></label>
+
+<div class="ad-closed-buttons">
+<button class="ad-btn primary" type="button" data-admin-closed-close>সাইট বন্ধ করুন</button>
+<button class="ad-btn" type="button" data-admin-closed-open>সাইট চালু করুন</button>
+<button class="ad-btn" type="button" data-admin-closed-cancel hidden>নির্ধারিত বন্ধ বাতিল করুন</button>
+</div>
+<p class="cm-note" data-admin-closed-message role="status" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="ad-panel" aria-labelledby="ad-closed-how-title">
+<div class="ad-panel-head"><h2 id="ad-closed-how-title">কীভাবে কাজ করে</h2><span class="ad-panel-hint">তিনটি নিয়ম</span></div>
+<div class="ad-panel-body">
+<ul class="ad-closure-rules">
+<li><b>ব্যর্থ হলে খোলাই থাকে</b> — Worker-এ পৌঁছানো না গেলে, ইন্টারনেট ধীর হলে বা ভুল হলে সাইট আগের মতোই চলবে। সার্ভারের সমস্যায় পাঠককে আটকে রাখা হয় না।</li>
+<li><b>সময়ই ঠিক করে</b> — নির্ধারিত সময় পার হলে সাইট নিজে থেকেই খুলে যায়; «চালু করুন» চাপতে ভুলে গেলেও সাইট বন্ধ থাকে না।</li>
+<li><b>এই প্যানেল কখনো ঢাকে না</b> — অ্যাডমিন পাতা ওভারলে লোডই করে না, তাই বন্ধ থাকলেও আপনি সব সময় ঢুকতে পারবেন।</li>
+</ul>
+</div>
+</section>
+
+</div>
+</section>
+
 <section class="cm-view" id="cms-view-manage" hidden>
 <!-- «ব্যর্থ প্রশ্ন» — the questions the assistant could not answer. A section of its
      own, because it is a queue to work through and not a card on a dashboard: the
@@ -2999,6 +2999,7 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <ul class="ad-history" data-own-history hidden></ul>
 </div>
 </section>
+
 </section>
 
 </div>
