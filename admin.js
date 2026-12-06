@@ -4130,8 +4130,8 @@
   // A booked closure starts on its own; the panel must not sit on stale words
   // while the owner watches it. Opening the section re-reads the Worker.
   document.addEventListener('dawahx:section', (event) => {
-    const mode = event.detail && event.detail.mode;
-    if (mode === 'closure') { readClosed(); readClosedHistory(); }
+    const detail = (event && event.detail) || {};
+    if (detail.mode === 'closure' || detail.view === 'closure') { readClosed(); readClosedHistory(); }
   });
   // Coming back to the tab re-reads: a booked window may have started while the
   // owner was elsewhere. No timer runs in the background — the section is read

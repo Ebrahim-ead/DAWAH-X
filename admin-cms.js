@@ -342,7 +342,11 @@
     // each other's nodes.
     // One rule for every entry: admin.js owns the review sections, so a section
     // is opened once here and marked as current exactly as admin.js does it.
-    if (view === 'manage' && tell) announce('dawahx:section', { mode: manageKind });
+    // `view` travels as well as `mode`: the closure section is a view of its own,
+    // not a review section, and admin.js re-reads its state and its record when it
+    // opens. Without it the record only appeared after a manual refresh — jsdom
+    // hid the bug because the test presses the refresh helper directly.
+    if (tell) announce('dawahx:section', { mode: view === 'manage' ? manageKind : '', view });
     // Exactly one entry per section is lit: the rail's review entries, and
     // nothing else is pressed while a dashboard panel (content, youtube) is open.
     // (The four-chip tab strip this used to mirror is gone — the rail is the one

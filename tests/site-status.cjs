@@ -502,6 +502,18 @@ const ownerRoute = (body, db) => ownerSiteStatus(
     assert.ok(rows[2].textContent.includes('শুরু'), 'a booking shows when it begins');
     assert.equal(win.document.querySelector('[data-admin-closed-history-empty]').hidden, true, 'the empty note stays away');
     assert.equal(win.document.querySelector('[data-admin-closed-history-state]').textContent.includes('টি সারি'), true, 'the count is Bengali too');
+    // Opening the section is what re-reads it: the router in admin-cms.js sends
+    // `view`, and admin.js must act on the section, not only on a review `mode`.
+    assert.ok(/\{ mode: view === 'manage' \? manageKind : '', view \}/.test(fs.readFileSync(path.join(root, 'admin-cms.js'), 'utf8')),
+      'the router tells admin.js which view opened, not only which review section');
+    assert.ok(/detail\.view === 'closure'/.test(fs.readFileSync(path.join(root, 'admin.js'), 'utf8')),
+      'and the closure section re-reads its record when the router opens it');
+    // A second read with the router's own event paints again, so the panel is never
+    // showing an older moment than the switch above it.
+    list.textContent = '';
+    win.document.dispatchEvent(new win.CustomEvent('dawahx:section', { detail: { view: 'closure', mode: '' } }));
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(list.children.length, 3, 'opening the section re-reads the record');
     dom.window.close();
   }
 
