@@ -80,6 +80,16 @@ async function run() {
         // here, whatever the host. Everything else outside the local server (the
         // AI gossip, YouTube stills) is aborted, so a half-open outside request
         // cannot report its own failure as if it were the console's.
+        // «সাইট বন্ধকরণ» asks the owner route, which is not under /admin/: answer
+        // it with "open, nothing booked" so the section is checked with a real
+        // state instead of an error.
+        if (url.pathname === '/owner/site-status') {
+          return route.fulfill({
+            status: 200, contentType: 'application/json',
+            headers: { 'access-control-allow-origin': '*' },
+            body: JSON.stringify({ ok: true, closed: false, until: 0, reason: '', since: 0, opened_at: 0, scheduled: false, starts_at: 0, starts_in: 0, now: Date.now() }),
+          });
+        }
         if (!url.pathname.startsWith('/admin/')) {
           if (url.origin !== base) return route.abort();
           return route.continue();
@@ -97,6 +107,24 @@ async function run() {
       });
 
       await page.goto(base + '/admin.html', { waitUntil: 'networkidle' });
+      // The day/night switch exists on the sign-in card as well, so the console can
+      // be made dark before the password is typed. Check it flips the attribute and
+      // survives a reload — the same key the reader pages use.
+      const themeSwitch = page.locator('.ad-gate [data-admin-theme]');
+      if (await themeSwitch.count()) {
+        await page.emulateMedia({ colorScheme: scheme });
+        const before = await page.getAttribute('html', 'data-theme');
+        await themeSwitch.click();
+        const after = await page.getAttribute('html', 'data-theme');
+        if (before === after || !['light', 'dark'].includes(after)) note(`${tag}/${scheme}: the sign-in theme switch does nothing`);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        if ((await page.getAttribute('html', 'data-theme')) !== after) note(`${tag}/${scheme}: the chosen theme is not kept after a reload`);
+      } else {
+        note(`${tag}/${scheme}: the sign-in card has no day/night switch`);
+      }
+      await page.evaluate((t) => localStorage.setItem('dawahx-theme', t), scheme);
+      await page.reload({ waitUntil: 'networkidle' });
+      if ((await page.getAttribute('html', 'data-theme')) !== scheme) note(`${tag}/${scheme}: the console ignores the site's theme choice`);
       await page.fill('#admin-password', 'owner-secret');
       await page.click('#admin-enter');
       await page.waitForFunction(() => !document.getElementById('admin-panel').hidden, null, { timeout: 8000 })

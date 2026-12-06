@@ -72,6 +72,23 @@ const post = (body) => ({ method: 'POST', headers: JSON_HEADERS, body: JSON.stri
     assert.equal((await (await mf.dispatchFetch('http://test/site-status')).json()).closed, false,
       'the site is open again for everyone, immediately');
 
+    // 4b. A booked window: closed between two moments, open on both sides — and
+    //     a second start that is after its own end is refused.
+    const startAt = Date.now() + 2 * 60 * 60 * 1000;
+    const endAt = startAt + 3 * 60 * 60 * 1000;
+    const booked = await mf.dispatchFetch('http://test/owner/site-status', post({ password: 'right', action: 'close', from: startAt, until: endAt, reason: 'শিডিউল' }));
+    assert.equal(booked.status, 200, 'the owner must be able to book a window');
+    const bookedBody = await booked.json();
+    assert.equal(bookedBody.closed, false, 'a booked window does not close the site yet');
+    assert.equal(bookedBody.scheduled, true);
+    assert.equal(bookedBody.starts_at, startAt);
+    assert.equal((await (await mf.dispatchFetch('http://test/site-status')).json()).closed, false,
+      'readers are not covered before the start');
+    const badWindow = await mf.dispatchFetch('http://test/owner/site-status', post({ password: 'right', action: 'close', from: endAt, until: startAt }));
+    assert.equal(badWindow.status, 400, 'a start after its own end is a typo');
+    assert.equal((await badWindow.json()).error, 'invalid_window');
+    await mf.dispatchFetch('http://test/owner/site-status', post({ password: 'right', action: 'open' }));
+
     // 5. The deployment advertises the routes the console checks for.
     const version = await (await mf.dispatchFetch('http://test/version')).json();
     assert.ok(version.routes.includes('site-status') && version.routes.includes('owner/site-status'),

@@ -326,7 +326,7 @@
   // admin.html is one page now, so this script is the single router: it shows
   // the panel the owner picked and leaves the section to admin.js, which owns the
   // review lists. The two never write to each other's DOM.
-  const VIEWS = ['overview', 'collection', 'youtube', 'manage'];
+  const VIEWS = ['overview', 'collection', 'youtube', 'closure', 'manage'];
 
   function show(next, kind, announceSection) {
     view = VIEWS.includes(next) ? next : 'overview';
@@ -359,7 +359,9 @@
     if (pill) {
       pill.textContent = view === 'manage'
         ? ((MANAGE[manageKind] || {}).title || 'পরিচালনা প্যানেল')
-        : view === 'youtube' ? 'ইউটিউব ও ভিডিও' : view === 'collection' ? 'কনটেন্ট' : 'সারসংক্ষেপ';
+        : view === 'youtube' ? 'ইউটিউব ও ভিডিও'
+          : view === 'collection' ? 'কনটেন্ট'
+            : view === 'closure' ? 'সাইট বন্ধকরণ' : 'সারসংক্ষেপ';
       pill.dataset.state = view;
     }
     // The rail is the navigation, so it says which entry is open even when the
@@ -1101,7 +1103,7 @@
     await loadOwnerVideos();
     const hash = location.hash.replace(/^#/, '');
     const [name, kind] = hash.split('/');
-    if (['overview', 'collection', 'youtube', 'manage'].includes(name)) show(name, kind);
+    if (['overview', 'collection', 'youtube', 'closure', 'manage'].includes(name)) show(name, kind);
     else show('overview');
   }
 

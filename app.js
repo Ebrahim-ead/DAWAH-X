@@ -2024,21 +2024,22 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
 
 /* ---- «সাইট সাময়িক বন্ধ»: মালিকের এক চাপ, পাঠকের এক পর্দা ---------------------
    The owner presses a button in the console and sets a time; until then every
-   page shows a short notice instead of the content. Three rules:
+   page shows a notice instead of the content. Three rules:
 
    1. The truth is one row in D1, read from GET /site-status. Missing answer, a
       broken Worker or a slow network all mean **open** — an outage in the Worker
       must never hide the site from readers.
-   2. The set time decides, in the reader's own clock: when `until` has passed the
+   2. The clock decides, in the reader's own time: when `until` has passed the
       notice lifts by itself, so forgetting «সাইট চালু করুন» cannot shut the site
-      for good.
+      for good. A closure booked for later (`starts_at`) is waited for on screen,
+      not painted early.
    3. The word "closed" is about the content, not the site's identity: the notice
       is drawn over the page, the footer keeps its links, the address bar keeps
       working, and admin.html is never covered because it does not load app.js.
 
-   The notice is built here, once, and toggled by class. Browsing in another tab
-   is left alone: only a page that loads while the site is closed, or one that
-   becomes visible again, is checked. */
+   The notice is built here, once, and toggled by class. A page that is already
+   open is re-checked when it comes back to the front and every 20 seconds while
+   it is closed, so opening the site in the console reaches an open tab quickly. */
 (function () {
   var API = window.DAWAHX_API || 'https://dawahx-assistant.www-mdrazu55555.workers.dev';
   var TITLE = document.title;
@@ -2047,23 +2048,106 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
   var timer = 0;
   var inerted = [];
 
-  /* বাংলা অঙ্কে সময়: «১ ঘণ্টা ২০ মিনিট» */
+  /* বাংলা অঙ্কে সংখ্যা */
   var bn = function (n) { return new Intl.NumberFormat('bn-BD').format(Number(n) || 0); };
-  function left(ms) {
+  /* দীর্ঘ রূপ: «২ দিন, ৫ ঘণ্টা ও ২০ মিনিট» — পড়তে সহজ, এক নজরে বোঝা যায় */
+  function leftLong(ms) {
     var minutes = Math.max(1, Math.round(ms / 60000));
-    if (minutes < 60) return bn(minutes) + ' মিনিট';
-    var hours = Math.floor(minutes / 60), rest = minutes % 60;
-    if (hours < 24) return bn(hours) + ' ঘণ্টা' + (rest ? ' ' + bn(rest) + ' মিনিট' : '');
-    var days = Math.floor(hours / 24), h = hours % 24;
-    return bn(days) + ' দিন' + (h ? ' ' + bn(h) + ' ঘণ্টা' : '');
+    var days = Math.floor(minutes / 1440), hours = Math.floor((minutes % 1440) / 60), mins = minutes % 60;
+    var parts = [];
+    if (days) parts.push(bn(days) + ' দিন');
+    if (hours) parts.push(bn(hours) + ' ঘণ্টা');
+    if (mins && !days) parts.push(bn(mins) + ' মিনিট');
+    if (!parts.length) parts.push(bn(minutes) + ' মিনিট');
+    return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' ও ' + parts[parts.length - 1] : parts[0];
   }
+  /* বাংলা তারিখ ও সময়, হাতে গড়া: «শনিবার, ৬ ডিসেম্বর, বিকাল ৫:১৩».
+     Intl-এর উপর ভরসা করা হয় না — কিছু ব্রাউজারে বাংলা ডেটা অসম্পূর্ণ থাকে এবং
+     «৫:১৩ PM» লেখা আসে। সাইটের নিয়ম এক: বাংলা অঙ্ক, বাংলা মাস, বাংলা সময়। */
+  var BN_DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+  var BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই',
+    'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  /* ঢাকার ঘড়ি: UTC+6, ডে-লাইট সেভিং নেই */
+  function dhaka(ms) { return new Date(ms + 6 * 3600000); }
+  function partOfDay(hour) {
+    if (hour < 5) return 'রাত';
+    if (hour < 6) return 'ভোর';
+    if (hour < 12) return 'সকাল';
+    if (hour < 16) return 'দুপুর';
+    if (hour < 19) return 'বিকাল';
+    if (hour < 20) return 'সন্ধ্যা';
+    return 'রাত';
+  }
+  /* স্বল্প রূপ: «শনিবার, ৬ ডিসেম্বর, বিকাল ৫:১৩» */
   function clock(ms) {
-    try {
-      return new Intl.DateTimeFormat('bn-BD', {
-        weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
-        timeZone: 'Asia/Dhaka', hour12: true,
-      }).format(new Date(ms));
-    } catch (_) { return new Date(ms).toLocaleString(); }
+    var d = dhaka(ms);
+    var hour = d.getUTCHours();
+    return BN_DAYS[d.getUTCDay()] + ', ' + bn(d.getUTCDate()) + ' ' + BN_MONTHS[d.getUTCMonth()] +
+      ', ' + partOfDay(hour) + ' ' + bn(hour % 12 === 0 ? 12 : hour % 12) + ':' +
+      (d.getUTCMinutes() < 10 ? '০' : '') + bn(d.getUTCMinutes());
+  }
+
+  var CARD = [
+    '<div class="site-closed-card">',
+      '<div class="site-closed-top"><span class="site-closed-mark" aria-hidden="true">⏸</span>',
+        '<span class="site-closed-chip" data-closed-chip>সাময়িক বিরতি</span></div>',
+      '<h1 id="site-closed-title" tabindex="-1" data-closed-heading>ওয়েবসাইটটি সাময়িকভাবে বন্ধ</h1>',
+      '<p class="site-closed-lead">কিছু সময়ের জন্য সাইটটি বন্ধ রাখা হয়েছে — রক্ষণাবেক্ষণ ও উন্নয়নের কাজ চলছে।',
+        'একটু ধৈর্য ধরুন; নির্ধারিত সময়ে সাইটটি নিজে থেকেই আবার খুলে যাবে, ইনশাআল্লাহ।</p>',
+      /* the countdown is the loudest thing on the card: four boxes that update */
+      '<div class="site-closed-count" data-closed-count aria-hidden="true">',
+        '<div class="site-closed-cell"><b data-closed-days>০</b><span>দিন</span></div>',
+        '<div class="site-closed-cell"><b data-closed-hours>০</b><span>ঘণ্টা</span></div>',
+        '<div class="site-closed-cell"><b data-closed-mins>০</b><span>মিনিট</span></div>',
+      '</div>',
+      '<p class="site-closed-when" data-closed-when></p>',
+      '<p class="site-closed-reason" data-closed-reason hidden></p>',
+      '<ul class="site-closed-points">',
+        '<li><b>পড়াশোনা বন্ধ হয়নি</b> — আগে যা পড়েছেন বা সেভ করেছেন, তা আপনার ডিভাইসেই আছে।</li>',
+        '<li><b>প্রশ্ন পাঠানো যাবে</b> — সাইট খোলার পর «প্রশ্নের পাতা» থেকে জিজ্ঞাসা করতে পারবেন।</li>',
+        '<li><b>জরুরি যোগাযোগ</b> — নিচের লিংক থেকে সরাসরি মেসেজ দিন।</li>',
+      '</ul>',
+      '<p class="site-closed-links">',
+        '<a href="contact.html">যোগাযোগ করুন</a><span aria-hidden="true">·</span>',
+        '<a href="faq.html">সাধারণ জিজ্ঞাসা</a><span aria-hidden="true">·</span>',
+        '<a href="policy.html">নীতি</a>',
+      '</p>',
+      '<p class="site-closed-foot">DAWAH X · সত্যের সন্ধানে, জ্ঞানের আলোয়</p>',
+    '</div>',
+  ].join('');
+
+  /* The words on the card — the only part that changes while the notice stands. */
+  function render(s) {
+    if (!box) return;
+    var now = Date.now();
+    var start = s.starts_at || 0;
+    var untilNode = box.querySelector('[data-closed-when]');
+    var chip = box.querySelector('[data-closed-chip]');
+    var reason = box.querySelector('[data-closed-reason]');
+    var count = box.querySelector('[data-closed-count]');
+    if (start && now < start) {
+      chip.textContent = 'শীঘ্রই বন্ধ';
+      untilNode.textContent = 'বন্ধ হবে: ' + clock(start) + ' — শুরু হতে বাকি ' + leftLong(start - now);
+      count.hidden = true;
+    } else {
+      chip.textContent = 'সাময়িক বিরতি';
+      count.hidden = false;
+      var mins = Math.max(0, Math.round((s.until - now) / 60000));
+      box.querySelector('[data-closed-days]').textContent = bn(Math.floor(mins / 1440));
+      box.querySelector('[data-closed-hours]').textContent = bn(Math.floor((mins % 1440) / 60));
+      box.querySelector('[data-closed-mins]').textContent = bn(mins % 60);
+      untilNode.textContent = 'আবার খুলবে: ' + clock(s.until) + ' — বাকি ' + leftLong(s.until - now);
+    }
+    reason.hidden = !s.reason;
+    reason.textContent = s.reason ? 'কারণ: ' + s.reason : '';
+  }
+
+  function tick() {
+    timer = 0;
+    if (!state) return;
+    if (Date.now() >= state.until) { open(); return; }
+    render(state);
+    check();                       // the owner may have opened the site early
   }
 
   function paint(s) {
@@ -2073,15 +2157,7 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-labelledby', 'site-closed-title');
-      box.innerHTML =
-        '<div class="site-closed-card">' +
-          '<span class="site-closed-mark" aria-hidden="true">⏸</span>' +
-          '<h1 id="site-closed-title" tabindex="-1" data-closed-heading>ওয়েবসাইটটি সাময়িকভাবে বন্ধ</h1>' +
-          '<p class="site-closed-lead">কিছু সময়ের জন্য সাইটটি বন্ধ রাখা হয়েছে। কিছুক্ষণ পরে আবার আসুন — ইনশাআল্লাহ আবার চালু হবে।</p>' +
-          '<p class="site-closed-when" data-closed-when></p>' +
-          '<p class="site-closed-reason" data-closed-reason hidden></p>' +
-          '<p class="site-closed-links"><a href="contact.html">যোগাযোগ</a> · <a href="policy.html">নীতি</a> · <a href="faq.html">জিজ্ঞাসা</a></p>' +
-        '</div>';
+      box.innerHTML = CARD;
       document.body.appendChild(box);
       // Real modality, not a painted-on block: everything behind the notice stops
       // taking focus and clicks (the notice's own links stay live). `inert` is
@@ -2092,34 +2168,28 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
         child.setAttribute('inert', '');
         inerted.push(child);
       });
+      // A keyboard reader who was focused behind the notice would have nowhere to
+      // go once it is inert; the heading takes the focus instead.
+      var heading = box.querySelector('[data-closed-heading]');
+      if (heading) heading.focus({ preventScroll: true });
     }
-    var when = box.querySelector('[data-closed-when]');
-    var reason = box.querySelector('[data-closed-reason]');
-    when.textContent = 'খুলবে: ' + clock(s.until) + ' (বাকি ' + left(s.until - Date.now()) + ')';
-    reason.hidden = !s.reason;
-    reason.textContent = s.reason ? 'কারণ: ' + s.reason : '';
+    render(s);
     document.documentElement.classList.add('site-closed-on');
     document.body.classList.add('site-closed-on');
     document.title = 'সাময়িক বন্ধ — ' + TITLE;
-    // A keyboard reader who was focused on a link behind the notice would have
-    // nowhere to go once it is inert; the heading takes the focus instead.
-    var heading = box.querySelector('[data-closed-heading]');
-    if (heading) heading.focus({ preventScroll: true });
-    clearTimeout(timer);
-    // the countdown on screen stays right, and the notice lifts by itself the
-    // minute the owner's time is up — no reload needed
-    var tick = function () {
-      if (!state) return;
-      if (Date.now() >= state.until) { open(); check(); return; }
-      when.textContent = 'খুলবে: ' + clock(state.until) + ' (বাকি ' + left(state.until - Date.now()) + ')';
-      timer = setTimeout(tick, 30000);
-    };
-    timer = setTimeout(tick, 30000);
+    // The notice keeps itself right, and lifts the moment the owner's time is up.
+    // One timer, owned here: `render()` writes only the words on the card. While
+    // the notice stands it also re-asks the Worker, so pressing «সাইট চালু করুন»
+    // in the console clears a reader's screen within twenty seconds — no reload.
+    // Only a covered page runs this: an ordinary page keeps no timer at all.
+    if (!timer) timer = setTimeout(tick, 20000);
   }
 
   function open() {
+    var was = Boolean(state);
     state = null;
     clearTimeout(timer);
+    timer = 0;
     inerted.forEach(function (child) { child.removeAttribute('inert'); });
     inerted = [];
     document.documentElement.classList.remove('site-closed-on');
@@ -2127,6 +2197,8 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
     if (document.title !== TITLE) document.title = TITLE;
     if (box) box.remove();
     box = null;
+    // `was` is kept only for the caller's benefit (tests and the console log).
+    return was;
   }
 
   function check() {
@@ -2134,13 +2206,18 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
     // A page that must never be covered — the console, if it ever loads this file —
     // says so on its root element. The console today does not load app.js at all.
     if (document.documentElement.hasAttribute('data-no-site-closed')) return;
-    var url = API + '/site-status';
-    fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store' })
+    fetch(API + '/site-status', { mode: 'cors', credentials: 'omit', cache: 'no-store' })
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (data) {
         if (!data || !data.ok) { open(); return; }             // no answer means open
-        if (!data.closed || !(Number(data.until) > Date.now())) { open(); return; }
-        state = { until: Number(data.until), reason: String(data.reason || '') };
+        var until = Number(data.until) > 0 ? Number(data.until) : 0;
+        var start = Number(data.starts_at) > 0 ? Number(data.starts_at) : 0;
+        var now = Date.now();
+        // Booked for later: show it now, and let the countdown close the site.
+        var upcoming = start > now && until > start;
+        if (!data.closed && !upcoming) { open(); return; }
+        if (!until || until <= now) { open(); return; }
+        state = { until: until, starts_at: upcoming ? start : 0, reason: String(data.reason || '') };
         paint(state);
       })
       .catch(function () { open(); });
@@ -2151,7 +2228,9 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
   window.DawahxSiteStatus = { check: check, open: open };
   if (document.body) check();
   else document.addEventListener('DOMContentLoaded', check, { once: true });
+  // Coming back to the tab (or back online) is the cheap moment to ask again.
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') check();
   });
+  window.addEventListener('online', check);
 })();
