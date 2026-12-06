@@ -127,6 +127,8 @@
     thumb.loading = 'lazy';
     thumb.decoding = 'async';
     thumb.alt = '';
+    /* the row must not jump while the thumbnail arrives */
+    thumb.width = 320; thumb.height = 180;
     const id = encodeURIComponent(video.id);
     thumb.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
     thumb.addEventListener('error', () => { thumb.remove(); });
@@ -792,6 +794,7 @@
         thumb.loading = 'lazy';
         thumb.decoding = 'async';
         thumb.alt = '';
+        thumb.width = 120; thumb.height = 90;
         const id = encodeURIComponent(String(video.id || ''));
         thumb.src = `https://i.ytimg.com/vi/${id}/default.jpg`;
         thumb.addEventListener('error', () => { thumb.remove(); });

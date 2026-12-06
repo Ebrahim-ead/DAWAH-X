@@ -120,7 +120,7 @@ for(const group of groups)for(const item of group.items){if(!item.roleLabel)cont
 
 /* ---- ৩. পাতা ও স্ক্রিপ্ট ---- */
 const html=fs.readFileSync('islamic-books.html','utf8'),js=fs.readFileSync('islamic-books.js','utf8'),read=fs.readFileSync('islamic-book-read.html','utf8');
-assert.match(html,/ফাইল মূল উৎস/);assert.match(html,/aria-live="polite"/);assert.match(html,/islamic-books-credits\.md/);
+assert.match(html,/ফাইল মূল উৎস/);assert.match(html,/aria-live="polite"/);assert.match(html,/credits-books\.html/);   // the credits are a page of the site, not a raw .md file
 assert.match(js,/lib\.getDocument\(\{url:item\.pdf,isEvalSupported:false\}\)/);assert.match(js,/বইটি লোড করা যায়নি/);
 assert.match(js,/drive\.google\.com\/file\/d\/'\+item\.drive\+'\/preview/);assert.match(js,/\$\('books-download'\)\.href=downloadURL\(entry\)/);assert.match(js,/uc\?export=download&id='\+item\.drive/);
 assert.match(js,/if\(mode==='drive'&&!item\.pdf\)/,'মিশ্র সংগ্রহে PDF-বই Drive-প্রিভিউতে ঢেকে যায় না');
