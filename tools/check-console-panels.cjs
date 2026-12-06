@@ -112,9 +112,9 @@ async function run() {
       // like the rail entries below: the gate stacks decorative layers over it and a
       // real mouse press can land on one of them instead.
       const themeState = () => page.evaluate(() => document.documentElement.getAttribute('data-theme') || 'dark');
-      if (await page.evaluate(() => Boolean(document.querySelector('.ad-gate [data-admin-theme]')))) {
+      if (await page.evaluate(() => Boolean(document.querySelector('#admin-gate [data-admin-theme]')))) {
         const before = await themeState();
-        await page.evaluate(() => document.querySelector('.ad-gate [data-admin-theme]').click());
+        await page.evaluate(() => document.querySelector('#admin-gate [data-admin-theme]').click());
         const after = await themeState();
         if (before === after) note(`${tag}/${scheme}: the sign-in theme switch does nothing`);
         await page.reload({ waitUntil: 'domcontentloaded' });
