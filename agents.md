@@ -809,7 +809,7 @@ jsdom to prove the form card and its four fields are live.
   `credits-scripture.html` and `islamic-books-credits.md` → `credits-books.html` inside
   `policy.html`'s shell. The `.md` files stay the source; re-run the tool after editing them.
   Links point at the pages (quran/hadith/books/collection/reader + `scripture-app.js`), both
-  pages are in `sw.js` PRECACHE (`VERSION` v146) and `sitemap-static.xml` by hand.
+  pages are in `sw.js` PRECACHE (`VERSION` v147) and `sitemap-static.xml` by hand.
 - **Book counts.** `tools/build-stats.cjs` counts `islamic-books-catalog.js` into
   `stats.json` (`books`, `bookCollections`); the home card carries `[data-books-line]` and
   `app.js` fills it. There is no hand-typed book number anywhere.
@@ -899,12 +899,30 @@ jsdom to prove the form card and its four fields are live.
     happens after every press and whenever the closure section is entered.
   - **Two triggers mean some presses write two rows** (the state change and
     `stamp()`'s bookkeeping update). Accepted: every row is truthful, and hiding one
-    would need `WHEN` clauses that also swallow real changes.
+    would need `WHEN` clauses that also swallow real changes. The one exception is
+    the clock's own opening: the trigger labels an UPDATE whose `last_action` is
+    `expired` as `expired`, so «সময় ফুরিয়ে সাইট নিজেই খুলে গেল» is one line and not
+    a second «চালু করা হলো» beside it. It used to be a separate INSERT after the
+    UPDATE — two lines for one moment, from two writers.
   - `ai-worker/comments-schema.sql` carries the same tables, indexes, triggers and
     views, so an owner who would rather paste SQL into the D1 console gets exactly
     what a deploy would have built — safe to re-run (`IF NOT EXISTS`, duplicate
     column tolerated). `schema_migrations` records `2026-12-11-audit` (the
     `INSERT OR IGNORE` is `'2026-12-11-audit'`).
+  - **A migration that stops at the first error is a migration that broke production.**
+    `ensureTables()` used to `await` each statement in one `try`, so the first
+    `duplicate column name` ended it. On a live database the previous deploy had
+    already added `starts_at`, so the next deploy's `ALTER ... starts_at` threw, the
+    columns *after* it (`note`, `cancelled_at`, `updated_at`, `version`, `by_ip_hash`)
+    and all three views were never created, and every press then answered 500 —
+    which the console showed as «কাজটি হলো না — একবার আবার চেষ্টা করুন।». The rule now:
+    **each statement is its own step**, `duplicate column name` / `already exists`
+    are skipped as "already applied", a real failure is counted but does not stop
+    the statements behind it, and the binding is only remembered as migrated when
+    nothing real failed (so a read-only database is retried). `ownerSiteStatus`
+    answers `schema_outdated` (503) rather than 500, and the console turns that into
+    «ডাটাবেজের কাঠামো পুরোনো — একবার D1 কনসোলে মাইগ্রেশনটি চালাতে হবে». Never introduce a
+    non-idempotent statement into `STATEMENTS` — every deploy runs all of them.
   - **Still missing on purpose:** nothing writes `site_status.note` from the UI yet;
     `readHistory` falls back to the base table when a database predates the
     timeline view, and says so on the console's own log rather than pretending the

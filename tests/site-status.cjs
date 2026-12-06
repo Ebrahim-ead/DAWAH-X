@@ -240,10 +240,14 @@ const ownerRoute = (body, db) => ownerSiteStatus(
   booked.rows[0].until = Date.now() + 60 * 60 * 1000;
   const readerInside = await (await siteStatus(request('GET'), env(booked), ORIGIN)).json();
   assert.equal(readerInside.closed, true, 'the window closes the site when it starts');
-  assert.equal(readerInside.scheduled, false, 'and stops being "upcoming"');
+  assert.equal(readerInside.starts_at, 0, 'a started window is no longer "upcoming": no start time is sent');
   booked.rows[0].until = Date.now() - 1000;
   const readerAfter = await (await siteStatus(request('GET'), env(booked), ORIGIN)).json();
   assert.equal(readerAfter.closed, false, 'the window opens the site when it ends');
+  // The public answer is what every page downloads, so it carries only what a
+  // notice needs — no `opened_at`, no `since`, no `starts_in`.
+  assert.deepEqual(Object.keys(readerAfter).sort(), ['closed', 'now', 'ok', 'reason', 'starts_at', 'until'],
+    'the reader payload stays small');
 
   // Bounds for a booked window, and a start that is after its own end.
   const badOrder = await ownerRoute({ action: 'close', from: Date.now() + 2 * 60 * 60 * 1000, until: Date.now() + 60 * 60 * 1000 }, booked);
@@ -392,6 +396,46 @@ const ownerRoute = (body, db) => ownerSiteStatus(
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(flipWin.document.getElementById('site-closed'), null, 'losing the Worker opens the site, never locks it');
     assert.ok(!flipWin.document.getElementById('main').hasAttribute('inert'), 'and the page becomes usable again');
+
+    // d2. An open page asks again cheaply: the notice's own poll is a few seconds
+    //     (the owner asked for «সাথে সাথে»), and no standing interval runs — one
+    //     timer, only while the notice stands.
+    {
+      assert.equal(closedWin.DawahxSiteStatus.interval, 5000, 'a covered page re-asks every five seconds');
+      const source = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+      // The notice's whole IIFE, from its first line to the closing `})()` that
+      // ends it — the tests below read it rather than the rest of app.js.
+      const start = source.lastIndexOf('(function () {', source.indexOf("var API = window.DAWAHX_API"));
+      const block = source.slice(start);
+      assert.ok(!/setInterval/.test(block), 'the notice polls with one timeout, never a standing interval');
+      assert.ok(/setTimeout\(tick, ASK_MS\)/.test(block), 'and that timer is the one that re-asks');
+      // The console and the site share an origin, so a press reaches an open reader
+      // tab through a message — instantly, and at no request cost. Nothing is
+      // stored: the console still never touches web storage.
+      assert.ok(/new BroadcastChannel\('dawahx-site-status'\)/.test(block),
+        'a press in the console wakes an open reader tab at once');
+      const adminJs = fs.readFileSync(path.join(root, 'admin.js'), 'utf8');
+      assert.ok(/siteChannel\.postMessage/.test(adminJs), 'and the console posts that message when it presses');
+      assert.ok(!/localStorage|sessionStorage/.test(adminJs), 'the console still stores nothing in the browser');
+    }
+
+    // d3. A booked window becomes a real closure the moment its start arrives,
+    //     and a closure lifts the moment its time is up — both by the clock alone,
+    //     between two requests. This is read from the notice's own timer: the
+    //     countdown must start without waiting for an answer, because asking first
+    //     is what made a booked window sit one poll (twenty seconds) behind its time.
+    {
+      const source = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+      const tick = source.slice(source.indexOf('function tick()'), source.indexOf('function paint('));
+      // The exact lines, so a later refactor cannot quietly move the clock check
+      // after the draw (which is how a booked window used to lag its own start).
+      const promote = tick.indexOf('state.starts_at = 0');
+      const draw = tick.indexOf('render(state)');
+      assert.ok(promote > -1, 'the booked start is promoted to a running closure by the clock');
+      assert.ok(promote < draw, 'before the card is drawn, so the countdown appears at the start moment');
+      assert.ok(/if \(Date\.now\(\) >= state\.until\) \{ open\(\); return; \}/.test(tick),
+        'and the set end lifts the notice by the clock');
+    }
 
     // e. A page that must never be covered — the console, if it ever loads this
     //    file — opts out with one attribute, so the owner cannot be locked out.

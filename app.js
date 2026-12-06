@@ -2047,6 +2047,11 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
   var state = null;
   var timer = 0;
   var inerted = [];
+  /* How long a covered page waits before asking again. The owner asked for the
+     switch to take effect immediately, so this is short: one tiny request (the
+     Worker answers in a few ms and the answer is ~150 bytes). 20 seconds was
+     fast enough to be called "fast" and far too slow to be called immediate. */
+  var ASK_MS = 5000;
 
   /* বাংলা অঙ্কে সংখ্যা */
   var bn = function (n) { return new Intl.NumberFormat('bn-BD').format(Number(n) || 0); };
@@ -2145,6 +2150,10 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
   function tick() {
     timer = 0;
     if (!state) return;
+    // The booked start and the set end are both the clock's job: a notice showing
+    // «বন্ধ হবে …» must become a real closure the moment its time comes, and a
+    // closure must lift the moment its time is up — without waiting for a request.
+    if (state.starts_at && Date.now() >= state.starts_at) state.starts_at = 0;
     if (Date.now() >= state.until) { open(); return; }
     render(state);
     check();                       // the owner may have opened the site early
@@ -2180,9 +2189,9 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
     // The notice keeps itself right, and lifts the moment the owner's time is up.
     // One timer, owned here: `render()` writes only the words on the card. While
     // the notice stands it also re-asks the Worker, so pressing «সাইট চালু করুন»
-    // in the console clears a reader's screen within twenty seconds — no reload.
+    // in the console clears a reader's screen within a few seconds — no reload.
     // Only a covered page runs this: an ordinary page keeps no timer at all.
-    if (!timer) timer = setTimeout(tick, 20000);
+    if (!timer) timer = setTimeout(tick, ASK_MS);
   }
 
   function open() {
@@ -2225,7 +2234,7 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
 
   // One small seam for the tests: the same functions the page uses, so the
   // notice can be driven without a network. Nothing else reads it.
-  window.DawahxSiteStatus = { check: check, open: open };
+  window.DawahxSiteStatus = { check: check, open: open, interval: ASK_MS };
   if (document.body) check();
   else document.addEventListener('DOMContentLoaded', check, { once: true });
   // Coming back to the tab (or back online) is the cheap moment to ask again.
@@ -2233,4 +2242,14 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
     if (document.visibilityState === 'visible') check();
   });
   window.addEventListener('online', check);
+  // The owner closes the site from the console, which is another tab. The console
+  // posts one message on a `BroadcastChannel` the moment it presses; this page
+  // hears it and asks at once, so a reader's screen changes in the time of one
+  // small request instead of at the next poll. Nothing is stored anywhere, and a
+  // browser without the API simply keeps polling.
+  try {
+    if (typeof BroadcastChannel === 'function') {
+      new BroadcastChannel('dawahx-site-status').onmessage = function () { check(); };
+    }
+  } catch (_) { /* no channel: the poll is the fallback */ }
 })();

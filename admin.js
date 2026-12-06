@@ -3969,6 +3969,10 @@
     if (code === 'invalid_time') return 'সময়টা ঠিক করে দিন — কয়েক মিনিট বা একটি তারিখ, যেকোনো একটি।';
     if (code === 'rate_limit') return 'একটু পরে আবার চাপুন — সার্ভার এক মুহূর্ত অপেক্ষা করতে বলেছে।';
     if (code === 'unavailable') return 'Worker এখন উত্তর দিচ্ছে না — কিছু বদলায়নি, সাইট আগের মতোই আছে।';
+    // The one failure the owner can actually fix, and the one that looked like a
+    // generic «কাজটি হলো না» when the audit migration stopped half-way: the
+    // database is missing a column this build writes to.
+    if (code === 'schema_outdated') return 'ডাটাবেজের কাঠামো পুরোনো — একবার D1 কনসোলে মাইগ্রেশনটি চালাতে হবে (comments-schema.sql)। কিছু বদলায়নি।';
     return 'কাজটি হলো না — একবার আবার চেষ্টা করুন।';
   }
 
@@ -4005,6 +4009,23 @@
       if (bits.length) li.append(detail);
       list.append(li);
     }
+  }
+
+  /* The press must reach an open reader tab before its next poll. The console and
+     the site share an origin (GitHub Pages), so one message over a `BroadcastChannel`
+     wakes every other tab of this site at once — and stores nothing (this console
+     never touches web storage; the truth is D1, and a tab that missed the message
+     simply asks on its next poll). */
+  const siteChannel = (() => {
+    try {
+      return typeof BroadcastChannel === 'function' ? new BroadcastChannel('dawahx-site-status') : null;
+    } catch (_) { return null; }
+  })();
+  function announceClosed(data) {
+    if (!siteChannel) return;
+    try {
+      siteChannel.postMessage({ at: Date.now(), closed: Boolean(data && data.closed) });
+    } catch (_) { /* no channel: the reader's poll still covers it */ }
   }
 
   /* `2026-12-06 15:59:14` → `৬ ডিসেম্বর, ৩:৫৯` */
@@ -4053,6 +4074,7 @@
     if (message) message.textContent = say || 'পাঠানো হচ্ছে…';
     try {
       const data = await call('/owner/site-status', { action, ...payload });
+      announceClosed(data);
       const state = paintClosed(data);
       if (message) {
         message.textContent = state.running
@@ -4131,7 +4153,9 @@
   // while the owner watches it. Opening the section re-reads the Worker.
   document.addEventListener('dawahx:section', (event) => {
     const detail = (event && event.detail) || {};
-    if (detail.mode === 'closure' || detail.view === 'closure') { readClosed(); readClosedHistory(); }
+    // One request, not two: the history answer carries the current state as well,
+    // so entering the section paints the switch and the record from the same read.
+    if (detail.mode === 'closure' || detail.view === 'closure') readClosedHistory();
   });
   // Coming back to the tab re-reads: a booked window may have started while the
   // owner was elsewhere. No timer runs in the background — the section is read
