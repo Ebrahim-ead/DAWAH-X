@@ -80,6 +80,16 @@ async function run() {
         // here, whatever the host. Everything else outside the local server (the
         // AI gossip, YouTube stills) is aborted, so a half-open outside request
         // cannot report its own failure as if it were the console's.
+        // «সাইট বন্ধকরণ» asks the owner route, which is not under /admin/: answer
+        // it with "open, nothing booked" so the section is checked with a real
+        // state instead of an error.
+        if (url.pathname === '/owner/site-status') {
+          return route.fulfill({
+            status: 200, contentType: 'application/json',
+            headers: { 'access-control-allow-origin': '*' },
+            body: JSON.stringify({ ok: true, closed: false, until: 0, reason: '', since: 0, opened_at: 0, scheduled: false, starts_at: 0, starts_in: 0, now: Date.now() }),
+          });
+        }
         if (!url.pathname.startsWith('/admin/')) {
           if (url.origin !== base) return route.abort();
           return route.continue();
@@ -97,6 +107,25 @@ async function run() {
       });
 
       await page.goto(base + '/admin.html', { waitUntil: 'networkidle' });
+      // The day/night switch exists on the sign-in card as well, so the console can
+      // be made dark before the password is typed. It is clicked through the DOM,
+      // like the rail entries below: the gate stacks decorative layers over it and a
+      // real mouse press can land on one of them instead.
+      const themeState = () => page.evaluate(() => document.documentElement.getAttribute('data-theme') || 'dark');
+      if (await page.evaluate(() => Boolean(document.querySelector('#admin-gate [data-admin-theme]')))) {
+        const before = await themeState();
+        await page.evaluate(() => document.querySelector('#admin-gate [data-admin-theme]').click());
+        const after = await themeState();
+        if (before === after) note(`${tag}/${scheme}: the sign-in theme switch does nothing`);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        if ((await themeState()) !== after) note(`${tag}/${scheme}: the chosen theme is not kept after a reload`);
+        // And the section's own choice wins over the site's, as it should.
+        await page.evaluate((t) => localStorage.setItem('dawahx-theme', t), scheme);
+        await page.reload({ waitUntil: 'networkidle' });
+        if ((await themeState()) !== scheme) note(`${tag}/${scheme}: the console ignores the site's theme choice`);
+      } else {
+        note(`${tag}/${scheme}: the sign-in card has no day/night switch`);
+      }
       await page.fill('#admin-password', 'owner-secret');
       await page.click('#admin-enter');
       await page.waitForFunction(() => !document.getElementById('admin-panel').hidden, null, { timeout: 8000 })
@@ -173,6 +202,9 @@ async function run() {
     } catch (_) {}
   }
   if (failures.length) {
+    // Also as workflow annotations: a failing job's log can be hard to reach, but
+    // annotations are visible in the run summary and through the API.
+    for (const problem of failures.slice(0, 20)) console.log(`::error::console panels: ${problem}`);
     console.error('console panels found problems:\n - ' + failures.join('\n - '));
     process.exit(1);
   }

@@ -124,6 +124,11 @@ const STATEMENTS = [
     CHECK (id = 1),
     CHECK (length(reason) <= 140)
   )`,
+  // The closure can also be booked ahead: `from` is when the notice starts and
+  // `until` when it lifts. Both are ms since the epoch; 0 means "no such moment".
+  // An existing table gets the column added rather than re-created, because the
+  // owner's site may already have closed itself once with the older shape.
+  `ALTER TABLE site_status ADD COLUMN starts_at INTEGER NOT NULL DEFAULT 0`,
   `CREATE TABLE IF NOT EXISTS owner_notes (
     question_id INTEGER PRIMARY KEY,
     note        TEXT    NOT NULL DEFAULT '',
@@ -144,7 +149,10 @@ export async function ensureTables(db) {
   if (!db || typeof db.batch !== 'function') return false;
   if (ready.has(db)) return true;
   try {
-    await db.batch(STATEMENTS.map((sql) => db.prepare(sql)));
+    // One statement at a time: a `batch` is atomic, so an ALTER on a column that
+    // already exists would roll back the tables created beside it. Run each and
+    // let the harmless "duplicate column" answer go.
+    for (const sql of STATEMENTS) await db.prepare(sql).run();
     ready.add(db);
     return true;
   } catch (_) {

@@ -61,7 +61,7 @@ assert(/NEWEST_ROUTE = 'owner\/site-status'/.test(cms),
   'the health card knows the newest route it should expect');
 assert(/নতুন ডিপ্লয় বাকি/.test(cms), 'and says plainly when that route is missing');
 assert(/routes\.includes\('admin\/own'\)/.test(cms), 'the older route check stays');
-assert(/const BUILD = '2026-12-09-site-status'/.test(read('ai-worker/worker.mjs')),
+assert(/const BUILD = '2026-12-10-closure-schedule'/.test(read('ai-worker/worker.mjs')),
   'the Worker names this deploy something the owner can recognise');
 
 // --- 5. the page a comment belongs to --------------------------------------

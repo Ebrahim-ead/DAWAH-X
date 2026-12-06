@@ -5,6 +5,11 @@
  * anyone opening the site sees a short page saying it is closed until then.
  * Press **«সাইট চালু করুন»** and the site is back at once, without waiting.
  *
+ * A closure can also be **booked**: `from` is when the notice starts and `until`
+ * when it lifts, so «৫ তারিখ রাত ১০টায় বন্ধ, ৮ তারিখ সকাল ৮টায় খুলবে» is one
+ * row. Nothing has to run at the start moment — the browser compares the clock,
+ * the same way it compares `until` at the end.
+ *
  * Two honest limits, both by design:
  *
  *   1. A static site on GitHub Pages cannot be switched off at the server; there
@@ -50,20 +55,29 @@ function store(env) {
 // `until` is 0 when the site is open, and a pause never extends itself silently.
 function normalise(row, now) {
   const until = Number(row && row.until) || 0;
-  const closed = Boolean(row && Number(row.closed)) && until > now;
+  const from = Number(row && row.starts_at) || 0;
+  const set = Boolean(row && Number(row.closed));
+  // A booked closure is "not yet": the console shows it, the reader is not covered.
+  const upcoming = set && from > now && until > from;
+  const closed = set && until > now && !upcoming;
   return {
     closed,
-    until: closed ? until : 0,
-    reason: closed ? String(row.reason || '') : '',
+    until: set && until > now ? until : 0,
+    reason: set && until > now ? String(row.reason || '') : '',
     since: closed ? Number(row.since) || 0 : 0,
     // «চালু করুন» pressed early leaves a trace in the console, not in the notice.
     opened_at: Number(row && row.opened_at) || 0,
+    // The booked window, for the console — and for a reader whose page opened
+    // just before it: `starts_in` is how many ms are left before the notice.
+    starts_at: upcoming ? from : 0,
+    scheduled: upcoming,
+    starts_in: upcoming ? from - now : 0,
   };
 }
 
 async function readState(db, now) {
   const row = await db.prepare(
-    `SELECT closed, until, reason, since, opened_at FROM site_status WHERE id = 1`,
+    `SELECT closed, until, reason, since, opened_at, starts_at FROM site_status WHERE id = 1`,
   ).first().catch(() => null);
   return normalise(row, now);
 }
@@ -81,9 +95,12 @@ export async function siteStatus(request, env, origin) {
   const db = store(env);
   const now = Date.now();
   // Nothing configured is not an error: the site is simply open.
-  const state = db ? await readState(db, now) : { closed: false, until: 0, reason: '', since: 0, opened_at: 0 };
+  const state = db ? await readState(db, now) : { closed: false, until: 0, reason: '', since: 0, opened_at: 0, scheduled: false, starts_at: 0, starts_in: 0 };
   const response = json({ ok: true, ...state, now }, 200, origin);
-  response.headers.set('Cache-Control', 'public, max-age=30');
+  // Five seconds: a press must reach a reader who reloads, not a minute later.
+  // The cost is one tiny D1 read per page view, which is nothing beside the
+  // catalogue chunks the same page already downloads.
+  response.headers.set('Cache-Control', 'public, max-age=5');
   return response;
 }
 
@@ -92,6 +109,7 @@ export async function siteStatus(request, env, origin) {
  *
  *   { password, action: 'close', minutes }   close for `minutes` from now
  *   { password, action: 'close', until }     close until an absolute moment (ms)
+ *   { password, action: 'close', from, until }  book a window that starts later
  *   { password, action: 'open' }             open now, ignoring the set time
  *   { password, action: 'read' }             what the console should show
  *
@@ -121,33 +139,41 @@ export async function ownerSiteStatus(request, env, origin) {
 
   if (action === 'open') {
     await db.prepare(
-      `INSERT INTO site_status (id, closed, until, reason, since, opened_at)
-       VALUES (1, 0, 0, '', 0, ?1)
-       ON CONFLICT(id) DO UPDATE SET closed = 0, until = 0, reason = '', since = 0, opened_at = ?1`,
+      `INSERT INTO site_status (id, closed, until, reason, since, opened_at, starts_at)
+       VALUES (1, 0, 0, '', 0, ?1, 0)
+       ON CONFLICT(id) DO UPDATE SET closed = 0, until = 0, reason = '', since = 0,
+         opened_at = ?1, starts_at = 0`,
     ).bind(now).run();
     return json({ ok: true, ...(await readState(db, now)), now }, 200, origin);
   }
 
   if (action !== 'close') return json({ error: 'invalid_action' }, 400, origin);
 
-  // Either a length in minutes or an absolute moment — never both, never neither.
+  // Either a length in minutes or a pair of absolute moments — never both, never
+  // neither. `from` alone is legal: the owner booked the start, not the end.
+  const start = Number(body.from) > 0 ? Math.round(Number(body.from)) : 0;
   let until = 0;
   if (Number.isFinite(Number(body.until)) && Number(body.until) > 0) until = Math.round(Number(body.until));
   else if (Number.isFinite(Number(body.minutes)) && Number(body.minutes) > 0) {
-    until = now + Math.round(Number(body.minutes)) * 60 * 1000;
+    until = (start || now) + Math.round(Number(body.minutes)) * 60 * 1000;
   }
   if (!until) return json({ error: 'invalid_time' }, 400, origin);
-  const minutes = Math.round((until - now) / 60000);
+  if (start && start >= until) return json({ error: 'invalid_window' }, 400, origin);
+  // The window, not the gap between the two presses, is what the limits bound.
+  const minutes = Math.round((until - (start || now)) / 60000);
   if (minutes < MIN_MINUTES) return json({ error: 'too_short', min_minutes: MIN_MINUTES }, 400, origin);
   if (minutes > MAX_MINUTES) return json({ error: 'too_long', max_minutes: MAX_MINUTES }, 400, origin);
+  // A booked start may be at most a year away; anything further is a typo.
+  if (start && start - now > 366 * 24 * 60 * 60 * 1000) return json({ error: 'too_far', max_days: 366 }, 400, origin);
 
   const reason = cleanText(body.reason, REASON_MAX);
   const previous = await readState(db, now);
   await db.prepare(
-    `INSERT INTO site_status (id, closed, until, reason, since, opened_at)
-     VALUES (1, 1, ?1, ?2, ?3, 0)
-     ON CONFLICT(id) DO UPDATE SET closed = 1, until = ?1, reason = ?2, since = ?3`,
-  ).bind(until, reason, previous.closed && previous.since ? previous.since : now).run();
+    `INSERT INTO site_status (id, closed, until, reason, since, opened_at, starts_at)
+     VALUES (1, 1, ?1, ?2, ?3, 0, ?4)
+     ON CONFLICT(id) DO UPDATE SET closed = 1, until = ?1, reason = ?2, since = ?3,
+       starts_at = ?4, opened_at = 0`,
+  ).bind(until, reason, previous.closed && previous.since ? previous.since : now, start).run();
   return json({ ok: true, ...(await readState(db, now)), now }, 200, origin);
 }
 

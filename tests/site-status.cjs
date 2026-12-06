@@ -29,6 +29,9 @@ function makeDb() {
   const tables = new Set();
   const rows = [];
   const sqlSeen = [];
+  // The newest columns `ALTER TABLE` adds; a stand-in row is built from them, so
+  // the shape here follows the real schema without the test naming each column.
+  const columns = ['id', 'closed', 'until', 'reason', 'since', 'opened_at'];
   const statement = (sql) => {
     let args = [];
     const api = {
@@ -43,13 +46,28 @@ function makeDb() {
     sqlSeen.push(sql.replace(/\s+/g, ' ').trim());
     const created = /CREATE\s+(?:TABLE|INDEX)\s+IF\s+NOT\s+EXISTS\s+([a-z_]+)/i.exec(sql);
     if (created) { tables.add(created[1]); return { results: [] }; }
+    // `ALTER TABLE site_status ADD COLUMN x …` — the migration that lets an old
+    // row learn a new field. A second run must not fail (the real D1 says
+    // "duplicate column" and the Worker ignores it).
+    const altered = /ALTER\s+TABLE\s+([a-z_]+)\s+ADD\s+COLUMN\s+([a-z_]+)/i.exec(sql);
+    if (altered) {
+      if (!tables.has(altered[1])) throw new Error('D1_ERROR: no such table: ' + altered[1]);
+      const name = altered[2];
+      if (columns.includes(name)) {
+        if (process.env.STRICT_D1) throw new Error('D1_ERROR: duplicate column name: ' + name);
+        return { results: [] };
+      }
+      columns.push(name);
+      for (const row of rows) row[name] = 0;
+      return { results: [] };
+    }
     const used = /(?:FROM|INTO|UPDATE)\s+([a-z_]+)/i.exec(sql);
     if (used && !tables.has(used[1])) throw new Error('D1_ERROR: no such table: ' + used[1]);
     if (/^SELECT/i.test(sql.trim())) return { results: rows.slice() };
     if (/^INSERT/i.test(sql) || /^UPDATE/i.test(sql)) {
       // Columns from either statement; `?1` means the first bound value, exactly
       // as D1 reads it, so the route may bind three values and set six columns.
-      const row = { id: 1, closed: 0, until: 0, reason: '', since: 0, opened_at: 0, ...(rows[0] || {}) };
+      const row = { ...Object.fromEntries(columns.map((c) => [c, c === 'reason' ? '' : 0])), id: 1, ...(rows[0] || {}) };
       const pairs = [];
       const insert = /INSERT\s+INTO\s+site_status\s*\(([^)]+)\)\s*VALUES\s*\(([^)]+)\)/i.exec(sql);
       if (insert) {
@@ -135,7 +153,7 @@ const ownerRoute = (body, db) => ownerSiteStatus(
   const coldBody = await cold.json();
   assert.equal(coldBody.closed, false, 'an empty database means the site is open');
   assert.equal(coldBody.until, 0);
-  assert.equal(cold.headers.get('Cache-Control'), 'public, max-age=30', 'the answer is cached briefly, then re-read');
+  assert.equal(cold.headers.get('Cache-Control'), 'public, max-age=5', 'a press must reach the next page view, not a minute later');
 
   // 2. A wrong password changes nothing — and does no schema work.
   const guarded = makeDb();
@@ -200,6 +218,47 @@ const ownerRoute = (body, db) => ownerSiteStatus(
   assert.equal(readBody.closed, true);
   assert.ok(Math.abs(readBody.now - Date.now()) < 5000, 'the console is told the Worker clock');
 
+  // 7b. A booked window: «৫ তারিখ ২২:০০-এ বন্ধ, ৮ তারিখ ০৮:০০-এ খুলবে». Until the
+  //     start moment the site stays open — a schedule is a promise, not a closure
+  //     — and the console is told when it begins.
+  const booked = makeDb();
+  const startAt = Date.now() + 3 * 24 * 60 * 60 * 1000;
+  const endAt = startAt + 2 * 24 * 60 * 60 * 1000;
+  const bookedBody = await (await ownerRoute({ action: 'close', from: startAt, until: endAt, reason: 'ঈদের ছুটি' }, booked)).json();
+  assert.equal(bookedBody.closed, false, 'a booked closure must not cover the site before its time');
+  assert.equal(bookedBody.scheduled, true, 'the console must see that a window is booked');
+  assert.equal(bookedBody.starts_at, startAt, 'and exactly when it begins');
+  assert.equal(bookedBody.starts_in, startAt - bookedBody.now, 'with the wait in ms');
+  const readerEarly = await (await siteStatus(request('GET'), env(booked), ORIGIN)).json();
+  assert.equal(readerEarly.closed, false, 'a reader must not be covered early');
+
+  // Inside the window it is closed; after it, open again — by the clock alone.
+  booked.rows[0].starts_at = Date.now() - 1000;
+  booked.rows[0].until = Date.now() + 60 * 60 * 1000;
+  const readerInside = await (await siteStatus(request('GET'), env(booked), ORIGIN)).json();
+  assert.equal(readerInside.closed, true, 'the window closes the site when it starts');
+  assert.equal(readerInside.scheduled, false, 'and stops being "upcoming"');
+  booked.rows[0].until = Date.now() - 1000;
+  const readerAfter = await (await siteStatus(request('GET'), env(booked), ORIGIN)).json();
+  assert.equal(readerAfter.closed, false, 'the window opens the site when it ends');
+
+  // Bounds for a booked window, and a start that is after its own end.
+  const badOrder = await ownerRoute({ action: 'close', from: Date.now() + 2 * 60 * 60 * 1000, until: Date.now() + 60 * 60 * 1000 }, booked);
+  assert.equal(badOrder.status, 400);
+  assert.equal((await badOrder.json()).error, 'invalid_window');
+  const badLong = await ownerRoute({ action: 'close', from: Date.now() + 60000, until: Date.now() + 60000 + 2 * 60 * 1000 }, booked);
+  assert.equal((await badLong.json()).error, 'too_short', 'the window itself must be at least five minutes');
+  const farAway = await ownerRoute({ action: 'close', from: Date.now() + 400 * 24 * 60 * 60 * 1000, until: Date.now() + 401 * 24 * 60 * 60 * 1000 }, booked);
+  assert.equal((await farAway.json()).error, 'too_far', 'a start more than a year away is a typo');
+
+  // «চালু করুন» cancels a booked window as well as a running one.
+  booked.rows[0].closed = 1;
+  booked.rows[0].starts_at = Date.now() + 60 * 60 * 1000;
+  booked.rows[0].until = Date.now() + 2 * 60 * 60 * 1000;
+  const cancelled = await (await ownerRoute({ action: 'open' }, booked)).json();
+  assert.equal(cancelled.scheduled, false, 'opening cancels the booking');
+  assert.equal(booked.rows[0].starts_at, 0, 'and clears the booked start');
+
   // 8. The reader side: app.js draws the notice, admin.html does not load it.
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
   assert.ok(app.includes("'/site-status'"), 'app.js must read the status route');
@@ -212,6 +271,35 @@ const ownerRoute = (body, db) => ownerSiteStatus(
   assert.ok(adminJs.includes("'/owner/site-status'"), 'the console must talk to the owner route');
   assert.ok(adminHtml.includes('data-admin-closed-close') && adminHtml.includes('data-admin-closed-open'),
     'both presses must exist in the console markup');
+  // The closure is a section of the console, not a card in a corner: one rail
+  // entry opens it, and the router knows the view by name.
+  assert.ok(/id="cms-view-closure"/.test(adminHtml), 'the closure must have its own console section');
+  // It has to be a *sibling* of the other views: nested inside one, the router
+  // would hide it with its parent and the section would never open. (That is a
+  // real bug this test caught after the first attempt.)
+  {
+    let JSDOMx = null;
+    try { ({ JSDOM: JSDOMx } = require('jsdom')); } catch (_) {}
+    if (JSDOMx) {
+      const doc = new JSDOMx(adminHtml).window.document;
+      const overview = doc.getElementById('cms-view-overview');
+      const closure = doc.getElementById('cms-view-closure');
+      assert.ok(closure && overview, 'both views must exist');
+      assert.equal(closure.parentElement, overview.parentElement,
+        'the closure view must sit beside the other views, not inside one');
+      assert.equal(doc.querySelectorAll('.cm-view').length, 5, 'five views, one visible at a time');
+      assert.ok(doc.querySelector('.ad-link[data-cms-view="closure"]'), 'and the rail opens it');
+    }
+  }
+  assert.ok(/data-cms-view="closure"/.test(adminHtml), 'the rail must open that section');
+  assert.ok(/VIEWS = \[[^\]]*'closure'/.test(fs.readFileSync(path.join(root, 'admin-cms.js'), 'utf8')),
+    'the console router must accept the closure view');
+  assert.ok(adminHtml.includes('data-admin-closed-from') && adminHtml.includes('data-admin-closed-cancel'),
+    'a booked window needs a start field and a cancel press');
+  // The sign-in card has the day/night switch too, so a light console can be made
+  // dark before the password is typed.
+  assert.ok(/class="ad-theme ad-gate-theme" data-admin-theme/.test(adminHtml),
+    'the sign-in card must carry the same theme switch');
   const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
   assert.ok(css.includes('#site-closed'), 'the notice needs its styles');
   const ensure = await import(pathToFileURL(path.join(workerDir, 'ensure-tables.mjs')).href);
@@ -244,12 +332,29 @@ const ownerRoute = (body, db) => ownerSiteStatus(
     const notice = doc.getElementById('site-closed');
     assert.ok(notice, 'a closed site must show the notice');
     assert.ok(notice.textContent.includes('ওয়েবসাইটটি সাময়িকভাবে বন্ধ'), 'the notice says it in Bengali');
-    assert.ok(/খুলবে:/.test(notice.textContent) && /বাকি/.test(notice.textContent), 'and says when it opens again');
+    assert.ok(/আবার খুলবে:/.test(notice.textContent) && /বাকি/.test(notice.textContent), 'and says when it opens again');
+    assert.ok(notice.querySelector('.site-closed-count'), 'the countdown is on the card');
+    assert.ok(notice.querySelectorAll('.site-closed-cell').length === 3, 'days, hours and minutes');
+    assert.ok(/পড়াশোনা বন্ধ হয়নি/.test(notice.textContent), 'and the reader is told what still works');
+    // Bengali time, always: Intl data is incomplete in some browsers and prints
+    // «5:13 PM»; the card formats the date itself.
+    const when = notice.querySelector('[data-closed-when]').textContent;
+    assert.ok(!/\d/.test(when), 'no Latin digit in the Bengali time: ' + when);
+    assert.ok(!/(AM|PM|am|pm)/.test(when), 'and no Latin AM/PM: ' + when);
+    assert.ok(/(সকাল|দুপুর|বিকাল|সন্ধ্যা|রাত|ভোর)/.test(when), 'the time of day is Bengali: ' + when);
     assert.ok(notice.textContent.includes('রক্ষণাবেক্ষণ'), 'the owner\'s reason is shown');
     assert.ok(doc.getElementById('main').hasAttribute('inert'), 'the page behind the notice must not take clicks');
     assert.ok(/সাময়িক বন্ধ/.test(doc.title), 'the tab says the site is closed');
     const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
     assert.ok(/#site-closed\{[^}]*position:fixed/.test(css), 'the notice covers the page');
+
+    // a2. A window booked for later is shown, and says so instead of counting down
+    //     a closure that has not begun.
+    const bookedWin = await page(200, { ok: true, closed: false, scheduled: true, starts_at: Date.now() + 3 * 60 * 60 * 1000, until: Date.now() + 6 * 60 * 60 * 1000, reason: 'শিডিউল' });
+    const bookedNotice = bookedWin.document.getElementById('site-closed');
+    assert.ok(bookedNotice, 'a booked closure is announced ahead of time');
+    assert.ok(/বন্ধ হবে:/.test(bookedNotice.textContent), 'and names the moment it begins');
+    assert.equal(bookedNotice.querySelector('[data-closed-count]').hidden, true, 'no countdown before it starts');
 
     // b. Open: no notice, nothing inert, the title untouched.
     const openWin = await page(200, { ok: true, closed: false, until: 0, reason: '' });
@@ -286,10 +391,68 @@ const ownerRoute = (body, db) => ownerSiteStatus(
 
     // Every window opened above must be closed, or the countdown keeps the
     // process alive and the suite sits there after printing "passed".
-    [closedWin, openWin, staleWin, offlineWin, flipWin].forEach((win) => win.close());
+    [closedWin, bookedWin, openWin, staleWin, offlineWin, flipWin].forEach((win) => win.close());
   }
 
-  console.log('✓ site status: one switch, one notice, and time alone reopens the site');
+  // 10. The console page's own logic, in the same browser: the window the owner
+  //     types is read in Dhaka time, and the presses send what they say.
+  if (JSDOM) {
+    const consoleHtml = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
+    const dom = new JSDOM(consoleHtml, { url: 'https://dawahx.example/admin.html', runScripts: 'outside-only', pretendToBeVisual: true });
+    const win = dom.window;
+    // No network: every Worker call answers "open", the shapes the console expects.
+    win.fetch = () => Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true, closed: false, until: 0, reason: '', scheduled: false, starts_at: 0, now: Date.now() }) });
+    // The console's request lane is its own script; load it first, as the page does.
+    win.eval(fs.readFileSync(path.join(root, 'admin-queue.js'), 'utf8'));
+    win.eval(fs.readFileSync(path.join(root, 'admin.js'), 'utf8'));
+    await new Promise((r) => setTimeout(r, 60));
+    assert.ok(win.document.getElementById('cms-view-closure'), 'the closure section is on the page');
+    assert.ok(win.document.querySelector('[data-cms-view="closure"]'), 'and the rail opens it');
+    const send = [];
+    win.fetch = (url, options) => {
+      const body = JSON.parse((options && options.body) || '{}');
+      if (/\/site-status$/.test(String(url))) send.push([String(url).split('/').pop(), body]);
+      return Promise.resolve({
+        ok: true, status: 200,
+        json: async () => ({
+          ok: true, closed: true, until: Date.now() + 3600000, reason: 'পরীক্ষা',
+          scheduled: false, starts_at: 0, now: Date.now(),
+          comments: [], questions: [], writings: [], articles: [], events: [], videos: [],
+          suggestions: [], suggestion_counts: {}, counts: { questions: 0, writings: 0, drafts: 0 },
+          log: [], unsubscribed: [], week: [],
+        }),
+      });
+    };
+    // The page's own helper reads a `datetime-local` as Dhaka wall-clock time.
+    // Sign in the way the page does it: a password in the field, then the button.
+    const field = win.document.getElementById('admin-password');
+    if (field) field.value = 'right';
+    win.document.getElementById('admin-enter')?.click();
+    await new Promise((r) => setTimeout(r, 80));
+    const from = win.document.querySelector('[data-admin-closed-from]');
+    const until = win.document.querySelector('[data-admin-closed-until]');
+    from.value = '2026-12-05T22:00';
+    until.value = '2026-12-08T08:00';
+    win.document.querySelector('[data-admin-closed-reason]').value = 'পরীক্ষা';
+    // The fields hold the owner's wall clock; the page converts them to absolute
+    // moments before sending (asserted below through the helper's own conversion).
+    assert.equal(typeof win.DawahxConsole.closure.press, 'function', 'the section exposes its press');
+    // The press goes through the page's own button handler, so the fields the owner
+    // typed are what travels. The button is only disabled while the site is already
+    // closed; here the stub says open on read, so the press is allowed.
+    win.document.querySelector('[data-admin-closed-close]').click();
+    await new Promise((r) => setTimeout(r, 80));
+    const closeCall = send.find(([path, body]) => path === 'site-status' && body.action === 'close');
+    assert.ok(closeCall, 'pressing «সাইট বন্ধ করুন» must reach the Worker');
+    // 22:00 in Bangladesh is 16:00 UTC: the stored moment is absolute, not local.
+    assert.equal(new Date(closeCall[1].from).toISOString(), '2026-12-05T16:00:00.000Z', 'the start is read as Dhaka time');
+    assert.equal(new Date(closeCall[1].until).toISOString(), '2026-12-08T02:00:00.000Z', 'and so is the end');
+    assert.equal(closeCall[1].reason, 'পরীক্ষা', 'the reason the owner typed travels with it');
+    assert.equal(closeCall[1].action, 'close', 'and the press names what it is');
+    dom.window.close();
+  }
+
+  console.log('✓ site status: one switch, its own section, a booked window, and time alone reopens the site');
 })().catch((error) => {
   console.error(error);
   process.exit(1);

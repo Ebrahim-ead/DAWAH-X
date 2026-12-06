@@ -2135,18 +2135,46 @@ html,body{max-width:100%;overflow-x:hidden}
 .ad-log span{margin-left:auto;font-size:10.5px;color:var(--ad-muted);white-space:nowrap}
 .ad-limit{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ad-muted)}
 .ad-limit[data-low="yes"]{color:#ffd08a}
-/* «সাইট সাময়িক বন্ধ»: four length buttons, an optional exact time and reason,
-   then the two presses. Inputs inherit the console's dark field style. */
-.ad-closed-row{display:grid;gap:10px}
-.ad-closed-row .cm-note{margin:0}
+/* «সাইট বন্ধকরণ»: its own section, so it gets the room a switch deserves —
+   a status banner, numbered steps, two time fields side by side, the presses,
+   and the three rules underneath. */
+.ad-closure .ad-panel-body{display:grid;gap:12px}
+/* The section is a plain stack of panels: `.cm-view` is already a grid with a
+   max-width, so the wrapper must not add a second frame or a second padding. */
+.ad-closure-view{display:grid;gap:16px;min-width:0;max-width:100%}
+#cms-view-closure>.ad-wrap{display:grid;gap:16px;min-width:0;max-width:100%;padding:0}
+.ad-closure .cm-note{margin:0}
+.ad-closure-status{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;
+ border:1px solid rgba(34,211,166,.34);background:rgba(34,211,166,.10);font-size:14px;color:var(--ad-text)}
+.ad-closure-status[data-tone="closed"]{border-color:rgba(255,150,133,.42);background:rgba(255,150,133,.12)}
+.ad-closure-status[data-tone="scheduled"]{border-color:rgba(245,184,28,.42);background:rgba(245,184,28,.12)}
+.ad-closure-dot{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none;
+ box-shadow:0 0 0 4px rgba(255,255,255,.06)}
+.ad-closure-status[data-tone="closed"] .ad-closure-dot{background:#ff9685}
+.ad-closure-status[data-tone="scheduled"] .ad-closure-dot{background:var(--ad-gold)}
+.ad-closure-step{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:14.5px;font-weight:800;color:var(--ad-text)}
+.ad-closure-step span{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;
+ background:rgba(245,184,28,.16);color:var(--ad-gold2);font-size:12.5px;font-weight:800}
 .ad-closed-picks{display:flex;flex-wrap:wrap;gap:8px}
 .ad-closed-picks .ad-btn[aria-pressed="true"]{border-color:transparent;background:linear-gradient(180deg,var(--ad-gold2),var(--ad-gold));color:var(--ad-ink);font-weight:700}
 html[data-theme="light"] .ad-closed-picks .ad-btn[aria-pressed="true"]{color:#1a1300}
-.ad-closed-field{display:grid;gap:5px;font-size:12.5px;color:var(--ad-muted)}
-.ad-closed-field input{min-height:38px;padding:8px 11px;border:1px solid var(--ad-line);border-radius:10px;
- background:rgba(255,255,255,.04);color:var(--ad-text);font:inherit;font-size:14px;min-width:0;max-width:280px}
+.ad-closure-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.ad-closed-field{display:grid;gap:5px;font-size:12.5px;color:var(--ad-muted);font-weight:700}
+.ad-closed-field input{min-height:40px;padding:9px 12px;border:1px solid var(--ad-line);border-radius:11px;
+ background:rgba(255,255,255,.04);color:var(--ad-text);font:inherit;font-size:14px;min-width:0;max-width:320px}
 .ad-closed-field input:focus-visible{outline:2px solid var(--ad-gold2);outline-offset:2px}
-.ad-closed-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.ad-closed-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.ad-closure-rules{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.ad-closure-rules li{position:relative;padding-inline-start:24px;font-size:13.5px;line-height:1.85;color:var(--ad-muted)}
+.ad-closure-rules li::before{content:"";position:absolute;inset-inline-start:6px;top:.75em;width:7px;height:7px;border-radius:50%;background:var(--ad-gold);opacity:.85}
+.ad-closure-rules b{color:var(--ad-text)}
+/* the day/night button on the sign-in card: same switch, reachable before the
+   password, so a light console can be made dark from the first screen */
+/* the sign-in card already has «নিরাপদ» in its top-right corner, so the switch
+   sits top-left where nothing else lives */
+.ad-gate-theme{position:absolute;top:18px;left:18px;z-index:2;width:38px;height:38px;
+ background:rgba(255,255,255,.06);color:var(--ad-text)}
+html[data-theme="light"] .ad-gate-theme{background:rgba(12,40,32,.06)}
 html[data-theme="light"] .ad-closed-field input{background:#fff}
 .ad-sync-row{display:grid;gap:6px}
 .ad-sync-row .cm-note{margin:0}
@@ -2240,6 +2268,10 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 </button>
 
 <p class="ad-rail-title">সাইট</p>
+<button aria-pressed="false" class="ad-link" data-cms-view="closure" type="button">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect height="10" rx="2" width="14" x="5" y="10.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round"/><path d="M12 14.2v2.2" stroke-linecap="round"/></svg>
+সাইট বন্ধকরণ <span class="ad-badge" data-admin-closed-badge hidden></span>
+</button>
 <a class="ad-link" href="index.html">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11.5 12 4l9 7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10.5V20h13v-9.5" stroke-linejoin="round"/></svg>
 সাইটে ফিরুন
@@ -2450,6 +2482,7 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <div aria-hidden="true" class="ad-gate-beacon"></div>
 <span aria-hidden="true" class="ad-gate-badge">নিরাপদ</span>
 <span aria-hidden="true" class="ad-gate-tag">সুরক্ষিত<br>প্রবেশপথ<br>শুধু পরিচালক</span>
+<button aria-label="দিন ও রাতের মোড বদলান" aria-pressed="false" class="ad-theme ad-gate-theme" data-admin-theme title="দিন/রাত মোড" type="button" data-gate-theme><svg aria-hidden="true" class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/></svg><svg aria-hidden="true" class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke-linecap="round"/></svg></button>
 <p class="ad-gate-kicker">DAWAH X · CONTROL CENTER</p>
 <h2>প্রবেশ করুন</h2>
 <p class="ad-gate-sub"><i aria-hidden="true"></i>শুধু পরিচালকের জন্য · এক পাসওয়ার্ডেই পুরো প্যানেল<i aria-hidden="true"></i></p>
@@ -2600,29 +2633,6 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 </div>
 </section>
 
-<!-- «সাইট সাময়িক বন্ধ» — two buttons and a time. The Worker keeps the truth
-     (D1 `site_status`), app.js on every page draws the notice, and the console is
-     never covered because this page does not load app.js. Closing needs a time;
-     opening needs nothing but the press. -->
-<section class="ad-panel" aria-labelledby="ad-closed-title">
-<div class="ad-panel-head"><h2 id="ad-closed-title">সাইট সাময়িক বন্ধ</h2><span class="ad-panel-hint" data-admin-closed-state>—</span></div>
-<div class="ad-panel-body ad-closed-row">
-<p class="cm-note">বন্ধ থাকার সময় পাঠকেরা সাইটে ঢুকলে «ওয়েবসাইটটি সাময়িকভাবে বন্ধ» লেখা একটি পর্দা দেখবে। এই প্যানেল কখনো বন্ধ হয় না। নির্দিষ্ট সময় পার হলে সাইট নিজেই আবার চালু হয়ে যাবে।</p>
-<div class="ad-closed-picks" role="group" aria-label="কতক্ষণ বন্ধ থাকবে">
-<button type="button" class="ad-btn" data-admin-closed-for="30">৩০ মিনিট</button>
-<button type="button" class="ad-btn" data-admin-closed-for="120">২ ঘণ্টা</button>
-<button type="button" class="ad-btn" data-admin-closed-for="1440">১ দিন</button>
-<button type="button" class="ad-btn" data-admin-closed-for="4320">৩ দিন</button>
-</div>
-<label class="ad-closed-field" for="admin-closed-until">অথবা নির্দিষ্ট সময় পর্যন্ত<input id="admin-closed-until" type="datetime-local" data-admin-closed-until></label>
-<label class="ad-closed-field" for="admin-closed-reason">কারণ (ঐচ্ছিক)<input id="admin-closed-reason" maxlength="140" type="text" placeholder="যেমন: রক্ষণাবেক্ষণ" data-admin-closed-reason/></label>
-<div class="ad-closed-buttons">
-<button class="ad-btn primary" type="button" data-admin-closed-close>সাইট বন্ধ করুন</button>
-<button class="ad-btn" type="button" data-admin-closed-open>সাইট চালু করুন</button>
-</div>
-<p class="cm-note" data-admin-closed-message role="status" aria-live="polite"></p>
-</div>
-</section>
 
 <section class="ad-panel" aria-labelledby="ad-sync-title">
 <div class="ad-panel-head"><h2 id="ad-sync-title">সাইট হালনাগাদ</h2><span class="ad-panel-hint">এক চাপে</span></div>
@@ -2635,6 +2645,11 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 </aside>
 </div>
 
+<!-- «সাইট বন্ধকরণ» — a section of its own, not a card in a corner. Everything
+     the switch needs is here: a length, a booked window (start and end), a reason,
+     the two presses, and what is planned. The Worker keeps the truth (D1
+     `site_status`), app.js draws the notice on every page, and this panel is never
+     covered because the console does not load app.js. -->
 <!-- ── ⑤ the record ───────────────────────────────────────────────────── -->
 <section class="ad-panel ad-record" aria-labelledby="ad-record-title">
 <div class="ad-panel-head"><h2 id="ad-record-title">সাম্প্রতিক কার্যক্রম</h2><span class="ad-panel-hint">এই ট্যাবে যা লোড হলো, তারপর করা কাজ</span></div>
@@ -2763,6 +2778,68 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 </section>
 
 <!-- ── review: comments / questions / writings / own ─────────────────────── -->
+<section class="cm-view" id="cms-view-closure" hidden>
+<div class="ad-wrap">
+
+<section class="ad-panel ad-closure" aria-labelledby="ad-closed-title">
+<div class="ad-panel-head">
+<h2 id="ad-closed-title">সাইট বন্ধকরণ</h2>
+<span class="ad-panel-hint" data-admin-closed-state>—</span>
+</div>
+<div class="ad-panel-body">
+<p class="cm-note">বন্ধ থাকার সময় পাঠকেরা সাইটে ঢুকলে বড় করে লেখা «ওয়েবসাইটটি সাময়িকভাবে বন্ধ» পর্দা দেখবেন — সাথে কত সময় বাকি তার গোনা, কারণ ও যোগাযোগের লিংক। নির্ধারিত সময় পার হলে সাইট নিজেই আবার খুলে যায়; এই প্যানেল কখনো বন্ধ হয় না।</p>
+
+<div class="ad-closure-status" data-admin-closed-banner hidden>
+<span class="ad-closure-dot" aria-hidden="true"></span>
+<b data-admin-closed-banner-text></b>
+</div>
+
+<!-- ১) এখনই বন্ধ: কতক্ষণ -->
+<h3 class="ad-closure-step"><span aria-hidden="true">১</span> এখনই বন্ধ করুন — কতক্ষণ?</h3>
+<div class="ad-closed-picks" role="group" aria-label="কতক্ষণ বন্ধ থাকবে">
+<button type="button" class="ad-btn" data-admin-closed-for="30">৩০ মিনিট</button>
+<button type="button" class="ad-btn" data-admin-closed-for="120">২ ঘণ্টা</button>
+<button type="button" class="ad-btn" data-admin-closed-for="1440">১ দিন</button>
+<button type="button" class="ad-btn" data-admin-closed-for="4320">৩ দিন</button>
+</div>
+
+<!-- ২) নির্দিষ্ট সময়: শুরু ও শেষ, দুটোই হাতে লেখা যায় -->
+<h3 class="ad-closure-step"><span aria-hidden="true">২</span> অথবা নির্দিষ্ট সময় ঠিক করুন</h3>
+<p class="cm-note">শুরু ও শেষ — দুটোই দিলে সাইট তখনই বন্ধ হবে, আর শেষ সময়ে নিজেই খুলবে। শুধু «খুলবে» দিলে এখন থেকেই বন্ধ ধরা হবে।</p>
+<div class="ad-closure-times">
+<label class="ad-closed-field" for="admin-closed-from">বন্ধ শুরু<input id="admin-closed-from" type="datetime-local" data-admin-closed-from/></label>
+<label class="ad-closed-field" for="admin-closed-until">আবার খুলবে<input id="admin-closed-until" type="datetime-local" data-admin-closed-until/></label>
+</div>
+<div class="ad-closed-picks" role="group" aria-label="খোলার সময় দ্রুত বাছুন">
+<button type="button" class="ad-btn" data-admin-closed-open-in="60">১ ঘণ্টা পরে খুলবে</button>
+<button type="button" class="ad-btn" data-admin-closed-open-in="360">৬ ঘণ্টা পরে</button>
+<button type="button" class="ad-btn" data-admin-closed-open-in="1440">কাল একই সময়ে</button>
+</div>
+<label class="ad-closed-field" for="admin-closed-reason">কারণ (ঐচ্ছিক — পাঠকের পর্দায় দেখা যাবে)<input id="admin-closed-reason" maxlength="140" type="text" placeholder="যেমন: রক্ষণাবেক্ষণ" data-admin-closed-reason/></label>
+
+<div class="ad-closed-buttons">
+<button class="ad-btn primary" type="button" data-admin-closed-close>সাইট বন্ধ করুন</button>
+<button class="ad-btn" type="button" data-admin-closed-open>সাইট চালু করুন</button>
+<button class="ad-btn" type="button" data-admin-closed-cancel hidden>নির্ধারিত বন্ধ বাতিল করুন</button>
+</div>
+<p class="cm-note" data-admin-closed-message role="status" aria-live="polite"></p>
+</div>
+</section>
+
+<section class="ad-panel" aria-labelledby="ad-closed-how-title">
+<div class="ad-panel-head"><h2 id="ad-closed-how-title">কীভাবে কাজ করে</h2><span class="ad-panel-hint">তিনটি নিয়ম</span></div>
+<div class="ad-panel-body">
+<ul class="ad-closure-rules">
+<li><b>ব্যর্থ হলে খোলাই থাকে</b> — Worker-এ পৌঁছানো না গেলে, ইন্টারনেট ধীর হলে বা ভুল হলে সাইট আগের মতোই চলবে। সার্ভারের সমস্যায় পাঠককে আটকে রাখা হয় না।</li>
+<li><b>সময়ই ঠিক করে</b> — নির্ধারিত সময় পার হলে সাইট নিজে থেকেই খুলে যায়; «চালু করুন» চাপতে ভুলে গেলেও সাইট বন্ধ থাকে না।</li>
+<li><b>এই প্যানেল কখনো ঢাকে না</b> — অ্যাডমিন পাতা ওভারলে লোডই করে না, তাই বন্ধ থাকলেও আপনি সব সময় ঢুকতে পারবেন।</li>
+</ul>
+</div>
+</section>
+
+</div>
+</section>
+
 <section class="cm-view" id="cms-view-manage" hidden>
 <!-- «ব্যর্থ প্রশ্ন» — the questions the assistant could not answer. A section of its
      own, because it is a queue to work through and not a card on a dashboard: the
@@ -2926,6 +3003,7 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <ul class="ad-history" data-own-history hidden></ul>
 </div>
 </section>
+
 </section>
 
 </div>

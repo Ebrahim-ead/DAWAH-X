@@ -809,7 +809,7 @@ jsdom to prove the form card and its four fields are live.
   `credits-scripture.html` and `islamic-books-credits.md` → `credits-books.html` inside
   `policy.html`'s shell. The `.md` files stay the source; re-run the tool after editing them.
   Links point at the pages (quran/hadith/books/collection/reader + `scripture-app.js`), both
-  pages are in `sw.js` PRECACHE (`VERSION` v144) and `sitemap-static.xml` by hand.
+  pages are in `sw.js` PRECACHE (`VERSION` v145) and `sitemap-static.xml` by hand.
 - **Book counts.** `tools/build-stats.cjs` counts `islamic-books-catalog.js` into
   `stats.json` (`books`, `bookCollections`); the home card carries `[data-books-line]` and
   `app.js` fills it. There is no hand-typed book number anywhere.
@@ -825,7 +825,8 @@ jsdom to prove the form card and its four fields are live.
   carry no `data-reveal`. Video thumbnails created in JS (`app.js`, `youtube-gallery.js`,
   `admin-cms.js`) carry explicit width/height so cards do not jump.
 - **The site can be closed from the console, and only the console.** `admin.html` →
-  «সাইট সাময়িক বন্ধ» writes one row of D1 (`site_status`, created by
+  its own section «সাইট বন্ধকরণ» (rail entry, `cms-view-closure`, routed by
+  `admin-cms.js` `VIEWS`) writes one row of D1 (`site_status`, created by
   `ensure-tables.mjs`): `{closed, until, reason}`. `GET /site-status` in
   `ai-worker/site-status.mjs` is routed **above** the origin gate, because a reader
   on a preview host or a copied domain must still be told; `POST /owner/site-status`
@@ -840,8 +841,27 @@ jsdom to prove the form card and its four fields are live.
   - **The console is never covered** — only because `admin.html` does not load
     `app.js`. If a future console page loads `app.js`, the switch will lock the
     owner out; exempt such a page with `data-no-site-closed` first.
+  - **The console has its own day/night switch on the sign-in card**
+    (`[data-admin-theme].ad-gate-theme`), beside the two inside the panel; all
+    three are wired by `console-theme.js` and share the reader's `dawahx-theme`
+    key. Without it, a light-mode visitor could not make the gate dark before
+    typing the password.
   - Lengths are 5 minutes … 7 days, checked in the Worker, and the console turns
-    each refusal code (`too_short` / `too_long` / `invalid_time`) into Bengali.
+    each refusal code (`too_short` / `too_long` / `too_far` / `invalid_window` /
+    `invalid_time`) into Bengali.
+  - **A closure can be booked:** `starts_at` (the column is `starts_at`, never a
+    name containing the word `from`) is when the notice begins, `until` when it
+    lifts. Nothing runs at the start moment — the browser compares the clock, so
+    the Worker needs no cron. `datetime-local` fields are read as **Dhaka** wall
+    clock (UTC+6, no DST) and converted to an absolute moment before sending.
+  - **The notice is fast and self-healing:** `GET /site-status` is cached for five
+    seconds; a page that is covered re-asks every 20 seconds and clears itself, a
+    page that is open re-asks when the tab returns or when it comes back online.
+    No standing `setInterval` runs on an open page (it kept the jsdom tests alive
+    forever, and cost a request nobody needed).
+  - **Bengali dates are formatted by hand** in `app.js`/`admin.js` (`BN_DAYS`,
+    `BN_MONTHS`, `partOfDay`): `Intl` with `bn-BD` prints `5:13 PM` where the
+    browser lacks full Bengali data.
   - This is a notice, not a teardown: GitHub Pages cannot be switched off from a
     panel, so the pages still exist and search engines still reach them (which is
     what the owner wants — no SEO damage from a short pause).

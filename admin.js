@@ -3053,7 +3053,7 @@
   // The address carries the section (`admin.html#comments`), so the manifest's
   // shortcuts — and a bookmark, and the browser's back button — open the same
   // place. `history.replaceState` keeps one entry per section change, not two.
-  const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own', 'failed', 'suggestions'];
+  const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own', 'failed', 'suggestions', 'closure'];
   let hashListener = false;
   let helloWire = false;
   function rememberSection(kind) {
@@ -3070,8 +3070,10 @@
 
   function goToSection(kind) {
     if (!SECTIONS.includes(kind)) return;
-    if (kind === 'overview') {
-      window.DawahxConsole?.show?.('overview');
+    // «সাইট বন্ধকরণ» is a dashboard view of its own, like the overview: the
+    // review lists below own the rest.
+    if (kind === 'overview' || kind === 'closure') {
+      window.DawahxConsole?.show?.(kind);
       rememberSection(kind);
       return;
     }
@@ -3854,14 +3856,19 @@
     }
   }
 
-  // --- «সাইট সাময়িক বন্ধ» ----------------------------------------------------
-  // Two presses and one clock. The Worker keeps the truth (D1 `site_status`), the
-  // reader's app.js draws the notice, and both buttons say exactly what happened:
-  // «এখন বন্ধ — ৩ ঘণ্টা ১০ মিনিট বাকি» or «সাইট এখন চালু». No page is refreshed
-  // and nothing is cached here, so a wrong-looking state is re-read from the Worker.
+  // --- «সাইট বন্ধকরণ» ---------------------------------------------------------
+  // Two presses and one clock, in their own section. The Worker keeps the truth
+  // (D1 `site_status`), the reader's app.js draws the notice, and this panel says
+  // exactly what is going on: «এখন বন্ধ — ৩ ঘণ্টা ১০ মিনিট বাকি», «শুক্রবার ২২:০০
+  // থেকে বন্ধ», or «সাইট এখন চালু». A booked window is one row too: `starts_at`
+  // is when the notice begins, `until` when it lifts. Nothing is cached here, so a
+  // wrong-looking state is re-read from the Worker instead of guessed at.
   const closedBox = () => document.querySelector('[data-admin-closed-state]');
   const closedMessage = () => document.querySelector('[data-admin-closed-message]');
+  const closedBanner = () => document.querySelector('[data-admin-closed-banner]');
+  const closedBadge = () => document.querySelector('[data-admin-closed-badge]');
   let closedBusy = false;
+  let lastClosed = null;
 
   function closedLeft(ms) {
     const minutes = Math.max(1, Math.round(ms / 60000));
@@ -3872,28 +3879,93 @@
     return bnDigits(days) + ' দিন' + (h ? ' ' + bnDigits(h) + ' ঘণ্টা' : '');
   }
 
-  let lastClosed = null;
+  /* বাংলা তারিখ ও সময়, হাতে গড়া: «শুক্রবার, ৫ ডিসেম্বর, রাত ১০:০০». Intl-এর
+     উপর ভরসা করা হয় না — কিছু ব্রাউজারে বাংলা ডেটা অসম্পূর্ণ, «10:00 PM» আসে।
+     ঢাকা UTC+6, ডে-লাইট সেভিং নেই। */
+  const BN_DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+  const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই',
+    'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  function partOfDay(hour) {
+    if (hour < 5) return 'রাত';
+    if (hour < 6) return 'ভোর';
+    if (hour < 12) return 'সকাল';
+    if (hour < 16) return 'দুপুর';
+    if (hour < 19) return 'বিকাল';
+    if (hour < 20) return 'সন্ধ্যা';
+    return 'রাত';
+  }
+  function closedClock(ms) {
+    const d = new Date(ms + 6 * 3600000);
+    const hour = d.getUTCHours();
+    return BN_DAYS[d.getUTCDay()] + ', ' + bnDigits(d.getUTCDate()) + ' ' + BN_MONTHS[d.getUTCMonth()] +
+      ', ' + partOfDay(hour) + ' ' + bnDigits(hour % 12 === 0 ? 12 : hour % 12) + ':' +
+      (d.getUTCMinutes() < 10 ? '০' : '') + bnDigits(d.getUTCMinutes());
+  }
+
+  /* A `datetime-local` value is the owner's wall clock in Dhaka, not this
+     browser's: the Worker stores an absolute moment, so the two must agree even
+     when the laptop is set to another country. */
+  function closedFromInput(value) {
+    if (!value) return 0;
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(value));
+    if (!match) return 0;
+    const [, y, mo, d, h, mi] = match.map(Number);
+    // Bangladesh is UTC+6 and has no daylight saving: one rule, no surprises.
+    return Date.UTC(y, mo - 1, d, h - 6, mi);
+  }
+
+  function closedState(data) {
+    const now = Date.now();
+    const until = Number(data && data.until) || 0;
+    const start = Number(data && data.starts_at) || 0;
+    const running = Boolean(data && data.closed) && until > now;
+    const scheduled = Boolean(data && data.scheduled) && start > now;
+    return { running, scheduled, until, start, reason: String((data && data.reason) || ''), now };
+  }
+
   function paintClosed(data) {
     if (data) lastClosed = data;
+    const state = closedState(data);
     const hint = closedBox();
-    const now = Date.now();
-    const closed = Boolean(data && data.closed) && Number(data.until) > now;
     if (hint) {
-      hint.textContent = closed
-        ? 'এখন বন্ধ — ' + closedLeft(Number(data.until) - now) + ' বাকি'
-        : 'সাইট এখন চালু';
-      hint.dataset.tone = closed ? 'closed' : 'open';
+      hint.textContent = state.running
+        ? 'এখন বন্ধ — ' + closedLeft(state.until - state.now) + ' বাকি'
+        : state.scheduled ? 'নির্ধারিত — ' + closedLeft(state.start - state.now) + ' পরে বন্ধ হবে'
+          : 'সাইট এখন চালু';
+      hint.dataset.tone = state.running ? 'closed' : state.scheduled ? 'scheduled' : 'open';
+    }
+    // The banner repeats the same words, larger, for whoever just opened the section.
+    const banner = closedBanner();
+    if (banner) {
+      banner.hidden = !state.running && !state.scheduled;
+      banner.dataset.tone = state.running ? 'closed' : 'scheduled';
+      banner.querySelector('[data-admin-closed-banner-text]').textContent = state.running
+        ? 'এখন বন্ধ — ' + closedClock(state.until) + ' পর্যন্ত (বাকি ' + closedLeft(state.until - state.now) + ')'
+        : 'নির্ধারিত বন্ধ — ' + closedClock(state.start) + ' থেকে ' + closedClock(state.until) + ' পর্যন্ত';
+    }
+    // The rail badge tells the owner at a glance, from any section.
+    const badge = closedBadge();
+    if (badge) {
+      badge.hidden = !state.running && !state.scheduled;
+      badge.textContent = state.running ? 'বন্ধ' : 'নির্ধারিত';
     }
     const openBtn = document.querySelector('[data-admin-closed-open]');
     const closeBtn = document.querySelector('[data-admin-closed-close]');
-    if (openBtn) openBtn.disabled = !closed;
-    if (closeBtn) closeBtn.disabled = closed;
-    return closed;
+    const cancelBtn = document.querySelector('[data-admin-closed-cancel]');
+    // «চালু করুন» only means something while the site is closed (or booked);
+    // «বন্ধ করুন» stays live, because booking a *different* window while one is
+    // running is a real thing the owner may want to do.
+    if (openBtn) openBtn.disabled = !state.running && !state.scheduled;
+    if (closeBtn) closeBtn.disabled = false;
+    if (cancelBtn) cancelBtn.hidden = !state.scheduled;
+    return state;
   }
 
   function closedText(code) {
     if (code === 'too_short') return 'খুব কম সময় — অন্তত ৫ মিনিট দিন।';
     if (code === 'too_long') return 'সর্বোচ্চ ৭ দিন একবারে বন্ধ রাখা যায়।';
+    if (code === 'too_far') return 'শুরুর সময় এক বছরের বেশি দূরে হতে পারে না — তারিখটা দেখে নিন।';
+    if (code === 'invalid_window') return 'খোলার সময় শুরুর সময়ের পরে হতে হবে — দুটো তারিখ উল্টে গেছে।';
     if (code === 'invalid_time') return 'সময়টা ঠিক করে দিন — কয়েক মিনিট বা একটি তারিখ, যেকোনো একটি।';
     if (code === 'rate_limit') return 'একটু পরে আবার চাপুন — সার্ভার এক মুহূর্ত অপেক্ষা করতে বলেছে।';
     if (code === 'unavailable') return 'Worker এখন উত্তর দিচ্ছে না — কিছু বদলায়নি, সাইট আগের মতোই আছে।';
@@ -3902,8 +3974,7 @@
 
   async function readClosed() {
     try {
-      const data = await call('/owner/site-status', { action: 'read' });
-      paintClosed(data);
+      paintClosed(await call('/owner/site-status', { action: 'read' }));
     } catch (error) {
       if (error.code === 'incorrect') { closeOn401(); return; }
       const hint = closedBox();
@@ -3911,20 +3982,20 @@
     }
   }
 
-  async function pressClosed(action, payload) {
+  async function pressClosed(action, payload, say) {
     if (closedBusy || !password) return;
     closedBusy = true;
     const message = closedMessage();
-    const buttons = [...document.querySelectorAll('[data-admin-closed-close],[data-admin-closed-open]')];
+    const buttons = [...document.querySelectorAll('[data-admin-closed-close],[data-admin-closed-open],[data-admin-closed-cancel]')];
     buttons.forEach((b) => { b.disabled = true; });
-    if (message) message.textContent = action === 'open' ? 'চালু করা হচ্ছে…' : 'বন্ধ করা হচ্ছে…';
+    if (message) message.textContent = say || 'পাঠানো হচ্ছে…';
     try {
       const data = await call('/owner/site-status', { action, ...payload });
-      const closed = paintClosed(data);
+      const state = paintClosed(data);
       if (message) {
-        message.textContent = closed
-          ? 'সাইট বন্ধ হয়েছে — ' + closedLeft(Number(data.until) - Date.now()) + ' পরে নিজেই চালু হবে।'
-          : 'সাইট এখন চালু — পাঠকেরা আগের মতোই সব দেখতে পাবেন।';
+        message.textContent = state.running
+          ? 'সাইট বন্ধ হয়েছে — ' + closedClock(state.until) + ' এ নিজেই চালু হবে (বাকি ' + closedLeft(state.until - Date.now()) + ')।'
+          : 'কাজ হয়েছে — সাইট এখন চালু, পাঠকেরা আগের মতোই সব দেখতে পাবেন।';
       }
     } catch (error) {
       if (error.code === 'incorrect') { closeOn401(); return; }
@@ -3932,7 +4003,6 @@
       paintClosed(await call('/owner/site-status', { action: 'read' }).catch(() => null));
     } finally {
       closedBusy = false;
-      // the disabled flags follow the state that was just painted, not "busy"
       buttons.forEach((b) => { b.disabled = false; });
       paintClosed(lastClosed);
     }
@@ -3940,36 +4010,71 @@
 
   let closedPicked = 120;   // the highlighted length button; 2 hours by default
   document.querySelectorAll('[data-admin-closed-for]').forEach((button) => {
-    const set = () => {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.adminClosedFor) === closedPicked));
+    button.addEventListener('click', () => {
       closedPicked = Number(button.dataset.adminClosedFor) || 120;
       document.querySelectorAll('[data-admin-closed-for]').forEach((other) => {
         other.setAttribute('aria-pressed', String(other === button));
       });
-      const until = document.querySelector('[data-admin-closed-until]');
-      if (until) until.value = '';
-    };
-    button.setAttribute('aria-pressed', 'false');
-    button.addEventListener('click', set);
-    if (Number(button.dataset.adminClosedFor) === closedPicked) {
-      button.setAttribute('aria-pressed', 'true');
-      button.dataset.default = '1';
-    }
+      // A picked length is "from now", so a booked start no longer applies.
+      for (const name of ['[data-admin-closed-from]', '[data-admin-closed-until]']) {
+        const field = document.querySelector(name);
+        if (field) field.value = '';
+      }
+    });
+  });
+
+  // «১ ঘণ্টা পরে খুলবে» — fills the end field, keeping a start the owner typed.
+  document.querySelectorAll('[data-admin-closed-open-in]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const minutes = Number(button.dataset.adminClosedOpenIn) || 60;
+      const startField = document.querySelector('[data-admin-closed-from]');
+      const untilField = document.querySelector('[data-admin-closed-until]');
+      const base = (startField && closedFromInput(startField.value)) || Date.now();
+      if (!untilField) return;
+      const at = new Date(base + minutes * 60000);
+      // `datetime-local` wants the local wall clock; convert the Dhaka instant.
+      const dhaka = new Date(at.getTime() + 6 * 3600000);
+      untilField.value = dhaka.toISOString().slice(0, 16);
+    });
   });
 
   document.querySelector('[data-admin-closed-close]')?.addEventListener('click', () => {
-    const untilInput = document.querySelector('[data-admin-closed-until]');
-    const reasonInput = document.querySelector('[data-admin-closed-reason]');
-    const reason = reasonInput ? String(reasonInput.value || '').trim() : '';
-    // An exact date wins over the length buttons: the owner typed it on purpose.
-    const typed = untilInput && untilInput.value ? new Date(untilInput.value) : null;
-    if (typed && !Number.isNaN(typed.getTime()) && typed.getTime() > Date.now()) {
-      pressClosed('close', { until: typed.getTime(), reason });
+    const startField = document.querySelector('[data-admin-closed-from]');
+    const untilField = document.querySelector('[data-admin-closed-until]');
+    const reasonField = document.querySelector('[data-admin-closed-reason]');
+    const reason = reasonField ? String(reasonField.value || '').trim() : '';
+    const start = closedFromInput(startField && startField.value);
+    const until = closedFromInput(untilField && untilField.value);
+    // A typed window wins over the length buttons: the owner wrote it on purpose.
+    if (start && until) { pressClosed('close', { from: start, until, reason }, 'নির্ধারিত করা হচ্ছে…'); return; }
+    if (until) {
+      if (until <= Date.now() + 60000) { if (closedMessage()) closedMessage().textContent = 'খোলার সময় ভবিষ্যতে হতে হবে।'; return; }
+      pressClosed('close', { from: Date.now(), until, reason }, 'বন্ধ করা হচ্ছে…');
       return;
     }
-    pressClosed('close', { minutes: closedPicked, reason });
+    if (start) { if (closedMessage()) closedMessage().textContent = 'শুরুর সময়ের সাথে «আবার খুলবে» সময়টাও দিন।'; return; }
+    pressClosed('close', { minutes: closedPicked, reason }, 'বন্ধ করা হচ্ছে…');
   });
 
-  document.querySelector('[data-admin-closed-open]')?.addEventListener('click', () => pressClosed('open', {}));
+  document.querySelector('[data-admin-closed-open]')?.addEventListener('click', () => pressClosed('open', {}, 'চালু করা হচ্ছে…'));
+
+  // «নির্ধারিত বন্ধ বাতিল করুন» — the same write as «চালু করুন»: the row is
+  // cleared, so a booking and a running closure are cancelled the same way.
+  document.querySelector('[data-admin-closed-cancel]')?.addEventListener('click', () => pressClosed('open', {}, 'নির্ধারিত বন্ধ বাতিল হচ্ছে…'));
+
+  // A booked closure starts on its own; the panel must not sit on stale words
+  // while the owner watches it. Opening the section re-reads the Worker.
+  document.addEventListener('dawahx:section', (event) => {
+    const mode = event.detail && event.detail.mode;
+    if (mode === 'closure') readClosed();
+  });
+  // Coming back to the tab re-reads: a booked window may have started while the
+  // owner was elsewhere. No timer runs in the background — the section is read
+  // when it is opened, when the tab returns, and after every press.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && password) readClosed();
+  });
 
   function syncText(code) {
     if (code === 'sync_not_configured') return 'এখনো চালু করা হয়নি — Worker-এ GITHUB_SYNC_TOKEN নামের সিক্রেট যোগ করুন (Actions: write)।';
@@ -4009,7 +4114,15 @@
   // Merged, not replaced: admin-cms.js hangs the panel router (`show`) on the
   // same object, and this script loads after it. Overwriting here used to drop
   // the router, which is why the overview's quick rows did nothing.
-  window.DawahxConsole = Object.assign(window.DawahxConsole || {}, { signIn, goToSection });
+  // For the tests (and for any future console script): the closure section's own
+  // two helpers, which read and write the Worker's one row.
+  window.DawahxConsole = Object.assign(window.DawahxConsole || {}, {
+    signIn, goToSection,
+    closure: {
+      read: () => readClosed(),
+      press: (action, payload) => pressClosed(action, payload || {}),
+    },
+  });
 
   async function resume() {
     const remembered = window.DawahxAdminSession?.password;
