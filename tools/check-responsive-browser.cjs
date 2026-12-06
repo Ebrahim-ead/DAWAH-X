@@ -44,8 +44,13 @@ const checkOverflow=async(page,label)=>{
      return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({code:200,data})});
     }
     if(url.hostname==='dawahx-assistant.www-mdrazu55555.workers.dev'){
-     const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
+     const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
      if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+     /* «সাইট সাময়িক বন্ধ»: every page of the site now asks this before it paints.
+        The answer here is "open", and it must cost nothing on screen; a page that
+        never gets an answer has to behave the same way, which is what an abort on
+        this host would do too (the switch fails open). */
+     if(url.pathname==='/site-status')return route.fulfill({status:200,contentType:'application/json',headers,body:JSON.stringify({ok:true,closed:false,until:0,reason:'',since:0,opened_at:0,now:Date.now()})});
      // postDataJSON() returns null for a body that is not JSON (a CORS probe,
      // or an aborted request), which used to crash the whole run.
      let payload=null;try{payload=route.request().postDataJSON()}catch{}
@@ -65,6 +70,12 @@ const checkOverflow=async(page,label)=>{
    page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
    await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.evaluate(t=>localStorage.setItem('dawahx-theme',t),theme);
    const visit=async name=>{await page.goto(base+name,{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),theme==='light'?'#f6f5ef':'#08151a',name+' browser theme color');await checkOverflow(page,`${theme} ${width} ${name}`)};
+   /* The closure notice is a full-screen overlay: if it ever appeared on an open
+      site, every check below would fail with a confusing "not visible". */
+   const assertNoClosure=async label=>{
+    const shown=await page.evaluate(()=>Boolean(document.getElementById('site-closed')));
+    assert(!shown,`${label}: the site is open, so no closure notice may be shown`);
+   };
    const checkAssistant=async()=>{
     const trigger=page.locator('.dxa-trigger'),panel=page.locator('#dxa-panel');
     /* The widget is injected after app.js finishes. A timeout here used to say
@@ -159,6 +170,7 @@ const checkOverflow=async(page,label)=>{
     await page.locator('.dxa-close').click();
    }
 
+   await assertNoClosure(`${theme} ${width} home`);
    // «আমাদের সম্পর্কে» stays in the footer; «যোগাযোগ» is in the header (and the footer).
    assert.deepEqual(await page.locator('#menu a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expectedMenu);
    assert.equal(await page.locator('footer .qlinks a[href="services.html"]').count(),1);

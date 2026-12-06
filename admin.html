@@ -2135,6 +2135,19 @@ html,body{max-width:100%;overflow-x:hidden}
 .ad-log span{margin-left:auto;font-size:10.5px;color:var(--ad-muted);white-space:nowrap}
 .ad-limit{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ad-muted)}
 .ad-limit[data-low="yes"]{color:#ffd08a}
+/* «সাইট সাময়িক বন্ধ»: four length buttons, an optional exact time and reason,
+   then the two presses. Inputs inherit the console's dark field style. */
+.ad-closed-row{display:grid;gap:10px}
+.ad-closed-row .cm-note{margin:0}
+.ad-closed-picks{display:flex;flex-wrap:wrap;gap:8px}
+.ad-closed-picks .ad-btn[aria-pressed="true"]{border-color:transparent;background:linear-gradient(180deg,var(--ad-gold2),var(--ad-gold));color:var(--ad-ink);font-weight:700}
+html[data-theme="light"] .ad-closed-picks .ad-btn[aria-pressed="true"]{color:#1a1300}
+.ad-closed-field{display:grid;gap:5px;font-size:12.5px;color:var(--ad-muted)}
+.ad-closed-field input{min-height:38px;padding:8px 11px;border:1px solid var(--ad-line);border-radius:10px;
+ background:rgba(255,255,255,.04);color:var(--ad-text);font:inherit;font-size:14px;min-width:0;max-width:280px}
+.ad-closed-field input:focus-visible{outline:2px solid var(--ad-gold2);outline-offset:2px}
+.ad-closed-buttons{display:flex;flex-wrap:wrap;gap:8px}
+html[data-theme="light"] .ad-closed-field input{background:#fff}
 .ad-sync-row{display:grid;gap:6px}
 .ad-sync-row .cm-note{margin:0}
 .ad-unsub-box{display:grid;gap:4px;margin:8px 0 4px;padding-top:8px;border-top:1px solid var(--ad-line)}
@@ -2584,6 +2597,30 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <button id="admin-diagnose" type="button">আবার পরীক্ষা করুন</button>
 </details>
 <p class="admin-diag-help">প্রথমে ঢুকুন; তারপর সংযোগ পরীক্ষা নিজে থেকেই চলে যাবে।</p>
+</div>
+</section>
+
+<!-- «সাইট সাময়িক বন্ধ» — two buttons and a time. The Worker keeps the truth
+     (D1 `site_status`), app.js on every page draws the notice, and the console is
+     never covered because this page does not load app.js. Closing needs a time;
+     opening needs nothing but the press. -->
+<section class="ad-panel" aria-labelledby="ad-closed-title">
+<div class="ad-panel-head"><h2 id="ad-closed-title">সাইট সাময়িক বন্ধ</h2><span class="ad-panel-hint" data-admin-closed-state>—</span></div>
+<div class="ad-panel-body ad-closed-row">
+<p class="cm-note">বন্ধ থাকার সময় পাঠকেরা সাইটে ঢুকলে «ওয়েবসাইটটি সাময়িকভাবে বন্ধ» লেখা একটি পর্দা দেখবে। এই প্যানেল কখনো বন্ধ হয় না। নির্দিষ্ট সময় পার হলে সাইট নিজেই আবার চালু হয়ে যাবে।</p>
+<div class="ad-closed-picks" role="group" aria-label="কতক্ষণ বন্ধ থাকবে">
+<button type="button" class="ad-btn" data-admin-closed-for="30">৩০ মিনিট</button>
+<button type="button" class="ad-btn" data-admin-closed-for="120">২ ঘণ্টা</button>
+<button type="button" class="ad-btn" data-admin-closed-for="1440">১ দিন</button>
+<button type="button" class="ad-btn" data-admin-closed-for="4320">৩ দিন</button>
+</div>
+<label class="ad-closed-field" for="admin-closed-until">অথবা নির্দিষ্ট সময় পর্যন্ত<input id="admin-closed-until" type="datetime-local" data-admin-closed-until></label>
+<label class="ad-closed-field" for="admin-closed-reason">কারণ (ঐচ্ছিক)<input id="admin-closed-reason" maxlength="140" type="text" placeholder="যেমন: রক্ষণাবেক্ষণ" data-admin-closed-reason/></label>
+<div class="ad-closed-buttons">
+<button class="ad-btn primary" type="button" data-admin-closed-close>সাইট বন্ধ করুন</button>
+<button class="ad-btn" type="button" data-admin-closed-open>সাইট চালু করুন</button>
+</div>
+<p class="cm-note" data-admin-closed-message role="status" aria-live="polite"></p>
 </div>
 </section>
 

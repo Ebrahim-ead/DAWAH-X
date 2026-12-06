@@ -143,3 +143,17 @@ CREATE TABLE IF NOT EXISTS suggestions (
 );
 CREATE INDEX IF NOT EXISTS suggestions_status
   ON suggestions (status, created_at DESC);
+
+-- «সাইট সাময়িক বন্ধ»: one row for the one site. `closed` is what the owner
+-- pressed, `until` is when the notice lifts by itself (ms since the epoch),
+-- `since` is when this pause began and `opened_at` remembers an early «চালু করুন».
+CREATE TABLE IF NOT EXISTS site_status (
+  id        INTEGER PRIMARY KEY,
+  closed    INTEGER NOT NULL DEFAULT 0,
+  until     INTEGER NOT NULL DEFAULT 0,
+  reason    TEXT    NOT NULL DEFAULT '',
+  since     INTEGER NOT NULL DEFAULT 0,
+  opened_at INTEGER NOT NULL DEFAULT 0,
+  CHECK (id = 1),
+  CHECK (length(reason) <= 140)
+);

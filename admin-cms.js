@@ -868,7 +868,9 @@
       // The newest route this console expects: the one that carries the whole
       // dashboard in a single request. A deploy that predates it is named
       // honestly, so the owner knows the console is talking to an older Worker.
-      const NEWEST_ROUTE = 'owner/dashboard';
+      // The newest deploy is the one that can close the site; if this route is
+      // missing the console's «সাইট বন্ধ» press would fail, so say so plainly.
+      const NEWEST_ROUTE = 'owner/site-status';
       const fresh = routes.includes(NEWEST_ROUTE);
       add('বিল্ড', build + (fresh ? ' · নতুন' : ' · পুরোনো নাম'), fresh ? 'ok' : 'warn');
       add('রুট সংখ্যা', routes.length ? bn(routes.length) : '—');

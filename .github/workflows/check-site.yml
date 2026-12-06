@@ -71,6 +71,7 @@ jobs:
           node tests/one-console.cjs
           node tests/admin-small-touches.cjs
           node tests/owner-supply-console.cjs
+          node tests/site-status.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/scripture-reader/node_modules
   worker-runtime:
@@ -90,6 +91,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/worker-runtime/node_modules" node tools/check-gemini-workerd.cjs
           NODE_PATH="$RUNNER_TEMP/worker-runtime/node_modules" node tools/check-own-writing-workerd.cjs
           NODE_PATH="$RUNNER_TEMP/worker-runtime/node_modules" node tools/check-questions-workerd.cjs
+          NODE_PATH="$RUNNER_TEMP/worker-runtime/node_modules" node tools/check-site-status-worker.cjs
   guidance-contrast:
     runs-on: ubuntu-latest
     timeout-minutes: 10

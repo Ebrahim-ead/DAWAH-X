@@ -2912,6 +2912,9 @@
       // the rest of the console and a reload do not ask for it again.
       window.DawahxAdminSession?.remember(password);
       document.documentElement?.setAttribute('data-admin-auth', 'in');
+      // «সাইট সাময়িক বন্ধ»: the panel must say "now closed / now open" the moment
+      // the owner is in. It costs one small read, not part of the dashboard.
+      readClosed();
       panel.hidden = false;
       document.body.classList.add('admin-unlocked');
       // The other half of the console lives on this same page and un-hides with
@@ -3850,6 +3853,123 @@
       button.textContent = 'সাইটের ডেটা নতুন করে বানান';
     }
   }
+
+  // --- «সাইট সাময়িক বন্ধ» ----------------------------------------------------
+  // Two presses and one clock. The Worker keeps the truth (D1 `site_status`), the
+  // reader's app.js draws the notice, and both buttons say exactly what happened:
+  // «এখন বন্ধ — ৩ ঘণ্টা ১০ মিনিট বাকি» or «সাইট এখন চালু». No page is refreshed
+  // and nothing is cached here, so a wrong-looking state is re-read from the Worker.
+  const closedBox = () => document.querySelector('[data-admin-closed-state]');
+  const closedMessage = () => document.querySelector('[data-admin-closed-message]');
+  let closedBusy = false;
+
+  function closedLeft(ms) {
+    const minutes = Math.max(1, Math.round(ms / 60000));
+    if (minutes < 60) return bnDigits(minutes) + ' মিনিট';
+    const hours = Math.floor(minutes / 60), rest = minutes % 60;
+    if (hours < 24) return bnDigits(hours) + ' ঘণ্টা' + (rest ? ' ' + bnDigits(rest) + ' মিনিট' : '');
+    const days = Math.floor(hours / 24), h = hours % 24;
+    return bnDigits(days) + ' দিন' + (h ? ' ' + bnDigits(h) + ' ঘণ্টা' : '');
+  }
+
+  let lastClosed = null;
+  function paintClosed(data) {
+    if (data) lastClosed = data;
+    const hint = closedBox();
+    const now = Date.now();
+    const closed = Boolean(data && data.closed) && Number(data.until) > now;
+    if (hint) {
+      hint.textContent = closed
+        ? 'এখন বন্ধ — ' + closedLeft(Number(data.until) - now) + ' বাকি'
+        : 'সাইট এখন চালু';
+      hint.dataset.tone = closed ? 'closed' : 'open';
+    }
+    const openBtn = document.querySelector('[data-admin-closed-open]');
+    const closeBtn = document.querySelector('[data-admin-closed-close]');
+    if (openBtn) openBtn.disabled = !closed;
+    if (closeBtn) closeBtn.disabled = closed;
+    return closed;
+  }
+
+  function closedText(code) {
+    if (code === 'too_short') return 'খুব কম সময় — অন্তত ৫ মিনিট দিন।';
+    if (code === 'too_long') return 'সর্বোচ্চ ৭ দিন একবারে বন্ধ রাখা যায়।';
+    if (code === 'invalid_time') return 'সময়টা ঠিক করে দিন — কয়েক মিনিট বা একটি তারিখ, যেকোনো একটি।';
+    if (code === 'rate_limit') return 'একটু পরে আবার চাপুন — সার্ভার এক মুহূর্ত অপেক্ষা করতে বলেছে।';
+    if (code === 'unavailable') return 'Worker এখন উত্তর দিচ্ছে না — কিছু বদলায়নি, সাইট আগের মতোই আছে।';
+    return 'কাজটি হলো না — একবার আবার চেষ্টা করুন।';
+  }
+
+  async function readClosed() {
+    try {
+      const data = await call('/owner/site-status', { action: 'read' });
+      paintClosed(data);
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      const hint = closedBox();
+      if (hint) hint.textContent = 'অবস্থা জানা যায়নি';
+    }
+  }
+
+  async function pressClosed(action, payload) {
+    if (closedBusy || !password) return;
+    closedBusy = true;
+    const message = closedMessage();
+    const buttons = [...document.querySelectorAll('[data-admin-closed-close],[data-admin-closed-open]')];
+    buttons.forEach((b) => { b.disabled = true; });
+    if (message) message.textContent = action === 'open' ? 'চালু করা হচ্ছে…' : 'বন্ধ করা হচ্ছে…';
+    try {
+      const data = await call('/owner/site-status', { action, ...payload });
+      const closed = paintClosed(data);
+      if (message) {
+        message.textContent = closed
+          ? 'সাইট বন্ধ হয়েছে — ' + closedLeft(Number(data.until) - Date.now()) + ' পরে নিজেই চালু হবে।'
+          : 'সাইট এখন চালু — পাঠকেরা আগের মতোই সব দেখতে পাবেন।';
+      }
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      if (message) message.textContent = closedText(error.code);
+      paintClosed(await call('/owner/site-status', { action: 'read' }).catch(() => null));
+    } finally {
+      closedBusy = false;
+      // the disabled flags follow the state that was just painted, not "busy"
+      buttons.forEach((b) => { b.disabled = false; });
+      paintClosed(lastClosed);
+    }
+  }
+
+  let closedPicked = 120;   // the highlighted length button; 2 hours by default
+  document.querySelectorAll('[data-admin-closed-for]').forEach((button) => {
+    const set = () => {
+      closedPicked = Number(button.dataset.adminClosedFor) || 120;
+      document.querySelectorAll('[data-admin-closed-for]').forEach((other) => {
+        other.setAttribute('aria-pressed', String(other === button));
+      });
+      const until = document.querySelector('[data-admin-closed-until]');
+      if (until) until.value = '';
+    };
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', set);
+    if (Number(button.dataset.adminClosedFor) === closedPicked) {
+      button.setAttribute('aria-pressed', 'true');
+      button.dataset.default = '1';
+    }
+  });
+
+  document.querySelector('[data-admin-closed-close]')?.addEventListener('click', () => {
+    const untilInput = document.querySelector('[data-admin-closed-until]');
+    const reasonInput = document.querySelector('[data-admin-closed-reason]');
+    const reason = reasonInput ? String(reasonInput.value || '').trim() : '';
+    // An exact date wins over the length buttons: the owner typed it on purpose.
+    const typed = untilInput && untilInput.value ? new Date(untilInput.value) : null;
+    if (typed && !Number.isNaN(typed.getTime()) && typed.getTime() > Date.now()) {
+      pressClosed('close', { until: typed.getTime(), reason });
+      return;
+    }
+    pressClosed('close', { minutes: closedPicked, reason });
+  });
+
+  document.querySelector('[data-admin-closed-open]')?.addEventListener('click', () => pressClosed('open', {}));
 
   function syncText(code) {
     if (code === 'sync_not_configured') return 'এখনো চালু করা হয়নি — Worker-এ GITHUB_SYNC_TOKEN নামের সিক্রেট যোগ করুন (Actions: write)।';
