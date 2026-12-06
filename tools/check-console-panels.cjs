@@ -202,6 +202,9 @@ async function run() {
     } catch (_) {}
   }
   if (failures.length) {
+    // Also as workflow annotations: a failing job's log can be hard to reach, but
+    // annotations are visible in the run summary and through the API.
+    for (const problem of failures.slice(0, 20)) console.log(`::error::console panels: ${problem}`);
     console.error('console panels found problems:\n - ' + failures.join('\n - '));
     process.exit(1);
   }
