@@ -2139,6 +2139,10 @@ html,body{max-width:100%;overflow-x:hidden}
    a status banner, numbered steps, two time fields side by side, the presses,
    and the three rules underneath. */
 .ad-closure .ad-panel-body{display:grid;gap:12px}
+/* The section is a plain stack of panels: `.cm-view` is already a grid with a
+   max-width, so the wrapper must not add a second frame or a second padding. */
+.ad-closure-view{display:grid;gap:16px;min-width:0;max-width:100%}
+#cms-view-closure>.ad-wrap{display:grid;gap:16px;min-width:0;max-width:100%;padding:0}
 .ad-closure .cm-note{margin:0}
 .ad-closure-status{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;
  border:1px solid rgba(34,211,166,.34);background:rgba(34,211,166,.10);font-size:14px;color:var(--ad-text)}
@@ -2478,7 +2482,7 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <div aria-hidden="true" class="ad-gate-beacon"></div>
 <span aria-hidden="true" class="ad-gate-badge">নিরাপদ</span>
 <span aria-hidden="true" class="ad-gate-tag">সুরক্ষিত<br>প্রবেশপথ<br>শুধু পরিচালক</span>
-<button aria-label="দিন ও রাতের মোড বদলান" aria-pressed="false" class="ad-theme ad-gate-theme" data-admin-theme title="দিন/রাত মোড" type="button"><svg aria-hidden="true" class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/></svg><svg aria-hidden="true" class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke-linecap="round"/></svg></button>
+<button aria-label="দিন ও রাতের মোড বদলান" aria-pressed="false" class="ad-theme ad-gate-theme" data-admin-theme title="দিন/রাত মোড" type="button" data-gate-theme><svg aria-hidden="true" class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke-linejoin="round"/></svg><svg aria-hidden="true" class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke-linecap="round"/></svg></button>
 <p class="ad-gate-kicker">DAWAH X · CONTROL CENTER</p>
 <h2>প্রবেশ করুন</h2>
 <p class="ad-gate-sub"><i aria-hidden="true"></i>শুধু পরিচালকের জন্য · এক পাসওয়ার্ডেই পুরো প্যানেল<i aria-hidden="true"></i></p>
