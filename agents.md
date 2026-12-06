@@ -809,7 +809,7 @@ jsdom to prove the form card and its four fields are live.
   `credits-scripture.html` and `islamic-books-credits.md` → `credits-books.html` inside
   `policy.html`'s shell. The `.md` files stay the source; re-run the tool after editing them.
   Links point at the pages (quran/hadith/books/collection/reader + `scripture-app.js`), both
-  pages are in `sw.js` PRECACHE (`VERSION` v143) and `sitemap-static.xml` by hand.
+  pages are in `sw.js` PRECACHE (`VERSION` v144) and `sitemap-static.xml` by hand.
 - **Book counts.** `tools/build-stats.cjs` counts `islamic-books-catalog.js` into
   `stats.json` (`books`, `bookCollections`); the home card carries `[data-books-line]` and
   `app.js` fills it. There is no hand-typed book number anywhere.
@@ -824,3 +824,24 @@ jsdom to prove the form card and its four fields are live.
   and the title guard; `tests/reveal-orphans.cjs` also checks that the generated credit pages
   carry no `data-reveal`. Video thumbnails created in JS (`app.js`, `youtube-gallery.js`,
   `admin-cms.js`) carry explicit width/height so cards do not jump.
+- **The site can be closed from the console, and only the console.** `admin.html` →
+  «সাইট সাময়িক বন্ধ» writes one row of D1 (`site_status`, created by
+  `ensure-tables.mjs`): `{closed, until, reason}`. `GET /site-status` in
+  `ai-worker/site-status.mjs` is routed **above** the origin gate, because a reader
+  on a preview host or a copied domain must still be told; `POST /owner/site-status`
+  sits below it and needs the password. `app.js` reads that route on every page it
+  loads and paints `#site-closed` over the content (the rest of `<body>` goes
+  `inert`), with «খুলবে: … (বাকি …)» in Bengali. Non-negotiables:
+  - **Fail open.** No answer, a 403, a dead Worker → the site stays up. Never the
+    other way: a Worker outage must not hide the site from readers.
+  - **Time decides.** `closed` alone never blocks; `until` must also be in the
+    future, and the browser lifts the notice by itself when it passes. Forgetting
+    «সাইট চালু করুন» cannot shut the site for good.
+  - **The console is never covered** — only because `admin.html` does not load
+    `app.js`. If a future console page loads `app.js`, the switch will lock the
+    owner out; exempt such a page with `data-no-site-closed` first.
+  - Lengths are 5 minutes … 7 days, checked in the Worker, and the console turns
+    each refusal code (`too_short` / `too_long` / `invalid_time`) into Bengali.
+  - This is a notice, not a teardown: GitHub Pages cannot be switched off from a
+    panel, so the pages still exist and search engines still reach them (which is
+    what the owner wants — no SEO damage from a short pause).

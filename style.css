@@ -2232,3 +2232,27 @@ html[data-theme="light"] .sug-status[data-tone="ok"]{color:#0f6b52}
 .sug-count[data-state="near"]{color:var(--gold2,#ffe09a)}
 .sug-count[data-state="over"]{color:#ffb4a8}
 html[data-theme="light"] .sug-count[data-state="over"]{color:#a3200f}
+
+/* «সাইট সাময়িক বন্ধ» — the notice the owner's button puts in front of every
+   page (app.js reads GET /site-status). It covers the content, not the browser:
+   the address bar keeps working, the footer links in the card work, and the
+   console is never covered because admin.html does not load app.js. */
+#site-closed{position:fixed;inset:0;z-index:9010;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(15,127,112,.18),transparent 55%),rgba(4,12,16,.965);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);overflow:auto;overscroll-behavior:contain}
+.site-closed-card{max-width:560px;width:100%;margin:auto;padding:30px 26px;border:1px solid rgba(246,196,83,.35);
+  border-radius:22px;background:linear-gradient(160deg,rgba(18,32,40,.96),rgba(6,14,20,.98));
+  box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.06);text-align:center}
+.site-closed-mark{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 14px;border-radius:50%;
+  font-size:26px;color:#1a1300;background:linear-gradient(180deg,var(--gold2,#ffd651),var(--gold,#f5a800));
+  box-shadow:0 10px 30px rgba(245,168,0,.35)}
+.site-closed-card h1{margin:0 0 10px;font-size:clamp(21px,4.4vw,27px);line-height:1.4;color:#fff}
+.site-closed-lead{margin:0 auto 14px;max-width:44ch;color:rgba(255,255,255,.82);font-size:15px;line-height:1.85}
+.site-closed-when{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--gold2,#ffe09a);font-variant-numeric:tabular-nums}
+.site-closed-reason{margin:0 0 8px;font-size:14px;color:rgba(255,255,255,.72);line-height:1.8}
+.site-closed-links{margin:16px 0 0;font-size:13.5px;color:rgba(255,255,255,.6)}
+.site-closed-links a{color:var(--gold2,#ffe09a);text-decoration:underline;text-underline-offset:3px}
+.site-closed-card h1:focus,.site-closed-card a:focus-visible{outline:2px solid var(--gold2,#ffe09a);outline-offset:3px}
+/* the page underneath must not scroll while the notice is up */
+html.site-closed-on,html.site-closed-on body{overflow:hidden}
+@media(max-width:560px){.site-closed-card{padding:24px 18px;border-radius:18px}.site-closed-lead{font-size:14.5px}}

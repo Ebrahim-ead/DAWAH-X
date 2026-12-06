@@ -110,6 +110,20 @@ const STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS suggestions_status
      ON suggestions (status, created_at DESC)`,
+  // «সাইট সাময়িক বন্ধ»: one row for the one site. `closed` is what the owner
+  // pressed, `until` is when it opens by itself, `since` is when this pause began
+  // and `opened_at` remembers an early «চালু করুন». The browser reads this through
+  // GET /site-status and draws the notice; nothing is ever deleted.
+  `CREATE TABLE IF NOT EXISTS site_status (
+    id        INTEGER PRIMARY KEY,
+    closed    INTEGER NOT NULL DEFAULT 0,
+    until     INTEGER NOT NULL DEFAULT 0,
+    reason    TEXT    NOT NULL DEFAULT '',
+    since     INTEGER NOT NULL DEFAULT 0,
+    opened_at INTEGER NOT NULL DEFAULT 0,
+    CHECK (id = 1),
+    CHECK (length(reason) <= 140)
+  )`,
   `CREATE TABLE IF NOT EXISTS owner_notes (
     question_id INTEGER PRIMARY KEY,
     note        TEXT    NOT NULL DEFAULT '',
@@ -143,4 +157,4 @@ export async function ensureTables(db) {
 // Exposed for the deployment-visibility test, which checks that every table the
 // console writes to is created here — the whole point is that there is no
 // terminal step left for the owner.
-export const TABLE_NAMES = ['videos', 'own_articles', 'own_events', 'owner_notes', 'suggestions'];
+export const TABLE_NAMES = ['videos', 'own_articles', 'own_events', 'owner_notes', 'suggestions', 'site_status'];

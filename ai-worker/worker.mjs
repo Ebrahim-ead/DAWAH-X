@@ -11,6 +11,7 @@ import {publicVideos,reviewVideos} from './videos.mjs';
 import {ownerDashboard} from './owner-dashboard.mjs';
 import {ownerActions, ownerUnsubscribe} from './owner-actions.mjs';
 import {ownerSync} from './owner-sync.mjs';
+import {siteStatus, ownerSiteStatus} from './site-status.mjs';
 import {publicNewVideos} from './new-videos.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
@@ -645,11 +646,11 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync','suggestions','admin/suggestions'];
+const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync','site-status','owner/site-status','suggestions','admin/suggestions'];
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-07-suggest-page';
+const BUILD = '2026-12-09-site-status';
 
 const TOPIC_FALLBACK=[
  {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
@@ -705,7 +706,14 @@ export default {
   // HTTP headers are byte strings, so a Bengali password cannot travel raw; the
   // owner pages send it percent-encoded and it is decoded here. The comparison
   // uses fixed-length digests so it cannot leak a prefix.
+  // «সাইট সাময়িক বন্ধ»: the one answer every page reads before it paints. It is
+  // routed above the origin gate on purpose — a reader's page served from a
+  // preview host or a copied domain must still be told the site is closed, and a
+  // 403 here would read as "could not ask", which the overlay treats as open.
+  // The answer is the notice itself: no reader data, no secret, nothing to leak.
+  if(path==='/site-status')return siteStatus(request,env,origin);
   const tokenOk = await ownerToken(env, request.headers.get('X-Dawahx-Token'));
+  if(path==='/owner/site-status')return ownerSiteStatus(request,env,origin);
   if (!tokenOk && (!origin || !allowed.includes(origin))) return reply({error:'Origin not allowed'},403,origin,allowed);
   // Reader-written sections: public comments and article submissions. They
   // need no AI binding, only their D1 database, so they are routed before the
