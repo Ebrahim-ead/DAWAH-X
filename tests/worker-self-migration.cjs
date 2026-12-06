@@ -20,9 +20,15 @@ const workerDir = path.join(root, 'ai-worker');
 function makeDb() {
   const tables = new Set();
   const queries = [];
+  const columns = new Set();
   const tableOf = (sql) => {
     const created = /CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([a-z_]+)/i.exec(sql);
     if (created) return { created: created[1] };
+    // A view or a trigger is code the database stores and only checks when it
+    // runs; the stub accepts it without interpreting the body.
+    if (/^\s*CREATE\s+(?:TRIGGER|VIEW)\s+IF\s+NOT\s+EXISTS/i.test(sql)) return { ok: true };
+    const altered = /ALTER\s+TABLE\s+([a-z_]+)\s+ADD\s+COLUMN\s+([a-z_]+)/i.exec(sql);
+    if (altered) return { altered: altered[1], column: altered[2] };
     const used = /(?:FROM|INTO|UPDATE)\s+([a-z_]+)/i.exec(sql);
     return { used: used ? used[1] : '' };
   };
@@ -34,8 +40,16 @@ function makeDb() {
   });
   async function run(sql) {
     queries.push(sql);
-    const { created, used } = tableOf(sql);
+    const { created, used, ok, altered, column } = tableOf(sql);
     if (created) { tables.add(created); return { results: [] }; }
+    if (ok) return { results: [] };
+    if (altered) {
+      if (!tables.has(altered)) throw new Error(`D1_ERROR: no such table: ${altered}`);
+      // "duplicate column" is the real database's answer to a migration run twice,
+      // and the Worker ignores it — so the stub accepts it too.
+      if (!columns.has(column)) columns.add(column);
+      return { results: [] };
+    }
     if (used && !tables.has(used)) throw new Error(`D1_ERROR: no such table: ${used}`);
     return { results: [] };
   }
@@ -78,7 +92,10 @@ function request(method, body, headers) {
     ensureMod.TABLE_NAMES.slice().sort(),
     // `owner_notes` is the owner's private note on a question: a second table
     // rather than a new column, because every migration here is IF NOT EXISTS.
-    ['own_articles', 'own_events', 'owner_notes', 'site_status', 'suggestions', 'videos'],
+    // `site_status_events` is the closure's history (written by SQL triggers) and
+    // `schema_migrations` says which migration ran: both arrive with the deploy.
+    ['own_articles', 'own_events', 'owner_notes', 'schema_migrations', 'site_status',
+      'site_status_events', 'suggestions', 'videos'],
     'ensure-tables must create exactly the tables the console writes to',
   );
 

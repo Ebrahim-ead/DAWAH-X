@@ -25,8 +25,15 @@
  * site from readers.
  *
  * The console itself is never covered: `admin.html` does not load `app.js`.
+ *
+ * **Every change is recorded.** Two SQLite triggers on `site_status` write a row
+ * of `site_status_events` for each press — what changed, what it was before, and
+ * when — so the history survives even if this file ever forgets to write it. This
+ * module adds the two things a trigger cannot know: who pressed (a salted hash,
+ * never an IP) and the one event nobody presses — the clock passing `until`, which
+ * is recorded the first time a public read notices it.
  */
-import { json, preflight, readJson, cleanText } from './feedback-common.mjs';
+import { json, preflight, readJson, cleanText, hashedIp } from './feedback-common.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 import { samePassword, withinOwnerLimit } from './owner-actions.mjs';
 
@@ -75,6 +82,66 @@ function normalise(row, now) {
   };
 }
 
+// The console's history list: newest first, bounded. The timeline view turns the
+// stored ms into Dhaka time and a Bengali sentence, so the console does not have
+// to repeat that logic (and cannot drift from the database's own answer).
+async function readHistory(db, limit) {
+  const fromView = () => db.prepare(
+    `SELECT id, at, at_dhaka, action, what_happened, reason, start_dhaka, open_dhaka, prev_open_dhaka, source
+       FROM site_status_timeline LIMIT ?1`,
+  ).bind(limit).all();
+  // A database migrated by an older build may hold a view without `at`: the base
+  // table is always right, so fall back to it rather than showing an empty list.
+  const rows = await fromView().catch(() => db.prepare(
+    `SELECT id, at, action,
+            datetime(at/1000, 'unixepoch', '+6 hours') AS at_dhaka,
+            reason,
+            datetime(NULLIF(starts_at,0)/1000, 'unixepoch', '+6 hours') AS start_dhaka,
+            datetime(NULLIF(until,0)/1000, 'unixepoch', '+6 hours') AS open_dhaka,
+            datetime(NULLIF(prev_until,0)/1000, 'unixepoch', '+6 hours') AS prev_open_dhaka,
+            source
+       FROM site_status_events ORDER BY at DESC LIMIT ?1`,
+  ).bind(limit).all().catch(() => ({ results: [] })));
+  const list = (rows && rows.results) || [];
+  // The view carries the Bengali sentence; the fallback does not, so add it here
+  // with the same wording (one table of words, kept beside the schema's own).
+  const words = {
+    closed: 'সাইট বন্ধ করা হলো', opened: 'সাইট চালু করা হলো',
+    opened_early: 'নির্ধারিত সময়ের আগেই চালু করা হলো',
+    scheduled: 'ভবিষ্যতের জন্য বন্ধ নির্ধারিত হলো',
+    rescheduled: 'নির্ধারিত সময় বদলানো হলো', extended: 'বন্ধের সময় বাড়ানো হলো',
+    reason: 'কারণ বদলানো হলো', cancelled: 'নির্ধারিত বন্ধ বাতিল হলো',
+    expired: 'সময় ফুরিয়ে সাইট নিজেই খুলে গেল', restored: 'সাইট চালু অবস্থায় ফেরানো হলো',
+  };
+  return list.map((row) => ({ ...row, what_happened: row.what_happened || words[row.action] || row.action }));
+}
+
+// Who pressed the switch. The IP is never stored: it is turned into a hash with a
+// rotating salt (the same helper the comment box uses), so one address cannot be
+// recognised across days and no address is ever written down.
+async function pressHash(request) {
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (!ip) return '';
+  try {
+    const { hash } = await hashedIp(ip, Date.now());
+    return hash;
+  } catch (_) {
+    return '';
+  }
+}
+
+// Bookkeeping a trigger cannot do: who, which action, and how many writes. Kept
+// separate from the state write so the trigger fires once, on the change itself.
+async function stamp(db, byHash, action) {
+  await db.prepare(
+    `UPDATE site_status
+        SET updated_at = ?1, version = version + 1, last_action = ?2,
+            created_at = CASE WHEN created_at = 0 THEN ?1 ELSE created_at END,
+            by_ip_hash = CASE WHEN ?3 <> '' THEN ?3 ELSE by_ip_hash END
+      WHERE id = 1`,
+  ).bind(Date.now(), action, byHash || '').run().catch(() => {});
+}
+
 async function readState(db, now) {
   const row = await db.prepare(
     `SELECT closed, until, reason, since, opened_at, starts_at FROM site_status WHERE id = 1`,
@@ -96,6 +163,28 @@ export async function siteStatus(request, env, origin) {
   const now = Date.now();
   // Nothing configured is not an error: the site is simply open.
   const state = db ? await readState(db, now) : { closed: false, until: 0, reason: '', since: 0, opened_at: 0, scheduled: false, starts_at: 0, starts_in: 0 };
+  // The clock passing `until` is an event too, and it is the one nobody presses.
+  // The first public read after it records it (once — the update leaves nothing
+  // for the next read to record) and clears the row, so the history says «সময়
+  // ফুরিয়ে সাইট নিজেই খুলে গেল» instead of the pause simply vanishing.
+  if (db && state.closed === false && Number(state.until) === 0) {
+    const stale = await db.prepare(
+      `SELECT until, reason FROM site_status WHERE id = 1 AND closed = 1 AND until > 0 AND until <= ?1`,
+    ).bind(now).first().catch(() => null);
+    if (stale) {
+      const expired = await db.prepare(
+        `UPDATE site_status SET closed = 0, until = 0, reason = '', since = 0, starts_at = 0,
+           updated_at = ?1, version = version + 1, last_action = 'expired'
+         WHERE id = 1 AND closed = 1 AND until <= ?1`,
+      ).bind(now).run().catch(() => null);
+      if (expired && expired.meta && expired.meta.changes) {
+        await db.prepare(
+          `INSERT INTO site_status_events (at, action, closed, until, reason, source)
+           VALUES (?1, 'expired', 1, ?2, ?3, 'api')`,
+        ).bind(now, Number(stale.until) || 0, String(stale.reason || '')).run().catch(() => {});
+      }
+    }
+  }
   const response = json({ ok: true, ...state, now }, 200, origin);
   // Five seconds: a press must reach a reader who reloads, not a minute later.
   // The cost is one tiny D1 read per page view, which is nothing beside the
@@ -112,6 +201,7 @@ export async function siteStatus(request, env, origin) {
  *   { password, action: 'close', from, until }  book a window that starts later
  *   { password, action: 'open' }             open now, ignoring the set time
  *   { password, action: 'read' }             what the console should show
+ *   { password, action: 'history' }          every past press, newest first
  *
  * The owner's password is checked here the same way the other owner routes check
  * it: digest-compared, rate limited, and never stored.
@@ -137,13 +227,27 @@ export async function ownerSiteStatus(request, env, origin) {
 
   if (action === 'read') return json({ ok: true, ...(await readState(db, now)), now }, 200, origin);
 
+  // The record the owner asked for: when the site was closed, when it opened (or
+  // will open), who pressed, and why — read from the view the triggers feed.
+  if (action === 'history') {
+    const limit = Math.min(Math.max(Number(body.limit) || 30, 1), 200);
+    return json({ ok: true, events: await readHistory(db, limit), ...(await readState(db, now)), now }, 200, origin);
+  }
+
   if (action === 'open') {
+    // A booked (not yet started) closure is being cancelled, not opened early.
+    // The marker travels in the same statement as the state change, so the trigger
+    // fires once and writes one line — «বাতিল», not a phantom rescheduling first.
+    const before = await readState(db, now);
+    const cancelledAt = before.scheduled ? now : 0;
     await db.prepare(
-      `INSERT INTO site_status (id, closed, until, reason, since, opened_at, starts_at)
-       VALUES (1, 0, 0, '', 0, ?1, 0)
+      `INSERT INTO site_status (id, closed, until, reason, since, opened_at, starts_at, cancelled_at)
+       VALUES (1, 0, 0, '', 0, ?1, 0, ?2)
        ON CONFLICT(id) DO UPDATE SET closed = 0, until = 0, reason = '', since = 0,
-         opened_at = ?1, starts_at = 0`,
-    ).bind(now).run();
+         opened_at = ?1, starts_at = 0,
+         cancelled_at = CASE WHEN ?2 > 0 THEN ?2 ELSE site_status.cancelled_at END`,
+    ).bind(now, cancelledAt).run();
+    await stamp(db, await pressHash(request), cancelledAt ? 'cancel' : 'open');
     return json({ ok: true, ...(await readState(db, now)), now }, 200, origin);
   }
 
@@ -169,11 +273,12 @@ export async function ownerSiteStatus(request, env, origin) {
   const reason = cleanText(body.reason, REASON_MAX);
   const previous = await readState(db, now);
   await db.prepare(
-    `INSERT INTO site_status (id, closed, until, reason, since, opened_at, starts_at)
-     VALUES (1, 1, ?1, ?2, ?3, 0, ?4)
+    `INSERT INTO site_status (id, closed, until, reason, since, opened_at, starts_at, cancelled_at)
+     VALUES (1, 1, ?1, ?2, ?3, 0, ?4, 0)
      ON CONFLICT(id) DO UPDATE SET closed = 1, until = ?1, reason = ?2, since = ?3,
-       starts_at = ?4, opened_at = 0`,
+       starts_at = ?4, opened_at = 0, cancelled_at = 0`,
   ).bind(until, reason, previous.closed && previous.since ? previous.since : now, start).run();
+  await stamp(db, await pressHash(request), start > now ? 'scheduled' : 'closed');
   return json({ ok: true, ...(await readState(db, now)), now }, 200, origin);
 }
 

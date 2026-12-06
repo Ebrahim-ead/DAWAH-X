@@ -144,7 +144,11 @@ CREATE TABLE IF NOT EXISTS suggestions (
 CREATE INDEX IF NOT EXISTS suggestions_status
   ON suggestions (status, created_at DESC);
 
--- «সাইট সাময়িক বন্ধ»: one row for the one site. `closed` is what the owner
+-- «সাইট সাময়িক বন্ধ»: one row for the one site.
+-- The columns the console stamps on it (created_at, updated_at, version,
+-- last_action, note, by_ip_hash, cancelled_at) and `starts_at` for a booked window
+-- are added by ALTERs in `ensure-tables.mjs`, because a database that already had
+-- this table needed them added, not re-created. The same is true on a fresh one. `closed` is what the owner
 -- pressed, `until` is when the notice lifts by itself (ms since the epoch),
 -- `since` is when this pause began and `opened_at` remembers an early «চালু করুন».
 CREATE TABLE IF NOT EXISTS site_status (
@@ -157,3 +161,140 @@ CREATE TABLE IF NOT EXISTS site_status (
   CHECK (id = 1),
   CHECK (length(reason) <= 140)
 );
+
+-- «বন্ধ-খোলার রেকর্ড» — every change to the switch, append-only. The Worker writes
+-- the state row; these two triggers write the history, so the record exists even if
+-- the Worker ever forgot. `prev_*` keeps what a change replaced, so «বন্ধের সময়
+-- বাড়ানো হলো» still shows the old end time.
+CREATE TABLE IF NOT EXISTS site_status_events (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  at             INTEGER NOT NULL,               -- ms epoch, server clock
+  action         TEXT    NOT NULL,               -- closed | opened | opened_early | scheduled | …
+  closed         INTEGER NOT NULL DEFAULT 0,
+  starts_at      INTEGER NOT NULL DEFAULT 0,     -- when the notice begins (0 = now)
+  until          INTEGER NOT NULL DEFAULT 0,     -- when it lifts
+  reason         TEXT    NOT NULL DEFAULT '',
+  note           TEXT    NOT NULL DEFAULT '',    -- the owner's, never on the site
+  prev_closed    INTEGER NOT NULL DEFAULT 0,
+  prev_starts_at INTEGER NOT NULL DEFAULT 0,
+  prev_until     INTEGER NOT NULL DEFAULT 0,
+  prev_reason    TEXT    NOT NULL DEFAULT '',
+  by_ip_hash     TEXT    NOT NULL DEFAULT '',    -- a salted hash, never an address
+  source         TEXT    NOT NULL DEFAULT 'trigger',
+  CHECK (action IN ('closed','opened','opened_early','scheduled','rescheduled',
+                    'extended','reason','cancelled','restored','expired')),
+  CHECK (source IN ('trigger','console','api')),
+  CHECK (length(reason) <= 140),
+  CHECK (length(note)   <= 500)
+);
+CREATE INDEX IF NOT EXISTS site_status_events_at     ON site_status_events (at DESC);
+CREATE INDEX IF NOT EXISTS site_status_events_action ON site_status_events (action, at DESC);
+
+-- Which migration ran, and when. The owner applies these by hand as well as
+-- through a deploy; this is the only proof of which one landed.
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  id         TEXT    PRIMARY KEY,
+  applied_at INTEGER NOT NULL DEFAULT 0,
+  note       TEXT    NOT NULL DEFAULT ''
+);
+INSERT OR IGNORE INTO schema_migrations (id, applied_at, note)
+VALUES ('2026-12-11-audit', CAST(strftime('%s','now') AS INTEGER),
+        'site_status history (triggers + views), richer columns on every table');
+
+-- The two triggers and the three views, identical to the ones `ensure-tables.mjs`
+-- creates. Kept in both places for the same reason the tables are: a deploy must
+-- need no terminal, and a terminal must not need a deploy.
+CREATE TRIGGER IF NOT EXISTS site_status_events_ins
+AFTER INSERT ON site_status
+BEGIN
+  INSERT INTO site_status_events
+    (at, action, closed, starts_at, until, reason, note,
+     prev_closed, prev_starts_at, prev_until, prev_reason, by_ip_hash, source)
+  VALUES (
+    COALESCE(NULLIF(NEW.updated_at,0), NULLIF(NEW.created_at,0),
+             NULLIF(NEW.since,0), NULLIF(NEW.opened_at,0),
+             CAST(strftime('%s','now') AS INTEGER)*1000),
+    CASE WHEN NEW.closed = 0 THEN 'restored'
+         WHEN NEW.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 THEN 'scheduled'
+         ELSE 'closed' END,
+    NEW.closed, NEW.starts_at, NEW.until, NEW.reason, NEW.note,
+    0, 0, 0, '', NEW.by_ip_hash, 'trigger');
+END;
+
+CREATE TRIGGER IF NOT EXISTS site_status_events_upd
+AFTER UPDATE ON site_status
+WHEN OLD.closed       <> NEW.closed
+  OR OLD.until        <> NEW.until
+  OR OLD.starts_at    <> NEW.starts_at
+  OR OLD.reason       <> NEW.reason
+  OR OLD.opened_at    <> NEW.opened_at
+  OR OLD.cancelled_at <> NEW.cancelled_at
+BEGIN
+  INSERT INTO site_status_events
+    (at, action, closed, starts_at, until, reason, note,
+     prev_closed, prev_starts_at, prev_until, prev_reason, by_ip_hash, source)
+  VALUES (
+    COALESCE(NULLIF(NEW.updated_at,0), CAST(strftime('%s','now') AS INTEGER)*1000),
+    CASE
+      WHEN NEW.cancelled_at <> OLD.cancelled_at THEN 'cancelled'
+      WHEN NEW.closed = 0 AND OLD.closed = 1 AND OLD.until > NEW.until THEN 'opened_early'
+      WHEN NEW.closed = 0 THEN 'opened'
+      WHEN NEW.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 AND OLD.starts_at = 0 THEN 'scheduled'
+      WHEN NEW.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 THEN 'rescheduled'
+      WHEN OLD.closed = 1 AND NEW.until <> OLD.until THEN 'extended'
+      WHEN OLD.closed = 0 THEN 'closed'
+      WHEN NEW.reason <> OLD.reason THEN 'reason'
+      ELSE 'restored'
+    END,
+    NEW.closed, NEW.starts_at, NEW.until, NEW.reason, NEW.note,
+    OLD.closed, OLD.starts_at, OLD.until, OLD.reason, NEW.by_ip_hash, 'trigger');
+END;
+
+-- A booked window that was cancelled: `cancelled_at` is the marker, written in the
+-- same statement as the state change so the trigger fires once.
+CREATE VIEW IF NOT EXISTS site_status_now AS
+SELECT s.id,
+       (CAST(strftime('%s','now') AS INTEGER)*1000) AS now_ms,
+       CASE WHEN s.closed = 1 AND s.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 THEN 'নির্ধারিত'
+            WHEN s.closed = 1 AND s.until     > CAST(strftime('%s','now') AS INTEGER)*1000 THEN 'এখন বন্ধ'
+            ELSE 'খোলা' END AS state,
+       datetime(NULLIF(s.starts_at,0)/1000,'unixepoch','+6 hours') AS start_dhaka,
+       datetime(NULLIF(s.until,0)/1000,    'unixepoch','+6 hours') AS open_dhaka,
+       (s.until - CAST(strftime('%s','now') AS INTEGER)*1000)/60000 AS minutes_left,
+       s.reason, s.note, s.version,
+       datetime(NULLIF(s.updated_at,0)/1000,'unixepoch','+6 hours') AS last_change_dhaka
+FROM site_status s WHERE s.id = 1;
+
+CREATE VIEW IF NOT EXISTS site_status_timeline AS
+SELECT e.id, e.at,
+       datetime(e.at/1000, 'unixepoch', '+6 hours') AS at_dhaka,
+       datetime(e.at/1000, 'unixepoch')             AS at_utc,
+       e.action,
+       CASE e.action
+         WHEN 'closed'       THEN 'সাইট বন্ধ করা হলো'
+         WHEN 'opened'       THEN 'সাইট চালু করা হলো'
+         WHEN 'opened_early' THEN 'নির্ধারিত সময়ের আগেই চালু করা হলো'
+         WHEN 'scheduled'    THEN 'ভবিষ্যতের জন্য বন্ধ নির্ধারিত হলো'
+         WHEN 'rescheduled'  THEN 'নির্ধারিত সময় বদলানো হলো'
+         WHEN 'extended'     THEN 'বন্ধের সময় বাড়ানো হলো'
+         WHEN 'reason'       THEN 'কারণ বদলানো হলো'
+         WHEN 'cancelled'    THEN 'নির্ধারিত বন্ধ বাতিল হলো'
+         WHEN 'expired'      THEN 'সময় ফুরিয়ে সাইট নিজেই খুলে গেল'
+         WHEN 'restored'     THEN 'সাইট চালু অবস্থায় ফেরানো হলো'
+         ELSE e.action END AS what_happened,
+       e.reason,
+       datetime(NULLIF(e.starts_at,0)/1000, 'unixepoch', '+6 hours') AS start_dhaka,
+       datetime(NULLIF(e.until,0)/1000,     'unixepoch', '+6 hours') AS open_dhaka,
+       datetime(NULLIF(e.prev_until,0)/1000,'unixepoch', '+6 hours') AS prev_open_dhaka,
+       e.source
+FROM site_status_events e
+ORDER BY e.at DESC;
+
+CREATE VIEW IF NOT EXISTS site_status_daily AS
+SELECT date(at/1000 + 21600, 'unixepoch') AS dhaka_day,
+       SUM(action = 'closed') AS closed_times,
+       SUM(action IN ('opened','opened_early','cancelled','expired')) AS opened_times,
+       SUM(action IN ('scheduled','rescheduled')) AS scheduled_times,
+       COUNT(*) AS events
+FROM site_status_events
+GROUP BY dhaka_day ORDER BY dhaka_day DESC;

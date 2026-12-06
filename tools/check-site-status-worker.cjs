@@ -89,6 +89,37 @@ const post = (body) => ({ method: 'POST', headers: JSON_HEADERS, body: JSON.stri
     assert.equal((await badWindow.json()).error, 'invalid_window');
     await mf.dispatchFetch('http://test/owner/site-status', post({ password: 'right', action: 'open' }));
 
+    // 4c. Every press is recorded — by the database, not by the code that pressed.
+    //     The history route reads the timeline view, and the trigger has already
+    //     written a row for the close and for the open above.
+    const after = await mf.dispatchFetch('http://test/owner/site-status', post({ password: 'right', action: 'history', limit: 20 }));
+    assert.equal(after.status, 200, 'the owner must be able to read the record');
+    const history = await after.json();
+    assert.ok(Array.isArray(history.events) && history.events.length >= 3,
+      'closing, opening and the booked window must each leave a line');
+    const kinds = history.events.map((event) => event.action);
+    assert.ok(kinds.includes('closed'), 'the close is recorded: ' + kinds.join(','));
+    assert.ok(kinds.includes('opened') || kinds.includes('opened_early'),
+      'the open is recorded (early or on time): ' + kinds.join(','));
+    assert.ok(kinds.includes('scheduled'), 'the booked window is recorded: ' + kinds.join(','));
+    assert.ok(kinds.includes('cancelled'), 'and its cancellation: ' + kinds.join(','));
+    assert.ok(!kinds.includes('rescheduled'),
+      'cancelling must not also read as a rescheduling: ' + kinds.join(','));
+    for (const event of history.events) {
+      assert.ok(event.at_dhaka, 'every line carries a Dhaka timestamp');
+      assert.ok(event.what_happened, 'and a Bengali sentence for what happened');
+    }
+    // Newest first, so the console can show it without sorting.
+    const stamps = history.events.map((event) => Number(event.at) || 0);
+    assert.deepEqual(stamps, stamps.slice().sort((a, b) => b - a), 'the record reads newest first');
+    // Nothing about an address is stored: the column keeps a salted hash only.
+    const raw = await mf.getD1Database('OWN_WRITING');
+    const stored = await raw.prepare('SELECT by_ip_hash, version, created_at, updated_at FROM site_status WHERE id = 1').first();
+    assert.ok(stored && stored.version >= 3, 'the row counts its writes');
+    assert.ok(stored.created_at > 0 && stored.updated_at >= stored.created_at, 'and remembers when it first and last changed');
+    assert.ok(!/\d+\.\d+\.\d+\.\d+/.test(String(stored.by_ip_hash || '')),
+      'no IP address is ever stored — only a hash');
+
     // 5. The deployment advertises the routes the console checks for.
     const version = await (await mf.dispatchFetch('http://test/version')).json();
     assert.ok(version.routes.includes('site-status') && version.routes.includes('owner/site-status'),

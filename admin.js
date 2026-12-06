@@ -3972,6 +3972,68 @@
     return 'কাজটি হলো না — একবার আবার চেষ্টা করুন।';
   }
 
+  /* «বন্ধ-খোলার রেকর্ড» — the database's own history, newest first. The timeline
+     view already hands over Dhaka time and the Bengali sentence, so this only
+     decides how it looks. A failed read leaves the previous list alone: an old
+     record is better than an empty one. */
+  function paintClosedHistory(events) {
+    const list = document.querySelector('[data-admin-closed-history]');
+    const empty = document.querySelector('[data-admin-closed-history-empty]');
+    const state = document.querySelector('[data-admin-closed-history-state]');
+    if (!list) return;
+    const rows = Array.isArray(events) ? events : [];
+    list.textContent = '';
+    if (empty) empty.hidden = rows.length > 0;
+    if (state) state.textContent = rows.length ? bnDigits(rows.length) + 'টি সারি' : 'খালি';
+    for (const event of rows) {
+      const li = document.createElement('li');
+      li.dataset.action = String(event.action || '');
+      const when = document.createElement('time');
+      // The view's `at_dhaka` is `YYYY-MM-DD HH:MM:SS` in Bangladesh time.
+      when.dateTime = String(event.at ? new Date(Number(event.at) + 6 * 3600000).toISOString() : '');
+      when.textContent = trimDhaka(event.at_dhaka);
+      const what = document.createElement('b');
+      what.textContent = String(event.what_happened || event.action || '');
+      const detail = document.createElement('small');
+      const bits = [];
+      if (event.start_dhaka) bits.push('শুরু ' + trimDhaka(event.start_dhaka));
+      if (event.open_dhaka) bits.push('খুলবে ' + trimDhaka(event.open_dhaka));
+      if (event.prev_open_dhaka) bits.push('আগে ছিল ' + trimDhaka(event.prev_open_dhaka));
+      if (event.reason) bits.push('কারণ: ' + event.reason);
+      detail.textContent = bits.join(' · ');
+      li.append(when, what);
+      if (bits.length) li.append(detail);
+      list.append(li);
+    }
+  }
+
+  /* `2026-12-06 15:59:14` → `৬ ডিসেম্বর, ৩:৫৯` */
+  function trimDhaka(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(value || ''));
+    if (!match) return String(value || '');
+    const [, , month, day, hour, minute] = match.map(Number);
+    return bnDigits(day) + ' ' + BN_MONTHS[month - 1] + ', ' +
+      partOfDay(hour) + ' ' + bnDigits(hour % 12 === 0 ? 12 : hour % 12) + ':' +
+      (minute < 10 ? '০' : '') + bnDigits(minute);
+  }
+
+  async function readClosedHistory() {
+    try {
+      const data = await call('/owner/site-status', { action: 'history', limit: 30 });
+      paintClosedHistory(data.events);
+      // The same answer carries the current state, so one request keeps both panels
+      // honest — the record and «এখন বন্ধ/চালু» can never disagree on screen.
+      if (data && typeof data.closed === 'boolean') paintClosed(data);
+    } catch (error) {
+      if (error.code === 'incorrect') { closeOn401(); return; }
+      const state = document.querySelector('[data-admin-closed-history-state]');
+      if (state) state.textContent = 'রেকর্ড আনা যায়নি';
+    }
+  }
+
+  document.querySelector('[data-admin-closed-history-refresh]')
+    ?.addEventListener('click', () => readClosedHistory());
+
   async function readClosed() {
     try {
       paintClosed(await call('/owner/site-status', { action: 'read' }));
@@ -4005,6 +4067,8 @@
       closedBusy = false;
       buttons.forEach((b) => { b.disabled = false; });
       paintClosed(lastClosed);
+      // The press just wrote a line of history: show it without another thought.
+      readClosedHistory();
     }
   }
 
@@ -4066,8 +4130,8 @@
   // A booked closure starts on its own; the panel must not sit on stale words
   // while the owner watches it. Opening the section re-reads the Worker.
   document.addEventListener('dawahx:section', (event) => {
-    const mode = event.detail && event.detail.mode;
-    if (mode === 'closure') readClosed();
+    const detail = (event && event.detail) || {};
+    if (detail.mode === 'closure' || detail.view === 'closure') { readClosed(); readClosedHistory(); }
   });
   // Coming back to the tab re-reads: a booked window may have started while the
   // owner was elsewhere. No timer runs in the background — the section is read
@@ -4121,6 +4185,7 @@
     closure: {
       read: () => readClosed(),
       press: (action, payload) => pressClosed(action, payload || {}),
+      history: () => readClosedHistory(),
     },
   });
 

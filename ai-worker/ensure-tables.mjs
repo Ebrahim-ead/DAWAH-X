@@ -9,7 +9,7 @@
 // This is safe to run any number of times: every statement is IF NOT EXISTS.
 // Nothing here touches an existing table, an existing row, or the comments and
 // questions schema; adding a column later stays a deliberate manual change.
-const STATEMENTS = [
+export const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS videos (
     id           TEXT    PRIMARY KEY,
     title        TEXT    NOT NULL DEFAULT '',
@@ -124,17 +124,160 @@ const STATEMENTS = [
     CHECK (id = 1),
     CHECK (length(reason) <= 140)
   )`,
+  // «কখন বন্ধ, কখন খুলল» — every change to the switch, append-only. Written by the
+  // triggers below (so the record is kept even if the Worker forgets) and read by
+  // the console's history list. `prev_*` keeps the value the change replaced, so
+  // an extended pause still shows what it was before. Times are ms since the
+  // epoch; the views turn them into Dhaka time and a Bengali sentence.
+  `CREATE TABLE IF NOT EXISTS site_status_events (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    at             INTEGER NOT NULL,
+    action         TEXT    NOT NULL,
+    closed         INTEGER NOT NULL DEFAULT 0,
+    starts_at      INTEGER NOT NULL DEFAULT 0,
+    until          INTEGER NOT NULL DEFAULT 0,
+    reason         TEXT    NOT NULL DEFAULT '',
+    note           TEXT    NOT NULL DEFAULT '',
+    prev_closed    INTEGER NOT NULL DEFAULT 0,
+    prev_starts_at INTEGER NOT NULL DEFAULT 0,
+    prev_until     INTEGER NOT NULL DEFAULT 0,
+    prev_reason    TEXT    NOT NULL DEFAULT '',
+    by_ip_hash     TEXT    NOT NULL DEFAULT '',
+    source         TEXT    NOT NULL DEFAULT 'trigger',
+    CHECK (action IN ('closed','opened','opened_early','scheduled','rescheduled',
+                      'extended','reason','cancelled','restored','expired')),
+    CHECK (source IN ('trigger','console','api')),
+    CHECK (length(reason) <= 140),
+    CHECK (length(note)   <= 500)
+  )`,
+  `CREATE INDEX IF NOT EXISTS site_status_events_at ON site_status_events (at DESC)`,
+  `CREATE INDEX IF NOT EXISTS site_status_events_action ON site_status_events (action, at DESC)`,
+  // The triggers are the whole point: the Worker writes one row, the database
+  // writes the history. Both fire on the columns that mean something, so a read
+  // that touches nothing never adds a line.
+  `CREATE TRIGGER IF NOT EXISTS site_status_events_ins
+   AFTER INSERT ON site_status
+   BEGIN
+     INSERT INTO site_status_events
+       (at, action, closed, starts_at, until, reason, note,
+        prev_closed, prev_starts_at, prev_until, prev_reason, by_ip_hash, source)
+     VALUES (
+       COALESCE(NULLIF(NEW.updated_at,0), NULLIF(NEW.created_at,0),
+                NULLIF(NEW.since,0), NULLIF(NEW.opened_at,0),
+                CAST(strftime('%s','now') AS INTEGER)*1000),
+       CASE WHEN NEW.closed = 0 THEN 'restored'
+            WHEN NEW.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 THEN 'scheduled'
+            ELSE 'closed' END,
+       NEW.closed, NEW.starts_at, NEW.until, NEW.reason, NEW.note,
+       0, 0, 0, '', NEW.by_ip_hash, 'trigger');
+   END`,
+  `CREATE TRIGGER IF NOT EXISTS site_status_events_upd
+   AFTER UPDATE ON site_status
+   WHEN OLD.closed       <> NEW.closed
+     OR OLD.until        <> NEW.until
+     OR OLD.starts_at    <> NEW.starts_at
+     OR OLD.reason       <> NEW.reason
+     OR OLD.opened_at    <> NEW.opened_at
+     OR OLD.cancelled_at <> NEW.cancelled_at
+   BEGIN
+     INSERT INTO site_status_events
+       (at, action, closed, starts_at, until, reason, note,
+        prev_closed, prev_starts_at, prev_until, prev_reason, by_ip_hash, source)
+     VALUES (
+       COALESCE(NULLIF(NEW.updated_at,0), CAST(strftime('%s','now') AS INTEGER)*1000),
+       CASE
+         WHEN NEW.cancelled_at <> OLD.cancelled_at THEN 'cancelled'
+         WHEN NEW.closed = 0 AND OLD.closed = 1 AND OLD.until > NEW.until THEN 'opened_early'
+         WHEN NEW.closed = 0 THEN 'opened'
+         WHEN NEW.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 AND OLD.starts_at = 0 THEN 'scheduled'
+         WHEN NEW.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 THEN 'rescheduled'
+         WHEN OLD.closed = 1 AND NEW.until <> OLD.until THEN 'extended'
+         WHEN OLD.closed = 0 THEN 'closed'
+         WHEN NEW.reason <> OLD.reason THEN 'reason'
+         ELSE 'restored'
+       END,
+       NEW.closed, NEW.starts_at, NEW.until, NEW.reason, NEW.note,
+       OLD.closed, OLD.starts_at, OLD.until, OLD.reason, NEW.by_ip_hash, 'trigger');
+   END`,
+  // Which migration was applied, and when: the owner runs these by hand as well
+  // as through a deploy, and this is the only proof of which one landed.
+  `CREATE TABLE IF NOT EXISTS schema_migrations (
+    id         TEXT    PRIMARY KEY,
+    applied_at INTEGER NOT NULL DEFAULT 0,
+    note       TEXT    NOT NULL DEFAULT ''
+  )`,
   // The closure can also be booked ahead: `from` is when the notice starts and
   // `until` when it lifts. Both are ms since the epoch; 0 means "no such moment".
   // An existing table gets the column added rather than re-created, because the
   // owner's site may already have closed itself once with the older shape.
   `ALTER TABLE site_status ADD COLUMN starts_at INTEGER NOT NULL DEFAULT 0`,
+  // The console's own bookkeeping for the switch: when the row was first made,
+  // when it last changed, how many writes it has taken, who pressed last (a
+  // salted hash, never an IP), the private note, and when a booking was cancelled.
+  `ALTER TABLE site_status ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE site_status ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE site_status ADD COLUMN version INTEGER NOT NULL DEFAULT 1`,
+  `ALTER TABLE site_status ADD COLUMN last_action TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE site_status ADD COLUMN note TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE site_status ADD COLUMN by_ip_hash TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE site_status ADD COLUMN cancelled_at INTEGER NOT NULL DEFAULT 0`,
   `CREATE TABLE IF NOT EXISTS owner_notes (
     question_id INTEGER PRIMARY KEY,
     note        TEXT    NOT NULL DEFAULT '',
     updated_at  INTEGER NOT NULL,
     CHECK (length(note) <= 1000)
   )`,
+  // Three views: what is on now, the history as a person reads it, and a count per
+  // day. **Last in the list, on purpose:** a view is checked when it is created, and
+  // these read columns (`updated_at`, `starts_at`) that the ALTER statements above
+  // add. Created earlier, SQLite refuses them and the whole migration stops.
+  // day. SQLite has no time zone table, so Dhaka is `+6 hours` by hand — the
+  // country has no daylight saving, which makes that exact.
+  `CREATE VIEW IF NOT EXISTS site_status_timeline AS
+   SELECT e.id,
+          e.at,
+          datetime(e.at/1000, 'unixepoch', '+6 hours') AS at_dhaka,
+          datetime(e.at/1000, 'unixepoch')             AS at_utc,
+          e.action,
+          CASE e.action
+            WHEN 'closed'       THEN 'সাইট বন্ধ করা হলো'
+            WHEN 'opened'       THEN 'সাইট চালু করা হলো'
+            WHEN 'opened_early' THEN 'নির্ধারিত সময়ের আগেই চালু করা হলো'
+            WHEN 'scheduled'    THEN 'ভবিষ্যতের জন্য বন্ধ নির্ধারিত হলো'
+            WHEN 'rescheduled'  THEN 'নির্ধারিত সময় বদলানো হলো'
+            WHEN 'extended'     THEN 'বন্ধের সময় বাড়ানো হলো'
+            WHEN 'reason'       THEN 'কারণ বদলানো হলো'
+            WHEN 'cancelled'    THEN 'নির্ধারিত বন্ধ বাতিল হলো'
+            WHEN 'expired'      THEN 'সময় ফুরিয়ে সাইট নিজেই খুলে গেল'
+            WHEN 'restored'     THEN 'সাইট চালু অবস্থায় ফেরানো হলো'
+            ELSE e.action END AS what_happened,
+          e.reason,
+          datetime(NULLIF(e.starts_at,0)/1000, 'unixepoch', '+6 hours') AS start_dhaka,
+          datetime(NULLIF(e.until,0)/1000,     'unixepoch', '+6 hours') AS open_dhaka,
+          datetime(NULLIF(e.prev_until,0)/1000,'unixepoch', '+6 hours') AS prev_open_dhaka,
+          e.source
+   FROM site_status_events e
+   ORDER BY e.at DESC`,
+  `CREATE VIEW IF NOT EXISTS site_status_now AS
+   SELECT s.id,
+          (CAST(strftime('%s','now') AS INTEGER)*1000) AS now_ms,
+          CASE WHEN s.closed = 1 AND s.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 THEN 'নির্ধারিত'
+               WHEN s.closed = 1 AND s.until     > CAST(strftime('%s','now') AS INTEGER)*1000 THEN 'এখন বন্ধ'
+               ELSE 'খোলা' END AS state,
+          datetime(NULLIF(s.starts_at,0)/1000,'unixepoch','+6 hours') AS start_dhaka,
+          datetime(NULLIF(s.until,0)/1000,    'unixepoch','+6 hours') AS open_dhaka,
+          (s.until - CAST(strftime('%s','now') AS INTEGER)*1000)/60000 AS minutes_left,
+          s.reason, s.note, s.version,
+          datetime(NULLIF(s.updated_at,0)/1000,'unixepoch','+6 hours') AS last_change_dhaka
+   FROM site_status s WHERE s.id = 1`,
+  `CREATE VIEW IF NOT EXISTS site_status_daily AS
+   SELECT date(at/1000 + 21600, 'unixepoch') AS dhaka_day,
+          SUM(action = 'closed') AS closed_times,
+          SUM(action IN ('opened','opened_early','cancelled','expired')) AS opened_times,
+          SUM(action IN ('scheduled','rescheduled')) AS scheduled_times,
+          COUNT(*) AS events
+   FROM site_status_events
+   GROUP BY dhaka_day ORDER BY dhaka_day DESC`,
 ];
 
 // Remembered per binding object, not per module: a warm isolate pays nothing
@@ -165,4 +308,9 @@ export async function ensureTables(db) {
 // Exposed for the deployment-visibility test, which checks that every table the
 // console writes to is created here — the whole point is that there is no
 // terminal step left for the owner.
-export const TABLE_NAMES = ['videos', 'own_articles', 'own_events', 'owner_notes', 'suggestions', 'site_status'];
+export const TABLE_NAMES = ['videos', 'own_articles', 'own_events', 'owner_notes', 'suggestions',
+  'site_status', 'site_status_events', 'schema_migrations'];
+
+// `CREATE VIEW` is not a table, and the deployment test only counts tables, so the
+// views are named separately — they must still be created on a cold database.
+export const VIEW_NAMES = ['site_status_now', 'site_status_timeline', 'site_status_daily'];
