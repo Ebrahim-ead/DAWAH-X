@@ -161,6 +161,12 @@ export async function siteStatus(request, env, origin) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'method' }, 405, origin);
   const db = store(env);
   const now = Date.now();
+  // The site is read by *every* page view, so this route is the one place where a
+  // saved round trip is worth real milliseconds. The migration is not read here:
+  // `site_status` has existed since the first deploy that shipped the switch, and
+  // the columns this route reads are the original ones. Only the writes (below)
+  // need the full migration, and they run it themselves.
+  //
   // Nothing configured is not an error: the site is simply open.
   const state = db ? await readState(db, now) : { closed: false, until: 0, reason: '', since: 0, opened_at: 0, scheduled: false, starts_at: 0, starts_in: 0 };
   // The clock passing `until` is an event too, and it is the one nobody presses.
@@ -172,20 +178,30 @@ export async function siteStatus(request, env, origin) {
       `SELECT until, reason FROM site_status WHERE id = 1 AND closed = 1 AND until > 0 AND until <= ?1`,
     ).bind(now).first().catch(() => null);
     if (stale) {
-      const expired = await db.prepare(
+      // The row is written first and the trigger then classifies it. A separate
+      // INSERT afterwards used to add a *second* line for the same moment
+      // («নিজেই খুলে গেল» beside «চালু করা হলো»), which made the record look like
+      // two events. One UPDATE, one line, labelled `expired` by the trigger's own
+      // `last_action`, and the old `until` kept in `prev_until` so the record still
+      // says when the pause was supposed to end.
+      await db.prepare(
         `UPDATE site_status SET closed = 0, until = 0, reason = '', since = 0, starts_at = 0,
            updated_at = ?1, version = version + 1, last_action = 'expired'
          WHERE id = 1 AND closed = 1 AND until <= ?1`,
-      ).bind(now).run().catch(() => null);
-      if (expired && expired.meta && expired.meta.changes) {
-        await db.prepare(
-          `INSERT INTO site_status_events (at, action, closed, until, reason, source)
-           VALUES (?1, 'expired', 1, ?2, ?3, 'api')`,
-        ).bind(now, Number(stale.until) || 0, String(stale.reason || '')).run().catch(() => {});
-      }
+      ).bind(now).run().catch(() => {});
     }
   }
-  const response = json({ ok: true, ...state, now }, 200, origin);
+  // Only what a notice needs. The full state also carries `opened_at` and
+  // `starts_in`, which the console wants and a reader never reads; dropping them
+  // keeps this answer at roughly a hundred bytes, and it is the one thing every
+  // page of the site downloads.
+  const brief = {
+    closed: state.closed,
+    until: state.closed || state.scheduled ? state.until : 0,
+    starts_at: state.starts_at,
+    reason: state.closed || state.scheduled ? state.reason : '',
+  };
+  const response = json({ ok: true, ...brief, now }, 200, origin);
   // Five seconds: a press must reach a reader who reloads, not a minute later.
   // The cost is one tiny D1 read per page view, which is nothing beside the
   // catalogue chunks the same page already downloads.
@@ -221,7 +237,12 @@ export async function ownerSiteStatus(request, env, origin) {
 
   const db = store(env);
   if (!db) return json({ error: 'unavailable' }, 503, origin);
-  await ensureTables(db).catch(() => {});
+  // The migration now survives a column that already exists (see ensure-tables.mjs),
+  // so a false here means a real schema problem — a read-only binding, or a
+  // database whose columns are older than this build. Saying so is the difference
+  // between «কাজটি হলো না» and «ডাটাবেজ প্রস্তুত হয়নি» on the console, and it is
+  // the one answer the owner can act on.
+  const migrated = await ensureTables(db).catch(() => false);
   const now = Date.now();
   const action = String(body.action || 'read');
 
@@ -233,6 +254,11 @@ export async function ownerSiteStatus(request, env, origin) {
     const limit = Math.min(Math.max(Number(body.limit) || 30, 1), 200);
     return json({ ok: true, events: await readHistory(db, limit), ...(await readState(db, now)), now }, 200, origin);
   }
+
+  // A write is the one thing that cannot be faked: the columns the two UPSERTs
+  // name (`cancelled_at`, `updated_at`, …) must exist. Better a clear refusal the
+  // console can explain than a 500 that reads as «কাজটি হলো না».
+  if (!migrated) return json({ error: 'schema_outdated' }, 503, origin);
 
   if (action === 'open') {
     // A booked (not yet started) closure is being cancelled, not opened early.

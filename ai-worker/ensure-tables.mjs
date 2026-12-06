@@ -187,6 +187,10 @@ export const STATEMENTS = [
        COALESCE(NULLIF(NEW.updated_at,0), CAST(strftime('%s','now') AS INTEGER)*1000),
        CASE
          WHEN NEW.cancelled_at <> OLD.cancelled_at THEN 'cancelled'
+         -- The clock passing until is nobody's press. last_action is the one
+         -- thing the Worker sets for it, so the record says «সময় ফুরিয়ে সাইট
+         -- নিজেই খুলে গেল» instead of a second «চালু করা হলো» beside it.
+         WHEN OLD.closed = 1 AND NEW.closed = 0 AND NEW.last_action = 'expired' THEN 'expired'
          WHEN NEW.closed = 0 AND OLD.closed = 1 AND OLD.until > NEW.until THEN 'opened_early'
          WHEN NEW.closed = 0 THEN 'opened'
          WHEN NEW.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 AND OLD.starts_at = 0 THEN 'scheduled'
@@ -288,21 +292,44 @@ const ready = new WeakSet();
 
 // db is the D1 binding that holds the tables (today: dawahx_comments, reached
 // as COMMENTS or OWN_WRITING).
+// Two answers from D1 mean "this migration has already run here", and neither is a
+// reason to stop:
+//   duplicate column name: x   — the ALTER that added `x` ran in an earlier deploy
+//   ... already exists         — the table/index/trigger/view is there
+// Stopping at the first of these is what broke the closure switch in production:
+// `starts_at` had been added by the previous build, so the ALTER below it threw,
+// the columns *after* it (`note`, `cancelled_at`, `updated_at`, `version`,
+// `by_ip_hash`) were never added, and every press then failed with
+// "no such column: cancelled_at". A migration must be idempotent, not fragile.
+const IDEMPOTENT = /duplicate column name|already exists/i;
+
 export async function ensureTables(db) {
   if (!db || typeof db.batch !== 'function') return false;
   if (ready.has(db)) return true;
-  try {
-    // One statement at a time: a `batch` is atomic, so an ALTER on a column that
-    // already exists would roll back the tables created beside it. Run each and
-    // let the harmless "duplicate column" answer go.
-    for (const sql of STATEMENTS) await db.prepare(sql).run();
-    ready.add(db);
-    return true;
-  } catch (_) {
-    // A read-only or unbound database: the caller decides what to say. The
-    // public routes already degrade to an empty list in that case.
-    return false;
+  // One statement at a time: a `batch` is atomic, so one harmless failure would
+  // roll back everything created beside it. Each statement is therefore its own
+  // step, and one that has already been applied does not end the queue.
+  let first = null;
+  let failed = 0;
+  for (const sql of STATEMENTS) {
+    try {
+      await db.prepare(sql).run();
+    } catch (error) {
+      const message = String((error && error.message) || error);
+      if (IDEMPOTENT.test(message)) continue;
+      // A real problem (a read-only binding, a missing table) is counted, but the
+      // statements after it still run: one broken ALTER must not cost the tables
+      // and views that come later. The first one is what the caller is told.
+      failed += 1;
+      if (!first) first = message;
+    }
   }
+  // Remembered only when nothing real failed, so a read-only or half-bound
+  // database is retried on the next request instead of staying broken until the
+  // isolate is recycled.
+  if (failed) return false;
+  ready.add(db);
+  return true;
 }
 
 // Exposed for the deployment-visibility test, which checks that every table the

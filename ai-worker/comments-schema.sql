@@ -237,6 +237,7 @@ BEGIN
     COALESCE(NULLIF(NEW.updated_at,0), CAST(strftime('%s','now') AS INTEGER)*1000),
     CASE
       WHEN NEW.cancelled_at <> OLD.cancelled_at THEN 'cancelled'
+      WHEN OLD.closed = 1 AND NEW.closed = 0 AND NEW.last_action = 'expired' THEN 'expired'
       WHEN NEW.closed = 0 AND OLD.closed = 1 AND OLD.until > NEW.until THEN 'opened_early'
       WHEN NEW.closed = 0 THEN 'opened'
       WHEN NEW.starts_at > CAST(strftime('%s','now') AS INTEGER)*1000 AND OLD.starts_at = 0 THEN 'scheduled'
