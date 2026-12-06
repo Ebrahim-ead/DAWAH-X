@@ -2182,7 +2182,11 @@ html[data-theme="light"] .ad-gate-theme{background:rgba(12,40,32,.06)}
 .ad-closed-history li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;align-items:start;
  padding:9px 12px;border:1px solid var(--ad-line2);border-radius:11px;background:rgba(255,255,255,.025);
  font-size:13px;line-height:1.7;color:var(--ad-text)}
-.ad-closed-history li::before{content:"";width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--ad-muted)}
+/* Every row is: dot | one text cell. The cell is pinned to column 2 explicitly,
+   because a row that ever holds a second element would otherwise be auto-placed
+   into the dot's 10px column and wrap one character per line. */
+.ad-closed-history li::before{content:"";grid-column:1;grid-row:1;width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--ad-muted)}
+.ad-closed-history-row{grid-column:2;grid-row:1;min-width:0;display:grid;gap:2px}
 .ad-closed-history li[data-action="closed"]::before,
 .ad-closed-history li[data-action="extended"]::before{background:#ff9685}
 .ad-closed-history li[data-action="opened"]::before,

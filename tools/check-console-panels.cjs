@@ -215,6 +215,29 @@ async function run() {
           });
           if (record.rows !== 3) note(`${where}: the record shows ${record.rows} rows instead of 3`);
           if (record.rows && !record.emptyHidden) note(`${where}: the record's empty line is still showing`);
+          // The record's rows are a dot plus one text cell. jsdom cannot see this:
+          // grid auto-placement once put the second child in the dot's 10px column
+          // and every row read one letter per line, while the words were all present
+          // — so this sweep passed. A browser can see it, and this is the sweep.
+          const vertical = await page.evaluate(() => {
+            const row = document.querySelector('[data-admin-closed-history] li b');
+            const line = row?.closest('li');
+            const bad = [];
+            if (row && line) {
+              const w = row.getBoundingClientRect().width;
+              const lw = line.getBoundingClientRect().width;
+              if (lw > 120 && w < lw * 0.6) bad.push('the change text is ' + Math.round(w) + 'px wide inside a ' + Math.round(lw) + 'px row');
+            }
+            // The general shape of the same mistake: a short box holding long text.
+            for (const node of document.querySelectorAll('[data-admin-closed-history] b,[data-admin-closed-history] time,[data-admin-closed-history] small')) {
+              const box = node.getBoundingClientRect();
+              if (box.width > 0 && box.width < 60 && box.height > box.width * 3 && node.textContent.trim().length >= 8) {
+                bad.push('“' + node.textContent.trim().slice(0, 20) + '” is stacked in ' + Math.round(box.width) + 'px');
+              }
+            }
+            return bad;
+          });
+          for (const problem of vertical) note(`${where}: the record wraps vertically — ${problem}`);
           if (record.latin) note(`${where}: the record prints Latin digits`);
           if (!record.hasReason) note(`${where}: the record dropped the reason`);
           if (record.rows && !/[০-৯]/.test(record.count)) note(`${where}: the record's count is not in Bengali digits`);

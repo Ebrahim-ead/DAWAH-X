@@ -4005,8 +4005,15 @@
       if (event.prev_open_dhaka) bits.push('আগে ছিল ' + trimDhaka(event.prev_open_dhaka));
       if (event.reason) bits.push('কারণ: ' + event.reason);
       detail.textContent = bits.join(' · ');
-      li.append(when, what);
-      if (bits.length) li.append(detail);
+      // One cell per row, not three loose children. The row is a two-column grid
+      // (dot, then text), so grid auto-placement would put the first child in the
+      // wide column and every later one in the dot's 10px column — which is how
+      // «সাইট চালু করা হলো» once appeared one letter per line.
+      const cell = document.createElement('div');
+      cell.className = 'ad-closed-history-row';
+      cell.append(when, what);
+      if (bits.length) cell.append(detail);
+      li.append(cell);
       list.append(li);
     }
   }
