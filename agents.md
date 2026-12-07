@@ -820,19 +820,38 @@ jsdom to prove the form card and its four fields are live.
   করুন / প্রশ্নোত্তর / ইসলামিক প্রশ্নোত্তর»), fitted only by shrinking the type to
   12.5px. Now `tools/build-menu.cjs` owns the menu and writes it into every page
   (idempotent; `tests/menu-order.cjs` checks all 240 headers agree). The bar is
-  six entries: হোম · কুরআন · হাদিস · **বই** · **প্রশ্নোত্তর** · ভিডিও · যোগাযোগ —
-  where the four question pages (নাস্তিকতা, ফতোয়া, প্রশ্ন করুন, সব উত্তর) live in
-  one `<details>` disclosure, and «প্রশ্ন করুন» is the gold `.ask-cta` in the
-  actions. Never hand-edit a header: change `tools/build-menu.cjs` and re-run it.
-  - The disclosure works without JavaScript (a `<details>`: tab, Enter, screen
-    reader group); `app.js` adds only click-away, Escape, and one-panel-at-a-time.
-  - In the drawer the panel is laid out inline (`position:static`) — a floating
-    card inside a drawer would cover the links under it.
-  - `data-read-nav` moved onto the panel row that leads to the questions list, for
-    `read.html`/`saved.html`; a reader page lights nothing (saved articles are not
-    a section).
-  - `tools/page-template.cjs` strips both the row marker and `data-current` from
-    generated `s/*.html` section pages — they are sections, not `questions.html`.
+  seven plain links: হোম · কুরআন · হাদিস · **বই** · **প্রশ্নোত্তর** · ভিডিও · যোগাযোগ,
+  and «প্রশ্ন করুন» is the gold `.ask-cta` in the actions. Never hand-edit a header:
+  change `tools/build-menu.cjs` and re-run it.
+  - **The dropdown is gone (2026-12, at the owner's request).** «প্রশ্নোত্তর» used
+    to be a `<details>` disclosure holding ফতোয়া / প্রশ্ন করুন / সব উত্তর. The
+    owner does not want a dropdown in the header: it cost a click and hid pages.
+    Those pages are the fatwa list itself, the gold ask button, and `answers.html`
+    (reachable from `ask.html` and the footer). No `.menu-group`, `.menu-panel` or
+    `.menu-caret` markup, CSS or JS remains — a test fails on each of the three.
+  - `data-read-nav` rides the «প্রশ্নোত্তর» link, so `read.html`/`saved.html` can
+    re-point it; a reader page lights nothing (a saved article is not a section).
+  - `tools/page-template.cjs` strips any `aria-current="page"` from generated
+    `s/*.html` section pages — they are sections, not `questions.html`.
+- **The fatwa page says it once (2026-12).** The owner read the top of
+  «ইসলামিক প্রশ্নোত্তর» as four blocks of the same numbers, so it is one:
+  - The `library-panel` headline carries the total (23,744), and the cards are
+    **one per publication** (আত-তাহরীক 11,665 · আল-ইতিছাম 7,110 · আল-ইখলাছ 4,040 ·
+    From Muslims ও অন্যান্য 929) instead of six split by questions/articles. They
+    add up to the total — `tests/fatwa-panel.cjs` asserts exactly that.
+  - `.library-summary` (three pills) and the long `.library-note` are deleted; the
+    heading paragraph says the one thing a reader needs (articles are marked, the
+    publisher's permission, the source link under each piece).
+  - The source credit under the list is one short line («উৎস: … চারটি সাইট · লেখার
+    স্বত্ব মূল লেখক ও ওয়েবসাইটের»), not a paragraph naming each site twice.
+- **Eight chips, not thirty-four (2026-12).** `#fchips` used to render one chip per
+  source name in the data — 15 topics plus 17 publication names, with two of them
+  repeating the same publication. `CAT_GROUPS` in `app.js` folds them into eight:
+  আকীদা ও বিশ্বাস · ইবাদত · পরিবার ও সমাজ · লেনদেন ও বিবিধ · আত-তাহরীক · আল-ইতিছাম ·
+  মাসিক আল-ইখলাছ · From Muslims ও অন্যান্য (+ «সব»). Only the chips changed: a row
+  keeps its own source category in `DAWAH_FATWAS_PARTS`, the status line still
+  prints it, and a search still matches it. The one-row-per-link merge no longer
+  needs the extra-category list a row used to carry, so rows stay three-field.
 - **One questions list (2026-12).** There used to be two: `questions.html`
   («নাস্তিকতা বিষয়ক প্রশ্নোত্তর», 929 rows in `questions-catalog-part-*.js`) and
   `fatwa.html` («ইসলামিক প্রশ্নোত্তর», 22,815 rows). Their entries overlapped by

@@ -16,15 +16,12 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return}
  fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end();return}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(data)});
 });
-// The header menu, in order. Six entries stand as links in the row (হোম · কুরআন ·
-// হাদিস · বই · ভিডিও · যোগাযোগ); the three question pages — including প্রশ্ন করুন —
-// live in the «প্রশ্নোত্তর» <details> panel, and the gold ask button in the actions
-// is the shortcut to the form. `expectedMenu` is the row, `panelMenu` the panel, so
-// both orders are pinned; about/services stay in the footer.
-const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','videos.html','contact.html'];
-// One questions list: three rows in the panel, and questions.html is a
-// forwarder that is no longer one of them.
-const panelMenu=['fatwa.html','ask.html','answers.html'];
+// The header menu, in order: seven plain links (হোম · কুরআন · হাদিস · বই ·
+// প্রশ্নোত্তর · ভিডিও · যোগাযোগ). The «প্রশ্নোত্তর» dropdown was removed at the
+// owner's request, so there is nothing to open before a section can be reached;
+// the gold ask button in the actions is the shortcut to the form and
+// about/services stay in the footer.
+const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','fatwa.html','videos.html','contact.html'];
 const checkOverflow=async(page,label)=>{
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  assert(sizes.scroll<=sizes.width+1,`${label}: horizontal overflow ${sizes.scroll-sizes.width}px`);
@@ -178,37 +175,28 @@ const checkOverflow=async(page,label)=>{
    await assertNoClosure(`${theme} ${width} home`);
    // «আমাদের সম্পর্কে» stays in the footer; «যোগাযোগ» is in the header (and the footer).
    assert.deepEqual(await page.locator('#menu > a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expectedMenu);
-   assert.equal(await page.locator('#menu .menu-group summary').count(),1,'one disclosure in the row');
+   assert.equal(await page.locator('#menu .menu-group, #menu details').count(),0,'the dropdown is gone');
    assert.equal(await page.locator('.acts .ask-cta').count(),1,'and one gold ask shortcut');
    assert.equal(await page.locator('#menu .ask-cta').count(),0,'the shortcut is not a bar entry');
    if(width<1100){
-    // In the drawer the panel is part of the list, so the drawer has to be open
-    // before anything in it can be reached.
+    // The drawer is the same seven links; every one of them is reachable in one
+    // tap, which is what the dropdown cost.
     await page.click('#burger');
     assert.equal(await page.getAttribute('#burger','aria-expanded'),'true','the drawer opens');
-    const group=page.locator('#menu .menu-group');
-    assert(!(await group.evaluate(node=>node.open)),'the panel starts closed');
-    await group.locator('summary').click();
-    assert(await group.evaluate(node=>node.open),'a click opens it without JavaScript help');
-    assert.deepEqual(await page.locator('#menu .menu-panel a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),panelMenu);
-    // The `toggle` event is queued, so the lock lands a task later, not inside
-    // the click.
-    await page.waitForFunction(()=>document.body.classList.contains('menu-group-open'));
-    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-group-open')),true,
-      'an open panel does not let the page scroll sideways under it');
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(()=>!document.querySelector('#menu .menu-group').open);
-    // Same queued event on the way out.
-    await page.waitForFunction(()=>!document.body.classList.contains('menu-group-open'));
-    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-group-open')),false,
-      'closing the panel releases the page');
-    if(await page.getAttribute('#burger','aria-expanded')==='true')await page.click('#burger');
+    for(const href of expectedMenu){
+     assert(await page.locator('#menu > a[href="'+href+'"]').isVisible(),`${width}px: the drawer shows ${href}`);
+    }
+    await checkOverflow(page,`${width}px open drawer`);
+    await page.click('#burger');
    }
    assert.equal(await page.locator('footer .qlinks a[href="services.html"]').count(),1);
    await page.click('#theme-toggle');assert.notEqual(await page.getAttribute('html','data-theme'),theme);await page.reload();assert.notEqual(await page.getAttribute('html','data-theme'),theme);await page.click('#theme-toggle');
    if(width<1100){await page.click('#burger');assert.equal(await page.getAttribute('#burger','aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await page.getAttribute('#burger','aria-expanded'),'false')}
    await page.evaluate(()=>scrollTo(0,1200));await page.waitForFunction(()=>document.querySelector('#back-to-top')?.classList.contains('is-visible'));await page.click('#back-to-top');await page.waitForFunction(()=>scrollY===0);
    for(const name of ['questions.html','fatwa.html']){await visit(name);await checkAssistant()}
+   // The questions list shows eight chips, not one per source name.
+   await visit('fatwa.html');
+   assert.equal(await page.locator('#fchips .chip').count(),9,'eight category chips and «সব»');
    await visit('videos.html');await page.waitForSelector('.video-card');await page.waitForFunction(()=>document.querySelectorAll('.video-chips[data-kind="topic"] .chip').length>3);
    await checkOverflow(page,`${theme} ${width} videos loaded`);
    const dateLabel=await page.locator('.video-card time').first().textContent();
@@ -312,8 +300,8 @@ const checkOverflow=async(page,label)=>{
    const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
    if(fallback)await context.route('**/fonts/**',route=>route.abort());
    page=await context.newPage();await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);
-   // The row is six links and one disclosure, so each of the seven is measured.
-   const bounds=await page.locator('#menu > a, #menu > .menu-group').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
+   // Seven plain links, so each of the seven is measured.
+   const bounds=await page.locator('#menu > a').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
    const navStyle=await page.locator('#menu').evaluate(menu=>({justify:getComputedStyle(menu).justifyContent,gap:parseFloat(getComputedStyle(menu).columnGap),font:parseFloat(getComputedStyle(menu.querySelector('a')).fontSize)}));
    assert.equal(navStyle.justify,'space-evenly');assert(navStyle.gap>=6,`${width}px: navigation items too close`);
    // Six short labels on one line. Where the bundled font is present the row keeps
@@ -325,20 +313,17 @@ const checkOverflow=async(page,label)=>{
     assert(navStyle.font>=15,`${width}px: navigation text is below the 15px floor with the web font`);
     if(width>=1920)assert(navStyle.font>=17,`${width}px: navigation text should reach 17px`);
    }
-   // The row holds six links and the প্রশ্নোত্তর disclosure — no eighth entry.
-   assert.equal(bounds.length,expectedMenu.length+1,'all six links and the panel entry stand in the row');for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
+   // The row holds the seven links and nothing else.
+   assert.equal(bounds.length,expectedMenu.length,'all seven links stand in the row');for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
    const acts=await page.locator('.acts').boundingBox();assert(bounds.at(-1).right<=acts.x+1,`${width}px: navigation overlaps actions`);
-   // On a desktop the panel must not spill over the actions, and the gold shortcut
-   // sits in them rather than in the row.
-   const drop=page.locator('#menu .menu-group');
-   await drop.locator('summary').hover();
+   // The gold shortcut sits in the actions rather than in the row, and with the
+   // dropdown gone there is no panel that could cover the links beside it.
    assert.equal(await page.locator('#menu > a[href="ask.html"]').count(),0,`${width}px: the form is not a bar link`);
    assert(await page.locator('.acts .ask-cta').isVisible(),`${width}px: the gold ask button is in the actions`);
-   const panelBox=await drop.evaluate(node=>{const b=node.getBoundingClientRect();const p=node.closest('#menu').getBoundingClientRect();return {right:b.right,menuRight:p.right,open:node.open}});
-   assert(panelBox.right<=panelBox.menuRight+1,`${width}px: the panel starts inside the bar`);
+   assert.equal(await page.locator('#menu details, #menu .menu-panel').count(),0,`${width}px: the bar has no dropdown`);
    await checkOverflow(page,`${width}px desktop navigation`);await context.close();page=null;
   }
-  console.log('desktop 1100–1920px: one-line navigation with and without the web font, the প্রশ্নোত্তর panel inside the bar, the gold ask button in the actions, যোগাযোগ clear of the buttons');
+  console.log('desktop 1100–1920px: one-line navigation with and without the web font, seven plain links, the gold ask button in the actions, যোগাযোগ clear of the buttons');
  }catch(error){
   if(page&&process.env.TEST_ARTIFACT_DIR){try{fs.mkdirSync(process.env.TEST_ARTIFACT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.TEST_ARTIFACT_DIR,'responsive-failure.png'),fullPage:true})}catch{}}
   throw error;
