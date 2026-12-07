@@ -108,6 +108,77 @@ Each page is its own `.html` file containing the shared chrome (head, SVG sprite
 - Library status line and pager total both come from the real row count (`rows.length`); the manifest `count` values in `app.js` are only used for the page estimate before a part is loaded and must equal the number of rows in each `*-catalog-part-NN.js`.
 - The footer e-mail subscribe box was removed on the owner's instruction (2026-11); two follow buttons (`.follow`) replace it. `SUBSCRIBE_ACTION` no longer exists.
 
+## The owner's second bug list: floating buttons, forms, search and reveal (2026-12)
+
+Eleven findings, all fixed, each pinned in `tests/reader-polish-2026-12.cjs`.
+
+**Floating buttons never sit on a line of text**
+
+- The bottom strip of every page now belongs to the three fixed controls: the AI
+  button (left), the chat bubble and back-to-top (right). `footer#footer` ends above
+  them — `padding-bottom:140px`, `136px` on phones — measured from the buttons' real
+  geometry (back-to-top: `20+68` from the bottom, 48px tall). That clears «পরিচালনায়:»,
+  «All rights reserved.», «পরামর্শ লিখুন» and the footer's own copy at 375, 742 and
+  1280px; the rights line also keeps `padding-right:62px` at every width, not only
+  on phones (a laptop footer used to put it under the widget).
+- `assistant.css`: the chat panel is inset 8px from both edges below 700px and is
+  capped at `min(70dvh, calc(100dvh - 118px))`, so it starts below the header instead
+  of covering it. The textarea hands its focus ring to its frame
+  (`.dxa-form:focus-within` draws it, `.dxa-form textarea:focus-visible` suppresses the
+  second), so one ring, not two. `body.dxa-open` tucks the button under the open panel.
+  **Rule:** a later block in this file wins — the phone trigger size rules live at the
+  end, after the base `@media(max-width:480px)` block, so they always apply.
+
+**The ask form is a form**
+
+`ask.html`'s fields now live in `<form id="ask-form" novalidate>`, and the button is
+`type="submit"`. `app.js` handles the form's **submit** event (one handler, always
+`preventDefault`, then `send()`), with the old click handler kept only as the fallback
+for a cached page without the form. Enter now submits; the send behaviour is unchanged.
+
+**Search panel**
+
+- The count is `stats.json`'s real number or nothing — the old `20005` guess showed
+  «২০,০০৫» and then swapped to «২৪,২০৭» in front of the reader. If the panel is already
+  open when the number arrives, only that line is repainted.
+- Popular topics no longer repeat a recent search: chips are de-duplicated with the same
+  `foldBn` fold the search itself uses.
+
+**Quran surah list filters as you type**
+
+`#surahFind` in `.surah-controls` filters the 114 cards on every keystroke
+(Bengali/English/Arabic name or number, Bengali marks folded so «ফাতিহা» matches),
+repaints only `#surahGrid` (focus is never lost), shows an explicit empty state, and
+carries a clear button.
+
+**No blank flash while a reveal settles**
+
+`effects.js` gained `revealSoon()`: anything within one screen of the viewport is
+shown before it scrolls in. It runs at DOM-ready, after `document.fonts.ready`, on
+`load` and in idle time, and does nothing under «চলাচল কম». This is a safety net on top
+of the IntersectionObserver, not a replacement — the transition itself is unchanged,
+so no new motion.
+
+**Small fixes**
+
+- `search-all.html` selects: `-moz-appearance:none` joins `-webkit-appearance:none`, and a
+  duplicate `value="all"` option («সব প্রশ্নোত্তর») is gone — one real choice per value.
+  The «যে বিভাগে খুঁজবেন» legend is floated to its own line with margin, so on a phone it
+  no longer touches the search field.
+- Long channel names in `videos.html` chips are ellipsised with `title` + `aria-label`
+  carrying the full name, instead of a hard clip.
+- The books builder writes a static `<h1>` («বইয়ের সংগ্রহ», «বইয়ের পাঠক») instead of an
+  empty/placeholder one, so the heading exists before the script runs.
+- **Every external link opens a new tab.** The social/profile links were `target="_self"`
+  while other external links were `_blank`; a reader who tapped Facebook lost the page.
+  All 240 pages now use `target="_blank" rel="noopener noreferrer"` for external links
+  (`tests/home-ai-link.cjs` was generalised to accept attributes in any order).
+
+**Checked and deliberately left alone:** `admin.html` keeps its scripts without `defer`
+(one self-contained screen, everything already precached). The `_self`/`_blank` change
+touches generated pages too, so re-running the builders keeps the new attribute — they
+only rewrite their own sections.
+
 ## Instant section clicks and the whole-site bug sweep (2026-12)
 
 The owner: «ওয়েবসাইটের রেসপন্সগুলো একটু ফাস্ট করো। কোনো বাটনে ক্লিক করলে যেন সাথে সাথে ওই পেজে চলে যায়। আর সম্পূর্ণ ওয়েবসাইট চেক দাও, কোনো বাগ আছে কি না।»

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 (async()=>{
  const src=fs.readFileSync('app.js','utf8'),start=src.indexOf('/* ===== প্রশ্ন পাঠানো ====='),end=src.indexOf('/* ---- পড়ার জায়গা মনে রাখা',start);assert(start>=0&&end>start);
  function element(id,value=''){return {id,value,style:{},dataset:{},children:[],events:{},textContent:'',disabled:false,addEventListener(type,fn){this.events[type]=fn},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items;this.textContent=''},setAttribute(){},removeAttribute(){},focus(){},select(){},setSelectionRange(){},remove(){}}}
- const nodes=Object.fromEntries(['askbtn','aq','askm','an','ac','ar','at','ab','abot'].map(id=>[id,element(id)]));
+ const nodes=Object.fromEntries(['askbtn','aq','askm','an','ac','ar','at','ab','abot','ask-form'].map(id=>[id,element(id)]));
  Object.assign(nodes.an,{value:'পরীক্ষা'});Object.assign(nodes.ac,{value:'test@example.com'});Object.assign(nodes.ar,{value:'ইসলাম'});Object.assign(nodes.at,{value:'পরীক্ষা'});Object.assign(nodes.aq,{value:'পরীক্ষামূলক প্রশ্ন?'});
  let requests=0,dbCalls=0,clipboard=0,failSend=false,failCopy=true,failDb=false;
  const context={$:id=>nodes[id]||null,ASK_ACTION:'https://formsubmit.co/ajax/test',LINKS:{whatsapp:'https://wa.me/1'},MESSENGER:'https://m.me/test',location:{hostname:'example.test'},
@@ -13,23 +13,28 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   if(String(url).includes('/questions')){dbCalls++;if(failDb)throw Error('offline');return {ok:true,json:async()=>({saved:true,pending:true})}}
   requests++;if(failSend)throw Error('offline');return {ok:true,json:async()=>({success:'true'})}},AbortController,URLSearchParams,Promise,setTimeout,clearTimeout,Date};
  vm.runInNewContext(src.slice(start,end),context);
- await nodes.askbtn.events.click();assert.equal(requests,1,'a quick valid submission must be sent');assert.equal(dbCalls,1,'the same question is also stored for the owner to answer');assert.match(nodes.askm.textContent,/অনুমোদন করা হলে/);assert.equal(nodes.aq.value,'');
+ // The fields live in a real <form> now, so the ONE handler is its submit event:
+ // pressing the button, or Enter in a field, both come through here.
+ const submit=async()=>{const event={preventDefault(){this.prevented=true}};const done=nodes['ask-form'].events.submit(event);assert.equal(event.prevented,true,'the form never navigates away');await done;
+  // send() is async by design (two delivery paths); the test waits for it to settle
+  await new Promise(r=>setImmediate(r));}
+ await submit();assert.equal(requests,1,'a quick valid submission must be sent');assert.equal(dbCalls,1,'the same question is also stored for the owner to answer');assert.match(nodes.askm.textContent,/অনুমোদন করা হলে/);assert.equal(nodes.aq.value,'');
 
  // The database alone is enough: the reader is told the question was stored even
  // when the e-mail copy fails, because the owner can still answer it.
  requests=0;dbCalls=0;failSend=true;nodes.aq.value='ইমেইল ছাড়াও জমা হবে?';
- await nodes.askbtn.events.click();assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/প্রশ্নটি জমা হয়েছে/);
+ await submit();assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/প্রশ্নটি জমা হয়েছে/);
  requests=0;dbCalls=0;failSend=false;
 
  // Only when BOTH paths fail is the question reported as undelivered.
  failDb=true;requests=0;dbCalls=0;failSend=true;nodes.aq.value='দুটি পথই ব্যর্থ?';
- await nodes.askbtn.events.click();assert.equal(dbCalls,1);assert.equal(requests,1);
+ await submit();assert.equal(dbCalls,1);assert.equal(requests,1);
  assert.match(nodes.askm.children[0].textContent,/নিশ্চিত করা যায়নি/,'a double failure must offer the chat paths');
  assert.equal(nodes.aq.value,'দুটি পথই ব্যর্থ?','a question that may be lost stays in the box');
  failDb=false;failSend=false;requests=0;dbCalls=0;nodes.aq.value='';
- await nodes.askbtn.events.click();assert.equal(requests,0,'an empty question is never sent');
- nodes.aq.value='আবার একটি প্রশ্ন?';failSend=true;failDb=true;dbCalls=0;await nodes.askbtn.events.click();assert.equal(requests,1);assert.equal(dbCalls,1,'the database is tried for every question');assert.equal(clipboard,0,'do not copy personal data without a click');assert.match(nodes.askm.children[0].textContent,/দুবার/);
+ await submit();assert.equal(requests,0,'an empty question is never sent');
+ nodes.aq.value='আবার একটি প্রশ্ন?';failSend=true;failDb=true;dbCalls=0;await submit();assert.equal(requests,1);assert.equal(dbCalls,1,'the database is tried for every question');assert.equal(clipboard,0,'do not copy personal data without a click');assert.match(nodes.askm.children[0].textContent,/দুবার/);
  const copy=nodes.askm.children[1].children.find(e=>e.className==='ask-copy');assert(copy);await copy.events.click();assert.equal(copy.textContent,'কপি করা যায়নি');failCopy=false;await copy.events.click();assert.equal(copy.textContent,'কপি হয়েছে ✓');
- nodes.ab.value='spam';await nodes.askbtn.events.click();assert.equal(requests,1,'honeypot should still block automated messages');assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);nodes.ab.value='';nodes.abot.value='spam';await nodes.askbtn.events.click();assert.equal(requests,1);assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);
+ nodes.ab.value='spam';await submit();assert.equal(requests,1,'honeypot should still block automated messages');assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);nodes.ab.value='';nodes.abot.value='spam';await submit();assert.equal(requests,1);assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);
  console.log('question form: quick delivery, uncertain failure, explicit copy and honeypot pass');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -66,13 +66,32 @@
  let io=null;
  if(!reduceMotion&&'IntersectionObserver' in window){io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){const el=e.target;el.classList.add('is-visible');io.unobserve(el);window.setTimeout(()=>{el.style.transitionDelay=''},1000)}}),{threshold:.08})}
  const revealOne=(el,index=0)=>{if(!el.matches||!el.matches(revealSelector))return;if(!el.hasAttribute('data-reveal'))el.setAttribute('data-reveal','');if(reduceMotion||!io){el.classList.add('is-visible');return}el.style.transitionDelay=Math.min(index%7,6)*48+'ms';io.observe(el)};
- const revealTree=scope=>{if(scope.matches&&scope.matches(revealSelector))revealOne(scope);scope.querySelectorAll?.(revealSelector).forEach((el,i)=>revealOne(el,i))};
+ /* দৃশ্যমান না হলেও যেন কখনো আটকে না থাকে: যেসব কার্ড পর্দার ঠিক নিচে/উপরে
+    (এক পর্দা দূরে) আছে সেগুলোই আগে থেকে দেখিয়ে দেওয়া হয় — স্ক্রল করার আগেই,
+    তাই দ্রুত স্ক্রল করলে ফাঁকা জায়গা চোখে পড়ে না। দূরের অংশ আগের মতোই স্ক্রলে
+    আসে। «চলাচল কম» চাইলে কিছুই খোঁজা হয় না — সব তখনই দৃশ্যমান। */
+ const revealSoon=()=>{
+  if(reduceMotion)return;
+  const limit=window.innerHeight*2;
+  document.querySelectorAll('[data-reveal]:not(.is-visible)').forEach(el=>{
+   const r=el.getBoundingClientRect();
+   if(r.top<limit&&r.bottom>-window.innerHeight){el.classList.add('is-visible');el.style.transitionDelay='';io?.unobserve(el)}
+  });
+ };
+ const revealTree=scope=>{if(scope.matches&&scope.matches(revealSelector))revealOne(scope);scope.querySelectorAll?.(revealSelector).forEach((el,i)=>revealOne(el,i));revealSoon()};
  const tiltSelector='.card,.qcard,.ccard,.library-link,.video-card';
  const bindTilt=el=>{if(reduceMotion||el.dataset.tiltBound)return;el.dataset.tiltBound='1';el.addEventListener('pointermove',ev=>{if(ev.pointerType==='touch')return;const r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;el.style.setProperty('--tilt-x',(-y*5).toFixed(2)+'deg');el.style.setProperty('--tilt-y',(x*5).toFixed(2)+'deg');el.style.setProperty('--shine-x',(x*100+50).toFixed(1)+'%');el.style.setProperty('--shine-y',(y*100+50).toFixed(1)+'%')});el.addEventListener('pointerleave',()=>{el.style.removeProperty('--tilt-x');el.style.removeProperty('--tilt-y');el.style.removeProperty('--shine-x');el.style.removeProperty('--shine-y')})};
  const tiltTree=scope=>{if(scope.matches&&scope.matches(tiltSelector))bindTilt(scope);scope.querySelectorAll?.(tiltSelector).forEach(bindTilt)};
  const cursorLight=document.querySelector('.cursor-light');
  if(!reduceMotion&&window.matchMedia('(hover:hover) and (pointer:fine)').matches){let raf=0;window.addEventListener('pointermove',ev=>{if(ev.pointerType==='touch'||raf)return;raf=requestAnimationFrame(()=>{raf=0;cursorLight?.style.setProperty('--light-x',ev.clientX+'px');cursorLight?.style.setProperty('--light-y',ev.clientY+'px');const hero=ev.target.closest?.('.hero');if(hero){const r=hero.getBoundingClientRect();hero.style.setProperty('--hero-shift-x',(((ev.clientX-r.left)/r.width-.5)*-14).toFixed(1)+'px');hero.style.setProperty('--hero-shift-y',(((ev.clientY-r.top)/r.height-.5)*-8).toFixed(1)+'px')}else{const h=document.querySelector('.hero');h?.style.setProperty('--hero-shift-x','0px');h?.style.setProperty('--hero-shift-y','0px')}})},{passive:true})}
  if(visible){revealTree(visible);tiltTree(visible);const watcher=new MutationObserver(changes=>changes.forEach(change=>change.addedNodes.forEach(node=>{if(node.nodeType===1){revealTree(node);tiltTree(node)}})));watcher.observe(visible,{childList:true,subtree:true})}
+ /* The first screen must never be a hole: one pass as soon as the DOM is ready,
+    one after the web font (which moves every box), and one when the page settles. */
+ revealSoon();
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(revealSoon).catch(()=>{});
+ window.addEventListener('load',revealSoon,{once:true});
+ if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(revealSoon,{timeout:1200});
+ else window.setTimeout(revealSoon,600);
  document.querySelectorAll('#menu a').forEach(a=>a.addEventListener('click',()=>document.querySelector('#menu')?.classList.remove('open')));
 })();
 
