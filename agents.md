@@ -158,7 +158,7 @@ Each page is its own `.html` file containing the shared chrome (head, SVG sprite
   - `প্রিন্ট / PDF` calls `window.print()`; `@media print` in `style.css` hides the chrome and turns the article to black-on-white (12 pt), hiding the video frame.
 - **New video badge**: `youtube-gallery.js` adds `.video-new` («নতুন») when `publishedAt` is inside `NEW_DAYS` (**3** days; a timestamp up to 24 h in the future also counts, for premieres). Videos without `publishedAt` never get the badge.
 - **Service worker**: `VERSION` is `v14`; `PRECACHE` holds every top-level page (including `policy.html`, `saved.html` and `404.html`) plus `stats.json`. Bump `VERSION` whenever that list changes. `netlify.toml` sends `Cache-Control: public, max-age=0, must-revalidate` for `/sw.js`.
-- **Library summary list**: `.library-summary` under the heading of `#questions` / `#fatwa` is **one wrapping row of round pills** (`display:flex;flex-wrap:wrap;gap:8px`, `.library-stat{border-radius:999px}`). It was briefly turned into a vertical list on 2026-11-17 and the owner asked for the original layout back the same day — keep the pills, do not stack them.
+- **Library summary list (historical — the panel is gone, see 2026-12 below)**: `.library-summary` sat under the heading of `#questions` / `#fatwa` as **one wrapping row of round pills** (`display:flex;flex-wrap:wrap;gap:8px`, `.library-stat{border-radius:999px}`). It was briefly turned into a vertical list on 2026-11-17 and the owner asked for the original layout back the same day — keep the pills, do not stack them.
 - **Stale file removed**: `catalog-counts.json` was outdated (its `fatwas_unique` was 12,796 against 19,025 references) and nothing reads it; deleted. The page numbers on `fatwa.html` / `questions.html` are the “unique references” metric (12,780 + 5,853 = 18,633; 911 Q&A rows) and are kept as they were — do not “fix” them from a raw catalogue row count (18,631 / 911 rows), the two metrics differ.
 
 ## Full-site audit + live motion pass (2026-11-17)
@@ -853,17 +853,19 @@ jsdom to prove the form card and its four fields are live.
     `style.css`, and the footer link still there.
   - `tools/page-template.cjs` strips any `aria-current="page"` from generated
     `s/*.html` section pages — they are sections, not `questions.html`.
-- **The fatwa page says it once (2026-12).** The owner read the top of
-  «ইসলামিক প্রশ্নোত্তর» as four blocks of the same numbers, so it is one:
-  - The `library-panel` headline carries the total (23,744), and the cards are
-    **one per publication** (আত-তাহরীক 11,665 · আল-ইতিছাম 7,110 · আল-ইখলাছ 4,040 ·
-    From Muslims ও অন্যান্য 929) instead of six split by questions/articles. They
-    add up to the total — `tests/fatwa-panel.cjs` asserts exactly that.
-  - `.library-summary` (three pills) and the long `.library-note` are deleted; the
-    heading paragraph says the one thing a reader needs (articles are marked, the
-    publisher's permission, the source link under each piece).
-  - The source credit under the list is one short line («উৎস: … চারটি সাইট · লেখার
-    স্বত্ব মূল লেখক ও ওয়েবসাইটের»), not a paragraph naming each site twice.
+- **No summary panel on fatwa.html (2026-12, at the owner's request).** The page
+  opens with its title and the search box, nothing else. The `library-panel` it
+  used to open with — a kicker, a headline, the 23,744 badge, four publication
+  cards with their own counts, and a note about where each piece came from — is
+  **gone, with all of its CSS** (`tests/fatwa-panel.cjs` now fails on any
+  `.library-*` markup or rule). The owner's reason: how many pieces exist and which
+  publication each came from is not something a reader needs before reading.
+  - Consequence worth knowing: the counts only ever lived in that panel, so the
+    page no longer states a total anywhere. `fatwa-catalog-part-*.js` and
+    `FATWA_PARTS` still carry the numbers; nothing in the copy quotes them.
+  - The credit under the list stays one short line («উৎস: … চারটি সাইট · লেখার স্বত্ব
+    মূল লেখক ও ওয়েবসাইটের»). The publication names remain on each card in the list
+    and in the chip row, because that is where a reader filters and reads.
 - **Eight chips, not thirty-four (2026-12).** `#fchips` used to render one chip per
   source name in the data — 15 topics plus 17 publication names, with two of them
   repeating the same publication. `CAT_GROUPS` in `app.js` folds them into eight:

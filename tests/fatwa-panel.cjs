@@ -1,27 +1,30 @@
 'use strict';
-// The source panel on fatwa.html: four publication cards, not six.
+// The top of fatwa.html: a title and a search box, nothing else.
 //
-// It used to list six (three publications × questions + articles), which meant the
-// same publication appeared twice and the reader had to guess which card held the
-// article they wanted. The cards are now one per publication — each opens its rows
-// through a chip — and the four counts add up to the 23,744 in the heading.
+// It used to open with a summary panel — a headline count, a 23,744 badge, four
+// publication cards with their own counts and a note about where every piece came
+// from. The owner asked for all of it to go: how many pieces there are and which
+// publication each came from is not something the page needs to say. What is left
+// is the list itself, its search, its chips and its pager.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const html=fs.readFileSync('fatwa.html','utf8');
-// The panel ends where the search box begins; `library-note` was also the class of
-// the removed summary paragraph.
-const panel=html.split('<div class="library-links">')[1].split('<div class="qtools">')[0];
-const tags=panel.match(/<\/?a(?:\s[^>]*)?>/g)||[];
-assert.equal(tags.length,8,'চারটি উৎস কার্ডে চারটি পূর্ণ লিংক থাকতে হবে');
-for(let i=0;i<tags.length;i+=2){assert.match(tags[i],/^<a\s/);assert.equal(tags[i+1],'</a>')}
-const cats=[...panel.matchAll(/data-cat="([^"]+)"/g)].map(m=>m[1]);
-assert.equal(new Set(cats).size,4,'উৎসের লিংক আলাদা হতে হবে');
-assert.equal((panel.match(/href="#fchips"/g)||[]).length,4);
-// Each card's number and the heading's total are the same sum.
-const counts=[...panel.matchAll(/<b>([0-9,]+)<\/b><small>রেফারেন্স/g)].map(m=>Number(m[1].replace(/,/g,'')));
-assert.equal(counts.length,4);
-const total=Number(html.match(/<span class="library-total"><strong>([0-9,]+)</)[1].replace(/,/g,''));
-assert.equal(counts.reduce((a,b)=>a+b,0),total,'the four cards add up to the total');
-// And the huge numbers-essay summary block is gone: the panel says it once.
-assert(!/library-summary/.test(html),'no second block of the same counts');
-console.log('fatwa panel: four publication cards that add up to the total pass');
+const top=html.slice(html.indexOf('<section id="fatwa"'),html.indexOf('<div class="qtools">'));
+
+for(const gone of ['library-panel','library-links','library-link','library-total','library-summary','library-note','library-kicker','library-kind','library-count']){
+  assert(!html.includes(gone),`${gone} is gone from the page`);
+}
+// No running total anywhere: not in a badge, not in the title's copy.
+assert(!/২৩,৭৪৪|23,744/.test(html),'the page does not count the library for the reader');
+assert(!/লেখা আছে|মোট রেফারেন্স/.test(html),'and does not report a total');
+// The page still opens with its own name and one line about what it is.
+assert(/<h1>ইসলামিক প্রশ্নোত্তর<\/h1>/.test(top),'the page is still titled');
+assert(/<p>[^<]*মাসআলা-মাসায়েল/.test(top),'and still says what a reader finds here');
+// The tools themselves are untouched.
+for(const keep of ['id="fsearch"','id="fstat"','id="fchips"','id="fgrid"','id="fpager"']){
+  assert(html.includes(keep),`${keep} stays`);
+}
+// Its CSS went with it: no dead rules for a panel that no longer exists.
+const css=fs.readFileSync('style.css','utf8');
+assert(!/\.library-(panel|links|link|total|summary|note|kicker|kind|count|new)\b/.test(css),'no dead panel CSS');
+console.log('fatwa top: title and search only, no counts and no source cards');
