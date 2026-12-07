@@ -85,7 +85,11 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
     if(innerWidth<1100)return;
     const link=nav.querySelector("a");if(!link)return;
     const acts=nav.parentElement&&nav.parentElement.querySelector(".acts");
-    const base=parseFloat(getComputedStyle(link).fontSize)||15;
+    // The header block sets the row's size from `--menu-fit` on the nav itself,
+    // so the declared size is the clamp — not the anchor's computed size, which
+    // is already the shrinking step this loop wrote last time.
+    const css=getComputedStyle(nav).getPropertyValue("--menu-fit").trim();
+    const base=parseFloat(css)||parseFloat(getComputedStyle(link).fontSize)||15;
     let size=base;
     // Six entries plus the gold button leave room for the full 15px at every
     // width the bar is shown at, so the floor is only a guard against a future
