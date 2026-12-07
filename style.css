@@ -36,6 +36,10 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;backgroun
  background:rgba(7,14,20,.97);box-shadow:var(--e-3),var(--ink-hair);
  backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1)}
 html[data-theme="light"] .menu-panel{background:#fffdf8;box-shadow:0 18px 42px rgba(23,36,44,.16)}
+/* One line while the panel is open on the flyout, or the page scrolls sideways
+   under the last link. The drawer's own panel is laid out inline (see the
+   900px block), so this rule only bites on the wide bar. */
+body.menu-group-open{overflow-x:hidden}
 .menu-panel ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
 .menu-panel a{display:block;padding:9px 11px;border-radius:var(--r-xs);font-size:14.5px;color:var(--text)}
 .menu-panel a:hover{background:rgba(246,196,83,.1);color:var(--gold)}

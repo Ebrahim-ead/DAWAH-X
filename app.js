@@ -61,10 +61,18 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
  // Only one panel at a time, the same rule the drawer follows.
  for(const group of groups)group.addEventListener("toggle",()=>{
   if(group.open)groups.forEach(other=>{if(other!==group)other.open=false});
- });}
- /* Ten labels on one line. The bundled Bengali font is narrower than the
+ });
+ // In the drawer the panel is part of the list, so the page behind it must not
+ // scroll sideways under the thumb. On a wide screen it is a small flyout and the
+ // page stays put.
+ {const mobile=window.matchMedia?window.matchMedia("(max-width:1099px)"):null;
+  const lock=()=>{const open=groups.some(group=>group.open)&&(!mobile||mobile.matches);
+   document.body.classList.toggle("menu-group-open",open)};
+  for(const group of groups)group.addEventListener("toggle",lock);
+  mobile&&mobile.addEventListener?.("change",lock);lock();}}
+ /* Six labels on one line. The bundled Bengali font is narrower than the
     system fallback, so the row is measured and the type steps down (never
-    below 12.5px) until the bar's spare room is absorbed. Measuring the row
+    below 13.5px) until the bar's spare room is absorbed. Measuring the row
     itself is pointless — it overflows while still in its own line box — so the
     overflow is measured as the last link's edge against the actions, and on
     the widest screens as the row's own spare width. Re-run on resize, on a
