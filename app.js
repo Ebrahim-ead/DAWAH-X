@@ -662,9 +662,6 @@ function setupLibrary(cfg){
  /* ঘর ছাড়লে লেখা নম্বরটি মুছে ফেলা হয় না: "যান" চাপলে আগে ঘরটি ফোকাস হারায়, তারপর ক্লিক আসে */
 
  chips.addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cur=b.dataset.c;page=1;draw();load(cur);sync();chips.querySelector(".chip.on")?.focus({preventScroll:true})});
- /* উৎসের বড় কার্ড (data-cat): মূল সাইটে না নিয়ে নিচের তালিকায় সেই বিভাগের লেখাগুলো দেখায় */
- document.querySelectorAll('a.library-link[data-cat][href="#'+cfg.id+'chips"]').forEach(a=>a.addEventListener("click",e=>{if(!cats.includes(a.dataset.cat))return;
-  e.preventDefault();search.value="";cur=a.dataset.cat;page=1;draw();load(cur);sync();(stat||chips).scrollIntoView({block:"start"});chips.querySelector(".chip.on")?.focus({preventScroll:true})}));
  let drawTimer;
  const onSearch=now=>{clearTimeout(drawTimer);drawTimer=setTimeout(()=>{page=1;runDeep();draw();if(query().length>=2)load(cur);sync()},now?0:220)};
  search.addEventListener("input",()=>onSearch(false));

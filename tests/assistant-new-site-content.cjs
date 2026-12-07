@@ -45,7 +45,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   data=await ask('তোমাদের সাইটে নতুন কী কী বিভাগ আছে?');assert(data.sources.some(x=>x.path==='index.html'));assert(prompt.includes('হাদিসের গ্রন্থসমূহ'));
   data=await ask('ইসলামিক বই বিভাগে তাফসীরে উসমানীর কত খণ্ড আছে?');assert(data.sources.some(x=>x.path==='islamic-books.html'));assert(prompt.includes('তাফসীরে উসমানী ১ম খন্ড pdf'));assert(prompt.includes('তাফসীরে উসমানী ৭ম খন্ড pdf'));assert(!prompt.includes('তাফসীরে উসমানী ৩য় খন্ড pdf'));assert(prompt.includes('এই তালিকা বইয়ের ভেতরের পাঠ নয়'));
   data=await ask('ওয়েবসাইটে নাস্তিকতা বিষয়ে লেখা কোথায়?');// Those questions are part of the one Islamic questions list now.
-  assert(data.sources.some(x=>x.path==='fatwa.html'));assert(prompt.includes('Response to Anti-Islam'));
+  // The page no longer prints a source card naming From Muslims / Response to
+  // Anti-Islam (the owner removed that panel), so the evidence the assistant can
+  // quote is the page's own name and its search line.
+  assert(data.sources.some(x=>x.path==='fatwa.html'));assert(prompt.includes('ইসলামিক প্রশ্নোত্তর'));
   data=await ask('তোমাদের ফতোয়া বিভাগটি কোথায়?');assert(data.sources.some(x=>x.path==='fatwa.html'));
   data=await ask('সাইটে সংরক্ষিত লেখা কোথায়?');assert(data.sources.some(x=>x.path==='saved.html'));assert(prompt.includes('শুধু পাতার স্থির অংশ'));
   data=await ask('এর সম্পর্কে আরও বলুন',[{role:'user',content:'আপনাদের ওয়েবসাইটে কুরআনের ইংরেজি অনুবাদ আছে কি?'},{role:'assistant',content:'অনিশ্চিত আগের উত্তর'}]);assert(data.sources.some(x=>x.path==='index.html'),'follow-up uses earlier user topic');

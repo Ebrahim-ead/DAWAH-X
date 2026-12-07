@@ -275,10 +275,10 @@ body{background:radial-gradient(ellipse at 85% 8%,rgba(31,103,91,.15),transparen
 @keyframes driftC{0%{transform:translate3d(-10vw,0,0) scale(.9)}100%{transform:translate3d(12vw,-22vh,0) scale(1.22)}}
 .cursor-light{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.16;mix-blend-mode:screen;background:radial-gradient(450px circle at var(--light-x,50%) var(--light-y,40%),rgba(255,231,174,.35),transparent 72%);transition:opacity .3s ease}
 .hero{background-position:calc(100% + var(--hero-shift-x,0px)) calc(50% + var(--hero-shift-y,0px));transition:background-position .18s ease-out}
-.card,.qcard,.ccard,.library-link{position:relative;overflow:hidden}
-.card::after,.qcard::after,.ccard::after,.library-link::after{content:"";position:absolute;z-index:0;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;background:radial-gradient(340px circle at var(--shine-x,50%) var(--shine-y,40%),rgba(255,247,221,.10),transparent 72%)}
-.card:hover::after,.qcard:hover::after,.ccard:hover::after,.library-link:hover::after{opacity:1}
-.card>*,.qcard>*,.ccard>*,.library-link>*{position:relative;z-index:1}
+.card,.qcard,.ccard{position:relative;overflow:hidden}
+.card::after,.qcard::after,.ccard::after{content:"";position:absolute;z-index:0;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;background:radial-gradient(340px circle at var(--shine-x,50%) var(--shine-y,40%),rgba(255,247,221,.10),transparent 72%)}
+.card:hover::after,.qcard:hover::after,.ccard:hover::after{opacity:1}
+.card>*,.qcard>*,.ccard>*{position:relative;z-index:1}
 body>header,body>section,body>footer{position:relative;z-index:2}
 header.top{background:rgba(7,12,20,.74);backdrop-filter:blur(15px) saturate(1.15);-webkit-backdrop-filter:blur(15px) saturate(1.15);border-bottom-color:rgba(173,193,215,.14)}
 @media(max-width:900px){header.top{background:rgba(7,12,20,.8);backdrop-filter:blur(14px) saturate(1.12);-webkit-backdrop-filter:blur(14px) saturate(1.12)}}
@@ -295,23 +295,21 @@ header.top .word{animation:logoBreathe 6s ease-in-out infinite}
 .btn,.askbtn,.qmore,.sub button,.joinbtn{position:relative;overflow:hidden;isolation:isolate}
 .btn::after,.askbtn::after,.qmore::after,.sub button::after,.joinbtn::after{content:"";position:absolute;z-index:-1;top:-80%;left:-55%;width:38%;height:260%;transform:translateX(-180%) rotate(24deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.36),transparent);transition:transform .72s cubic-bezier(.18,.7,.25,1);pointer-events:none}
 .btn:hover::after,.askbtn:hover::after,.qmore:hover::after,.sub button:hover::after,.joinbtn:hover::after{transform:translateX(650%) rotate(24deg)}
-.card,.qcard,.ccard,.library-link{transform-style:preserve-3d;backface-visibility:hidden}
+.card,.qcard,.ccard{transform-style:preserve-3d;backface-visibility:hidden}
 .card:hover{transform:perspective(900px) translateY(-7px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) scale(1.015)}
-.qcard:hover,.ccard:hover,.library-link:hover{transform:perspective(900px) translateY(-6px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) scale(1.012)}
+.qcard:hover,.ccard:hover{transform:perspective(900px) translateY(-6px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) scale(1.012)}
 .card .i{transition:transform .45s cubic-bezier(.2,.75,.25,1),filter .45s ease}
 .card:hover .i{transform:translateY(-8px) rotate(12deg) scale(1.16)}
 .badge{animation:badgeBeat 2.2s ease-in-out infinite;transform-origin:left center}
 @keyframes badgeBeat{0%,100%{box-shadow:0 0 0 0 rgba(225,29,29,.22)}50%{box-shadow:0 0 0 7px rgba(225,29,29,0)}}
 .lrow{transition:transform .28s ease,color .28s ease}
 .lrow:hover{transform:translateX(6px);color:var(--gold2)}
-.library-link .go{transition:transform .3s cubic-bezier(.2,.75,.25,1)}
-.library-link:hover .go{transform:translate(4px,-4px) rotate(8deg)}
 .chip:hover{transform:translateY(-3px) scale(1.045);box-shadow:0 8px 20px rgba(246,196,83,.14)}
 input:focus,textarea:focus,select:focus{animation:inputFocus 1.8s ease-in-out infinite alternate}
 @keyframes inputFocus{from{box-shadow:0 0 0 0 rgba(246,196,83,.05)}to{box-shadow:0 0 0 5px rgba(246,196,83,.09)}}
 footer a{transition:color .22s ease,transform .22s ease}
 footer a:hover{display:inline-block;color:var(--gold2);transform:translateX(3px)}
-@media(max-width:700px){.ambient-motion i{opacity:.1;filter:blur(42px)}.cursor-light{display:none}.card:hover,.qcard:hover,.ccard:hover,.library-link:hover{transform:translateY(-4px)}}
+@media(max-width:700px){.ambient-motion i{opacity:.1;filter:blur(42px)}.cursor-light{display:none}.card:hover,.qcard:hover,.ccard:hoverink:hover{transform:translateY(-4px)}}
 .btn.fill{animation:buttonGlow 3.8s ease-in-out infinite}
 @keyframes buttonGlow{0%,100%{box-shadow:0 8px 26px rgba(245,168,0,.28)}50%{box-shadow:0 12px 36px rgba(245,168,0,.52),0 0 0 5px rgba(245,184,28,.06)}}
 .menu a{position:relative;transition:color .2s ease,transform .2s ease}
@@ -329,27 +327,6 @@ section{animation:sectionIn .55s cubic-bezier(.2,.75,.25,1) both}
 .brandline{color:var(--gold2)}
 .title{margin-bottom:32px}
 .title h1{letter-spacing:.01em}
-.library-panel{position:relative;overflow:hidden;margin:0 0 28px;padding:clamp(18px,2.2vw,26px);border:1px solid rgba(246,196,83,.22);border-radius:20px;background:linear-gradient(135deg,rgba(246,196,83,.07),rgba(255,255,255,.025) 48%,rgba(26,117,111,.06));box-shadow:0 14px 38px rgba(0,0,0,.12);}
-.library-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}
-.library-heading>div{min-width:0}
-.library-kicker{display:inline-flex;align-items:center;gap:7px;margin-bottom:7px;padding:4px 9px;border:1px solid rgba(246,196,83,.2);border-radius:999px;color:var(--gold2);background:rgba(246,196,83,.055);font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
-.library-heading b{display:block;font-size:clamp(19px,2.1vw,23px);line-height:1.35;letter-spacing:.005em}
-.library-heading p{max-width:70ch;margin:6px 0 0;font-size:13px;line-height:1.65;color:var(--muted)}
-.library-total{flex:none;min-width:84px;padding:9px 12px;border:1px solid rgba(246,196,83,.18);border-radius:14px;background:rgba(246,196,83,.055);text-align:center}
-.library-total strong{display:block;color:var(--gold2);font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
-.library-total small{display:block;margin-top:4px;color:var(--muted);font-size:11.5px}
-.library-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.library-link{display:flex;align-items:center;gap:13px;min-width:0;min-height:94px;padding:15px 16px;border:1px solid rgba(173,193,215,.16);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(0,0,0,.17));transition:transform .25s cubic-bezier(.2,.75,.25,1),border-color .22s ease,background .22s ease,box-shadow .22s ease}
-.library-link:hover{transform:translateY(-3px);border-color:rgba(246,196,83,.42);background:linear-gradient(145deg,rgba(246,196,83,.075),rgba(0,0,0,.14));box-shadow:0 12px 26px rgba(0,0,0,.18)}
-.library-link-copy{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
-.library-kind{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:3px 8px;border:1px solid rgba(124,225,209,.18);border-radius:999px;color:#9ce8dc;background:rgba(44,196,174,.07);font-size:11.5px;font-weight:750;line-height:1.2}
-.library-link b{display:block;font-size:15px;line-height:1.4}.library-link small{color:var(--muted);font-size:12px;line-height:1.45}
-.library-count{display:flex;flex:none;flex-direction:column;align-items:flex-end;min-width:60px;font-variant-numeric:tabular-nums}
-.library-count b{color:var(--gold2);font-size:20px;line-height:1.1}.library-count small{margin-top:4px;font-size:11.5px}
-.library-new{display:inline-flex;flex:none;align-items:center;gap:4px;padding:5px 8px;border:1px solid rgba(124,225,209,.23);border-radius:999px;color:#9ce8dc;background:rgba(44,196,174,.075);font-size:11.5px;font-weight:800;white-space:nowrap}
-.library-link .go{flex:none;color:var(--gold);font-size:19px;transition:transform .25s cubic-bezier(.2,.75,.25,1)}
-.library-link:hover .go{transform:translate(3px,-2px)}
-.library-note{margin:10px 1px 0!important;color:var(--muted);font-size:11px;line-height:1.55;text-align:left}
 /* The console's sign-in field draws its own focus frame; the site-wide ring
    would box the text inside that frame. Scoped, so no other input changes. */
 input:focus,textarea:focus,select:focus{outline:2px solid rgba(246,196,83,.55);outline-offset:2px}
@@ -357,9 +334,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(246,196,83,.55);o
 .askbtn,.qmore,.sub button{transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
 .askbtn:hover,.qmore:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(246,196,83,.2)}
 footer{background:rgba(0,0,0,.13)}
-@media(max-width:700px){.library-total{min-width:72px;padding:8px 10px}.library-links{gap:10px}.library-link{min-height:88px;padding:13px}.library-count{min-width:52px}}
-@media(max-width:560px){.library-links{grid-template-columns:1fr}.library-panel{padding:16px}.library-heading{gap:10px}.library-heading p{margin-top:4px}.library-total{min-width:64px;padding:7px 8px}.library-total strong{font-size:18px}.library-link{min-height:82px;padding:12px}.library-link b{font-size:14px}.library-count b{font-size:18px}.library-new{font-size:11px;padding:4px 6px}.library-link .go{display:none}}
-@media(max-width:390px){.library-total{display:none}.library-link{gap:8px}.library-count{min-width:48px}}
 /* Refined navigation motion: a quiet desktop underline and a polished mobile popover. */
 .menu a{isolation:isolate;border-radius:9px;animation:none;transition:color .22s ease,transform .24s cubic-bezier(.2,.75,.25,1),background-color .22s ease,border-color .22s ease,text-shadow .22s ease}
 .menu a::before{right:0;transform:scaleX(0);transform-origin:left;transition:transform .28s cubic-bezier(.2,.75,.25,1)}
@@ -829,7 +803,7 @@ header.top.is-away{box-shadow:none}
 
 /* ৬) স্পর্শ-স্ক্রিনে চাপা অনুভব (হালকা) */
 @media(hover:none){
- .btn:active,.askbtn:active,.qmore:active,.chip:active,.video-preview:active,.tool-btn:active,.saved-link:active,.library-link:active,.discover-card:active,.saved-del:active{transform:scale(.975);transition-duration:.09s}
+ .btn:active,.askbtn:active,.qmore:active,.chip:active,.video-preview:active,.tool-btn:active,.saved-link:active,.discover-card:active,.saved-del:active{transform:scale(.975);transition-duration:.09s}
 }
 
 /* ৭) মোবাইলে ছোট লেখার লিংকগুলো যেন আঙুলে সহজে লাগে */
@@ -857,7 +831,7 @@ header.top.is-away{box-shadow:none}
 /* ৮) কার্ড ঢোকার সময় মৃদু উত্থান — নতুন ব্রাউজারে স্ক্রল-চালিত, JS ছাড়াই */
 @supports (animation-timeline: view()){
  @media (prefers-reduced-motion: no-preference){
-  .discover-card,.library-link,.saved-row{animation:cardRise linear both;animation-timeline:view();animation-range:entry 4% entry 62%}
+  .discover-card,.saved-row{animation:cardRise linear both;animation-timeline:view();animation-range:entry 4% entry 62%}
  }
 }
 @keyframes cardRise{from{opacity:.25;transform:translateY(24px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -1125,12 +1099,6 @@ html[data-theme="light"] .ccard,
 html[data-theme="light"] .askbox,
 html[data-theme="light"] .video-card,
 html[data-theme="light"] .channel-bar{background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(246,245,239,.75));border-color:var(--line);box-shadow:0 1px 2px rgba(23,36,44,.05)}
-html[data-theme="light"] .library-panel{background:linear-gradient(160deg,rgba(255,253,248,.96),rgba(248,245,236,.9));border-color:rgba(162,112,10,.25);box-shadow:0 1px 3px rgba(23,36,44,.06)}
-html[data-theme="light"] .library-link{background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(248,246,240,.7));border-color:rgba(23,36,44,.12)}
-html[data-theme="light"] .library-link:hover{background:linear-gradient(145deg,rgba(255,250,238,.98),rgba(250,246,236,.92));border-color:rgba(162,112,10,.4)}
-html[data-theme="light"] .library-total{background:rgba(162,112,10,.09);border-color:rgba(162,112,10,.22)}
-html[data-theme="light"] .library-kind{background:rgba(15,106,96,.07);border-color:rgba(15,106,96,.22);color:#0f6a60}
-html[data-theme="light"] .library-new{background:rgba(15,106,96,.08);border-color:rgba(15,106,96,.24);color:#0f6a60}
 html[data-theme="light"] .stat-strip{background:linear-gradient(135deg,rgba(255,253,248,.95),rgba(248,245,236,.9));border-color:rgba(162,112,10,.18)}
 html[data-theme="light"] .stat-strip li+li{border-left-color:rgba(162,112,10,.16)}
 html[data-theme="light"] .stat-strip span{color:#43555f}
@@ -1211,8 +1179,6 @@ html[data-theme="light"] .hitbar,
 html[data-theme="light"] .article-short p{color:var(--text)}
 html[data-theme="light"] #about .about-point .about-arabic,
 html[data-theme="light"] .guidance-arabic{color:#8a5a00}
-html[data-theme="light"] .library-kind,
-html[data-theme="light"] .library-new,
 html[data-theme="light"] .qbi,
 html[data-theme="light"] .dxp-tag-q,
 html[data-theme="light"] .hadith-mark,
@@ -1369,27 +1335,9 @@ html[data-theme="light"] ::placeholder,html[data-theme="light"] #dxp-q::placehol
 }
 
 /* ফতোয়া পাতার প্রকাশনা-সূচি সংক্ষিপ্ত, তবে সব তথ্য ও লিংক আগের মতোই আছে। */
-body[data-page="fatwa"] .library-panel{padding:clamp(14px,1.5vw,20px);margin-bottom:20px}
-body[data-page="fatwa"] .library-heading{gap:12px;margin-bottom:12px}
-body[data-page="fatwa"] .library-heading b{font-size:clamp(17px,1.65vw,20px)}
-body[data-page="fatwa"] .library-heading p{margin-top:4px;line-height:1.5}
-body[data-page="fatwa"] .library-kicker{margin-bottom:5px;padding:3px 8px}
-body[data-page="fatwa"] .library-total{min-width:74px;padding:7px 9px}
-body[data-page="fatwa"] .library-total strong{font-size:19px}
-body[data-page="fatwa"] .library-links{gap:8px}
-body[data-page="fatwa"] .library-link{gap:8px;min-height:76px;padding:10px 12px;border-radius:13px}
-body[data-page="fatwa"] .library-link-copy{gap:2px}
-body[data-page="fatwa"] .library-link b{font-size:14px}
-body[data-page="fatwa"] .library-count{min-width:48px}
-body[data-page="fatwa"] .library-count b{font-size:18px}
-body[data-page="fatwa"] .library-new{padding:4px 6px}
 /* Four cards: two by two. The old six-card grid went three-up on a desktop and
    left the fourth alone on its row. */
-@media(min-width:1100px){body[data-page="fatwa"] .library-links{gap:10px}}
 @media(max-width:560px){
- body[data-page="fatwa"] .library-panel{padding:13px}
- body[data-page="fatwa"] .library-link{min-height:70px;padding:9px 10px}
- body[data-page="fatwa"] .library-link b{font-size:14px}
 }
 
 /* ঢাকার সময়সূচি — তথ্য অপরিবর্তিত রেখে আরও পরিষ্কার, স্পর্শবান্ধব কার্ড। */
@@ -1455,7 +1403,6 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
 @media(max-width:560px){
  .stat-strip span{font-size:12px;line-height:1.35}
  .stat-strip a{min-height:48px;justify-content:center}
- .library-kind,.library-new{font-size:11px}
  .read-tools .tool-btn{min-height:44px;font-size:13px;line-height:1.25}
  .qchips:not(.video-chips) .chip{min-height:42px}
  .video-filter-head{display:flex;align-items:baseline;justify-content:space-between;width:100%;gap:10px}
