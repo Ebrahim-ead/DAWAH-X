@@ -158,7 +158,8 @@ const checkOverflow=async(page,label)=>{
     await context.route('https://dawah-x.github.io/card/',route=>route.fulfill({status:200,contentType:'text/html',body:'<title>Destination</title>'}));
     // বাইরের লিংক সব জায়গায় নতুন ট্যাবে খোলে (target="_blank"), তাই এখানেও পপআপ
     const [aiPage]=await Promise.all([context.waitForEvent('page'),aiLink.click()]);
-    await aiPage.waitForLoadState('domcontentloaded');
+    // নতুন ট্যাব প্রথমে about:blank খোলে, তাই ঠিকানার জন্য অপেক্ষা করতে হয়
+    await aiPage.waitForURL(/dawah-x\.github\.io\/card\//,{timeout:15000});
     assert.equal(aiPage.url(),'https://dawah-x.github.io/card/','AI link navigates to the requested site');
     await aiPage.close();
     await visit('index.html');
