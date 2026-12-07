@@ -189,6 +189,9 @@ const checkOverflow=async(page,label)=>{
     await group.locator('summary').click();
     assert(await group.evaluate(node=>node.open),'a click opens it without JavaScript help');
     assert.deepEqual(await page.locator('#menu .menu-panel a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),panelMenu);
+    // The `toggle` event is queued, so the lock lands a task later, not inside
+    // the click.
+    await page.waitForFunction(()=>document.body.classList.contains('menu-group-open'));
     assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-group-open')),true,
       'an open panel does not let the page scroll sideways under it');
     await page.keyboard.press('Escape');
