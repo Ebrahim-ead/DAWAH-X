@@ -14,7 +14,7 @@ const app = read('app.js');
 // Ten links used to be squeezed to 12.5px. Six entries plus the gold button fit
 // at 15px, and the fit loop's floor says so.
 assert(/\.menu>a,\.menu-group>summary\{[^}]*font-size:15px/.test(css), 'a bar link is set at 15px, not 12.5px');
-assert(/size<13\.5/.test(app), 'the fallback floor never goes below 13.5px');
+assert(/Math\.max\(13\.5,size-0\.5\)/.test(app), 'the loop stops at the 13.5px floor');
 assert(!/size<12\.5/.test(app), 'the 12.5px floor of the ten-link bar is gone');
 
 // --- 2. the questions group is a real disclosure -----------------------------

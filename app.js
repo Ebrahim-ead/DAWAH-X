@@ -85,24 +85,20 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
     if(innerWidth<1100)return;
     const link=nav.querySelector("a");if(!link)return;
     const acts=nav.parentElement&&nav.parentElement.querySelector(".acts");
-    // The header block sets the row's size from `--menu-fit` on the nav itself,
-    // so the declared size is the clamp — not the anchor's computed size, which
-    // is already the shrinking step this loop wrote last time.
-    const css=getComputedStyle(nav).getPropertyValue("--menu-fit").trim();
-    const base=parseFloat(css)||parseFloat(getComputedStyle(link).fontSize)||15;
+    // The declared size is the clamp; with the property removed above, the anchor
+    // reports it, and a step is only written once the full size has been tried.
+    const base=parseFloat(getComputedStyle(link).fontSize)||15;
     let size=base;
-    // Six entries plus the gold button leave room for the full 15px at every
-    // width the bar is shown at, so the floor is only a guard against a future
-    // label growing past it — never a reason to shrink now.
-    for(let step=0;step<16;step+=1){
-     const last=nav.lastElementChild,room=acts?acts.getBoundingClientRect().left-nav.getBoundingClientRect().right:0;
+    // Six short entries plus the gold button fit at 15px on every width the bar is
+    // shown at, so the floor is a guard against a future label, not a daily event.
+    for(let step=0;step<6;step+=1){
+     const last=nav.lastElementChild;
      const tight=last&&acts?last.getBoundingClientRect().right>acts.getBoundingClientRect().left-4:false;
      const narrow=innerWidth>=1560&&nav.scrollWidth>nav.clientWidth+1;
      if(!tight&&!narrow)break;
-     size-=0.5;
-     if(size<13.5){nav.style.setProperty("--menu-fit",13.5+"px");break}
+     size=Math.max(13.5,size-0.5);
      nav.style.setProperty("--menu-fit",size+"px");
-     if(!room&&!narrow)break;
+     if(size<=13.5)break;
     }
    };
    fit();addEventListener("resize",fit,{passive:true});
