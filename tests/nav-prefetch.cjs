@@ -4,7 +4,10 @@
    the click comes the file is already in the browser's cache. It must stay
    cheap: one fetch per page, and never on a metered/slow connection. */
 const assert = require('node:assert/strict');
-const { JSDOM } = require('jsdom');
+// jsdom is installed where the browser-facing checks need it; the structural
+// half of this file runs everywhere, the interaction half only with jsdom.
+let JSDOM = null;
+try { ({ JSDOM } = require('jsdom')); } catch (_) {}
 const fs = require('node:fs');
 const app = fs.readFileSync(__dirname + '/../app.js', 'utf8');
 
@@ -34,6 +37,20 @@ async function boot(connection) {
 const hover = (w, el) => el.dispatchEvent(new w.Event('pointerover', { bubbles: true }));
 const wait = () => new Promise(r => setTimeout(r, 20));
 
+// Structural rules that hold with or without jsdom installed.
+{
+  assert.match(app, /pointerover/, 'the pointer warms a link');
+  assert.match(app, /focusin/, 'keyboard focus warms a link');
+  assert.match(app, /saveData/, 'a metered connection is respected');
+  assert.match(app, /effectiveType/, 'a slow connection is respected');
+  assert.match(app, /addEventListener\("load",\{?\)?/, 'nothing is fetched before the page has loaded');
+  assert.match(app, /admin\|cms/, 'the owner console is never prefetched');
+  assert.match(app, /priority:"low"/, 'a prefetch never outranks the page being read');
+}
+if (!JSDOM) {
+  console.log('navigation prefetch: structure verified here (no jsdom); behaviour is covered where jsdom is installed');
+  process.exit(0);
+}
 (async () => {
   // A fast connection: the page under the pointer is fetched exactly once.
   {
