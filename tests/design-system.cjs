@@ -41,7 +41,9 @@ for (const hue of hues) {
 assert(/\.stat-strip\{grid-template-columns:repeat\(auto-fit/.test(css), 'the strip sizes its columns from its own items');
 assert(home.includes('class="stat-strip"'), 'the homepage still renders the strip');
 const items = (home.match(/<li><a href="[^"]*"><b data-stat=/g) || []).length;
-assert.equal(items, 4, 'four numbers are rendered');
+/* Three tiles: the 24,207 texts and 15,878 fatwas are one list now, so the
+   929-question tile was the same link a third time and went with them. */
+assert.equal(items, 3, 'three numbers are rendered');
 assert(!/\.stat-strip\{grid-template-columns:repeat\(5/.test(css.replace(/\n/g, '')), 'no rule claims five columns');
 
 // --- 4. the prayer ring highlights without re-flowing the grid --------------

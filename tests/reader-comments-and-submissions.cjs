@@ -210,7 +210,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  assert(/comments\.js/.test(fullShare[1]));
  const stubShare=shareFiles.map(f=>fs.readFileSync(path.join(shareDir,f),'utf8')).find(h=>h.includes('location.replace'));
  assert(stubShare&&/noindex/.test(stubShare)&&!stubShare.includes('data-article='),'a redirect stub keeps no comment block of its own');
- for(const page of ['index.html','read.html','questions.html','fatwa.html','quran.html','hadith.html']){
+ for(const page of ['index.html','read.html','fatwa.html','quran.html','hadith.html']){
   const html=fs.readFileSync(path.join(root,page),'utf8');
   assert(/href="submit-writing.html"/.test(html),'the footer links the submission page on '+page);
  }

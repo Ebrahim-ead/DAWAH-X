@@ -6,7 +6,9 @@ const css=fs.readFileSync('style.css','utf8');
 assert.match(css,/\.fg ul\.qlinks\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 // The last entry is the reader-submission page; it sits after «নিজের লেখা» so
 // the two reader-written sections stay next to each other.
-const expected=['index.html','quran.html','hadith.html','islamic-books.html','about.html','services.html','questions.html','fatwa.html','videos.html','ask.html','answers.html','contact.html','saved.html','policy.html','own-writing.html','submit-writing.html'];
+// One questions list: the footer keeps «ইসলামিক প্রশ্নোত্তর» and no longer has a
+// second link whose label was «নাস্তিকতা বিষয়ক প্রশ্নোত্তর».
+const expected=['index.html','quran.html','hadith.html','islamic-books.html','about.html','services.html','fatwa.html','videos.html','ask.html','answers.html','contact.html','saved.html','policy.html','own-writing.html','submit-writing.html'];
 let count=0;
 for(const page of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){
  const html=fs.readFileSync(page,'utf8');

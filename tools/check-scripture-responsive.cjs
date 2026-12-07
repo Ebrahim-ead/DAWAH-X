@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{
    for (const href of ['about.html', 'contact.html', 'submit-writing.html']) {
      assert.equal(await page.locator('footer .qlinks a[href="' + href + '"]').count(), 1, 'footer keeps ' + href);
    }
-   assert((await page.locator('footer .qlinks li').count()) >= 16);
+   assert((await page.locator('footer .qlinks li').count()) >= 15);
    assert.equal(await page.locator('footer .soc a').count(),3);
    assert.equal(await page.locator('footer .follow-btn').count(),2);
    assert.equal(await page.locator('footer .word').getAttribute('src'),theme==='light'?'logo-dark.webp':'logo.webp');
