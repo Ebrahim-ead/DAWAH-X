@@ -391,9 +391,11 @@ footer{background:rgba(0,0,0,.13)}
  /* The desktop row: one quiet track holding the eight links, so the bar reads as
     a single object. No lift, no glow, no two-pixel text underline — the current
     page is a gold label with the short rule from the base rule above. */
- #menu{gap:2px;padding:3px;border:1px solid rgba(173,193,215,.12);border-radius:var(--r-pill);
+ /* gap is the only space between two anchors once they sit in the track, so it
+    stays at 6px — the target separation — and the padding does the rest. */
+ #menu{gap:6px;padding:3px;border:1px solid rgba(173,193,215,.12);border-radius:var(--r-pill);
   background:rgba(255,255,255,.032)}
- #menu a{padding:7px 11px;border-radius:var(--r-pill);animation:none;transition:color .18s ease,background-color .18s ease}
+ #menu a{padding:7px 9px;border-radius:var(--r-pill);animation:none;transition:color .18s ease,background-color .18s ease}
  #menu a:hover{transform:none;background:rgba(255,255,255,.06);box-shadow:none;text-shadow:none}
  #menu a[aria-current="page"]{background:rgba(246,196,83,.1);box-shadow:none;text-shadow:none}
  #menu a::before{content:none}
@@ -1517,7 +1519,7 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
  header.top .bar{gap:8px;padding-inline:14px}
  #menu{padding-inline:2px}
  #menu a{padding-inline:1px}
- .bar .word{height:clamp(43px,3.2vw,48px)}
+ .bar .word{height:clamp(40px,3vw,44px)}
 }
 
 /* Unified site search entry */
