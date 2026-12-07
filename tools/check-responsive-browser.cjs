@@ -196,7 +196,10 @@ const checkOverflow=async(page,label)=>{
       'an open panel does not let the page scroll sideways under it');
     await page.keyboard.press('Escape');
     await page.waitForFunction(()=>!document.querySelector('#menu .menu-group').open);
-    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-group-open')),false);
+    // Same queued event on the way out.
+    await page.waitForFunction(()=>!document.body.classList.contains('menu-group-open'));
+    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-group-open')),false,
+      'closing the panel releases the page');
     if(await page.getAttribute('#burger','aria-expanded')==='true')await page.click('#burger');
    }
    assert.equal(await page.locator('footer .qlinks a[href="services.html"]').count(),1);
