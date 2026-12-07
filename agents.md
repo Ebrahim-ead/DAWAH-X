@@ -839,6 +839,19 @@ jsdom to prove the form card and its four fields are live.
     `responsive-browser` checks no entry is clipped at 1100–1920px.
   - `data-read-nav` rides the «ইসলামিক প্রশ্নোত্তর» link, so `read.html`/`saved.html`
     can re-point it; a reader page lights nothing (a saved article is not a section).
+  - **«প্রশ্ন করুন» is in the phone drawer (2026-12, owner's request).** It is a
+    ninth anchor in the nav with `class="menu-drawer-only"`; `style.css` hides it
+    ≥1100px, where the gold `.ask-cta` in the actions is one click from every page.
+    Below 1100px the same anchor is a normal drawer line, next to the (now smaller)
+    gold pill — the drawer's button is only ~32px and no longer nameless, but the
+    line is what a reader scanning the list actually reads.
+  - **The gold ask button keeps its label on a phone (2026-12).** It used to
+    collapse to an icon-only 40px circle ≤1100px; it is now a 32px-high pill with
+    «প্রশ্ন করুন» + arrow (12px type), which is what the owner wanted where the
+    arrow alone used to sit. `.ask-cta span{display:none}` must not come back.
+  - **The desktop links stand further apart (2026-12).** `#menu{gap:12px}` in the
+    track (it was 6px and the labels read as one run); 1100–1299px keeps 8px with a
+    slightly smaller wordmark, and `responsive-browser` still measures every link.
   - **The bar's look (2026-12, at the owner's request).** The eight links sit in
     one rounded track (`#menu{padding:3px;border-radius:var(--r-pill)}` on
     ≥1100px) instead of floating loose, so the row reads as one object. The
@@ -853,6 +866,13 @@ jsdom to prove the form card and its four fields are live.
     `style.css`, and the footer link still there.
   - `tools/page-template.cjs` strips any `aria-current="page"` from generated
     `s/*.html` section pages — they are sections, not `questions.html`.
+- **Two numbers on the home strip (2026-12, at the owner's request).** The
+  «১৫,৮৭৮ — ফতোয়া ও মাসআলা» tile is gone from `.stat-strip`, because the page should
+  not report how many pieces exist; what is left is «সূচিকৃত লেখা» and «ভিডিও».
+  The `.stats-explanation` line was rewritten for two tiles, `design-system.cjs`
+  now expects two, and `stats.json` still carries `fatwas` for anything else that
+  asks — nothing in the copy quotes it. Note `.stat-strip` renders
+  `repeat(auto-fit,…)` further down the sheet, so two tiles fill the row.
 - **No summary panel on fatwa.html (2026-12, at the owner's request).** The page
   opens with its title and the search box, nothing else. The `library-panel` it
   used to open with — a kicker, a headline, the 23,744 badge, four publication

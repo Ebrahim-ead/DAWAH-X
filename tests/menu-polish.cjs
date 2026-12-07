@@ -36,16 +36,23 @@ assert(/<a href="fatwa.html" data-read-nav="">ইসলামিক প্রশ
 
 // --- 3. one ask button, in the header ---------------------------------------
 assert(/\.ask-cta\{/.test(css), 'the gold ask button has its own rule');
-assert(/@media\(max-width:1100px\)\{\.ask-cta span\{display:none\}/.test(css),
-  'on a narrow bar the button is the icon alone');
+// On a phone the button stays labelled, just smaller: an icon-only circle was the
+// one anonymous control in the bar, and the owner asked for the whole button.
+const narrow=css.match(/@media\(max-width:1100px\)\{[\s\S]*?\.ask-cta[\s\S]*?\}/);
+assert(narrow, 'the narrow-width ask rule exists');
+assert(!/\.ask-cta span\{display:none\}/.test(css), 'the label is never hidden');
+assert(/\.ask-cta\{[^}]*min-height:32px/.test(narrow[0]), 'the narrow button is a small pill');
 const bars = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))
   .filter((f) => !['admin.html', 'cms.html', 'assistant-share.html'].includes(f));
 for (const page of bars) {
   const html = read(page);
   if (!/id="menu"/.test(html)) continue;
   assert(/class="ask-cta" href="ask\.html"/.test(html), page + ' carries the ask button');
-  assert(!/<a\b[^>]*href="ask\.html"[^>]*>প্রশ্ন করুন<\/a>/.test(html.match(/<nav\b[^>]*id="menu"[^>]*>[\s\S]*?<\/nav>/)[0]),
-    page + ' no longer duplicates it as a menu link');
+  // The drawer's «প্রশ্ন করুন» line is hidden on a desktop (the gold button is
+  // there instead), so the two never appear side by side.
+  const nav = html.match(/<nav\b[^>]*id="menu"[^>]*>[\s\S]*?<\/nav>/)[0];
+  assert(!/<a\b[^>]*href="ask\.html"[^>]*>প্রশ্ন করুন<\/a>/.test(nav.replace(/<a\b[^>]*menu-drawer-only[^>]*>প্রশ্ন করুন<\/a>/, '')),
+    page + ' keeps the ask line in the drawer only');
 }
 
 // --- 4. one scale: radii, depth, type, focus ---------------------------------
