@@ -1953,10 +1953,20 @@ if(readBody&&readArticle){
     আগে প্রতি ফ্রেমেই inText + localStorage পড়া-লেখা হতো — পড়ার সময় স্ক্রল আটকে যাওয়ার
     সবচেয়ে বড় কারণ এটাই ছিল। এখন স্ক্রল শুধু «শেষবার কখন দেখেছি» লিখে রাখে, আর হিসাবটা
     থামার ৪০০ms পরে হয় (টাইমার স্ক্রলের ভেতরে কোনো কাজ করে না)। */
- let queued=0;
- const idle=()=>{queued=0;saveNow()};
- window.addEventListener("scroll",()=>{if(queued)return;queued=setTimeout(idle,400)},{passive:true});
- window.addEventListener("pagehide",()=>{if(queued){clearTimeout(queued);queued=0}saveNow()});
+ const saveNow=()=>{
+  const text=readBody.innerText||readBody.textContent||'';
+  if(!RK||text.trim().length<200)return;
+  const p=Math.round(frac()*100);
+  if(p<4||p>98)return;
+  const m=posMap();m[RK]={p,t:Date.now()};
+  const ks=Object.keys(m);
+  if(ks.length>60)ks.sort((a,b)=>(m[a].t||0)-(m[b].t||0)).slice(0,ks.length-60).forEach(k=>delete m[k]);
+  storePos(m);
+ };
+ let timer=0;
+ const later=()=>{timer=0;saveNow()};
+ window.addEventListener("scroll",()=>{if(timer)return;timer=setTimeout(later,400)},{passive:true});
+ window.addEventListener("pagehide",()=>{if(timer){clearTimeout(timer);timer=0}saveNow()});
 }
 
 /* ---- "পড়ে শুনুন": ব্রাউজারের নিজের বাংলা ভয়েস দিয়ে লেখা শোনা (কোনো সার্ভার বা ডাউনলোড লাগে না) ---- */

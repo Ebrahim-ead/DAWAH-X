@@ -95,7 +95,18 @@ assert(!/hero-shift/.test(effects) && !/cursor-light'\)/.test(effects),
 const app = read('app.js');
 assert(!/requestAnimationFrame\(\(\)=>\{queued=0;saveNow\(\)\}\)/.test(app),
   'the reading position is no longer saved on every scrolled frame');
-assert(/setTimeout\(idle,400\)/.test(app), 'the reading position is saved once the reader stops');
+assert(/timer=setTimeout\(later,400\)/.test(app), 'the reading position is saved once the reader stops');
+assert(/const saveNow=\(\)=>\{/.test(app) && /const later=\(\)=>\{timer=0;saveNow\(\)\}/.test(app),
+  'the save function it calls still exists (a browser run caught it missing once)');
+assert(/const text=readBody\.innerText\|\|readBody\.textContent\|\|'';/.test(app),
+  'the reading position never trusts a browser-only property (jsdom has no innerText)');
+/* Every function a scroll or load handler names must be defined in the same file:
+   the first version of this change called a `saveNow` it had just deleted, and
+   only the real-browser job noticed. This reads the file, not a string match. */
+const called = [...app.matchAll(/(?:setTimeout|requestIdleCallback)\(\s*([A-Za-z_$][\w$]*)/g)].map((m) => m[1]);
+const undefinedCalls = [...new Set(called)].filter((name) =>
+  !new RegExp('(?:const|let|var|function)\\s+' + name + '\\b').test(app));
+assert.deepEqual(undefinedCalls, [], 'every callback named to a timer is defined: ' + undefinedCalls.join(', '));
 const features = read('features.js');
 assert(!/requestAnimationFrame\(update\)\}/.test(features), 'reading progress is not computed per frame');
 assert(/scrollTimer=setTimeout/.test(features), 'reading progress is computed after the scroll settles');
