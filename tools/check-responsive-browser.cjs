@@ -156,7 +156,11 @@ const checkOverflow=async(page,label)=>{
    assert((await aiLink.boundingBox()).height>=44,'AI link has a usable touch target');
    if(width===390&&theme==='light'){
     await context.route('https://dawah-x.github.io/card/',route=>route.fulfill({status:200,contentType:'text/html',body:'<title>Destination</title>'}));
-    await aiLink.click();assert.equal(page.url(),'https://dawah-x.github.io/card/','AI link navigates to the requested site');
+    // বাইরের লিংক সব জায়গায় নতুন ট্যাবে খোলে (target="_blank"), তাই এখানেও পপআপ
+    const [aiPage]=await Promise.all([context.waitForEvent('page'),aiLink.click()]);
+    await aiPage.waitForLoadState('domcontentloaded');
+    assert.equal(aiPage.url(),'https://dawah-x.github.io/card/','AI link navigates to the requested site');
+    await aiPage.close();
     await visit('index.html');
     prayerAvailable=false;await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#prayer-next')?.textContent.includes('সংরক্ষিত সময়সূচি'));
     assert.equal(await page.locator('.prayer-card time[datetime]').count(),6,'validated cached month is labelled and available offline');
