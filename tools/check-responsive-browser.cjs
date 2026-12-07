@@ -303,8 +303,9 @@ const checkOverflow=async(page,label)=>{
    // Eight plain links, so each of the eight is measured.
    const bounds=await page.locator('#menu > a').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
    const navStyle=await page.locator('#menu').evaluate(menu=>({justify:getComputedStyle(menu).justifyContent,gap:parseFloat(getComputedStyle(menu).columnGap),font:parseFloat(getComputedStyle(menu.querySelector('a')).fontSize)}));
-   assert.equal(navStyle.justify,'space-evenly');assert(navStyle.gap>=6,`${width}px: navigation items too close`);
-   // Six short labels on one line. Where the bundled font is present the row keeps
+   // The links sit in one centred track between the wordmark and the actions.
+   assert.equal(navStyle.justify,'center',`${width}px: the link track is centred`);
+   // Eight labels on one line. Where the bundled font is present the row keeps
    // 15px (17px on the widest screens); without it the labels are about a third
    // wider and app.js steps the type down, but never below 13.5px — the old ten
    // labels could only fit by shrinking to 12.5px, which is why the bar was cut.
