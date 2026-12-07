@@ -179,13 +179,22 @@ const checkOverflow=async(page,label)=>{
    assert.equal(await page.locator('#menu .menu-group summary').count(),1,'one disclosure in the row');
    assert.equal(await page.locator('.acts .ask-cta').count(),1,'and one gold ask shortcut');
    assert.equal(await page.locator('#menu .ask-cta').count(),0,'the shortcut is not a bar entry');
-   if(width<1100){const group=page.locator('#menu .menu-group');
+   if(width<1100){
+    // In the drawer the panel is part of the list, so the drawer has to be open
+    // before anything in it can be reached.
+    await page.click('#burger');
+    assert.equal(await page.getAttribute('#burger','aria-expanded'),'true','the drawer opens');
+    const group=page.locator('#menu .menu-group');
     assert(!(await group.evaluate(node=>node.open)),'the panel starts closed');
     await group.locator('summary').click();
     assert(await group.evaluate(node=>node.open),'a click opens it without JavaScript help');
     assert.deepEqual(await page.locator('#menu .menu-panel a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),panelMenu);
+    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-group-open')),true,
+      'an open panel does not let the page scroll sideways under it');
     await page.keyboard.press('Escape');
     await page.waitForFunction(()=>!document.querySelector('#menu .menu-group').open);
+    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-group-open')),false);
+    if(await page.getAttribute('#burger','aria-expanded')==='true')await page.click('#burger');
    }
    assert.equal(await page.locator('footer .qlinks a[href="services.html"]').count(),1);
    await page.click('#theme-toggle');assert.notEqual(await page.getAttribute('html','data-theme'),theme);await page.reload();assert.notEqual(await page.getAttribute('html','data-theme'),theme);await page.click('#theme-toggle');
