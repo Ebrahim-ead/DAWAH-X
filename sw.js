@@ -10,7 +10,7 @@
    শুধু নিজের সাইটের ফাইল ও Google Fonts জমানো হয়।
    কোনো ফাইলের তালিকা বদলালে VERSION বাড়ান — পুরোনো জমা মুছে যায়। */
 'use strict';
-const VERSION='v160';
+const VERSION='v161';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
@@ -61,6 +61,31 @@ const trim=name=>caches.open(name).then(cache=>cache.keys().then(keys=>{const ex
  return extra>0?Promise.all(keys.slice(0,extra).map(k=>cache.delete(k))):null})).catch(()=>{});
 const store=(name,request,response)=>caches.open(name).then(cache=>cache.put(request,response)).then(()=>trim(name)).catch(()=>{});
 
+/* How long a cached page may be shown without asking the network again. It
+   matches the pages' Cache-Control and nothing more. */
+const PAGE_FRESH=60*60*1000;
+const STAMP='x-dawahx-cached';
+/* The browser already sent If-None-Match, so a 304 has no body of its own; the
+   copy kept in the cache is what the reader gets, and it needs a timestamp of its
+   own, because the browser's own header on a 304 says nothing about when the file
+   last changed. */
+const withStamp=response=>{
+ try{
+  if(!response.body||typeof Response!=='function'||typeof Headers!=='function')return response;
+  const headers=new Headers(response.headers);
+  headers.set(STAMP,String(Date.now()));
+  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+ }catch(_){return response}
+};
+const freshEnough=response=>{
+ /* A cached response whose headers cannot be read is treated as fresh: the page
+    is still the one this version stored, and a missing timestamp must never mean
+    "go to the network" on a phone with no signal. */
+ let stamp=NaN;
+ try{stamp=Number(response&&response.headers&&response.headers.get&&response.headers.get(STAMP))}catch(_){stamp=NaN}
+ if(!stamp||Number.isNaN(stamp))return true;
+ return Date.now()-stamp<PAGE_FRESH;
+};
 const fromCache=async(request,isPage,name)=>{
  // The network-first runtime cache may contain a newer version of a precached
  // file. Search it before the install-time shell and never use unrelated caches.
@@ -115,10 +140,21 @@ self.addEventListener('fetch',event=>{
     the network is the only way, and it is awaited, as before. */
  if(isPage){
   event.respondWith((async()=>{
+   /* A cached page is served at once — but not forever. `staleWhileRevalidate`
+      only inside the window promised by Cache-Control (an hour here), so a reader
+      who opens the site again later gets a page that matches the assets now on
+      disk. Outside that window the page is awaited from the network, with the
+      cached copy as the offline fallback. A cached page that never expires was
+      how a phone could show yesterday's markup beside today's stylesheet. */
    let hit=null;
    try{hit=await fromCache(request,true,name)}catch(_){hit=null}
+   if(hit&&!freshEnough(hit))hit=null;
    const fresh=fetch(request).then(res=>{
-    if(res&&res.ok&&res.type==='basic')event.waitUntil(store(name,request,res.clone()));
+    if(res&&res.ok&&res.type==='basic'){
+     /* The stamped copy is only what goes into the cache; the reader gets the
+        network's own response object, untouched. */
+     event.waitUntil(store(name,request,withStamp(res.clone())));
+    }
     return res;
    });
    if(hit){event.waitUntil(fresh.catch(()=>{}));return hit}

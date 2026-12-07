@@ -108,6 +108,31 @@ Each page is its own `.html` file containing the shared chrome (head, SVG sprite
 - Library status line and pager total both come from the real row count (`rows.length`); the manifest `count` values in `app.js` are only used for the page estimate before a part is loaded and must equal the number of rows in each `*-catalog-part-NN.js`.
 - The footer e-mail subscribe box was removed on the owner's instruction (2026-11); two follow buttons (`.follow`) replace it. `SUBSCRIBE_ACTION` no longer exists.
 
+### Second pass (same request, 2026-12): staleness and the last repeated requests
+
+- **A cached page now goes stale after an hour** (`PAGE_FRESH` in `sw.js`, matching
+  the pages' `Cache-Control`). Before, a page held in `dawahx-pages` was served
+  forever, so a phone could run yesterday's HTML against today's stylesheet — which
+  looks like "slow" and "broken" in the same way. Inside the hour the cached copy is
+  still instant; outside it the network answers first and the cache is the offline
+  fallback. The timestamp rides on the **cached copy only** (`x-dawahx-cached`), so
+  the response a reader gets is always the network's own; a copy with no readable
+  timestamp counts as fresh, because a missing header must never mean "network" on
+  a phone with no signal. `tests/smoothness-2026-12.cjs` runs the worker in a bare
+  context and asserts all three cases; `tests/sw-instant-navigation.cjs` still holds
+  the at-once answer.
+- **`live.js` stopped fighting the cache**: it asked for `live.json?t=<now>` with
+  `no-store`, so every visit re-downloaded a 277-byte file the browser could have
+  kept for a minute. It now asks for `live.json` with `no-cache`, and the service
+  worker still goes to the network for it (a cached "live" badge is worse than none).
+- **Owner videos in bulk**: `place()` splices each owner-added video into the
+  13,898-row list (~135 ms for 50). Above 24 rows the gallery sorts once instead;
+  `tests/video-date-order.cjs` proves both paths give the same order for 60 rows.
+- **Freshness of a service-worker page is not the same as freshness of a file.**
+  When adding a rule here, check which cache it lives in: the shell (installed, a new
+  `VERSION` replaces it), pages/assets (network-first, `stale-while-revalidate`), or
+  texts (same, smaller limit).
+
 ## Smoothness: what was actually slow, and what each fix promises (2026-12)
 
 The owner's report: «এটা অনেক ল্যাগ করছে। ওয়েবসাইট যেন স্মুথ ভাবে চলে।» Nothing here

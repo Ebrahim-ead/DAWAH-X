@@ -96,3 +96,23 @@ for (const day of ['2026-01-01', '2026-06-15', '2026-12-31', '2026-02-28']) {
   console.error(error);
   process.exit(1);
 });
+
+// --- the many-extras shortcut keeps the same order -------------------------
+// `place()` splices one row at a time into a 13,898-row list, which is fine for
+// the usual handful of owner videos and slow for a hundred. Above 24 rows the
+// gallery sorts once instead. Both paths must produce the same list.
+const bulkStart = source.indexOf('if(fresh.length+extras.length>24){');
+assert(bulkStart > 0 && source.indexOf('videos=merged;', bulkStart) > bulkStart,
+  'the many-extras path is where this test looks for it');
+const bulkBlock = source.slice(start, source.indexOf('videos=merged;'));
+const iOf = (video) => { const p = Date.parse(video.publishedAt || ''); return Number.isNaN(p) ? (video.addedAt ? video.addedAt * 1000 : 0) : p; };
+const many = (n, offset, prefix) => Array.from({ length: n }, (_, i) => ({
+  id: prefix + i, publishedAt: new Date(Date.UTC(2026, 11, 1) - i * 3600e3 + offset).toISOString(),
+}));
+const catalogueRows = many(200, 0, 'ID'), ownerRows = many(60, 3 * 3600e3, 'EX');
+const viaFastPath = new Function('own', 'extras', 'fresh', 'seen',
+  'return (()=>{' + bulkBlock + 'return merged.map(v=>v.id)})()')(catalogueRows, ownerRows, [], new Set(catalogueRows.map((v) => v.id)));
+const viaPlace = new Function('own', 'extras', 'fresh', 'seen', 'instantOf',
+  'return (()=>{const merged=own.slice();const place=(extra)=>{if(!extra||seen.has(extra.id))return;seen.add(extra.id);const at=instantOf(extra);let i=0;while(i<merged.length&&instantOf(merged[i])>=at)i++;merged.splice(i,0,extra)};fresh.forEach(place);extras.forEach(place);return merged.map(v=>v.id)})()'
+)(catalogueRows, ownerRows, [], new Set(catalogueRows.map((v) => v.id)), iOf);
+assert.deepEqual(viaFastPath, viaPlace, '60 owner videos land in exactly the same order, in one sort');
