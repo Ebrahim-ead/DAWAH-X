@@ -35,7 +35,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('open')) { setMenu(false); burger.focus(); } });
     window.addEventListener('resize', function () { if (window.innerWidth >= 1100 && menu.classList.contains('open')) setMenu(false); });
   }
-  /* Seven labels on one line (the «প্রশ্নোত্তর» dropdown is gone too). The bundled Bengali
+  /* Eight labels on one line (the dropdown is gone). The bundled Bengali
      font is narrower than the system fallback, so the row is measured and the
      type steps down — never below 12.5px — until the last link clears the
      actions. app.js does the same on the other pages; this copy keeps the

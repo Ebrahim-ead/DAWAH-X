@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 //
 // It used to be ten plain links; four of them read almost the same, and fitting
 // them cost a 12.5px type floor. Both of those are gone and pinned here.
-const expected=['index.html','quran.html','hadith.html','islamic-books.html','fatwa.html','videos.html','contact.html'];
+const expected=['index.html','quran.html','hadith.html','islamic-books.html','fatwa.html','answers.html','videos.html','contact.html'];
 
 let pages=0;
 for(const name of fs.readdirSync(root).filter(f=>f.endsWith('.html'))){
@@ -58,4 +58,4 @@ for(const name of fs.readdirSync(root).filter(f=>f.endsWith('.html'))){
  pages++;
 }
 assert(pages>200,'generated pages included');
-console.log(`menu order: ${pages} shared headers carry the same seven links, no dropdown and the gold button`);
+console.log(`menu order: ${pages} shared headers carry the same eight links, no dropdown and the gold button`);

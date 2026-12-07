@@ -820,17 +820,25 @@ jsdom to prove the form card and its four fields are live.
   করুন / প্রশ্নোত্তর / ইসলামিক প্রশ্নোত্তর»), fitted only by shrinking the type to
   12.5px. Now `tools/build-menu.cjs` owns the menu and writes it into every page
   (idempotent; `tests/menu-order.cjs` checks all 240 headers agree). The bar is
-  seven plain links: হোম · কুরআন · হাদিস · **বই** · **প্রশ্নোত্তর** · ভিডিও · যোগাযোগ,
-  and «প্রশ্ন করুন» is the gold `.ask-cta` in the actions. Never hand-edit a header:
-  change `tools/build-menu.cjs` and re-run it.
+  eight plain links: হোম · কুরআন · হাদিস · **বই** · **ইসলামিক প্রশ্নোত্তর** ·
+  **প্রশ্নোত্তর** · ভিডিও · যোগাযোগ, and «প্রশ্ন করুন» is the gold `.ask-cta` in the
+  actions. Never hand-edit a header: change `tools/build-menu.cjs` and re-run it.
   - **The dropdown is gone (2026-12, at the owner's request).** «প্রশ্নোত্তর» used
     to be a `<details>` disclosure holding ফতোয়া / প্রশ্ন করুন / সব উত্তর. The
     owner does not want a dropdown in the header: it cost a click and hid pages.
-    Those pages are the fatwa list itself, the gold ask button, and `answers.html`
-    (reachable from `ask.html` and the footer). No `.menu-group`, `.menu-panel` or
-    `.menu-caret` markup, CSS or JS remains — a test fails on each of the three.
-  - `data-read-nav` rides the «প্রশ্নোত্তর» link, so `read.html`/`saved.html` can
-    re-point it; a reader page lights nothing (a saved article is not a section).
+    No `.menu-group`, `.menu-panel` or `.menu-caret` markup, CSS or JS remains — a
+    test fails on each of the three.
+  - **Two questions sections, not one (2026-12).** They answer two different
+    things, so each has its own bar and footer entry: **«ইসলামিক প্রশ্নোত্তর»** is
+    `fatwa.html`, the library of every published piece (23,744 rows from the
+    printed sources), and **«প্রশ্নোত্তর»** is `answers.html`, what readers asked
+    on this site and the owner answered (published only from `admin.html`, via
+    the Worker's `/questions` route). The footer carries both, in the same words.
+    Two long labels make the row tight, so `app.js`'s measurement is now a real
+    duty: it steps `--menu-fit` down to the 13.5px floor and
+    `responsive-browser` checks no entry is clipped at 1100–1920px.
+  - `data-read-nav` rides the «ইসলামিক প্রশ্নোত্তর» link, so `read.html`/`saved.html`
+    can re-point it; a reader page lights nothing (a saved article is not a section).
   - `tools/page-template.cjs` strips any `aria-current="page"` from generated
     `s/*.html` section pages — they are sections, not `questions.html`.
 - **The fatwa page says it once (2026-12).** The owner read the top of

@@ -17,18 +17,22 @@ assert(/\.menu>a\{[^}]*font-size:15px/.test(css), 'a bar link is set at 15px, no
 assert(/Math\.max\(13\.5,size-0\.5\)/.test(app), 'the loop stops at the 13.5px floor');
 assert(!/size<12\.5/.test(app), 'the 12.5px floor of the ten-link bar is gone');
 
-// --- 2. seven plain links: the dropdown is gone ------------------------------
+// --- 2. eight plain links: the dropdown is gone ------------------------------
 // The owner asked for it to go. A disclosure hid three pages behind a click, so
 // the bar is one line of anchors and every destination is one click away.
 assert(!/<details/.test(home), 'no disclosure in the header');
 assert(!/menu-panel|menu-group|menu-caret/.test(home), 'the dropdown leaves no markup behind');
 assert(!/menu-group|menu-panel|menu-caret/.test(css), 'and no styles');
 assert(!/menu-group|menu-panel/.test(app), 'and no script');
-assert(/<a href="fatwa.html">প্রশ্নোত্তর<\/a>/.test(home), 'the questions list is a bar link');
+assert(/<a href="fatwa.html">ইসলামিক প্রশ্নোত্তর<\/a>/.test(home), 'the library is a bar link');
+// The two sections the owner asked for: the library of everything published, and
+// what readers asked here, each its own entry — not two names for one page.
+assert(/<a href="answers.html">প্রশ্নোত্তর<\/a>/.test(home), 'the reader answers are their own entry');
+assert(home.indexOf('href="fatwa.html"')<home.indexOf('href="answers.html"'), 'the library comes first');
 // A reader article lights that link; a saved article (read.html, saved.html)
 // keeps the hook so app.js can find the link, but claims nothing itself.
-assert(/<a href="fatwa.html" data-read-nav="">প্রশ্নোত্তর<\/a>/.test(read('read.html')),
-  'the reader hook rides the bar link');
+assert(/<a href="fatwa.html" data-read-nav="">ইসলামিক প্রশ্নোত্তর<\/a>/.test(read('read.html')),
+  'the reader hook rides the library link');
 
 // --- 3. one ask button, in the header ---------------------------------------
 assert(/\.ask-cta\{/.test(css), 'the gold ask button has its own rule');
@@ -92,4 +96,4 @@ assert(/own[_\s]?actions/i.test(status) || /DELETE FROM owner_log WHERE id NOT I
   'and the log stays bounded, exactly like the other writers');
 assert(/site_status: 'সাইটের অবস্থা'/.test(read('admin.js')), 'the console has a word for those lines');
 
-console.log('menu polish: seven links at full size, one scale, one focus ring, early font and passive scripts, and the two data roads agree');
+console.log('menu polish: eight links at full size, one scale, one focus ring, early font and passive scripts, and the two data roads agree');
