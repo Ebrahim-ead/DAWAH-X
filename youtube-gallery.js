@@ -10,7 +10,11 @@
   if(!grid||!status)return;
 
   const pageSize=20;
-  const scriptUrl=document.currentScript?.src||location.href;
+  /* This file is deferred, so document.currentScript is null here; fall back to
+     its own tag on the page before falling back to the page address. */
+  const scriptUrl=(document.currentScript&&document.currentScript.src)||
+    (document.querySelector('script[src$="youtube-gallery.js"]')||{}).src||
+    new URL('youtube-gallery.js',location.href).href;
   const numberFormat=new Intl.NumberFormat('en-US');
   const dateFormat=new Intl.DateTimeFormat('bn-BD-u-nu-latn',{month:'long',day:'numeric',year:'numeric',timeZone:'Asia/Dhaka'});
   /* প্রকাশের পর কত দিন «নতুন» ব্যাজ থাকবে — মানটি app.js-এ লেখা (window.DAWAHX_NEW_DAYS)। */

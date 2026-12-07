@@ -1,3 +1,49 @@
+
+/* ---- পাতা আগেই আনা: কার্সার বা কীবোর্ড যেটাতে আছে, সেটিই আগে নামে ----------------
+   Clicking a section link used to cost a full round trip: the browser only began
+   asking for the next page after the click. Here the page under the pointer (or
+   under keyboard focus) is fetched while the reader is still deciding, so the
+   click usually lands on a file that is already in the browser's cache.
+   Rules, so this stays cheap and safe:
+     - one page at a time, a page is fetched once, and nothing is fetched twice;
+     - only plain same-site page links (header, footer, cards) — never a hash,
+       a query string, a download, another origin, or the owner's console;
+     - never on a slow or metered connection (Save-Data or 2G/3G), where the
+       extra download would cost the reader money or slow the page they are on;
+     - only after the page's load event, in idle time, so it never competes with
+       the page being read. The bytes land in the service worker's own cache. */
+{const SKIP=/\/(admin|cms|__forms|404)\.html$/i;
+ const conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection||null;
+ const worth=()=>conn?(!conn.saveData&&!/^(slow-2g|2g|3g)$/i.test(conn.effectiveType||"")):true;
+ const done=new Set();
+ let ready=false;
+ const warm=href=>{
+  if(!ready||!worth())return;
+  let url;try{url=new URL(href,location.href)}catch(_){return}
+  if(url.origin!==location.origin)return;
+  if(url.pathname===location.pathname&&url.search===location.search)return;
+  if(SKIP.test(url.pathname)||url.search||url.hash)return;
+  if(!/\.html$/.test(url.pathname)&&!/\/$/.test(url.pathname))return;
+  if(done.has(url.href))return;
+  done.add(url.href);
+  // The response stays in the HTTP cache, which the next click (and the service
+  // worker) reads. A browser without fetch simply never prefetches.
+  try{if(typeof fetch!=="function")return;fetch(url.href,{priority:"low",credentials:"same-origin"}).catch(()=>{})}catch(_){}
+ };
+ const onLink=event=>{
+  const a=event.target&&event.target.closest?event.target.closest("a[href]"):null;
+  if(!a)return;
+  if(a.target&&a.target!=="_self")return;
+  if(a.hasAttribute("download"))return;
+  warm(a.getAttribute("href"));
+ };
+ addEventListener("pointerover",onLink,{passive:true});
+ addEventListener("pointerdown",onLink,{passive:true});
+ addEventListener("focusin",onLink,{passive:true});
+ const start=()=>{ready=true};
+ if(document.readyState==="complete")setTimeout(start,0);
+ else addEventListener("load",start,{once:true});
+}
 /* DAWAH X — মূল সাইট স্ক্রিপ্ট (সব পেজে একই ফাইল ব্যবহৃত হয়) */
 "use strict";
 

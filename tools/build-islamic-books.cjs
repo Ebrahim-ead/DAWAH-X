@@ -239,8 +239,11 @@ const readerSection=`<section id="books" class="books-section"><div class="wrap 
 function writePage(file,section,title,description,page,children){
  let html=fromQuestions({sectionId:'books',pageId:'books',section,title,description,url:SITE+file});
  html=html.replace('</head>',(children?'<meta name="robots" content="noindex,follow"/>\n':'')+'<link rel="stylesheet" href="islamic-books.css"/>\n</head>');
- html=html.replace('</body>','<script src="islamic-books-catalog.js"></script>\n<script src="islamic-books.js"></script>\n</body>');
- html=html.replace('<a href="islamic-books.html">ইসলামিক বই</a>',children?'<a class="on" href="islamic-books.html">ইসলামিক বই</a>':'<a aria-current="page" class="on" href="islamic-books.html">ইসলামিক বই</a>');
+ html=html.replace('</body>','<script defer src="islamic-books-catalog.js"></script>\n<script defer src="islamic-books.js"></script>\n</body>');
+ /* The header is not this script's business: `tools/build-menu.cjs` owns every
+    bar entry and marks the current page. Rewriting the books anchor here used to
+    hit the FOOTER's «ইসলামিক বই» link instead (the bar calls it «বই» now), which
+    quietly dropped that link from the footer of all three books pages. */
  fs.writeFileSync(path.join(ROOT,file),html);
 }
 writePage('islamic-books.html',catalogSection,'ইসলামিক বই — DAWAH X','তাফসীর, হাদিস, আকীদা ও লেখকভিত্তিক ইসলামিক বইয়ের সংগ্রহ — প্রতিটি বই ডাউনলোড করুন বা অনলাইনে পড়ুন।','catalog',false);
