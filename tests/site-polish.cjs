@@ -53,18 +53,14 @@ for (const [file, heading] of [['credits-scripture.html', 'কুরআন ও �
 }
 
 // --- 4. saved.html has no invented active link ----------------------------
-// The question pages are one «প্রশ্নোত্তর» disclosure now, so a reader page
-// lights nothing: not the summary, and not a row inside the panel.
+// «প্রশ্নোত্তর» is one bar link now (the dropdown is gone), so a reader page
+// lights nothing; the hook that lets app.js re-point that link rides with it.
 const saved = read('saved.html');
 const savedNav = saved.slice(saved.indexOf('<nav'), saved.indexOf('</nav>'));
 assert(!/class="on"|aria-current/.test(savedNav),
   'saved.html lights no menu entry: saved articles are not «প্রশ্নোত্তর»');
-// The hook travels with the row that leads to the questions list, which is inside
-// the panel — the summary itself claims nothing.
-assert(!/data-read-nav/.test(savedNav.split('<div class="menu-panel"')[0]),
-  'the summary carries no reader hook');
 assert(/<a href="fatwa\.html" data-read-nav=""/.test(savedNav),
-  'the hook the reader script needs is on the panel row now');
+  'the hook the reader script needs is on the questions link');
 assert(/<a class="ask-cta" href="ask\.html">/.test(saved),
   'the gold প্রশ্ন করুন button is still one press away from the reader');
 

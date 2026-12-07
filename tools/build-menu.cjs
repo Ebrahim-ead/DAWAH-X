@@ -11,14 +11,16 @@
  * it, and `tests/menu-order.cjs` checks that every page agrees. Running it twice
  * changes nothing.
  *
- *  1. The question pages become one entry, «প্রশ্নোত্তর», with a disclosure
- *     holding the real destinations (ইসলামিক প্রশ্নোত্তর, আমার প্রশ্ন, সব উত্তর)
- *     — six links in the bar instead of ten.
- *  2. «প্রশ্ন করুন» leaves the bar and becomes the gold button in the actions,
- *     because it is the one thing a reader most often comes to do.
- *  3. The current page is marked on the entry that leads to it: the question
- *     pages light «প্রশ্নোত্তর», a sub-page also carries `aria-current="true"`
- *     inside the panel, and read.html/saved.html keep their `data-read-nav` hook.
+ *  1. Every entry is a plain link. The «প্রশ্নোত্তর» disclosure that used to hold
+ *     the four question pages is gone at the owner's request — a dropdown in the
+ *     header was one click more than a link, and the panel hid pages a reader
+ *     was looking for. ইসলামিক প্রশ্নোত্তর and সব উত্তর sit in the footer, and the
+ *     gold button in the actions is the way to ask.
+ *  2. «প্রশ্ন করুন» is the gold button in the actions, because it is the one
+ *     thing a reader most often comes to do.
+ *  3. The current page is marked on its own link (`aria-current="page"` plus the
+ *     gold pill); a reader page (read.html, saved.html) marks nothing, because a
+ *     saved article is not a section of the site.
  */
 'use strict';
 const fs = require('node:fs');
@@ -26,22 +28,16 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 
-// The bar, in order. `panel` entries get a disclosure and no `aria-current` of
-// their own; `read` marks the anchor app.js uses on the reader pages.
+// The bar, in order: seven plain links. `read` marks the anchor app.js re-points
+// on the two reader pages.
 const MENU = [
   { href: 'index.html', label: 'হোম' },
   { href: 'quran.html', label: 'কুরআন' },
   { href: 'hadith.html', label: 'হাদিস' },
   { href: 'islamic-books.html', label: 'বই' },
-  {
-    href: 'answers.html', label: 'প্রশ্নোত্তর', panel: [
-      // «নাস্তিকতা বিষয়ক প্রশ্নোত্তর» is gone: its 929 entries now live in
-      // ইসলামিক প্রশ্নোত্তর, so there is one list of questions and one row here.
-      { href: 'fatwa.html', label: 'ইসলামিক প্রশ্নোত্তর' },
-      { href: 'ask.html', label: 'আমার প্রশ্ন করুন' },
-      { href: 'answers.html', label: 'সব উত্তর' },
-    ],
-  },
+  // One questions list, and it is the page itself — the 929 questions that used
+  // to have their own page are part of it now.
+  { href: 'fatwa.html', label: 'প্রশ্নোত্তর', read: true },
   { href: 'videos.html', label: 'ভিডিও' },
   { href: 'contact.html', label: 'যোগাযোগ' },
 ];
@@ -55,48 +51,21 @@ const SKIP = new Set([
 ]);
 
 function item(page, entry) {
-  // A page is "inside" the questions entry when any of its destinations is this
-  // page. The entry itself takes `aria-current="page"`; a sub-page marks the
-  // entry as current but puts `aria-current="page"` on its own row instead.
+  // Every entry is one anchor. `read` marks the row app.js re-points on the two
+  // reader pages; it is not a "current page" marker (a saved article is not the
+  // questions page), so those pages light nothing.
   const isEntry = entry.href === page.href;
-  const inPanel = Boolean(entry.panel && entry.panel.some((sub) => sub.href === page.href));
-  // A reader page (read.html, saved.html) is not a menu page: it carries the hook
-  // but lights nothing, because saved articles are not a section of the site.
-  const current = (isEntry || inPanel) && !page.readHook;
+  const current = isEntry && !page.readHook;
   const marks = [];
   if (isEntry) marks.push(['aria-current', 'page']);
-  else if (inPanel) marks.push(['aria-current', 'true']);
   if (current) marks.push(['class', 'on']);
-  // `data-read-nav` marks the row that leads to the questions list, for the two
-  // reader pages that re-point it (app.js). It is not a "current page" marker:
-  // a saved article is not the questions page.
   if (entry.read && page.readHook) marks.push(['data-read-nav', '']);
   const attrs = (list) => list.map(([name, value]) => ` ${name}="${value}"`).join('');
-  if (!entry.panel) {
-    // Keep the attribute order the site already ships (href first) so the diff
-    // stays a menu change and nothing else.
-    return `<a href="${entry.href}"${attrs(marks)}>${entry.label}</a>`;
-  }
-  const panelId = 'menu-' + entry.href.replace('.html', '');
-  const list = entry.panel
-    .map((sub) => {
-      const chosen = sub.href === page.href;
-      const hook = sub.href === 'fatwa.html' && page.readHook ? ' data-read-nav=""' : '';
-      return `<li><a href="${sub.href}"${chosen ? ' aria-current="page"' : ''}${hook}>${sub.label}</a></li>`;
-    })
-    .join('');
-  return `<details class="menu-group"${current ? ' data-current="true"' : ''}>`
-    + `<summary${current ? ' class="on"' : ''}>${entry.label}`
-    + '<svg aria-hidden="true" class="menu-caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>'
-    + `<div class="menu-panel" id="${panelId}"><ul>${list}</ul></div>`
-    + '</details>';
+  return `<a href="${entry.href}"${attrs(marks)}>${entry.label}</a>`;
 }
 
 function build(page) {
-  // The reader hook app.js moves (read.html / saved.html) belongs on the entry
-  // that leads to the questions list, which is now the «প্রশ্নোত্তর» disclosure.
-  const entries = MENU.map((entry) => item(page, { ...entry, read: entry.href === 'answers.html' }));
-  return entries.join('');
+  return MENU.map((entry) => item(page, entry)).join('');
 }
 
 // One page's anchor: which entry may claim it, whether the drawer needs anything.

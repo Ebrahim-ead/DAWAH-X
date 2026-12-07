@@ -38,39 +38,9 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
 /* ---- মোবাইল মেনু ---- */
 {const menu=$("menu"),burger=$("burger");
  if(menu&&burger){burger.addEventListener("click",()=>menu.classList.toggle("open"));
-  // A link that leads somewhere closes the drawer; the «প্রশ্নোত্তর» summary does
-  // not, because it opens the group inside the drawer instead.
+  // A link that leads somewhere closes the drawer.
   menu.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu.classList.remove("open")))}}
-/* ---- «প্রশ্নোত্তর»: one entry, four pages ----------------------------------
-   The bar carries six links now, and the four question pages live behind one
-   disclosure. A <details> already works without JavaScript: a keyboard tab
-   reaches the summary, Enter opens it, and a screen reader announces it as a
-   group. These are the two things <details> cannot do by itself — a click
-   anywhere else closes the panel, and Escape closes it and returns focus. */
-{const groups=[...document.querySelectorAll(".menu-group")];
- const close=(group,focus)=>{if(!group||!group.open)return;group.open=false;
-  if(focus){const summary=group.querySelector("summary");if(summary)summary.focus({preventScroll:true})}};
- document.addEventListener("click",event=>{
-  for(const group of groups){if(!group.contains(event.target))close(group)}
- });
- document.addEventListener("keydown",event=>{
-  if(event.key!=="Escape")return;
-  const openGroup=groups.find(group=>group.open);
-  if(openGroup){event.preventDefault();close(openGroup,true)}
- });
- // Only one panel at a time, the same rule the drawer follows.
- for(const group of groups)group.addEventListener("toggle",()=>{
-  if(group.open)groups.forEach(other=>{if(other!==group)other.open=false});
- });
- // In the drawer the panel is part of the list, so the page behind it must not
- // scroll sideways under the thumb. On a wide screen it is a small flyout and the
- // page stays put.
- {const mobile=window.matchMedia?window.matchMedia("(max-width:1099px)"):null;
-  const lock=()=>{const open=groups.some(group=>group.open)&&(!mobile||mobile.matches);
-   document.body.classList.toggle("menu-group-open",open)};
-  for(const group of groups)group.addEventListener("toggle",lock);
-  mobile&&mobile.addEventListener?.("change",lock);lock();}}
- /* Six labels on one line. The bundled Bengali font is narrower than the
+/* Seven labels on one line. The bundled Bengali font is narrower than the
     system fallback, so the row is measured and the type steps down (never
     below 13.5px) until the bar's spare room is absorbed. Measuring the row
     itself is pointless — it overflows while still in its own line box — so the
@@ -165,12 +135,13 @@ if(readTitle){
  /* তালিকায় পাঠক যে বিভাগ / খোঁজ / পৃষ্ঠায় ছিলেন, "ফিরে যান" লিংক সেখানেই ফেরায় */
  let backTo=backHref;try{const s=sessionStorage.getItem("dawahx-list-"+from);if(s)backTo+="?"+s}catch(e){}
  if(back){back.href=backTo;back.textContent=backLabel}
- // The bar has one «প্রশ্নোত্তর» entry for all four question pages, so a reader
- // article lights the panel row it belongs to, not a bar link. `data-read-nav`
- // travels with that row, which is how the reader finds it here.
+ // The bar has one «প্রশ্নোত্তর» entry, and both lists are that page now, so a
+ // reader article lights the bar link itself. `data-read-nav` travels with that
+ // link (tools/build-menu.cjs), which is how the reader finds it here. A saved
+ // article lights nothing: it is not a section of the site.
  if(nav&&from==="f"){
-  const row=document.querySelector('#menu .menu-panel a[data-read-nav]');
-  if(row){row.setAttribute('aria-current','page')}
+  const row=document.querySelector('#menu a[data-read-nav]')||nav;
+  if(row){row.setAttribute('aria-current','page');row.classList.add('on')}
  }
  const fail=msg=>{delete body.dataset.loaded;const box=$("comments");if(box){box.hidden=true;delete box.dataset.article}for(const id of ["read-save","quote-open","read-complete"]){const control=$(id);if(control)control.disabled=true}readTitle.textContent="লেখাটি পাওয়া যায়নি";body.innerHTML=`<p>${msg}</p><p><a class="askbtn" href="${backHref}">${backLabel} তালিকায় ফিরে যান</a></p>`};
  /* লেখার শেয়ার-লিংক s/<চাবি>.html — সেখানে লেখার নিজের শিরোনাম থাকে (Facebook/WhatsApp-এর প্রিভিউয়ের জন্য), খুললে এই পাতাতেই আসে */
@@ -528,6 +499,27 @@ const SITE_VIDEOS={"pfuxmCur3j4":"Insight Zone","ADf5pMhySeI":"Insight Zone","-Q
 const siteVideo=id=>Object.prototype.hasOwnProperty.call(SITE_VIDEOS,id);
 const videoIdOf=u=>{const m=/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?(?:[^#]*&)?v=|youtu\.be\/)([\w-]{11})(?![\w-])/.exec(u||"");return m&&siteVideo(m[1])?m[1]:""};
 
+/* ===== সূচির বিভাগ (চিপ) — ৩৪টি নামের বদলে আটটি =====
+   The list used to show the 15 topic names and the 17 source names side by side:
+   34 chips, most of them rare (চিকিৎসা 6, জ্ঞান 1), and the same publication
+   appeared twice — once as its questions and once as its articles. These rules
+   fold them: a chip shows its group's rows, and a group's name is what the
+   reader searches by. Only the chips change — every row keeps its own source
+   name in the data, and the search still matches that name.
+   `into` is the group's chip label. */
+const CAT_GROUPS=[
+ {into:"আকীদা ও বিশ্বাস",cats:["আক্বীদা","বিদআত ও রসম"]},
+ {into:"ইবাদত",cats:["ছালাত","ছিয়াম","হজ্জ","যাকাত ও দান","কুরবানী","পবিত্রতা"]},
+ {into:"পরিবার ও সমাজ",cats:["পরিবার","উত্তরাধিকার","চিকিৎসা","খাদ্য","জ্ঞান","হাদীছ"]},
+ {into:"লেনদেন ও বিবিধ",cats:["লেনদেন","বিবিধ"]},
+ {into:"আত-তাহরীক",cats:["আত-তাহরীক","আত-তাহরীক · প্রবন্ধ","আত-তাহরীক · নতুন প্রবন্ধ","আত-তাহরীক · নতুন প্রশ্নোত্তর"]},
+ {into:"আল-ইতিছাম",cats:["আল-ইতিছাম","আল-ইতিছাম · প্রবন্ধ","আল-ইতিছাম · অতিরিক্ত প্রশ্নোত্তর","আল-ইতিছাম · নতুন প্রবন্ধ","আল-ইতিছাম · নতুন প্রশ্নোত্তর"]},
+ {into:"মাসিক আল-ইখলাছ",cats:["মাসিক আল-ইখলাছ · প্রশ্নোত্তর","মাসিক আল-ইখলাছ · প্রবন্ধ"]},
+ {into:"From Muslims ও অন্যান্য",cats:["From Muslims · প্রশ্নোত্তর","From Muslims · প্রবন্ধ","From Muslims · নতুন লেখা","Response to Anti-Islam","Insight Zone · নতুন লেখা","Islamic Authors · নতুন লেখা"]},
+];
+const CAT_OF=new Map();
+for(const group of CAT_GROUPS)for(const cat of group.cats)CAT_OF.set(cat,group.into);
+
 /* cfg: {id:"q"|"f", rows:[[বিভাগ,শিরোনাম,লিংক]], manifest:[{category,src,count}], partsKey, label, hint, loadingText} */
 function setupLibrary(cfg){
  const search=$(cfg.id+"search"),chips=$(cfg.id+"chips"),grid=$(cfg.id+"grid"),stat=$(cfg.id+"stat");
@@ -553,12 +545,17 @@ function setupLibrary(cfg){
  let rows=base.slice();const index=new Map(rows.map(x=>[keyOf(x[2]),x]));
  /* page = চাওয়া পৃষ্ঠা, pages = মোট পৃষ্ঠা, have = এ পর্যন্ত লোড হওয়া সারিতে যত পৃষ্ঠা হয়; hold = ঠিকানা থেকে ফেরানো পৃষ্ঠা প্রথম লোড শেষ না হওয়া পর্যন্ত ছাঁটা হয় না */
  let cur=ALL,page=1,pages=1,have=1,failed=false,hold=false,restored=false;
- const inCategory=(x,c)=>c===ALL||x[0]===c||Boolean(x[3]&&x[3].includes(c));
- const cats=[...new Set([ALL,...rows.map(x=>x[0]),...manifest.map(x=>x.category)])];
- const partsFor=c=>c===ALL?manifest:manifest.filter(x=>x.category===c);
+ const inCategory=(x,c)=>c===ALL||groupOf(x)===c;
+ /* A chip filters by group: its rows are every row whose category folds into it. */
+ const groupOf=x=>CAT_OF.get(x[0])||x[0];
+ const known=new Set([...rows.map(x=>x[0]),...manifest.map(x=>x.category)]);
+ const cats=[ALL,...CAT_GROUPS.map(g=>g.into).filter(name=>CAT_GROUPS.find(g=>g.into===name).cats.some(c=>known.has(c)))];
+ const partsFor=c=>c===ALL?manifest:manifest.filter(x=>CAT_GROUPS.some(g=>g.into===c&&g.cats.includes(x.category)));
  const isReady=c=>partsFor(c).every(x=>loaded.has(x.category));
  const isLoading=c=>partsFor(c).some(x=>pending.has(x.category));
- const rowText=row=>{let v=textCache.get(row);if(v===undefined){v=normalizeSearchText(row[0]+" "+(row[3]||[]).join(" ")+" "+row[1]);textCache.set(row,v)}return v};
+ /* The category name is part of what a search matches, so a reader who types a
+   publication still finds its rows even though the chips group them. */
+ const rowText=row=>{let v=textCache.get(row);if(v===undefined){v=normalizeSearchText(row[0]+" "+row[1]);textCache.set(row,v)}return v};
  const setStatus=text=>{if(stat)stat.textContent=text};
  const query=()=>normalizeSearchText(search.value);
 
@@ -616,8 +613,10 @@ function setupLibrary(cfg){
     if(!Array.isArray(part)){reject(new Error("catalog chunk missing"));return}
     const fresh=[];
     for(const row of part){const key=keyOf(row[2]),known=index.get(key);
-     if(!known){index.set(key,row);fresh.push(row)}
-     else if(known[0]!==row[0]&&!(known[3]&&known[3].includes(row[0]))){(known[3]||(known[3]=[])).push(row[0]);textCache.delete(known)}}
+     /* One row per link (two sources can carry the same article); the group
+        mapping means the only thing a second category could add is a name the
+        chips no longer show. */
+     if(!known){index.set(key,row);fresh.push(row)}}
     added.set(entry.category,fresh);rows=base.concat(...manifest.map(m=>added.get(m.category)||[]));
     delete parts[entry.category];loaded.add(entry.category);resolve()};
    script.onerror=()=>{script.remove();reject(new Error("catalog chunk failed"))};

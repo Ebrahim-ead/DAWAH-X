@@ -13,21 +13,22 @@ const app = read('app.js');
 // --- 1. the bar fits without shrinking the type ------------------------------
 // Ten links used to be squeezed to 12.5px. Six entries plus the gold button fit
 // at 15px, and the fit loop's floor says so.
-assert(/\.menu>a,\.menu-group>summary\{[^}]*font-size:15px/.test(css), 'a bar link is set at 15px, not 12.5px');
+assert(/\.menu>a\{[^}]*font-size:15px/.test(css), 'a bar link is set at 15px, not 12.5px');
 assert(/Math\.max\(13\.5,size-0\.5\)/.test(app), 'the loop stops at the 13.5px floor');
 assert(!/size<12\.5/.test(app), 'the 12.5px floor of the ten-link bar is gone');
 
-// --- 2. the questions group is a real disclosure -----------------------------
-assert(/<details class="menu-group"/.test(home), 'the question pages live in a <details>');
-assert(/<summary>প্রশ্নোত্তর/.test(home), 'the entry says প্রশ্নোত্তর once');
-assert(/\.menu-group\[open\] \.menu-caret\{transform:rotate\(180deg\)\}/.test(css), 'the caret says the panel is open');
-// It works without JavaScript, so the click-away and Escape are additions, never
-// the only way to open it.
-assert(/document\.addEventListener\("keydown",event=>\{[\s\S]{0,200}Escape/.test(app),
-  'Escape closes the panel and returns focus');
-assert(/groups\.find\(group=>group\.open\)/.test(app), 'only one panel opens at a time');
-// In the drawer the panel is a nested list, not a floating card over the links.
-assert(/\.menu-panel\{position:static/.test(css), 'the drawer lays the panel out inline');
+// --- 2. seven plain links: the dropdown is gone ------------------------------
+// The owner asked for it to go. A disclosure hid three pages behind a click, so
+// the bar is one line of anchors and every destination is one click away.
+assert(!/<details/.test(home), 'no disclosure in the header');
+assert(!/menu-panel|menu-group|menu-caret/.test(home), 'the dropdown leaves no markup behind');
+assert(!/menu-group|menu-panel|menu-caret/.test(css), 'and no styles');
+assert(!/menu-group|menu-panel/.test(app), 'and no script');
+assert(/<a href="fatwa.html">প্রশ্নোত্তর<\/a>/.test(home), 'the questions list is a bar link');
+// A reader article lights that link; a saved article (read.html, saved.html)
+// keeps the hook so app.js can find the link, but claims nothing itself.
+assert(/<a href="fatwa.html" data-read-nav="">প্রশ্নোত্তর<\/a>/.test(read('read.html')),
+  'the reader hook rides the bar link');
 
 // --- 3. one ask button, in the header ---------------------------------------
 assert(/\.ask-cta\{/.test(css), 'the gold ask button has its own rule');
@@ -91,4 +92,4 @@ assert(/own[_\s]?actions/i.test(status) || /DELETE FROM owner_log WHERE id NOT I
   'and the log stays bounded, exactly like the other writers');
 assert(/site_status: 'সাইটের অবস্থা'/.test(read('admin.js')), 'the console has a word for those lines');
 
-console.log('menu polish: six entries at full size, one scale, one focus ring, early font and passive scripts, and the two data roads agree');
+console.log('menu polish: seven links at full size, one scale, one focus ring, early font and passive scripts, and the two data roads agree');

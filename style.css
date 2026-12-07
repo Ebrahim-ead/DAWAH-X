@@ -16,34 +16,15 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;backgroun
 .bar .word{height:46px;width:auto}
 .menu{display:flex;align-items:center;gap:4px}
 /* The current page is a soft pill, not an underline: an underline at 2px reads as
-   a text decoration at this size, and it collided with the link beside it. */
-.menu>a,.menu-group>summary{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;
+   a text decoration at this size, and it collided with the link beside it.
+   Every entry is an anchor — the «প্রশ্নোত্তর» dropdown that used to live here
+   was removed at the owner's request, so the bar is one line of plain links. */
+.menu>a{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;
  border-radius:var(--r-pill);color:var(--text);font-weight:500;font-size:15px;line-height:1.4;
- border-bottom:0;cursor:pointer;list-style:none;transition:background-color .18s ease,color .18s ease}
-.menu-group>summary::-webkit-details-marker{display:none}
-.menu>a:hover,.menu-group>summary:hover{color:var(--gold);background:rgba(246,196,83,.09)}
-.menu>a.on,.menu-group[data-current]>summary{color:var(--gold);background:rgba(246,196,83,.13);
+ border-bottom:0;transition:background-color .18s ease,color .18s ease}
+.menu>a:hover{color:var(--gold);background:rgba(246,196,83,.09)}
+.menu>a.on{color:var(--gold);background:rgba(246,196,83,.13);
  box-shadow:inset 0 0 0 1px rgba(246,196,83,.28)}
-.menu-caret{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;
- stroke-linecap:round;stroke-linejoin:round;opacity:.7;transition:transform .18s ease}
-.menu-group[open] .menu-caret{transform:rotate(180deg)}
-/* The four question pages, behind one entry. A disclosure, so it needs no
-   JavaScript for a keyboard or a screen reader; the click-open and the
-   click-away are app.js's two lines on top of that. */
-.menu-group{position:relative}
-.menu-panel{position:absolute;top:calc(100% + 10px);inset-inline-start:0;z-index:40;min-width:264px;
- padding:8px;border:1px solid var(--line);border-radius:var(--r-md);
- background:rgba(7,14,20,.97);box-shadow:var(--e-3),var(--ink-hair);
- backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1)}
-html[data-theme="light"] .menu-panel{background:#fffdf8;box-shadow:0 18px 42px rgba(23,36,44,.16)}
-/* One line while the panel is open on the flyout, or the page scrolls sideways
-   under the last link. The drawer's own panel is laid out inline (see the
-   900px block), so this rule only bites on the wide bar. */
-body.menu-group-open{overflow-x:hidden}
-.menu-panel ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
-.menu-panel a{display:block;padding:9px 11px;border-radius:var(--r-xs);font-size:14.5px;color:var(--text)}
-.menu-panel a:hover{background:rgba(246,196,83,.1);color:var(--gold)}
-.menu-panel a[aria-current]{background:rgba(246,196,83,.13);color:var(--gold);font-weight:600}
 /* «প্রশ্ন করুন» left the bar and became the one gold button in the header: it is
    the action a reader most often comes to take, and it was previously the fifth
    of four near-identical question links. */
@@ -195,14 +176,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 20px;font-size:14px}
  .menu{position:absolute;top:64px;left:0;right:0;background:var(--bg);flex-direction:column;
   align-items:stretch;gap:0;padding:8px 20px 16px;border-bottom:1px solid var(--line);display:none}
  .menu.open{display:flex}
- .menu>a,.menu-group>summary{padding:12px 10px;border-radius:var(--r-xs);font-size:16px}
- .menu-group{position:static}
- /* In the drawer the four questions are simply the next four lines: a floating
-   panel inside a drawer would cover the links underneath it. */
- .menu-panel{position:static;min-width:0;margin:2px 0 6px 10px;padding:0 0 0 12px;
-  border:0;border-inline-start:1px solid var(--line);border-radius:0;background:none;
-  box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
- .menu-panel a{padding:10px 10px;font-size:15px}
+ .menu>a{padding:12px 10px;border-radius:var(--r-xs);font-size:16px}
  .burger{display:block}.fbp span{display:none}
  .hero{background-size:cover;background-position:70% center}
  .hero::before{background:rgba(7,12,20,.72)}
@@ -365,9 +339,6 @@ section{animation:sectionIn .55s cubic-bezier(.2,.75,.25,1) both}
 .library-new{display:inline-flex;flex:none;align-items:center;gap:4px;padding:5px 8px;border:1px solid rgba(124,225,209,.23);border-radius:999px;color:#9ce8dc;background:rgba(44,196,174,.075);font-size:11.5px;font-weight:800;white-space:nowrap}
 .library-link .go{flex:none;color:var(--gold);font-size:19px;transition:transform .25s cubic-bezier(.2,.75,.25,1)}
 .library-link:hover .go{transform:translate(3px,-2px)}
-.library-summary{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:13px;border-top:1px solid rgba(173,193,215,.12)}
-.library-stat{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(173,193,215,.12);border-radius:999px;color:var(--muted);background:rgba(0,0,0,.12);font-size:11px;line-height:1.35}
-.library-stat strong{color:#f1f4f5;font-size:12px;font-variant-numeric:tabular-nums}
 .library-note{margin:10px 1px 0!important;color:var(--muted);font-size:11px;line-height:1.55;text-align:left}
 /* The console's sign-in field draws its own focus frame; the site-wide ring
    would box the text inside that frame. Scoped, so no other input changes. */
@@ -377,7 +348,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid rgba(246,196,83,.55);o
 .askbtn:hover,.qmore:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(246,196,83,.2)}
 footer{background:rgba(0,0,0,.13)}
 @media(max-width:700px){.library-total{min-width:72px;padding:8px 10px}.library-links{gap:10px}.library-link{min-height:88px;padding:13px}.library-count{min-width:52px}}
-@media(max-width:560px){.library-links{grid-template-columns:1fr}.library-panel{padding:16px}.library-heading{gap:10px}.library-heading p{margin-top:4px}.library-total{min-width:64px;padding:7px 8px}.library-total strong{font-size:18px}.library-link{min-height:82px;padding:12px}.library-link b{font-size:14px}.library-count b{font-size:18px}.library-new{font-size:11px;padding:4px 6px}.library-link .go{display:none}.library-summary{gap:6px}.library-stat{font-size:11.5px;padding:5px 8px}}
+@media(max-width:560px){.library-links{grid-template-columns:1fr}.library-panel{padding:16px}.library-heading{gap:10px}.library-heading p{margin-top:4px}.library-total{min-width:64px;padding:7px 8px}.library-total strong{font-size:18px}.library-link{min-height:82px;padding:12px}.library-link b{font-size:14px}.library-count b{font-size:18px}.library-new{font-size:11px;padding:4px 6px}.library-link .go{display:none}}
 @media(max-width:390px){.library-total{display:none}.library-link{gap:8px}.library-count{min-width:48px}}
 /* Refined navigation motion: a quiet desktop underline and a polished mobile popover. */
 .menu a{isolation:isolate;border-radius:9px;animation:none;transition:color .22s ease,transform .24s cubic-bezier(.2,.75,.25,1),background-color .22s ease,border-color .22s ease,text-shadow .22s ease}
@@ -1156,9 +1127,6 @@ html[data-theme="light"] .channel-bar{background:linear-gradient(135deg,rgba(255
 html[data-theme="light"] .library-panel{background:linear-gradient(160deg,rgba(255,253,248,.96),rgba(248,245,236,.9));border-color:rgba(162,112,10,.25);box-shadow:0 1px 3px rgba(23,36,44,.06)}
 html[data-theme="light"] .library-link{background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(248,246,240,.7));border-color:rgba(23,36,44,.12)}
 html[data-theme="light"] .library-link:hover{background:linear-gradient(145deg,rgba(255,250,238,.98),rgba(250,246,236,.92));border-color:rgba(162,112,10,.4)}
-html[data-theme="light"] .library-summary{border-top-color:rgba(23,36,44,.1)}
-html[data-theme="light"] .library-stat{border-color:rgba(23,36,44,.12);color:var(--muted)}
-html[data-theme="light"] .library-stat strong{color:var(--text)}
 html[data-theme="light"] .library-total{background:rgba(162,112,10,.09);border-color:rgba(162,112,10,.22)}
 html[data-theme="light"] .library-kind{background:rgba(15,106,96,.07);border-color:rgba(15,106,96,.22);color:#0f6a60}
 html[data-theme="light"] .library-new{background:rgba(15,106,96,.08);border-color:rgba(15,106,96,.24);color:#0f6a60}
@@ -1252,7 +1220,6 @@ html[data-theme="light"] .quote-hadith cite,
 html[data-theme="light"] .video-inline-note,
 html[data-theme="light"] .teal-icon{color:#0f6a60}
 html[data-theme="light"] .ask-icon,html[data-theme="light"] .dxp-tag-f{color:#8a5a00}
-html[data-theme="light"] .library-stat strong{color:var(--text)}
 html[data-theme="light"] .discover-copy>span,
 html[data-theme="light"] .stat-strip span,
 html[data-theme="light"] .read-tools-label,
@@ -1416,10 +1383,9 @@ body[data-page="fatwa"] .library-link b{font-size:14px}
 body[data-page="fatwa"] .library-count{min-width:48px}
 body[data-page="fatwa"] .library-count b{font-size:18px}
 body[data-page="fatwa"] .library-new{padding:4px 6px}
-body[data-page="fatwa"] .library-summary{gap:6px;margin-top:10px;padding-top:10px}
-body[data-page="fatwa"] .library-stat{padding:4px 8px}
-body[data-page="fatwa"] .library-note:not(.catalog-status){margin-top:7px!important}
-@media(min-width:1100px){body[data-page="fatwa"] .library-links{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Four cards: two by two. The old six-card grid went three-up on a desktop and
+   left the fourth alone on its row. */
+@media(min-width:1100px){body[data-page="fatwa"] .library-links{gap:10px}}
 @media(max-width:560px){
  body[data-page="fatwa"] .library-panel{padding:13px}
  body[data-page="fatwa"] .library-link{min-height:70px;padding:9px 10px}
@@ -1489,7 +1455,6 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
 @media(max-width:560px){
  .stat-strip span{font-size:12px;line-height:1.35}
  .stat-strip a{min-height:48px;justify-content:center}
- .library-stat{font-size:12px;line-height:1.4}
  .library-kind,.library-new{font-size:11px}
  .read-tools .tool-btn{min-height:44px;font-size:13px;line-height:1.25}
  .qchips:not(.video-chips) .chip{min-height:42px}
