@@ -130,6 +130,27 @@ async function pressHash(request) {
   }
 }
 
+// The two lists the console shows must not tell different stories: the closure
+// history is written by the database's triggers, and «কে কী করল» by the console's
+// own log — but the switch was missing from the second one entirely, so an owner
+// reading the change log would not see that they had closed the site. One row,
+// bounded like every other line (`owner-actions.mjs` keeps the last five hundred).
+const LOG_WORDS = {
+  closed: 'সাইট বন্ধ', opened: 'সাইট চালু', opened_early: 'আগেই চালু',
+  scheduled: 'বন্ধ নির্ধারিত', rescheduled: 'সময় বদলানো', cancelled: 'নির্ধারিত বন্ধ বাতিল',
+  expired: 'সময় ফুরিয়ে খুলেছে',
+};
+async function logPress(db, action, state, now) {
+  try {
+    await db.prepare(
+      'INSERT INTO owner_log (kind, row_id, action, title, created_at) VALUES (?, ?, ?, ?, ?)',
+    ).bind('site_status', 1, String(action || ''),
+      (LOG_WORDS[action] || 'সাইটের অবস্থা বদল') + (state && state.reason ? ' · ' + state.reason : ''),
+      Math.floor(now / 1000)).run();
+    await db.prepare('DELETE FROM owner_log WHERE id NOT IN (SELECT id FROM owner_log ORDER BY id DESC LIMIT 500)').run();
+  } catch (_) { /* a missing log table is a missing line, never a failed press */ }
+}
+
 // Bookkeeping a trigger cannot do: who, which action, and how many writes. Kept
 // separate from the state write so the trigger fires once, on the change itself.
 async function stamp(db, byHash, action) {
@@ -274,7 +295,11 @@ export async function ownerSiteStatus(request, env, origin) {
          cancelled_at = CASE WHEN ?2 > 0 THEN ?2 ELSE site_status.cancelled_at END`,
     ).bind(now, cancelledAt).run();
     await stamp(db, await pressHash(request), cancelledAt ? 'cancel' : 'open');
-    return json({ ok: true, ...(await readState(db, now)), now }, 200, origin);
+    const after = await readState(db, now);
+    // A cancelled booking and a running closure are different lines in the log,
+    // exactly as they are in the history beside it.
+    await logPress(db, cancelledAt ? 'cancelled' : (after.closed ? 'closed' : 'opened'), after, now);
+    return json({ ok: true, ...after, now }, 200, origin);
   }
 
   if (action !== 'close') return json({ error: 'invalid_action' }, 400, origin);
@@ -305,7 +330,9 @@ export async function ownerSiteStatus(request, env, origin) {
        starts_at = ?4, opened_at = 0, cancelled_at = 0`,
   ).bind(until, reason, previous.closed && previous.since ? previous.since : now, start).run();
   await stamp(db, await pressHash(request), start > now ? 'scheduled' : 'closed');
-  return json({ ok: true, ...(await readState(db, now)), now }, 200, origin);
+  const after = await readState(db, now);
+  await logPress(db, start > now ? 'scheduled' : 'closed', after, now);
+  return json({ ok: true, ...after, now }, 200, origin);
 }
 
 export { MIN_MINUTES, MAX_MINUTES, REASON_MAX };

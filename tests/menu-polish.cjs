@@ -1,0 +1,94 @@
+'use strict';
+// The design pass the owner asked for («আরও প্রফেশনাল লুক»), pinned where it can
+// break: the bar, the scale, the depth, and the two things every page loads.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const ROOT = path.resolve(__dirname, '..');
+const read = (name) => fs.readFileSync(path.join(ROOT, name), 'utf8');
+const css = read('style.css');
+const home = read('index.html');
+const app = read('app.js');
+
+// --- 1. the bar fits without shrinking the type ------------------------------
+// Ten links used to be squeezed to 12.5px. Six entries plus the gold button fit
+// at 15px, and the fit loop's floor says so.
+assert(/\.menu>a,\.menu-group>summary\{[^}]*font-size:15px/.test(css), 'a bar link is set at 15px, not 12.5px');
+assert(/size<13\.5/.test(app), 'the fallback floor never goes below 13.5px');
+assert(!/size<12\.5/.test(app), 'the 12.5px floor of the ten-link bar is gone');
+
+// --- 2. the questions group is a real disclosure -----------------------------
+assert(/<details class="menu-group"/.test(home), 'the four question pages live in a <details>');
+assert(/<summary>প্রশ্নোত্তর/.test(home), 'the entry says প্রশ্নোত্তর once');
+assert(/\.menu-group\[open\] \.menu-caret\{transform:rotate\(180deg\)\}/.test(css), 'the caret says the panel is open');
+// It works without JavaScript, so the click-away and Escape are additions, never
+// the only way to open it.
+assert(/document\.addEventListener\("keydown",event=>\{[\s\S]{0,200}Escape/.test(app),
+  'Escape closes the panel and returns focus');
+assert(/groups\.find\(group=>group\.open\)/.test(app), 'only one panel opens at a time');
+// In the drawer the panel is a nested list, not a floating card over the links.
+assert(/\.menu-panel\{position:static/.test(css), 'the drawer lays the panel out inline');
+
+// --- 3. one ask button, in the header ---------------------------------------
+assert(/\.ask-cta\{/.test(css), 'the gold ask button has its own rule');
+assert(/@media\(max-width:1100px\)\{\.ask-cta span\{display:none\}/.test(css),
+  'on a narrow bar the button is the icon alone');
+const bars = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'))
+  .filter((f) => !['admin.html', 'cms.html', 'assistant-share.html'].includes(f));
+for (const page of bars) {
+  const html = read(page);
+  if (!/id="menu"/.test(html)) continue;
+  assert(/class="ask-cta" href="ask\.html"/.test(html), page + ' carries the ask button');
+  assert(!/<a\b[^>]*href="ask\.html"[^>]*>প্রশ্ন করুন<\/a>/.test(html.match(/<nav\b[^>]*id="menu"[^>]*>[\s\S]*?<\/nav>/)[0]),
+    page + ' no longer duplicates it as a menu link');
+}
+
+// --- 4. one scale: radii, depth, type, focus ---------------------------------
+for (const token of ['--r-xs:8px', '--r-md:14px', '--r-lg:20px', '--e-1:', '--e-2:', '--e-3:',
+  '--t-h2:', '--t-lead:', '--lh-body:1.75', '--ink-hair:', '--focus:']) {
+  assert(css.includes(token), 'the sheet declares ' + token);
+}
+// Section heading: three clamps used to say the same thing three ways.
+assert(!/font-size:clamp\(22px,3vw,30px\)/.test(css), 'the duplicate heading clamp is gone');
+assert((css.match(/font-size:var\(--t-h2\)/g) || []).length >= 3, 'the headings read one step');
+// Bengali needs the taller line: 1.65 was set for Latin text.
+assert(/body\{[^}]*line-height:var\(--lh-body/.test(css), 'the body line height comes from the token');
+assert(!/^body\{[^}]*line-height:1\.65/sm.test(css), 'the old 1.65 body measure is gone');
+// Every focusable thing shares one ring, so a keyboard user sees the same signal
+// on every surface.
+assert(/a:focus-visible,button:focus-visible[^{]*\{outline:none!important;box-shadow:var\(--focus\)/.test(css),
+  'one focus ring, from one token');
+assert(/summary:focus-visible/.test(css), 'the disclosure summary is in the ring list');
+// Card depth: the inner hairline is what makes a dark card read as a surface.
+assert(/\.scripture-card,\.home-unified-link a,\.keep-list li\{box-shadow:var\(--ink-hair\)\}/.test(css),
+  'flat cards get the same inner hairline the others have');
+
+// --- 5. the passive scripts and the font start early, but block nothing -------
+for (const name of ['effects.js', 'features.js', 'prayer-times.js']) {
+  assert(home.includes('<link rel="preload" as="script" href="' + name + '" fetchpriority="low"/>'),
+    name + ' is preloaded while the HTML parses');
+  assert(home.includes('<script defer src="' + name + '">'), name + ' still runs in the same order');
+  assert(!home.includes('data-passive'), 'no invented attribute is left on ' + name);
+}
+assert(/<link rel="preload" as="font" type="font\/woff2" href="fonts\/hind-siliguri-bengali-400-normal\.woff2" crossorigin\/>/.test(home),
+  'the face every word is painted in is fetched with the HTML, not after the sheet');
+// app.js is the one script that must stay eager: it draws the notice and the menu.
+assert(/<script defer fetchpriority="low" src="app\.js"><\/script>`?/.test(home) || home.includes('src="app.js"'),
+  'app.js still loads on every page');
+
+// --- 6. the two data bugs ---------------------------------------------------
+// (a) a deploy must record which migration it applied. The row was documented in
+//     the SQL file and missing from the Worker, so the table stayed empty.
+const ensure = fs.readFileSync(path.join(ROOT, 'ai-worker', 'ensure-tables.mjs'), 'utf8');
+assert(/INSERT OR IGNORE INTO schema_migrations/.test(ensure),
+  'a deploy writes its own migration row');
+// (b) the closure switch writes to the console's change log, so «কে কী করল» and
+//     «বন্ধ-খোলার রেকর্ড» cannot disagree about whether anything happened.
+const status = fs.readFileSync(path.join(ROOT, 'ai-worker', 'site-status.mjs'), 'utf8');
+assert(/INSERT INTO owner_log \(kind, row_id, action, title, created_at\)/.test(status),
+  'a press on the switch is written to the change log');
+assert(/own[_\s]?actions/i.test(status) || /DELETE FROM owner_log WHERE id NOT IN/.test(status),
+  'and the log stays bounded, exactly like the other writers');
+assert(/site_status: 'সাইটের অবস্থা'/.test(read('admin.js')), 'the console has a word for those lines');
+
+console.log('menu polish: six entries at full size, one scale, one focus ring, early font and passive scripts, and the two data roads agree');

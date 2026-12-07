@@ -3730,6 +3730,8 @@
     // The footer's suggestion box, and the two older sections whose lines used to
     // print their raw code (`failed`, `seen`, `seen-all`, `live`, `say`).
     suggestions: 'পরামর্শ', failed: 'ব্যর্থ প্রশ্ন',
+    // The closure switch, which used to be missing from this log entirely.
+    site_status: 'সাইটের অবস্থা',
   };
   const LOG_ACTIONS = {
     'set:approved': 'অনুমোদিত', 'set:rejected': 'বাতিল', 'set:pending': 'অপেক্ষায় ফেরানো',

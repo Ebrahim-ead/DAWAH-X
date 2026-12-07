@@ -809,10 +809,52 @@ jsdom to prove the form card and its four fields are live.
   `credits-scripture.html` and `islamic-books-credits.md` → `credits-books.html` inside
   `policy.html`'s shell. The `.md` files stay the source; re-run the tool after editing them.
   Links point at the pages (quran/hadith/books/collection/reader + `scripture-app.js`), both
-  pages are in `sw.js` PRECACHE (`VERSION` v147) and `sitemap-static.xml` by hand.
+  pages are in `sw.js` PRECACHE (`VERSION` v148) and `sitemap-static.xml` by hand.
 - **Book counts.** `tools/build-stats.cjs` counts `islamic-books-catalog.js` into
   `stats.json` (`books`, `bookCollections`); the home card carries `[data-books-line]` and
   `app.js` fills it. There is no hand-typed book number anywhere.
+- **The menu is generated, not hand-copied (2026-12).** Every page carries its own
+  copy of the header, so a menu change used to be a 240-file search-and-replace
+  with a different variant on each page that marks itself current — and that is
+  how the bar drifted to ten links whose last four read almost the same («প্রশ্ন
+  করুন / প্রশ্নোত্তর / ইসলামিক প্রশ্নোত্তর»), fitted only by shrinking the type to
+  12.5px. Now `tools/build-menu.cjs` owns the menu and writes it into every page
+  (idempotent; `tests/menu-order.cjs` checks all 240 headers agree). The bar is
+  six entries: হোম · কুরআন · হাদিস · **বই** · **প্রশ্নোত্তর** · ভিডিও · যোগাযোগ —
+  where the four question pages (নাস্তিকতা, ফতোয়া, প্রশ্ন করুন, সব উত্তর) live in
+  one `<details>` disclosure, and «প্রশ্ন করুন» is the gold `.ask-cta` in the
+  actions. Never hand-edit a header: change `tools/build-menu.cjs` and re-run it.
+  - The disclosure works without JavaScript (a `<details>`: tab, Enter, screen
+    reader group); `app.js` adds only click-away, Escape, and one-panel-at-a-time.
+  - In the drawer the panel is laid out inline (`position:static`) — a floating
+    card inside a drawer would cover the links under it.
+  - `data-read-nav` moved onto the panel row that leads to the questions list, for
+    `read.html`/`saved.html`; a reader page lights nothing (saved articles are not
+    a section).
+  - `tools/page-template.cjs` strips both the row marker and `data-current` from
+    generated `s/*.html` section pages — they are sections, not `questions.html`.
+- **One design scale (2026-12).** Radii are `--r-xs/-md/-lg` (+ the 18px cards
+  already used), depth is `--e-1/2/3` plus `--ink-hair` (the 1px inner light that
+  makes a dark card read as a surface), type is `--t-h2/-h3/-lead`, body line
+  height is `--lh-body:1.75` (1.65 is a Latin measure; Bengali needs the extra
+  leading), and focus is one ring from `--focus` on every focusable element —
+  `outline:none` plus that shadow, never `outline:none` alone. `section` padding is
+  one `clamp(44px,6vw,76px)` instead of a flat 56px.
+- **What every page loads, and what waits (2026-12).** `style.css` (~53 KB gzipped)
+  and `app.js` (~75 KB gzipped) stay eager because they draw the first screen and
+  the closure notice. `effects.js`, `prayer-times.js` and `features.js` are only
+  preloaded (`rel=preload as=script`, `fetchpriority=low`) — they still run on
+  `defer`, in the same order, but no longer hold the page's load event. The 400
+  Bengali face is preloaded with `crossorigin` because it is the face every word is
+  painted in and it sits at the end of `style.css`'s `@font-face` list.
+- **The switch and the change log agree (2026-12).** A press on «সাইট বন্ধকরণ» also
+  writes one `owner_log` row (`kind='site_status'`, bounded to the same 500 rows),
+  so «কে কী করল» no longer says nothing happened while «বন্ধ-খোলার রেকর্ড» shows the
+  click. `owner-dashboard.mjs` sends `at` in seconds — the console's `whenShort()`
+  reads seconds; a millisecond value there made a fresh change read «৫১ বছর আগে».
+- **A deploy records its own migration (2026-12).** `STATEMENTS` ends with
+  `INSERT OR IGNORE INTO schema_migrations ... '2026-12-11-audit'`; without it the
+  table existed and stayed empty, so "did the migration run here?" had no answer.
 - **`saved.html` lights no menu entry** — saved articles are not a section. `read.html` keeps
   its `data-read-nav` hook, which `app.js` moves to «ইসলামিক প্রশ্নোত্তর» when `from=f`.
 - **Search selects** draw their own arrow (`appearance:none` + gradient) pinned right and

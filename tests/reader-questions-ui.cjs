@@ -50,7 +50,12 @@ const script = read('answers.js');
 assert.equal((answers.match(/<h1[\s>]/g) || []).length, 1, 'answers.html has exactly one <h1>');
 assert.equal(/<body data-page="answers">/.test(answers), true);
 assert(/<section id="answers"/.test(answers), 'the page pairs data-page with its section');
-assert(/<a aria-current="page" class="on" href="answers\.html">প্রশ্নোত্তর<\/a>/.test(answers), 'the menu entry is marked as the current page');
+// answers.html is one of the four pages behind the «প্রশ্নোত্তর» entry, so the
+// entry is lit and the page's own row inside the panel claims `aria-current`.
+assert(/<details class="menu-group" data-current="true"><summary class="on">প্রশ্নোত্তর/.test(answers),
+  'the প্রশ্নোত্তর entry is marked as the current section');
+assert(/<a href="answers\.html" aria-current="page">সব উত্তর<\/a>/.test(answers),
+  'and the row that leads here says which page it is');
 assert(/<link href="https:\/\/ebrahim-ead\.github\.io\/DAWAH-X\/answers\.html" rel="canonical"\/>/.test(answers), 'the page is canonical');
 assert(/data-answers-list/.test(answers) && /data-answers-filter/.test(answers), 'the page has a list and a filter');
 assert(/noindex/.test(answers) === false, 'the public page may be indexed');
