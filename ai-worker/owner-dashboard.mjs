@@ -289,6 +289,9 @@ export async function ownerDashboard(request, env, origin) {
       row_id: Number(row.row_id) || 0,
       action: String(row.action || ''),
       title: String(row.title || ''),
+      // Seconds since the epoch, exactly as owner_log stores it. `whenShort()` in
+      // the console reads the same unit; a millisecond value here made the panel
+      // say «৫১ বছর আগে» for a change made a minute earlier.
       at: Number(row.created_at) || 0,
     }));
 

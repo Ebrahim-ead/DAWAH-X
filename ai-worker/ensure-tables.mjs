@@ -210,6 +210,14 @@ export const STATEMENTS = [
     applied_at INTEGER NOT NULL DEFAULT 0,
     note       TEXT    NOT NULL DEFAULT ''
   )`,
+  // The row itself. Without it the table existed and stayed empty, which is the
+  // one thing it was created to prevent: a deploy left no trace of *which*
+  // migration ran, so "is the live database the shape this build expects?" had no
+  // answer. `INSERT OR IGNORE` keeps it a single row on every later run, and the
+  // same line is at the end of comments-schema.sql for the hand-run path.
+  `INSERT OR IGNORE INTO schema_migrations (id, applied_at, note)
+   VALUES ('2026-12-11-audit', CAST(strftime('%s','now') AS INTEGER),
+           'site_status history (triggers + views), richer columns on every table')`,
   // The closure can also be booked ahead: `from` is when the notice starts and
   // `until` when it lifts. Both are ms since the epoch; 0 means "no such moment".
   // An existing table gets the column added rather than re-created, because the

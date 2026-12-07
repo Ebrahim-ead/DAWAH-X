@@ -37,13 +37,42 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
 
 /* ---- মোবাইল মেনু ---- */
 {const menu=$("menu"),burger=$("burger");
- if(menu&&burger){burger.addEventListener("click",()=>menu.classList.toggle("open"));menu.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu.classList.remove("open")))}
- /* The old «উত্তর» dropdown is gone on the owner's request: প্রশ্ন করুন and
-    প্রশ্নোত্তর now sit in the bar like every other link, so no panel has to be
-    opened, hovered or closed and the drawer needs nothing special. */}
- /* Ten labels on one line. The bundled Bengali font is narrower than the
+ if(menu&&burger){burger.addEventListener("click",()=>menu.classList.toggle("open"));
+  // A link that leads somewhere closes the drawer; the «প্রশ্নোত্তর» summary does
+  // not, because it opens the group inside the drawer instead.
+  menu.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu.classList.remove("open")))}}
+/* ---- «প্রশ্নোত্তর»: one entry, four pages ----------------------------------
+   The bar carries six links now, and the four question pages live behind one
+   disclosure. A <details> already works without JavaScript: a keyboard tab
+   reaches the summary, Enter opens it, and a screen reader announces it as a
+   group. These are the two things <details> cannot do by itself — a click
+   anywhere else closes the panel, and Escape closes it and returns focus. */
+{const groups=[...document.querySelectorAll(".menu-group")];
+ const close=(group,focus)=>{if(!group||!group.open)return;group.open=false;
+  if(focus){const summary=group.querySelector("summary");if(summary)summary.focus({preventScroll:true})}};
+ document.addEventListener("click",event=>{
+  for(const group of groups){if(!group.contains(event.target))close(group)}
+ });
+ document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape")return;
+  const openGroup=groups.find(group=>group.open);
+  if(openGroup){event.preventDefault();close(openGroup,true)}
+ });
+ // Only one panel at a time, the same rule the drawer follows.
+ for(const group of groups)group.addEventListener("toggle",()=>{
+  if(group.open)groups.forEach(other=>{if(other!==group)other.open=false});
+ });
+ // In the drawer the panel is part of the list, so the page behind it must not
+ // scroll sideways under the thumb. On a wide screen it is a small flyout and the
+ // page stays put.
+ {const mobile=window.matchMedia?window.matchMedia("(max-width:1099px)"):null;
+  const lock=()=>{const open=groups.some(group=>group.open)&&(!mobile||mobile.matches);
+   document.body.classList.toggle("menu-group-open",open)};
+  for(const group of groups)group.addEventListener("toggle",lock);
+  mobile&&mobile.addEventListener?.("change",lock);lock();}}
+ /* Six labels on one line. The bundled Bengali font is narrower than the
     system fallback, so the row is measured and the type steps down (never
-    below 12.5px) until the bar's spare room is absorbed. Measuring the row
+    below 13.5px) until the bar's spare room is absorbed. Measuring the row
     itself is pointless — it overflows while still in its own line box — so the
     overflow is measured as the last link's edge against the actions, and on
     the widest screens as the row's own spare width. Re-run on resize, on a
@@ -56,16 +85,20 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
     if(innerWidth<1100)return;
     const link=nav.querySelector("a");if(!link)return;
     const acts=nav.parentElement&&nav.parentElement.querySelector(".acts");
+    // The declared size is the clamp; with the property removed above, the anchor
+    // reports it, and a step is only written once the full size has been tried.
     const base=parseFloat(getComputedStyle(link).fontSize)||15;
     let size=base;
-    for(let step=0;step<16;step+=1){
-     const last=nav.lastElementChild,room=acts?acts.getBoundingClientRect().left-nav.getBoundingClientRect().right:0;
+    // Six short entries plus the gold button fit at 15px on every width the bar is
+    // shown at, so the floor is a guard against a future label, not a daily event.
+    for(let step=0;step<6;step+=1){
+     const last=nav.lastElementChild;
      const tight=last&&acts?last.getBoundingClientRect().right>acts.getBoundingClientRect().left-4:false;
      const narrow=innerWidth>=1560&&nav.scrollWidth>nav.clientWidth+1;
      if(!tight&&!narrow)break;
-     size-=0.5;if(size<12.5){size=12.5;nav.style.setProperty("--menu-fit",size+"px");break}
+     size=Math.max(13.5,size-0.5);
      nav.style.setProperty("--menu-fit",size+"px");
-     if(!room&&!narrow)break;
+     if(size<=13.5)break;
     }
    };
    fit();addEventListener("resize",fit,{passive:true});
@@ -131,7 +164,13 @@ if(readTitle){
  /* তালিকায় পাঠক যে বিভাগ / খোঁজ / পৃষ্ঠায় ছিলেন, "ফিরে যান" লিংক সেখানেই ফেরায় */
  let backTo=backHref;try{const s=sessionStorage.getItem("dawahx-list-"+from);if(s)backTo+="?"+s}catch(e){}
  if(back){back.href=backTo;back.textContent=backLabel}
- if(nav&&from==="f"){nav.classList.remove("on");const f=document.querySelector('#menu a[href="fatwa.html"]');if(f)f.classList.add("on")}
+ // The bar has one «প্রশ্নোত্তর» entry for all four question pages, so a reader
+ // article lights the panel row it belongs to, not a bar link. `data-read-nav`
+ // travels with that row, which is how the reader finds it here.
+ if(nav&&from==="f"){
+  const row=document.querySelector('#menu .menu-panel a[data-read-nav]');
+  if(row){row.setAttribute('aria-current','page')}
+ }
  const fail=msg=>{delete body.dataset.loaded;const box=$("comments");if(box){box.hidden=true;delete box.dataset.article}for(const id of ["read-save","quote-open","read-complete"]){const control=$(id);if(control)control.disabled=true}readTitle.textContent="লেখাটি পাওয়া যায়নি";body.innerHTML=`<p>${msg}</p><p><a class="askbtn" href="${backHref}">${backLabel} তালিকায় ফিরে যান</a></p>`};
  /* লেখার শেয়ার-লিংক s/<চাবি>.html — সেখানে লেখার নিজের শিরোনাম থাকে (Facebook/WhatsApp-এর প্রিভিউয়ের জন্য), খুললে এই পাতাতেই আসে */
  const shareLinks=(t,k,source)=>{const url=k?new URL("s/"+k+".html",location.href).href:location.href.split("#")[0];

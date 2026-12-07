@@ -20,7 +20,11 @@ function fromQuestions({sectionId,section,title,description,url,pageId,structure
  html=html.replace(/<link\b[^>]*\brel="canonical"[^>]*>/i,tag=>tag.replace(/\bhref="[^"]*"/i,'href="'+esc(url)+'"'));
  html=html.replaceAll(SITE+'questions.html',url);
  html=html.replace('<body data-page="qa">','<body data-page="'+esc(pageId||sectionId)+'">');
- html=html.replace('<a aria-current="page" class="on" href="questions.html">নাস্তিকতা বিষয়ক প্রশ্নোত্তর</a>','<a href="questions.html">নাস্তিকতা বিষয়ক প্রশ্নোত্তর</a>');
+ // The generated page is a *section* page (s/*.html), not questions.html itself:
+ // it must not claim that row, nor light the entry that leads to it. Both the
+ // marker on the row and the `data-current` on the group go.
+ html=html.replace('<a href="questions.html" aria-current="page">নাস্তিকতা বিষয়ক প্রশ্নোত্তর</a>','<a href="questions.html">নাস্তিকতা বিষয়ক প্রশ্নোত্তর</a>');
+ html=html.replace('<details class="menu-group" data-current="true"><summary class="on">','<details class="menu-group"><summary>');
  if(structuredData){
   const json=JSON.stringify(structuredData).replace(/</g,'\\u003c');
   const script='<script type="application/ld+json">'+json+'</script>';

@@ -16,10 +16,13 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return}
  fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end();return}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(data)});
 });
-// The header menu, in order: about/contact live only in the footer now.
-// The header carries যোগাযোগ at the end on the owner's request, and প্রশ্ন করুন
-// ও প্রশ্নোত্তর are ordinary links beside it — the «উত্তর» dropdown was removed.
-const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','questions.html','fatwa.html','videos.html','ask.html','answers.html','contact.html'];
+// The header menu, in order. Six entries stand as links in the row (হোম · কুরআন ·
+// হাদিস · বই · ভিডিও · যোগাযোগ); the four question pages — including প্রশ্ন করুন —
+// live in the «প্রশ্নোত্তর» <details> panel, and the gold ask button in the actions
+// is the shortcut to the form. `expectedMenu` is the row, `panelMenu` the panel, so
+// both orders are pinned; about/services stay in the footer.
+const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','videos.html','contact.html'];
+const panelMenu=['questions.html','fatwa.html','ask.html','answers.html'];
 const checkOverflow=async(page,label)=>{
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  assert(sizes.scroll<=sizes.width+1,`${label}: horizontal overflow ${sizes.scroll-sizes.width}px`);
@@ -172,7 +175,33 @@ const checkOverflow=async(page,label)=>{
 
    await assertNoClosure(`${theme} ${width} home`);
    // «আমাদের সম্পর্কে» stays in the footer; «যোগাযোগ» is in the header (and the footer).
-   assert.deepEqual(await page.locator('#menu a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expectedMenu);
+   assert.deepEqual(await page.locator('#menu > a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expectedMenu);
+   assert.equal(await page.locator('#menu .menu-group summary').count(),1,'one disclosure in the row');
+   assert.equal(await page.locator('.acts .ask-cta').count(),1,'and one gold ask shortcut');
+   assert.equal(await page.locator('#menu .ask-cta').count(),0,'the shortcut is not a bar entry');
+   if(width<1100){
+    // In the drawer the panel is part of the list, so the drawer has to be open
+    // before anything in it can be reached.
+    await page.click('#burger');
+    assert.equal(await page.getAttribute('#burger','aria-expanded'),'true','the drawer opens');
+    const group=page.locator('#menu .menu-group');
+    assert(!(await group.evaluate(node=>node.open)),'the panel starts closed');
+    await group.locator('summary').click();
+    assert(await group.evaluate(node=>node.open),'a click opens it without JavaScript help');
+    assert.deepEqual(await page.locator('#menu .menu-panel a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),panelMenu);
+    // The `toggle` event is queued, so the lock lands a task later, not inside
+    // the click.
+    await page.waitForFunction(()=>document.body.classList.contains('menu-group-open'));
+    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-group-open')),true,
+      'an open panel does not let the page scroll sideways under it');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>!document.querySelector('#menu .menu-group').open);
+    // Same queued event on the way out.
+    await page.waitForFunction(()=>!document.body.classList.contains('menu-group-open'));
+    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-group-open')),false,
+      'closing the panel releases the page');
+    if(await page.getAttribute('#burger','aria-expanded')==='true')await page.click('#burger');
+   }
    assert.equal(await page.locator('footer .qlinks a[href="services.html"]').count(),1);
    await page.click('#theme-toggle');assert.notEqual(await page.getAttribute('html','data-theme'),theme);await page.reload();assert.notEqual(await page.getAttribute('html','data-theme'),theme);await page.click('#theme-toggle');
    if(width<1100){await page.click('#burger');assert.equal(await page.getAttribute('#burger','aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await page.getAttribute('#burger','aria-expanded'),'false')}
@@ -281,32 +310,33 @@ const checkOverflow=async(page,label)=>{
    const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
    if(fallback)await context.route('**/fonts/**',route=>route.abort());
    page=await context.newPage();await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);
-   // The row is ten plain links now, so every one of them is measured.
-   const bounds=await page.locator('#menu > a').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
+   // The row is six links and one disclosure, so each of the seven is measured.
+   const bounds=await page.locator('#menu > a, #menu > .menu-group').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
    const navStyle=await page.locator('#menu').evaluate(menu=>({justify:getComputedStyle(menu).justifyContent,gap:parseFloat(getComputedStyle(menu).columnGap),font:parseFloat(getComputedStyle(menu.querySelector('a')).fontSize)}));
    assert.equal(navStyle.justify,'space-evenly');assert(navStyle.gap>=6,`${width}px: navigation items too close`);
-   // Ten labels on one line are the hard constraint now. Where the bundled font
-   // is present the row keeps 15px (17–18px on the widest screens); without it
-   // the labels are about a third wider, and app.js steps the type down so the
-   // row still fits instead of sliding under the buttons.
-   assert(navStyle.font>=12.5,`${width}px: navigation text is below the 12.5px floor`);
+   // Six short labels on one line. Where the bundled font is present the row keeps
+   // 15px (17px on the widest screens); without it the labels are about a third
+   // wider and app.js steps the type down, but never below 13.5px — the old ten
+   // labels could only fit by shrinking to 12.5px, which is why the bar was cut.
+   assert(navStyle.font>=13.5,`${width}px: navigation text is below the 13.5px floor`);
    if(!fallback){
     assert(navStyle.font>=15,`${width}px: navigation text is below the 15px floor with the web font`);
     if(width>=1920)assert(navStyle.font>=17,`${width}px: navigation text should reach 17px`);
    }
-   // The row holds every entry: the seven sections, প্রশ্ন করুন, প্রশ্নোত্তর and যোগাযোগ.
-   assert.equal(bounds.length,expectedMenu.length,'all ten entries stand in the row');for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
+   // The row holds six links and the প্রশ্নোত্তর disclosure — no eighth entry.
+   assert.equal(bounds.length,expectedMenu.length+1,'all six links and the panel entry stand in the row');for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
    const acts=await page.locator('.acts').boundingBox();assert(bounds.at(-1).right<=acts.x+1,`${width}px: navigation overlaps actions`);
-   // No dropdown is left in the bar: both questions links are visible links.
-   assert.equal(await page.locator('#menu .menu-group-btn').count(),0,`${width}px: the উত্তর dropdown is gone`);
-   for(const href of ['ask.html','answers.html']){
-    const link=page.locator(`#menu > a[href="${href}"]`);
-    assert.equal(await link.count(),1,`${width}px: ${href} stands in the bar`);
-    assert(await link.isVisible(),`${width}px: ${href} is visible`);
-   }
+   // On a desktop the panel must not spill over the actions, and the gold shortcut
+   // sits in them rather than in the row.
+   const drop=page.locator('#menu .menu-group');
+   await drop.locator('summary').hover();
+   assert.equal(await page.locator('#menu > a[href="ask.html"]').count(),0,`${width}px: the form is not a bar link`);
+   assert(await page.locator('.acts .ask-cta').isVisible(),`${width}px: the gold ask button is in the actions`);
+   const panelBox=await drop.evaluate(node=>{const b=node.getBoundingClientRect();const p=node.closest('#menu').getBoundingClientRect();return {right:b.right,menuRight:p.right,open:node.open}});
+   assert(panelBox.right<=panelBox.menuRight+1,`${width}px: the panel starts inside the bar`);
    await checkOverflow(page,`${width}px desktop navigation`);await context.close();page=null;
   }
-  console.log('desktop 1100–1920px: one-line navigation with and without the web font, প্রশ্ন করুন ও প্রশ্নোত্তর in the row, যোগাযোগ stays clear of the buttons');
+  console.log('desktop 1100–1920px: one-line navigation with and without the web font, the প্রশ্নোত্তর panel inside the bar, the gold ask button in the actions, যোগাযোগ clear of the buttons');
  }catch(error){
   if(page&&process.env.TEST_ARTIFACT_DIR){try{fs.mkdirSync(process.env.TEST_ARTIFACT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.TEST_ARTIFACT_DIR,'responsive-failure.png'),fullPage:true})}catch{}}
   throw error;

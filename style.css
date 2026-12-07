@@ -3,7 +3,8 @@
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--text);font-family:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.65}
+body{background:var(--bg);color:var(--text);font-family:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;
+ line-height:var(--lh-body,1.75)}
 a{color:inherit;text-decoration:none}
 .wrap{max-width:1140px;margin:0 auto;padding:0 20px}
 .i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -13,9 +14,48 @@ a{color:inherit;text-decoration:none}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:rgba(7,12,20,.74);backdrop-filter:blur(15px) saturate(1.15);-webkit-backdrop-filter:blur(15px) saturate(1.15);border-bottom:1px solid rgba(173,193,215,.14)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
 .bar .word{height:46px;width:auto}
-.menu{display:flex;gap:26px}
-.menu a{padding:6px 2px;color:var(--text);font-weight:500;border-bottom:2px solid transparent}
-.menu a:hover,.menu a.on{color:var(--gold);border-color:var(--gold)}
+.menu{display:flex;align-items:center;gap:4px}
+/* The current page is a soft pill, not an underline: an underline at 2px reads as
+   a text decoration at this size, and it collided with the link beside it. */
+.menu>a,.menu-group>summary{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;
+ border-radius:var(--r-pill);color:var(--text);font-weight:500;font-size:15px;line-height:1.4;
+ border-bottom:0;cursor:pointer;list-style:none;transition:background-color .18s ease,color .18s ease}
+.menu-group>summary::-webkit-details-marker{display:none}
+.menu>a:hover,.menu-group>summary:hover{color:var(--gold);background:rgba(246,196,83,.09)}
+.menu>a.on,.menu-group[data-current]>summary{color:var(--gold);background:rgba(246,196,83,.13);
+ box-shadow:inset 0 0 0 1px rgba(246,196,83,.28)}
+.menu-caret{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;
+ stroke-linecap:round;stroke-linejoin:round;opacity:.7;transition:transform .18s ease}
+.menu-group[open] .menu-caret{transform:rotate(180deg)}
+/* The four question pages, behind one entry. A disclosure, so it needs no
+   JavaScript for a keyboard or a screen reader; the click-open and the
+   click-away are app.js's two lines on top of that. */
+.menu-group{position:relative}
+.menu-panel{position:absolute;top:calc(100% + 10px);inset-inline-start:0;z-index:40;min-width:264px;
+ padding:8px;border:1px solid var(--line);border-radius:var(--r-md);
+ background:rgba(7,14,20,.97);box-shadow:var(--e-3),var(--ink-hair);
+ backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1)}
+html[data-theme="light"] .menu-panel{background:#fffdf8;box-shadow:0 18px 42px rgba(23,36,44,.16)}
+/* One line while the panel is open on the flyout, or the page scrolls sideways
+   under the last link. The drawer's own panel is laid out inline (see the
+   900px block), so this rule only bites on the wide bar. */
+body.menu-group-open{overflow-x:hidden}
+.menu-panel ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.menu-panel a{display:block;padding:9px 11px;border-radius:var(--r-xs);font-size:14.5px;color:var(--text)}
+.menu-panel a:hover{background:rgba(246,196,83,.1);color:var(--gold)}
+.menu-panel a[aria-current]{background:rgba(246,196,83,.13);color:var(--gold);font-weight:600}
+/* «প্রশ্ন করুন» left the bar and became the one gold button in the header: it is
+   the action a reader most often comes to take, and it was previously the fifth
+   of four near-identical question links. */
+.ask-cta{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 15px;
+ border-radius:var(--r-pill);background:linear-gradient(180deg,var(--gold2),var(--gold));
+ color:#20180a;font-weight:700;font-size:14px;line-height:1;white-space:nowrap;
+ box-shadow:var(--e-1),inset 0 1px rgba(255,255,255,.35);transition:transform .18s ease,filter .18s ease}
+.ask-cta .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ask-cta:hover{transform:translateY(-1px);filter:brightness(1.04)}
+.ask-cta:active{transform:none}
+html[data-theme="light"] .ask-cta{color:#241a02}
+@media(max-width:1100px){.ask-cta span{display:none}.ask-cta{width:40px;justify-content:center;padding:0}}
 .acts{display:flex;gap:12px;align-items:center}
 .fbp{display:flex;align-items:center;gap:8px;font-size:14px}
 .burger{display:none;background:none;border:0;color:var(--text);font-size:28px;cursor:pointer}
@@ -37,7 +77,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;backgroun
 /* services */
 section{padding:56px 0}
 .title{text-align:center;margin-bottom:28px}
-.title h1{display:flex;align-items:center;gap:16px;justify-content:center;font-size:clamp(24px,4vw,32px)}
+.title h1{display:flex;align-items:center;gap:16px;justify-content:center;font-size:var(--t-h2)}
 .title h1::before,.title h1::after{content:"";height:1px;width:min(110px,12vw);background:var(--gold)}
 .title p{color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
@@ -152,8 +192,17 @@ footer{border-top:1px solid var(--line);padding:30px 0 20px;font-size:14px}
  .about{grid-template-columns:1fr}
  .about .txt{border:0;padding:0}.about .word{max-width:300px}
  .fg{grid-template-columns:1fr 1fr}
- .menu{position:absolute;top:64px;left:0;right:0;background:var(--bg);flex-direction:column;gap:0;padding:8px 20px 16px;border-bottom:1px solid var(--line);display:none}
- .menu.open{display:flex}.menu a{padding:12px 0}
+ .menu{position:absolute;top:64px;left:0;right:0;background:var(--bg);flex-direction:column;
+  align-items:stretch;gap:0;padding:8px 20px 16px;border-bottom:1px solid var(--line);display:none}
+ .menu.open{display:flex}
+ .menu>a,.menu-group>summary{padding:12px 10px;border-radius:var(--r-xs);font-size:16px}
+ .menu-group{position:static}
+ /* In the drawer the four questions are simply the next four lines: a floating
+   panel inside a drawer would cover the links underneath it. */
+ .menu-panel{position:static;min-width:0;margin:2px 0 6px 10px;padding:0 0 0 12px;
+  border:0;border-inline-start:1px solid var(--line);border-radius:0;background:none;
+  box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+ .menu-panel a{padding:10px 10px;font-size:15px}
  .burger{display:block}.fbp span{display:none}
  .hero{background-size:cover;background-position:70% center}
  .hero::before{background:rgba(7,12,20,.72)}
@@ -186,7 +235,12 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}
 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}::view-transition-old(root),::view-transition-new(root){animation:none!important}}
 .skip-link{position:fixed;z-index:200;top:9px;left:12px;padding:10px 14px;border-radius:10px;background:var(--gold2);color:#111!important;font-weight:800;text-decoration:none;transform:translateY(-160%);transition:transform .2s ease}.skip-link:focus{transform:translateY(0)}
-a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold2)!important;outline-offset:3px!important}
+/* One focus ring for the whole site. It used to be 2px gold2 here, 2px gold
+   there, 3px somewhere else, and a handful of `outline:none` with only a border
+   colour — so a keyboard user saw a different ring on every surface. The token is
+   a dark separator under a gold glow, which stays visible on both themes and on
+   the gold button itself. */
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:none!important;box-shadow:var(--focus)!important;border-radius:var(--r-xs)}
 /* …except the console's sign-in field, whose frame is the focus ring itself. */
 .admin-gate #admin-password:focus-visible{outline:0!important}main#main-content{display:block;min-height:50vh}
 body{background:radial-gradient(ellipse at 85% 8%,rgba(31,103,91,.15),transparent 32%),radial-gradient(ellipse at 8% 55%,rgba(245,184,28,.075),transparent 28%),var(--bg);background-size:170% 170%,155% 155%;animation:atmosphereDrift 24s ease-in-out infinite alternate}
@@ -480,11 +534,11 @@ body.video-modal-open{overflow:hidden}
 .qmore:disabled{opacity:.64;cursor:wait;transform:none;box-shadow:none}
 @media(max-width:560px){.qmore{min-height:42px;min-width:158px;padding:7px 16px;font-size:14px}}
 /* Quran and Hadith highlights for the homepage. */
-.daily-guidance{position:relative;z-index:2;padding:14px 0 40px}.guidance-heading{text-align:center;margin:5px 0 20px}.guidance-heading>span{color:var(--gold2);font:700 10px/1.4 system-ui,sans-serif;letter-spacing:1.8px}.guidance-heading h2{margin:6px 0 3px;color:#fff;font-size:clamp(22px,3vw,30px)}.guidance-heading p{margin:0;color:var(--muted);font-size:13px}.guidance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.guidance-card{position:relative;overflow:hidden;padding:clamp(18px,2.5vw,27px);border:1px solid rgba(246,196,83,.2);border-radius:20px;background:radial-gradient(ellipse at 100% 0,rgba(246,196,83,.09),transparent 47%),linear-gradient(145deg,rgba(15,30,37,.94),rgba(5,13,18,.96));box-shadow:0 18px 42px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}.guidance-card:hover{transform:translateY(-4px);border-color:rgba(246,196,83,.48);box-shadow:0 22px 50px rgba(0,0,0,.28),0 0 25px rgba(246,196,83,.06)}.guidance-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.guidance-mark{display:inline-flex;align-items:center;padding:4px 10px;border:1px solid rgba(246,196,83,.35);border-radius:999px;background:rgba(246,196,83,.09);color:var(--gold2);font-size:11px;font-weight:700}.hadith-mark{border-color:rgba(115,223,196,.35);background:rgba(115,223,196,.08);color:#9af0d5}.guidance-reference{color:var(--muted);font-size:11px}.guidance-card h3{margin:13px 0 8px;color:#fff;font-size:18px;line-height:1.4}.guidance-arabic{margin:10px 0 12px;color:#ffe4a7;font-family:'Noto Naskh Arabic','Amiri','Traditional Arabic',serif;font-size:clamp(21px,2.7vw,29px);line-height:2.05;text-align:right}.guidance-translation{margin:0;color:rgba(238,242,248,.92);font-size:14px;line-height:1.9}.guidance-source{display:inline-flex;margin-top:13px;color:var(--gold2);font-size:11px;font-weight:600;text-decoration:underline;text-underline-offset:3px}.guidance-source:hover{color:#fff}
+.daily-guidance{position:relative;z-index:2;padding:14px 0 40px}.guidance-heading{text-align:center;margin:5px 0 20px}.guidance-heading>span{color:var(--gold2);font:700 10px/1.4 system-ui,sans-serif;letter-spacing:1.8px}.guidance-heading h2{margin:6px 0 3px;color:#fff;font-size:var(--t-h2)}.guidance-heading p{margin:0;color:var(--muted);font-size:13px}.guidance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.guidance-card{position:relative;overflow:hidden;padding:clamp(18px,2.5vw,27px);border:1px solid rgba(246,196,83,.2);border-radius:20px;background:radial-gradient(ellipse at 100% 0,rgba(246,196,83,.09),transparent 47%),linear-gradient(145deg,rgba(15,30,37,.94),rgba(5,13,18,.96));box-shadow:0 18px 42px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}.guidance-card:hover{transform:translateY(-4px);border-color:rgba(246,196,83,.48);box-shadow:0 22px 50px rgba(0,0,0,.28),0 0 25px rgba(246,196,83,.06)}.guidance-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.guidance-mark{display:inline-flex;align-items:center;padding:4px 10px;border:1px solid rgba(246,196,83,.35);border-radius:999px;background:rgba(246,196,83,.09);color:var(--gold2);font-size:11px;font-weight:700}.hadith-mark{border-color:rgba(115,223,196,.35);background:rgba(115,223,196,.08);color:#9af0d5}.guidance-reference{color:var(--muted);font-size:11px}.guidance-card h3{margin:13px 0 8px;color:#fff;font-size:18px;line-height:1.4}.guidance-arabic{margin:10px 0 12px;color:#ffe4a7;font-family:'Noto Naskh Arabic','Amiri','Traditional Arabic',serif;font-size:clamp(21px,2.7vw,29px);line-height:2.05;text-align:right}.guidance-translation{margin:0;color:rgba(238,242,248,.92);font-size:14px;line-height:1.9}.guidance-source{display:inline-flex;margin-top:13px;color:var(--gold2);font-size:11px;font-weight:600;text-decoration:underline;text-underline-offset:3px}.guidance-source:hover{color:#fff}
 @media(max-width:740px){.guidance-grid{grid-template-columns:1fr}.daily-guidance{padding-top:10px}}
 @media(max-width:420px){.guidance-card{padding:17px 15px;border-radius:17px}.guidance-card h3{font-size:17px}.guidance-arabic{font-size:22px}.guidance-translation{font-size:13px}}
 /* Clear, animated discovery cards give homepage visitors useful next steps. */
-.home-discover{position:relative;z-index:2;padding:12px 0 52px}.discover-heading{text-align:center;margin:0 0 20px}.discover-heading>span{color:var(--gold2);font:700 10px/1.4 system-ui,sans-serif;letter-spacing:1.8px}.discover-heading h2{margin:6px 0 3px;color:#fff;font-size:clamp(22px,3vw,30px)}.discover-heading p{margin:0;color:var(--muted);font-size:13px}.discover-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.discover-card{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) 18px;align-items:start;gap:12px;min-height:138px;padding:18px 16px;border:1px solid rgba(173,193,215,.15);border-radius:18px;background:linear-gradient(145deg,rgba(17,32,39,.91),rgba(7,15,20,.96));box-shadow:0 15px 34px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);color:inherit;text-decoration:none;transition:transform .26s ease,border-color .26s ease,background .26s ease,box-shadow .26s ease;animation:discoverRise .62s cubic-bezier(.2,.75,.25,1) both}.discover-card:nth-child(2){animation-delay:.1s}.discover-card:nth-child(3){animation-delay:.2s}.discover-card:hover{transform:translateY(-5px);border-color:rgba(246,196,83,.48);background:linear-gradient(145deg,rgba(22,42,49,.97),rgba(8,17,21,.98));box-shadow:0 21px 43px rgba(0,0,0,.27),0 0 24px rgba(246,196,83,.06)}.discover-card:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}.discover-icon{display:grid;place-items:center;width:44px;height:44px;border:1px solid rgba(246,196,83,.25);border-radius:14px;background:linear-gradient(145deg,rgba(246,196,83,.16),rgba(246,196,83,.045));color:var(--gold2)}.discover-icon svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.teal-icon{border-color:rgba(115,223,196,.24);background:linear-gradient(145deg,rgba(115,223,196,.14),rgba(115,223,196,.04));color:#8de3cf}.discover-copy{display:grid;gap:4px}.discover-copy small{color:var(--muted);font-size:11.5px}.discover-copy b{color:#fff;font-size:16px;line-height:1.35}.discover-copy>span{color:rgba(220,230,238,.77);font-size:11px;line-height:1.65}.discover-arrow{align-self:start;color:var(--gold2);font-size:17px;transition:transform .22s ease}.discover-card:hover .discover-arrow{transform:translate(3px,-3px)}
+.home-discover{position:relative;z-index:2;padding:12px 0 52px}.discover-heading{text-align:center;margin:0 0 20px}.discover-heading>span{color:var(--gold2);font:700 10px/1.4 system-ui,sans-serif;letter-spacing:1.8px}.discover-heading h2{margin:6px 0 3px;color:#fff;font-size:var(--t-h2)}.discover-heading p{margin:0;color:var(--muted);font-size:13px}.discover-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.discover-card{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) 18px;align-items:start;gap:12px;min-height:138px;padding:18px 16px;border:1px solid rgba(173,193,215,.15);border-radius:18px;background:linear-gradient(145deg,rgba(17,32,39,.91),rgba(7,15,20,.96));box-shadow:0 15px 34px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);color:inherit;text-decoration:none;transition:transform .26s ease,border-color .26s ease,background .26s ease,box-shadow .26s ease;animation:discoverRise .62s cubic-bezier(.2,.75,.25,1) both}.discover-card:nth-child(2){animation-delay:.1s}.discover-card:nth-child(3){animation-delay:.2s}.discover-card:hover{transform:translateY(-5px);border-color:rgba(246,196,83,.48);background:linear-gradient(145deg,rgba(22,42,49,.97),rgba(8,17,21,.98));box-shadow:0 21px 43px rgba(0,0,0,.27),0 0 24px rgba(246,196,83,.06)}.discover-card:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}.discover-icon{display:grid;place-items:center;width:44px;height:44px;border:1px solid rgba(246,196,83,.25);border-radius:14px;background:linear-gradient(145deg,rgba(246,196,83,.16),rgba(246,196,83,.045));color:var(--gold2)}.discover-icon svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.teal-icon{border-color:rgba(115,223,196,.24);background:linear-gradient(145deg,rgba(115,223,196,.14),rgba(115,223,196,.04));color:#8de3cf}.discover-copy{display:grid;gap:4px}.discover-copy small{color:var(--muted);font-size:11.5px}.discover-copy b{color:#fff;font-size:16px;line-height:1.35}.discover-copy>span{color:rgba(220,230,238,.77);font-size:11px;line-height:1.65}.discover-arrow{align-self:start;color:var(--gold2);font-size:17px;transition:transform .22s ease}.discover-card:hover .discover-arrow{transform:translate(3px,-3px)}
 @keyframes discoverRise{from{opacity:0;transform:translateY(11px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:820px){.discover-grid{grid-template-columns:1fr}.discover-card{min-height:0;padding:16px}.home-discover{padding-bottom:38px}}
 @media(max-width:420px){.discover-card{grid-template-columns:40px minmax(0,1fr) 16px;gap:10px;padding:14px}.discover-icon{width:39px;height:39px;border-radius:12px}.discover-copy b{font-size:15px}.discover-copy>span{font-size:11.5px}}
@@ -1463,20 +1517,19 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
 .home-scripture{padding:clamp(30px,5vw,62px) 0}.home-scripture-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}.scripture-card{display:flex;align-items:center;gap:15px;min-height:104px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);text-decoration:none;transition:border-color .2s,transform .2s}.scripture-card:hover{border-color:var(--gold);transform:translateY(-2px)}.scripture-card:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.scripture-card>span:nth-child(2){flex:1;min-width:0}.scripture-card strong,.scripture-card small{display:block}.scripture-card strong{font-size:19px;color:var(--gold2)}.scripture-card small{font-size:13px;margin-top:4px;color:var(--muted)}.scripture-card-icon{display:grid;place-items:center;width:50px;height:50px;flex:0 0 50px;border-radius:14px;color:var(--gold2);background:rgba(212,175,55,.12);font-size:25px}@media(max-width:560px){.home-scripture-grid{grid-template-columns:1fr}.scripture-card{min-height:92px}}
 
 /* --- the header row -------------------------------------------------------
-   প্রশ্ন করুন and প্রশ্নোত্তর used to hide behind a «উত্তর» dropdown. The owner
-   asked for both to stand in the bar with the rest, so the group is gone and
-   the ten labels share one line.
-   Ten Bengali labels only fit when the bundled font is there; with the fallback
-   font they are about a third wider. `app.js` measures the real row and sets
-   --menu-fit, so the type follows the room the bar actually has instead of
-   guessing at a width. */
-#menu a{flex-shrink:0;white-space:nowrap;font-size:var(--menu-fit,clamp(15px,1.02vw,18px))}
+   The bar used to carry ten labels, and four of them were the same question in
+   four words; they only fitted at all by shrinking the type to 12.5px. It now
+   carries six entries — the four question pages sit behind one disclosure — plus
+   the gold «প্রশ্ন করুন» button, so the row fits at its full size on every width
+   it is shown at. `app.js` still measures the real row and sets --menu-fit, as a
+   guard for a future label rather than as a daily necessity. */
+#menu a,#menu summary{flex-shrink:0;white-space:nowrap;font-size:var(--menu-fit,clamp(15px,1.02vw,17px))}
 
-/* Keep the ten main sections visible on desktop without horizontal overflow. */
+/* Keep the six sections visible on desktop without horizontal overflow. */
 @media(min-width:1100px){
  header.top .bar{max-width:1560px;width:100%;gap:10px;padding-inline:18px}
  #menu{flex:1 1 auto;min-width:0;max-width:1160px;gap:6px;justify-content:space-evenly}
- #menu a{padding:8px 5px;flex-shrink:0;white-space:nowrap}
+ #menu a,#menu summary{padding:8px 5px;flex-shrink:0;white-space:nowrap}
  .bar .word{height:clamp(46px,3.6vw,56px)}
 }
 
@@ -1978,6 +2031,24 @@ html[data-theme="light"] .answers-tools input{background:#fff;border-color:rgba(
   --lift-hover:0 22px 50px rgba(0,0,0,.28),0 0 26px rgba(246,196,83,.07);
   --ease-out:cubic-bezier(.2,.75,.25,1);
   --hair:rgba(246,196,83,.16);
+
+  /* --- the scale every page reads from ------------------------------------
+     The sheet had drifted to eleven border-radius values (8/9/10/11/12/13/14/
+     16/18/20/999) and five hand-written card shadows. Measured from a distance
+     that reads as "assembled" rather than "designed", even when no single rule
+     looks wrong. New work uses these four radii, three elevations, three type
+     steps and three weights; the older literal values are mapped by the block
+     under «one measure» further down, which is where a change belongs. */
+  --r-xs:8px;--r-md:14px;--r-lg:20px;
+  --e-1:0 1px 2px rgba(0,0,0,.18);
+  --e-2:0 8px 22px rgba(0,0,0,.22);
+  --e-3:0 18px 42px rgba(0,0,0,.28);
+  --t-lead:clamp(16.5px,1.15vw,18.5px);
+  --t-h3:clamp(17px,1.5vw,19.5px);
+  --t-h2:clamp(24px,3vw,34px);
+  --lh-body:1.75;
+  --ink-hair:inset 0 1px rgba(255,255,255,.045);
+  --focus:0 0 0 2px rgba(4,12,16,.9),0 0 0 4px rgba(246,196,83,.75);
 }
 
 /* --- 1. the violet third hue is retired -----------------------------------
@@ -2006,6 +2077,27 @@ html[data-theme="light"] .answers-tools input{background:#fff;border-color:rgba(
 /* the explanation under the strip is a footnote, so it is set like one */
 .stats-explanation{max-width:74ch;margin:var(--s-3) auto 0;text-align:center;
   color:rgba(167,179,199,.86);font-size:.78rem;line-height:1.8;text-wrap:pretty}
+
+
+/* --- one measure: radii, depth and the gold hairline -----------------------
+   The sheet had drifted to eleven border-radius values (8/9/10/11/12/13/14/16/
+   18/20/999) and five hand-written card shadows. None of them was wrong on its
+   own; together they made the site read as assembled rather than designed, and
+   the eye notices the 2px differences between neighbouring cards long before it
+   can name them. These rules fold the card surfaces onto the scale declared at
+   the top (--r-xs / --r-md / --r-lg + the 18px the catalogue already uses), and
+   give every card the same inner hairline so the depth is consistent. */
+.scripture-card,.cm-lib-row,.ad-own-item{border-radius:var(--r-lg)}
+.scripture-card-icon,.discover-icon{border-radius:var(--r-md)}
+.home-unified-link a,.prayer-retry,.site-closed-links a{border-radius:var(--r-xs)}
+/* The inner hairline is what makes a dark card look like a surface instead of a
+   rectangle of slightly different black. Cards that already carried one keep it;
+   this adds it to the flat ones. */
+.scripture-card,.home-unified-link a,.keep-list li{box-shadow:var(--ink-hair)}
+.scripture-card:hover{box-shadow:var(--e-2),var(--ink-hair)}
+/* Section rhythm: every band was 56px, which is tight on a laptop and loose on a
+   phone. One clamp, in one place. */
+section{padding-block:clamp(44px,6vw,76px)}
 
 /* --- 3. the prayer clock is the page's second hero ------------------------
    Six cards of equal weight made the panel a table; the eye had nothing to
