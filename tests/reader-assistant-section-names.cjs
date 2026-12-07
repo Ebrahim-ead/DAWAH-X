@@ -21,7 +21,8 @@ const check=spawnSync(process.execPath,['tools/build-reader-assistant-search.cjs
 assert(read('sw.js').includes("'reader-assistant-search.js'"));
 const {fromQuestions}=require('../tools/page-template.cjs');const built=fromQuestions({sectionId:'test',section:'<section id="test"></section>',title:'test',description:'test',url:'https://example.test/test.html'});
 const builtNav=navOf(built)[0];
-assert(/<a href="fatwa.html">প্রশ্নোত্তর<\/a>/.test(builtNav),'the generated header links the one questions list');
+assert(/<a href="fatwa.html">ইসলামিক প্রশ্নোত্তর<\/a>/.test(builtNav),'the generated header links the library');
+assert(/<a href="answers.html">প্রশ্নোত্তর<\/a>/.test(builtNav),'and the reader answers');
 // The generated page must not claim to be a section it is not: nothing in the
 // generated header is marked current.
 assert(!/aria-current="(page|true)"/.test(builtNav),'generated header claims no current page');

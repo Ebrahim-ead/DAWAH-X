@@ -16,12 +16,12 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return}
  fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end();return}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(data)});
 });
-// The header menu, in order: seven plain links (হোম · কুরআন · হাদিস · বই ·
-// প্রশ্নোত্তর · ভিডিও · যোগাযোগ). The «প্রশ্নোত্তর» dropdown was removed at the
-// owner's request, so there is nothing to open before a section can be reached;
-// the gold ask button in the actions is the shortcut to the form and
-// about/services stay in the footer.
-const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','fatwa.html','videos.html','contact.html'];
+// The header menu, in order: eight plain links (হোম · কুরআন · হাদিস · বই ·
+// ইসলামিক প্রশ্নোত্তর · প্রশ্নোত্তর · ভিডিও · যোগাযোগ). There is no dropdown: the
+// library of published fatwas and the reader's own questions are two sections, so
+// they are two entries. The gold ask button in the actions is the shortcut to the
+// form, and about/services stay in the footer.
+const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','fatwa.html','answers.html','videos.html','contact.html'];
 const checkOverflow=async(page,label)=>{
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  assert(sizes.scroll<=sizes.width+1,`${label}: horizontal overflow ${sizes.scroll-sizes.width}px`);
@@ -179,7 +179,7 @@ const checkOverflow=async(page,label)=>{
    assert.equal(await page.locator('.acts .ask-cta').count(),1,'and one gold ask shortcut');
    assert.equal(await page.locator('#menu .ask-cta').count(),0,'the shortcut is not a bar entry');
    if(width<1100){
-    // The drawer is the same seven links; every one of them is reachable in one
+    // The drawer is the same eight links; every one of them is reachable in one
     // tap, which is what the dropdown cost.
     await page.click('#burger');
     assert.equal(await page.getAttribute('#burger','aria-expanded'),'true','the drawer opens');
@@ -300,7 +300,7 @@ const checkOverflow=async(page,label)=>{
    const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',serviceWorkers:'block'});
    if(fallback)await context.route('**/fonts/**',route=>route.abort());
    page=await context.newPage();await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);
-   // Seven plain links, so each of the seven is measured.
+   // Eight plain links, so each of the eight is measured.
    const bounds=await page.locator('#menu > a').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
    const navStyle=await page.locator('#menu').evaluate(menu=>({justify:getComputedStyle(menu).justifyContent,gap:parseFloat(getComputedStyle(menu).columnGap),font:parseFloat(getComputedStyle(menu.querySelector('a')).fontSize)}));
    assert.equal(navStyle.justify,'space-evenly');assert(navStyle.gap>=6,`${width}px: navigation items too close`);
@@ -313,8 +313,8 @@ const checkOverflow=async(page,label)=>{
     assert(navStyle.font>=15,`${width}px: navigation text is below the 15px floor with the web font`);
     if(width>=1920)assert(navStyle.font>=17,`${width}px: navigation text should reach 17px`);
    }
-   // The row holds the seven links and nothing else.
-   assert.equal(bounds.length,expectedMenu.length,'all seven links stand in the row');for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
+   // The row holds the eight links and nothing else.
+   assert.equal(bounds.length,expectedMenu.length,'all eight links stand in the row');for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
    const acts=await page.locator('.acts').boundingBox();assert(bounds.at(-1).right<=acts.x+1,`${width}px: navigation overlaps actions`);
    // The gold shortcut sits in the actions rather than in the row, and with the
    // dropdown gone there is no panel that could cover the links beside it.
@@ -323,7 +323,7 @@ const checkOverflow=async(page,label)=>{
    assert.equal(await page.locator('#menu details, #menu .menu-panel').count(),0,`${width}px: the bar has no dropdown`);
    await checkOverflow(page,`${width}px desktop navigation`);await context.close();page=null;
   }
-  console.log('desktop 1100–1920px: one-line navigation with and without the web font, seven plain links, the gold ask button in the actions, যোগাযোগ clear of the buttons');
+  console.log('desktop 1100–1920px: one-line navigation with and without the web font, eight plain links, the gold ask button in the actions, যোগাযোগ clear of the buttons');
  }catch(error){
   if(page&&process.env.TEST_ARTIFACT_DIR){try{fs.mkdirSync(process.env.TEST_ARTIFACT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.TEST_ARTIFACT_DIR,'responsive-failure.png'),fullPage:true})}catch{}}
   throw error;

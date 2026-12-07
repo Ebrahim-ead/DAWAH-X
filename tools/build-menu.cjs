@@ -11,14 +11,15 @@
  * it, and `tests/menu-order.cjs` checks that every page agrees. Running it twice
  * changes nothing.
  *
- *  1. Every entry is a plain link. The «প্রশ্নোত্তর» disclosure that used to hold
- *     the four question pages is gone at the owner's request — a dropdown in the
- *     header was one click more than a link, and the panel hid pages a reader
- *     was looking for. ইসলামিক প্রশ্নোত্তর and সব উত্তর sit in the footer, and the
- *     gold button in the actions is the way to ask.
- *  2. «প্রশ্ন করুন» is the gold button in the actions, because it is the one
+ *  1. Every entry is a plain link — there is no dropdown anywhere in the bar.
+ *  2. The two questions sections are separate entries, because they answer two
+ *     different things: «ইসলামিক প্রশ্নোত্তর» is the library of every published
+ *     piece (fatwa.html, 23,744 rows), and «প্রশ্নোত্তর» is what readers asked on
+ *     this site and the owner answered (answers.html). The owner asked for both
+ *     in the header and the footer.
+ *  3. «প্রশ্ন করুন» is the gold button in the actions, because it is the one
  *     thing a reader most often comes to do.
- *  3. The current page is marked on its own link (`aria-current="page"` plus the
+ *  4. The current page is marked on its own link (`aria-current="page"` plus the
  *     gold pill); a reader page (read.html, saved.html) marks nothing, because a
  *     saved article is not a section of the site.
  */
@@ -28,16 +29,20 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 
-// The bar, in order: seven plain links. `read` marks the anchor app.js re-points
+// The bar, in order: eight plain links. `read` marks the anchor app.js re-points
 // on the two reader pages.
 const MENU = [
   { href: 'index.html', label: 'হোম' },
   { href: 'quran.html', label: 'কুরআন' },
   { href: 'hadith.html', label: 'হাদিস' },
   { href: 'islamic-books.html', label: 'বই' },
-  // One questions list, and it is the page itself — the 929 questions that used
-  // to have their own page are part of it now.
-  { href: 'fatwa.html', label: 'প্রশ্নোত্তর', read: true },
+  // The library of every published fatwa and article. The 929 reader questions
+  // that used to have their own page are part of it, in its last six sources.
+  { href: 'fatwa.html', label: 'ইসলামিক প্রশ্নোত্তর', read: true },
+  // What readers asked on this site, published once the owner answers. A
+  // different section, so it gets its own entry rather than a second name for
+  // the library above.
+  { href: 'answers.html', label: 'প্রশ্নোত্তর' },
   { href: 'videos.html', label: 'ভিডিও' },
   { href: 'contact.html', label: 'যোগাযোগ' },
 ];

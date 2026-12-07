@@ -1484,13 +1484,13 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
 /* --- the header row -------------------------------------------------------
    The bar used to carry ten labels, and four of them were the same question in
    four words; they only fitted at all by shrinking the type to 12.5px. It now
-   carries six entries — the four question pages sit behind one disclosure — plus
-   the gold «প্রশ্ন করুন» button, so the row fits at its full size on every width
-   it is shown at. `app.js` still measures the real row and sets --menu-fit, as a
-   guard for a future label rather than as a daily necessity. */
+   carries eight: seven short section names and the two questions sections as
+   separate entries («ইসলামিক প্রশ্নোত্তর» for the library, «প্রশ্নোত্তর» for what
+   readers asked here). Those two are long, so the row is measured — `app.js` sets
+   --menu-fit and stops at 13.5px, which is still a readable size. */
 #menu a,#menu summary{flex-shrink:0;white-space:nowrap;font-size:var(--menu-fit,clamp(15px,1.02vw,17px))}
 
-/* Keep the six sections visible on desktop without horizontal overflow. */
+/* Keep every section visible on desktop without horizontal overflow. */
 @media(min-width:1100px){
  header.top .bar{max-width:1560px;width:100%;gap:10px;padding-inline:18px}
  #menu{flex:1 1 auto;min-width:0;max-width:1160px;gap:6px;justify-content:space-evenly}

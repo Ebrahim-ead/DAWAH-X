@@ -95,10 +95,9 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   // The footer quick links list every section once; count the links themselves
   // rather than the <li>s, so a wrapper element cannot shift the number.
   assert.equal(w.document.querySelectorAll('footer .qlinks a').length,15);
-  // The reader's answers page is named for itself; the fatwa list two lines up is
-  // already «ইসলামিক প্রশ্নোত্তর», so a plain «প্রশ্নোত্তর» here read as a second
-  // name for the same page.
-  assert.equal(w.document.querySelector('footer .qlinks a[href="answers.html"]')?.textContent,'পাঠকের প্রশ্নের উত্তর');
+  // The footer names the reader's answers page «প্রশ্নোত্তর», the same words the
+  // header uses for it; the library above is «ইসলামিক প্রশ্নোত্তর». Both.
+  assert.equal(w.document.querySelector('footer .qlinks a[href="answers.html"]')?.textContent,'প্রশ্নোত্তর');
   click(w,'#showEnglish'); assert.equal($('#v1 .english-translation'),null);
   click(w,'#showEnglish'); await waitFor(()=>$('#v1 .english-translation .tr-text')?.textContent.includes('In the name'), 'English translation re-enabled');
   await go(w,'/s/114/a/6'); await waitFor(()=>$('#v6 .english-translation .tr-text')?.textContent==='(6) From among the jinn and mankind."[2017]','last English verse');

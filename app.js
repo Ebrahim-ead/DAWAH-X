@@ -40,7 +40,7 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
  if(menu&&burger){burger.addEventListener("click",()=>menu.classList.toggle("open"));
   // A link that leads somewhere closes the drawer.
   menu.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>menu.classList.remove("open")))}}
-/* Seven labels on one line. The bundled Bengali font is narrower than the
+/* Eight labels on one line. The bundled Bengali font is narrower than the
     system fallback, so the row is measured and the type steps down (never
     below 13.5px) until the bar's spare room is absorbed. Measuring the row
     itself is pointless — it overflows while still in its own line box — so the
@@ -59,8 +59,9 @@ document.querySelectorAll("[data-link]").forEach(a=>{const u=LINKS[a.dataset.lin
     // reports it, and a step is only written once the full size has been tried.
     const base=parseFloat(getComputedStyle(link).fontSize)||15;
     let size=base;
-    // Six short entries plus the gold button fit at 15px on every width the bar is
-    // shown at, so the floor is a guard against a future label, not a daily event.
+    // Eight entries, two of them long («ইসলামিক প্রশ্নোত্তর», «প্রশ্নোত্তর»), plus
+    // the gold button: the row is measured for real here and steps down to the
+    // 13.5px floor where it has to, rather than overflowing.
     for(let step=0;step<6;step+=1){
      const last=nav.lastElementChild;
      const tight=last&&acts?last.getBoundingClientRect().right>acts.getBoundingClientRect().left-4:false;
