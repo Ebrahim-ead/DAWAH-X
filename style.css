@@ -13,7 +13,10 @@ a{color:inherit;text-decoration:none}
 /* header */
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:rgba(7,12,20,.74);backdrop-filter:blur(15px) saturate(1.15);-webkit-backdrop-filter:blur(15px) saturate(1.15);border-bottom:1px solid rgba(173,193,215,.14)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
-.bar .word{height:46px;width:auto}
+/* The wordmark is a wide image; it is the one thing that may shrink, so the
+   actions on the right can never be pushed off the screen. */
+.bar>a:first-child{flex:0 1 auto;min-width:0;display:flex}
+.bar .word{height:46px;width:auto;max-width:100%}
 /* The bar: a wordmark, one line of section links, and the two actions.
    The links sit in a quiet rounded track so the row reads as one object instead
    of eight loose words, and the current page is a gold label with a short gold
@@ -47,7 +50,20 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;backgroun
 .ask-cta:hover{transform:translateY(-1px);filter:brightness(1.04)}
 .ask-cta:active{transform:none}
 html[data-theme="light"] .ask-cta{color:#241a02}
-@media(max-width:1100px){.ask-cta span{display:none}.ask-cta{width:40px;justify-content:center;padding:0}}
+/* On a phone the gold button used to shrink to an icon-only 40px circle, which
+   made it the one anonymous control in the bar. It is now a small pill that keeps
+   its label («প্রশ্ন করুন») and its arrow, at a size that still fits beside the
+   theme toggle and the burger down to 320px. */
+@media(max-width:1100px){
+ .ask-cta{min-height:32px;padding:0 11px;gap:5px;font-size:12px;border-radius:999px}
+ .ask-cta .ic{width:13px;height:13px}
+}
+/* On a phone the label is the point, so the arrow gives up its room instead. */
+@media(max-width:700px){
+ .ask-cta{min-height:30px;padding:0 10px;font-size:11.5px}
+ .ask-cta .ic{display:none}
+ .bar .word{height:38px}
+}
 .acts{display:flex;gap:10px;align-items:center}
 .burger{display:none;background:none;border:0;color:var(--text);font-size:28px;cursor:pointer}
 /* hero */
@@ -366,10 +382,13 @@ footer{background:rgba(0,0,0,.13)}
     a single object. No lift, no glow, no two-pixel text underline — the current
     page is a gold label with the short rule from the base rule above. */
  /* gap is the only space between two anchors once they sit in the track, so it
-    stays at 6px — the target separation — and the padding does the rest. */
- #menu{gap:6px;padding:3px;border:1px solid rgba(173,193,215,.12);border-radius:var(--r-pill);
+    carries the separation the owner asked for (the labels had crept together);
+    the padding inside the track adds a little more. */
+ #menu{gap:12px;padding:4px;border:1px solid rgba(173,193,215,.12);border-radius:var(--r-pill);
   background:rgba(255,255,255,.032)}
- #menu a{padding:7px 9px;border-radius:var(--r-pill);animation:none;transition:color .18s ease,background-color .18s ease}
+ #menu a{padding:7px 11px;border-radius:var(--r-pill);animation:none;transition:color .18s ease,background-color .18s ease}
+ /* The drawer names the ask form; on a desktop the gold button does. */
+ #menu .menu-drawer-only{display:none}
  #menu a:hover{transform:none;background:rgba(255,255,255,.06);box-shadow:none;text-shadow:none}
  #menu a[aria-current="page"]{background:rgba(246,196,83,.1);box-shadow:none;text-shadow:none}
  #menu a::before{content:none}
@@ -1223,20 +1242,21 @@ html[data-theme="light"] .video-lightbox-close{color:var(--text)}
 /* খুব ছোট ফোন (≤৪৩০px): নতুন দিন/রাত বোতামের জায়গা করে দিতে হেডার একটু ঘেঁষে */
 @media(max-width:430px){
  .bar{gap:9px}
- .bar .word{height:40px}
+ .bar .word{height:34px}
  .acts{gap:8px}
+ .ask-cta{padding:0 9px;font-size:11.5px}
  .theme-toggle{width:32px;height:32px;border-radius:10px}
 }
 /* খুব ছোট ফোন (≤৩৬০px): দিন/রাত + সার্চ + মেনু তিনটি বোতাম আর লোগো একসাথে ৩২০px-এ
    আঁটে না। আগে ফেসবুকের চিপটি এখানে সরানো হতো; সেটি এখন হেডারে নেই, তাই লোগো আর
    বোতামগুলোই একটু ঘেঁষে বসে — ট্যাপ করার আকার অটুট থাকে। */
 @media(max-width:360px){
- .bar{gap:6px;padding-left:14px;padding-right:14px;height:64px}
- .bar .word{height:34px}
+ .bar{gap:6px;padding-left:12px;padding-right:12px;height:64px}
+ .bar .word{height:30px}
  .acts{gap:6px}
- .ask-cta{width:36px}
+ .ask-cta{padding:0 7px;font-size:11px;min-height:28px}
  .theme-toggle{width:30px;height:30px}
- #burger{width:38px;height:38px}
+ #burger{width:34px;height:34px}
 }
 
 /* ছোট পর্দায় হালকা হিরো ছবি (LCP দ্রুত): ৬২০px চওড়া, ৩২ KB */
@@ -1463,10 +1483,10 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
    bundled one. The row tightens (smaller wordmark, tighter padding) so যোগাযোগ
    never slides under the buttons even without the web font. */
 @media(min-width:1100px) and (max-width:1299px){
- header.top .bar{gap:8px;padding-inline:14px}
- #menu{padding-inline:2px}
- #menu a{padding-inline:1px}
- .bar .word{height:clamp(40px,3vw,44px)}
+ header.top .bar{gap:8px;padding-inline:12px}
+ #menu{gap:8px;padding-inline:2px}
+ #menu a{padding-inline:6px}
+ .bar .word{height:clamp(38px,2.8vw,42px)}
 }
 
 /* Unified site search entry */

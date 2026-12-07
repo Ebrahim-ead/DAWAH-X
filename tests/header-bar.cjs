@@ -43,4 +43,10 @@ assert(/transform:none/.test(desk)&&/text-shadow:none/.test(desk),'hover does no
 assert(!/width:calc\(100% - 18px\)/.test(css),'no rule spans the whole label');
 // The track is one object, so it has the pill geometry the buttons use.
 assert(/#menu\{[^}]*border-radius:var\(--r-pill\)/.test(css),'the link row is one rounded track');
+// The phone bar: the labelled ask pill sits beside the theme switch and the
+// burger, and the wordmark is what gives way — otherwise the burger is pushed off
+// the screen (that was a real CI failure at 390px).
+assert(/\.bar>a:first-child\{[^}]*flex:0 1 auto/.test(css),'the wordmark may shrink');
+assert(/\.bar \.word\{[^}]*max-width:100%/.test(css),'and cannot overflow its box');
+assert(!/@media\(max-width:360px\)\{[^}]*\.ask-cta\{width:/.test(css),'the pill is not a fixed width on a small phone');
 console.log('header bar: no Facebook chip, one gold mark for the current page, one rounded track');

@@ -9,7 +9,12 @@ const root=path.resolve(__dirname,'..');
 //
 // It used to be ten plain links; four of them read almost the same, and fitting
 // them cost a 12.5px type floor. Both of those are gone and pinned here.
-const expected=['index.html','quran.html','hadith.html','islamic-books.html','fatwa.html','answers.html','videos.html','contact.html'];
+// The eight bar entries are desktop links. The ninth, «প্রশ্ন করুন», is in the
+// phone drawer only: on a desktop the gold button in the actions already takes
+// the reader to the same form, and the drawer's button is the icon-only circle.
+const barExpected=['index.html','quran.html','hadith.html','islamic-books.html','fatwa.html','answers.html','videos.html','contact.html'];
+const drawerOnly=['ask.html'];
+const expected=[...barExpected,...drawerOnly];
 
 let pages=0;
 for(const name of fs.readdirSync(root).filter(f=>f.endsWith('.html'))){
@@ -27,8 +32,12 @@ for(const name of fs.readdirSync(root).filter(f=>f.endsWith('.html'))){
  // 1b. no dropdown, and nothing to open before a page can be reached
  assert.equal((bar.match(/<details\b/g)||[]).length,0,`${name}: no disclosure in the bar`);
  assert(!/menu-panel|menu-group|menu-caret/.test(bar),`${name}: the removed dropdown leaves no markup`);
- // 3. «প্রশ্ন করুন» is no longer a menu link but the gold header button
- assert(!/<a\b[^>]*href="ask\.html"[^>]*>প্রশ্ন করুন</.test(bar),`${name}: প্রশ্ন করুন left the bar`);
+ // 3. «প্রশ্ন করুন» is not a desktop bar link any more — the gold button in the
+ //    actions is — but the phone drawer names it, so its line is in the nav.
+ assert(!/<a\b[^>]*href="ask\.html"[^>]*>প্রশ্ন করুন</.test(bar.replace(/<a\b[^>]*class="menu-drawer-only"[^>]*>প্রশ্ন করুন<\/a>/,'')),
+  `${name}: প্রশ্ন করুন is not a desktop bar link`);
+ assert(/<a\b[^>]*href="ask\.html"[^>]*class="menu-drawer-only"[^>]*>প্রশ্ন করুন<\/a>/.test(bar),
+  `${name}: but the drawer names it`);
  // assistant-share.html is a stripped share page with a bare header: no actions
  // row, no theme switch, no drawer. It gets the menu and nothing else.
  if(name!=='assistant-share.html'){
@@ -58,4 +67,4 @@ for(const name of fs.readdirSync(root).filter(f=>f.endsWith('.html'))){
  pages++;
 }
 assert(pages>200,'generated pages included');
-console.log(`menu order: ${pages} shared headers carry the same eight links, no dropdown and the gold button`);
+console.log(`menu order: ${pages} shared headers carry the same eight links, a drawer-only ask line, no dropdown and the gold button`);

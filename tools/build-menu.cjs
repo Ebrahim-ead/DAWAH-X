@@ -30,7 +30,8 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 
 // The bar, in order: eight plain links. `read` marks the anchor app.js re-points
-// on the two reader pages.
+// on the two reader pages; `drawerOnly` marks an entry that is in the phone menu
+// only (the desktop bar already carries it as the gold button).
 const MENU = [
   { href: 'index.html', label: 'হোম' },
   { href: 'quran.html', label: 'কুরআন' },
@@ -45,6 +46,10 @@ const MENU = [
   { href: 'answers.html', label: 'প্রশ্নোত্তর' },
   { href: 'videos.html', label: 'ভিডিও' },
   { href: 'contact.html', label: 'যোগাযোগ' },
+  // In the phone menu only. On a desktop the gold «প্রশ্ন করুন» button in the
+  // actions is one click from every page, but inside the drawer that button is
+  // the icon-only circle — so the list itself has to name the form.
+  { href: 'ask.html', label: 'প্রশ্ন করুন', drawerOnly: true },
 ];
 
 
@@ -65,6 +70,9 @@ function item(page, entry) {
   if (isEntry) marks.push(['aria-current', 'page']);
   if (current) marks.push(['class', 'on']);
   if (entry.read && page.readHook) marks.push(['data-read-nav', '']);
+  // A drawer-only entry is hidden on a desktop, where the gold button already
+  // does the job; below 1100px the same anchor is a normal line in the drawer.
+  if (entry.drawerOnly) marks.push(['class', 'menu-drawer-only']);
   const attrs = (list) => list.map(([name, value]) => ` ${name}="${value}"`).join('');
   return `<a href="${entry.href}"${attrs(marks)}>${entry.label}</a>`;
 }

@@ -22,6 +22,9 @@ const server=http.createServer((req,res)=>{
 // they are two entries. The gold ask button in the actions is the shortcut to the
 // form, and about/services stay in the footer.
 const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','fatwa.html','answers.html','videos.html','contact.html'];
+// «প্রশ্ন করুন» is in the phone drawer only: the desktop bar already carries the
+// gold button to the same form, so the line is hidden there.
+const drawerMenu=['ask.html'];
 const checkOverflow=async(page,label)=>{
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  assert(sizes.scroll<=sizes.width+1,`${label}: horizontal overflow ${sizes.scroll-sizes.width}px`);
@@ -174,18 +177,23 @@ const checkOverflow=async(page,label)=>{
 
    await assertNoClosure(`${theme} ${width} home`);
    // «আমাদের সম্পর্কে» stays in the footer; «যোগাযোগ» is in the header (and the footer).
-   assert.deepEqual(await page.locator('#menu > a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expectedMenu);
+   assert.deepEqual(await page.locator('#menu > a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),[...expectedMenu,...drawerMenu]);
    assert.equal(await page.locator('#menu .menu-group, #menu details').count(),0,'the dropdown is gone');
    assert.equal(await page.locator('.acts .ask-cta').count(),1,'and one gold ask shortcut');
+   // On a phone the button keeps its label (the owner asked for the whole button
+   // where the arrow used to be); on a desktop it keeps its full size.
+   assert(await page.locator('.acts .ask-cta span').isVisible(),`${width}px: the ask button keeps its label`);
    assert.equal(await page.locator('#menu .ask-cta').count(),0,'the shortcut is not a bar entry');
    if(width<1100){
     // The drawer is the same eight links; every one of them is reachable in one
     // tap, which is what the dropdown cost.
     await page.click('#burger');
     assert.equal(await page.getAttribute('#burger','aria-expanded'),'true','the drawer opens');
-    for(const href of expectedMenu){
+    for(const href of [...expectedMenu,...drawerMenu]){
      assert(await page.locator('#menu > a[href="'+href+'"]').isVisible(),`${width}px: the drawer shows ${href}`);
     }
+    // The drawer names the ask form, because its button is a small pill here.
+    assert(await page.locator('#menu > a[href="ask.html"]').evaluate(a=>a.textContent.trim()==='প্রশ্ন করুন'),'the drawer line says প্রশ্ন করুন');
     await checkOverflow(page,`${width}px open drawer`);
     await page.click('#burger');
    }
@@ -301,7 +309,7 @@ const checkOverflow=async(page,label)=>{
    if(fallback)await context.route('**/fonts/**',route=>route.abort());
    page=await context.newPage();await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.fonts.ready);
    // Eight plain links, so each of the eight is measured.
-   const bounds=await page.locator('#menu > a').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
+   const bounds=await page.locator('#menu > a:not(.menu-drawer-only)').evaluateAll(items=>items.map(item=>{const b=item.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,scroll:item.scrollWidth,client:item.clientWidth}}));
    const navStyle=await page.locator('#menu').evaluate(menu=>({justify:getComputedStyle(menu).justifyContent,gap:parseFloat(getComputedStyle(menu).columnGap),font:parseFloat(getComputedStyle(menu.querySelector('a')).fontSize)}));
    // The links sit in one centred track between the wordmark and the actions.
    assert.equal(navStyle.justify,'center',`${width}px: the link track is centred`);
@@ -315,11 +323,14 @@ const checkOverflow=async(page,label)=>{
     if(width>=1920)assert(navStyle.font>=17,`${width}px: navigation text should reach 17px`);
    }
    // The row holds the eight links and nothing else.
-   assert.equal(bounds.length,expectedMenu.length,'all eight links stand in the row');for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
+   assert.equal(bounds.length,expectedMenu.length,'all eight desktop links stand in the row');
+   assert(!(await page.locator('#menu > a.menu-drawer-only').first().isVisible()),`${width}px: the drawer ask line stays out of the desktop bar`);for(let i=0;i<bounds.length;i++){assert(bounds[i].scroll<=bounds[i].client+1,`${width}px fallback=${fallback}: clipped navigation text item ${i}: ${JSON.stringify(bounds[i])}`);if(i){assert(bounds[i].left>=bounds[i-1].right+5,`${width}px: navigation links too close or overlapping`);assert(Math.abs(bounds[i].top-bounds[0].top)<2,`${width}px: wrapped navigation`)}}
    const acts=await page.locator('.acts').boundingBox();assert(bounds.at(-1).right<=acts.x+1,`${width}px: navigation overlaps actions`);
    // The gold shortcut sits in the actions rather than in the row, and with the
    // dropdown gone there is no panel that could cover the links beside it.
-   assert.equal(await page.locator('#menu > a[href="ask.html"]').count(),0,`${width}px: the form is not a bar link`);
+   // The ask form is the gold button in the actions here; the drawer's line for it
+   // exists in the DOM but must not take up any of the desktop row.
+   assert.equal(await page.locator('#menu > a[href="ask.html"]:visible').count(),0,`${width}px: the form is not a bar link`);
    assert(await page.locator('.acts .ask-cta').isVisible(),`${width}px: the gold ask button is in the actions`);
    assert.equal(await page.locator('#menu details, #menu .menu-panel').count(),0,`${width}px: the bar has no dropdown`);
    await checkOverflow(page,`${width}px desktop navigation`);await context.close();page=null;
