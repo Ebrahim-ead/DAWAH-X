@@ -1187,9 +1187,14 @@ jsdom to prove the form card and its four fields are live.
     three are wired by `console-theme.js` and share the reader's `dawahx-theme`
     key. Without it, a light-mode visitor could not make the gate dark before
     typing the password.
-  - Lengths are 5 minutes … 7 days, checked in the Worker, and the console turns
-    each refusal code (`too_short` / `too_long` / `too_far` / `invalid_window` /
-    `invalid_time`) into Bengali.
+  - Lengths are 5 minutes … **one year**, checked in the Worker, and the console
+    turns each refusal code (`too_short` / `too_long` / `too_far` /
+    `invalid_window` / `invalid_time`) into Bengali. There was a seven-day ceiling
+    until 2026-12 and the console said so under the buttons; the owner's answer was
+    «শুধুমাত্র ৭ দিন না, যতদিন ইচ্ছা ততদিন বন্ধ করা যাবে», so the panel now offers
+    ৭ দিন / ৩০ দিন / ১ বছর beside the short lengths (and ৭/৩০ দিন in the «কখন
+    খুলবে» quick picks) and the only remaining cap is a year per press — a mistyped
+    number guard, not a policy. A longer pause is booked by pressing again.
   - **A closure can be booked:** `starts_at` (the column is `starts_at`, never a
     name containing the word `from`) is when the notice begins, `until` when it
     lifts. Nothing runs at the start moment — the browser compares the clock, so

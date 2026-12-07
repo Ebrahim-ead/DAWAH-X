@@ -198,13 +198,24 @@ const ownerRoute = (body, db) => ownerSiteStatus(
   assert.ok(openedBody.opened_at > 0, 'an early release is remembered for the console');
   assert.equal(db.rows[0].until, 0, 'the old end time must be cleared, not left to fire later');
 
-  // 6. Bounds: below five minutes and beyond seven days are refused by code.
+  // 6. Bounds: five minutes is the floor. The ceiling is not a week — the owner
+  //    asked for the pause to last as long as he decides — but one year, so a
+  //    mistyped number cannot shut the site for good.
   const tooShort = await ownerRoute({ action: 'close', minutes: 2 }, db);
   assert.equal(tooShort.status, 400);
   assert.equal((await tooShort.json()).error, 'too_short');
-  const tooLong = await ownerRoute({ action: 'close', minutes: 60 * 24 * 30 }, db);
+  // A month, half a year: both are real pauses and both are accepted now.
+  for (const minutes of [60 * 24 * 30, 60 * 24 * 180, 60 * 24 * 365]) {
+    const longPause = await ownerRoute({ action: 'close', minutes }, db);
+    assert.equal(longPause.status, 200, `${minutes / 1440} days must be allowed`);
+    assert.equal((await longPause.json()).closed, true);
+  }
+  const tooLong = await ownerRoute({ action: 'close', minutes: 60 * 24 * 400 }, db);
   assert.equal(tooLong.status, 400);
-  assert.equal((await tooLong.json()).error, 'too_long');
+  const tooLongBody = await tooLong.json();
+  assert.equal(tooLongBody.error, 'too_long');
+  assert.equal(tooLongBody.max_minutes, 60 * 24 * 365, 'and says the real ceiling');
+  await ownerRoute({ action: 'open' }, db);
   assert.equal(db.rows[0].closed, 0, 'a refused press must not change the state');
 
   // 6b. An exact moment is accepted in place of a length.

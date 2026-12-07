@@ -37,18 +37,29 @@ import { json, preflight, readJson, cleanText, hashedIp } from './feedback-commo
 import { ensureTables } from './ensure-tables.mjs';
 import { samePassword, withinOwnerLimit } from './owner-actions.mjs';
 
-// How long the owner may close the site in one go. A day is the honest unit for
-// maintenance; the cap keeps a mistyped number from shutting the site for a year.
+// How long the owner may close the site in one go.
+//
+// There used to be a seven-day ceiling here, and the console said so under the
+// two buttons. The owner's answer was plain: he wants the site shut for as long
+// as he decides, not for as long as the Worker decides — a long closure is his
+// call, not a typo to guard against. So the length is now bounded by the clock
+// itself rather than by an arbitrary week: a year is the furthest a single press
+// may reach, and anything beyond it is a mistyped number (a 13-digit millisecond
+// value pasted into a field, say). Pressing «সাইট বন্ধ করুন» again extends it, so
+// even a longer pause needs no second ceiling.
 const MIN_MINUTES = 5;
-const MAX_MINUTES = 7 * 24 * 60;
+const MAX_DAYS = 365;
+const MAX_MINUTES = MAX_DAYS * 24 * 60;
 const REASON_MAX = 140;
 // The same owner pressing twice must not queue two writes.
 const REPEAT_SECONDS = 5;
 
 const HOUR = 60;
 const DAY = 24 * HOUR;
-// The one-click lengths the console offers, beside its own "until" field.
-export const PRESETS = [30, 2 * HOUR, 1 * DAY, 3 * DAY];
+// The one-click lengths the console offers, beside its own "until" field. Short
+// pauses for maintenance, then the long ones a pause can really need — a week, a
+// month, a year — because the owner asked for it to be his decision, not a week's.
+export const PRESETS = [30, 2 * HOUR, 1 * DAY, 3 * DAY, 7 * DAY, 30 * DAY, MAX_MINUTES];
 
 function store(env) {
   for (const name of ['COMMENTS', 'OWN_WRITING']) {
