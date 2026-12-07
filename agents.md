@@ -133,6 +133,51 @@ Each page is its own `.html` file containing the shared chrome (head, SVG sprite
   `VERSION` replaces it), pages/assets (network-first, `stale-while-revalidate`), or
   texts (same, smaller limit).
 
+### Third pass (same request, 2026-12): the owner's console itself
+
+The complaint was «প্রশ্ন পাঠালে পরে ঠিক মতো আসছে না», «পরামর্শ পাঠালে পরে ঠিক মতো
+আসছে না», «বহুত টাইম নিচ্ছে» and a literal «৩০ সেকেন্ড অপেক্ষা করতে বলছে». Four
+independent faults, all inside `/owner/dashboard`:
+
+- **The summary read every list from one database.** `questions` lives in
+  `dawahx_questions` and `submissions` in `dawahx_writings`; the dashboard asked the
+  comments database for both. D1 answers «no such table», `rows()` turns that into an
+  empty list, and the owner was told «এখনো কিছু নেই» about a question that was stored
+  and already public. Every list, count, week bar and backup table now names the
+  binding that owns it (`questionsDb()` / `writingsDb()`), and a deployment missing one
+  of them answers that section empty instead of failing the dashboard. **Never build a
+  D1 test double that answers every table from one binding** — that fake is what let
+  this live; `tests/owner-dashboard.cjs` now models the real three databases and
+  throws «no such table» for the rest.
+- **One dashboard load spent four limiter tokens.** The summary calls
+  `reviewQuestions`, `reviewOwnArticles` and `reviewSuggestions` internally, and each of
+  those checked `ADMIN_LIMITER` again — ten-a-minute shared by every owner route, so a
+  sign-in plus a reload was already a 429. `ai-worker/internal-call.mjs` marks a
+  Request the Worker built itself (a module-level `WeakSet`, so no header or body field
+  can forge it) and `limitUnlessInternal()` skips that one check for it. A browser's
+  request still pays its own token; the password is still checked by the inner route.
+  `ADMIN_LIMITER` is 20/60 now (both `wrangler.toml` files, mirrored by `PER_MINUTE` in
+  `admin-queue.js`), which is one ordinary evening of work with room to spare.
+- **The console could not read `Retry-After`.** A cross-origin page sees only
+  CORS-safelisted headers, so the real value was dropped and `admin-queue.js` guessed
+  its own 30 seconds — the number the owner saw. `json()` and `preflight()` in
+  `feedback-common.mjs` and `corsHeaders()` in `worker.mjs` now send
+  `Access-Control-Expose-Headers: Retry-After`; the fallback guess is the whole window
+  (60 s) so a wrong guess can never be too short.
+- **A cold isolate replayed the whole schema.** `ensureTables` ran 33 DDL statements one
+  D1 round trip at a time, and its only memory was a `WeakSet` that dies with the
+  isolate. It now reads one row from `schema_migrations` first; a database that already
+  carries the fingerprint (`STAMP_ID = 'ensure-tables-…'`) is ready after that single
+  read, and an unmigrated or changed list still runs in full and writes the marker
+  afterwards. Edit any statement in `STATEMENTS` and change `STAMP_ID` with it, or a
+  deployed database is considered migrated when it is not.
+
+Two smaller things went with it: the pending queues stay oldest-first but every other
+filter now lists **newest first** (a question sent a minute ago used to sit at the
+bottom of 200 rows with no «আরও দেখুন» to reach it), and clicking the filter tab that is
+already on screen no longer spends a request. `tests/admin-panel-repair.cjs` holds all
+of it.
+
 ## Smoothness: what was actually slow, and what each fix promises (2026-12)
 
 The owner's report: «এটা অনেক ল্যাগ করছে। ওয়েবসাইট যেন স্মুথ ভাবে চলে।» Nothing here

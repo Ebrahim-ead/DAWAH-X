@@ -44,10 +44,18 @@ namespace_id = "1008"
 simple = { limit = 2, period = 60 }
 
 # Owner-only review endpoints; this slows password guessing per location.
+#
+# Twenty a minute, not ten: one press of the console is one request now (the
+# dashboard answers every section itself, and its internal reads no longer each
+# spend a token), but a normal minute of work — sign in, a few filter tabs, one
+# batch, the closure switch — is still six or seven. At ten the owner reached the
+# limit while doing nothing unusual and saw «৩০ সেকেন্ড পরে আবার চেষ্টা হচ্ছে»;
+# twenty is a whole minute of typing with room to spare, and still a wall for
+# anything scripted. `admin-queue.js` mirrors this number.
 [[ratelimits]]
 name = "ADMIN_LIMITER"
 namespace_id = "1009"
-simple = { limit = 10, period = 60 }
+simple = { limit = 20, period = 60 }
 
 # Footer «পরামর্শ»: a suggestion, or a report of something broken on the site,
 # from any reader. Five a minute per location is generous for a person writing a

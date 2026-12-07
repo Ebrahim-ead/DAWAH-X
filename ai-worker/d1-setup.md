@@ -191,8 +191,11 @@ FROM comments ORDER BY id DESC LIMIT 10;
 - `QUESTION_LIMITER`: 3 questions a minute per location; the same text from the
   same reader within thirty minutes is silently ignored (`duplicate: true`), so
   a double press never creates two rows.
-- `ADMIN_LIMITER`: 10 review requests a minute, which also slows password
-  guessing. Cloudflare limits are per location, not global.
+- `ADMIN_LIMITER`: 20 owner requests a minute, which also slows password
+  guessing. Cloudflare limits are per location, not global. One console press is
+  one token: the dashboard's own internal reads (similar questions, the article
+  list, the suggestion queue) are marked as internal in `internal-call.mjs` and do
+  not spend a second one.
 - A hidden `website` field (honeypot) gets a success answer but stores nothing.
   Text with more than two links, one character repeated more than twelve times,
   or almost no spaces in a long body is refused as spam.
@@ -207,7 +210,12 @@ grants a permission the owner did not already have.
 
 - `POST /owner/dashboard` — the read side: the three review lists, the pending
   counts, the owner's articles, the notices, and (only when asked) the questions
-  the instant answer could not handle. One password check, one limiter token.
+  the instant answer could not handle. One password check, one limiter token. Each
+  list is read from the database that owns its table: comments and the owner's
+  articles from `dawahx_comments` (`COMMENTS`/`OWN_WRITING`), questions from
+  `dawahx_questions` (`QUESTIONS`), submitted writings from `dawahx_writings`
+  (`WRITINGS`). A deployment missing one of those bindings answers that section
+  empty — it never fails the whole dashboard.
 - `POST /owner/actions` — the write side. `action: 'batch'` carries up to twenty
   changes in one request, and each item is handed to the route that owns it
   (`/admin/comments`, `/admin/questions`, `/admin/writings`, `/admin/own`) as a

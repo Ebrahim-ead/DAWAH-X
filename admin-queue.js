@@ -4,12 +4,19 @@
  *
  *   «আবার চেষ্টা হয়েছে; একটু পরে আবার করুন»
  *   «যোগ করা যায়নি।»  «সরানো যায়নি।»
+ *   «সার্ভার একটু অপেক্ষা করতে বলেছে — ৩০ সেকেন্ড পরে আবার চেষ্টা হচ্ছে…»
  *
- * Both were the console, not the Worker. Every sign-in spends requests in a
+ * All three were the console, not the Worker. Every sign-in spends requests in a
  * burst: the review list, three pending counts, the owner's videos and the
  * health probe. With the Worker's per-address limit at ten a minute, the fourth
  * click of an evening left the page answering 429 — and the words above were
  * shown for what was really "you have been busy in the last sixty seconds".
+ *
+ * The number that was never the Worker's was the thirty: a cross-origin page
+ * cannot read `Retry-After` unless the Worker exposes it, so this file guessed
+ * whenever the real answer was a minute. The Worker now sends
+ * `Access-Control-Expose-Headers: Retry-After` (see feedback-common.mjs and
+ * `corsHeaders()` in worker.mjs), and the guess is only a last resort.
  *
  * Two fixes live here, and they are the only two this page needs:
  *
@@ -33,7 +40,13 @@
   if (window.DawahxQueue) return;
 
   const LANE = 4;              // four in flight, no more
-  const RETRY_AFTER = 30000;   // when the Worker sends no Retry-After
+  // Only used when the Worker really sent no `Retry-After` — an old deployment, or
+  // a proxy that dropped the header. It is deliberately the length of the limiter's
+  // window, because a wrong short guess would only spend another refusal.
+  const RETRY_AFTER = 60000;
+  // How long one press may sit waiting in total. One full window, so a real limit
+  // gets exactly one honest retry and a stubborn one stops instead of spinning.
+  const WAIT_BUDGET = 65000;
   const ATTEMPTS = 3;          // a 429 is retried twice, then reported honestly
 
   let running = 0;
@@ -82,25 +95,31 @@
     const settings = options || {};
     const onWait = typeof settings.onWait === 'function' ? settings.onWait : null;
     let attempt = 0;
+    let waited = 0;
     for (;;) {
       attempt += 1;
       noteSent();
       const response = await queue(() => (window.fetch || fetch)(url, init));
       if (response.status !== 429 || attempt >= ATTEMPTS) return response;
       const ms = waitFor(response);
+      // One window's wait is worth it; two is the owner sitting in front of a
+      // spinner for two minutes. Past the cap the answer is returned and the page
+      // says how long a limit lasts, which is a sentence a person can act on.
+      if (waited + ms > WAIT_BUDGET) return response;
+      waited += ms;
       if (onWait) onWait(Math.ceil(ms / 1000));
       await sleep(ms);
     }
   }
 
   // --- how much of this minute is spent -------------------------------------
-  // The Worker allows ten requests a minute from one address, and a limiter does
-  // not say how many are left. So this lane counts its own: every request that
+  // The Worker allows twenty requests a minute from one address, and a limiter
+  // does not say how many are left. So this lane counts its own: every request that
   // leaves here is stamped, and the health panel reads the number back. It is a
   // count of what this tab sent — not an estimate of the Worker's, and never a
   // reader figure.
   const WINDOW_MS = 60000;
-  const PER_MINUTE = 10;         // mirrors ADMIN_LIMITER in ai-worker/wrangler.toml
+  const PER_MINUTE = 20;         // mirrors ADMIN_LIMITER in ai-worker/wrangler.toml
   const sent = [];
 
   function noteSent() {
