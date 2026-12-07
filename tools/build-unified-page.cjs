@@ -15,5 +15,5 @@ const section=`<section id="search-all" class="unified-section"><div class="wrap
 <noscript><p>অনুসন্ধানের জন্য জাভাস্ক্রিপ্ট প্রয়োজন। <a href="quran.html">কুরআন</a>, <a href="hadith.html">হাদিস</a> অথবা <a href="islamic-books.html">বইয়ের তালিকা</a> খুলুন।</p></noscript></div></section>`;
 let html=fromQuestions({sectionId:'search-all',pageId:'search-all',section,title:'একসাথে খুঁজুন — DAWAH X',description:'কুরআন, হাদিস, সাইটের লেখা ও বইয়ের তালিকায় একসঙ্গে খুঁজুন।',url:SITE+'search-all.html'});
 html=html.replace('</head>','<meta name="robots" content="noindex,follow"/>\n<link rel="stylesheet" href="unified-search.css"/>\n</head>');
-html=html.replace('</body>','<script src="scripture-fflate.js"></script>\n<script src="islamic-books-catalog.js"></script>\n<script src="unified-search.js"></script>\n</body>');
+html=html.replace('</body>','<script defer src="scripture-fflate.js"></script>\n<script defer src="islamic-books-catalog.js"></script>\n<script defer src="unified-search.js"></script>\n</body>');
 fs.writeFileSync('search-all.html',html);

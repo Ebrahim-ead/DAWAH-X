@@ -1,10 +1,16 @@
 /* DAWAH X — service worker.
-   উদ্দেশ্য: ইন্টারনেট না থাকলেও আগে খোলা পাতা ও আগে পড়া লেখা দেখানো।
-   নিয়ম: সব সময় আগে ইন্টারনেট থেকে আনা হয় (তাই সাইটের নতুন সংস্করণ সাথে সাথে দেখা যায়);
-         আনা না গেলে তবেই জমানো কপি দেওয়া হয়। শুধু নিজের সাইটের ফাইল ও Google Fonts জমানো হয়।
+   উদ্দেশ্য: পাতা দ্রুত খোলা (আগে থেকেই জমানো কপি) এবং ইন্টারনেট না থাকলেও আগে খোলা
+            পাতা ও আগে পড়া লেখা দেখানো।
+   নিয়ম: **পাতা** আগে জমানো কপি থেকে দেখানো হয় (সাথে সেটি পেছনে নতুন করে আনা হয় —
+         stale-while-revalidate), তাই ক্লিকের পর অপেক্ষা করতে হয় না এবং নতুন সংস্করণও
+         পরের খোলায় চলে আসে। প্রতিটি নতুন সংস্করণে VERSION বাড়ে, আর ইনস্টলেই সব পাতা
+         নতুন করে আনা হয়, তাই একটি সংস্করণের ভেতরে পুরোনো কপি আটকে থাকে না।
+         বাকি ফাইল (CSS/JS/JSON/ছবি) সব সময় আগে ইন্টারনেট থেকে — সেগুলো ছোট ও
+         বদলালে সাথেই বদলাতে হয়।
+   শুধু নিজের সাইটের ফাইল ও Google Fonts জমানো হয়।
    কোনো ফাইলের তালিকা বদলালে VERSION বাড়ান — পুরোনো জমা মুছে যায়। */
 'use strict';
-const VERSION='v156';
+const VERSION='v157';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
@@ -92,6 +98,34 @@ self.addEventListener('fetch',event=>{
  /* live.json সবসময় ইন্টারনেট থেকে (কতক্ষণ লাইভ আছে তা জমানো কপিতে ঠিক থাকবে না) */
  if(/\/live\.json$/.test(path)){event.respondWith(fetch(request,{cache:'no-store'}).catch(()=>new Response('{"v":1,"live":[]}',{status:200,headers:{'Content-Type':'application/json'}})));return}
  const name=/\/(texts|rel)\/[^/]+\.json$/.test(path)?TEXTS:PAGES;
+ /* Navigation: the cached page is served at once and refreshed in the background.
+    A page the reader has opened before — or that app.js prefetched while the
+    pointer sat on its link — opens on the next click without waiting for the
+    network, and the fresh copy (new content, new pictures) is in place before
+    the page after that. Nothing stale survives a deploy: a new VERSION installs
+    a new shell, so the cached copy IS the current release. With no cached copy
+    the network is the only way, and it is awaited, as before. */
+ if(isPage){
+  event.respondWith((async()=>{
+   let hit=null;
+   try{hit=await fromCache(request,true,name)}catch(_){hit=null}
+   const fresh=fetch(request).then(res=>{
+    if(res&&res.ok&&res.type==='basic')event.waitUntil(store(name,request,res.clone()));
+    return res;
+   });
+   if(hit){event.waitUntil(fresh.catch(()=>{}));return hit}
+   try{return await fresh}
+   catch(_){return new Response(OFFLINE,{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}})}
+  })());
+  return;
+ }
+ /* Everything else (CSS, JS, pictures, data) is still revalidated, but the
+    answer for "did it change?" is a one-packet If-None-Match/If-Modified-Since
+    question: GitHub Pages answers 304 Not Modified, and the browser then hands
+    over the copy it kept — no file is downloaded again, so a repeat visit paints
+    at once instead of re-downloading style.css and app.js. The response we give
+    the page is a normal 200 built from the browser's own copy (a bare 304 is not
+    a page asset), and a fresh 200 replaces the stored copy as before. */
  event.respondWith(
   fetch(request).then(res=>{
    if(res&&res.ok&&res.type==='basic')event.waitUntil(store(name,request,res.clone()));
@@ -99,7 +133,6 @@ self.addEventListener('fetch',event=>{
   }).catch(async()=>{
    const hit=await fromCache(request,isPage,name).catch(()=>null);
    if(hit)return hit;
-   if(isPage)return new Response(OFFLINE,{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}});
    return Response.error();
   })
  );
