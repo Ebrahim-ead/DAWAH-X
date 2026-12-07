@@ -14,21 +14,32 @@ a{color:inherit;text-decoration:none}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:rgba(7,12,20,.74);backdrop-filter:blur(15px) saturate(1.15);-webkit-backdrop-filter:blur(15px) saturate(1.15);border-bottom:1px solid rgba(173,193,215,.14)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
 .bar .word{height:46px;width:auto}
-.menu{display:flex;align-items:center;gap:4px}
-/* The current page is a soft pill, not an underline: an underline at 2px reads as
-   a text decoration at this size, and it collided with the link beside it.
-   Every entry is an anchor — the «প্রশ্নোত্তর» dropdown that used to live here
-   was removed at the owner's request, so the bar is one line of plain links. */
-.menu>a{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;
- border-radius:var(--r-pill);color:var(--text);font-weight:500;font-size:15px;line-height:1.4;
+/* The bar: a wordmark, one line of section links, and the two actions.
+   The links sit in a quiet rounded track so the row reads as one object instead
+   of eight loose words, and the current page is a gold label with a short gold
+   rule under it — an anchored, deliberate mark at this size, where a 2px
+   text-decoration underline looked like a rendering accident.
+   Every entry is an anchor: the «প্রশ্নোত্তর» dropdown that used to live here was
+   removed at the owner's request, so this is one line of plain links. */
+.menu{display:flex;align-items:center;gap:2px}
+.menu>a{position:relative;display:inline-flex;align-items:center;gap:5px;padding:9px 12px;
+ border-radius:var(--r-pill);color:var(--muted);font-weight:500;font-size:15px;line-height:1.4;
  border-bottom:0;transition:background-color .18s ease,color .18s ease}
-.menu>a:hover{color:var(--gold);background:rgba(246,196,83,.09)}
-.menu>a.on{color:var(--gold);background:rgba(246,196,83,.13);
- box-shadow:inset 0 0 0 1px rgba(246,196,83,.28)}
+.menu>a:hover{color:var(--text);background:rgba(255,255,255,.055)}
+.menu>a.on{color:var(--gold2);background:rgba(246,196,83,.1);font-weight:600}
+/* The short gold rule under the current page is the desktop mark; the drawer
+   draws its own (a trailing rule, in the ≤1099px block), so this is scoped. */
+@media(min-width:1100px){
+ .menu>a::after{content:"";position:absolute;left:50%;bottom:3px;width:0;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--gold2),var(--gold));opacity:0;
+  transform:translateX(-50%);transition:width .18s ease,opacity .18s ease}
+ .menu>a:hover::after{width:13px;opacity:.5}
+ .menu>a.on::after{width:20px;opacity:1}
+}
 /* «প্রশ্ন করুন» left the bar and became the one gold button in the header: it is
    the action a reader most often comes to take, and it was previously the fifth
    of four near-identical question links. */
-.ask-cta{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 15px;
+.ask-cta{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 16px;
  border-radius:var(--r-pill);background:linear-gradient(180deg,var(--gold2),var(--gold));
  color:#20180a;font-weight:700;font-size:14px;line-height:1;white-space:nowrap;
  box-shadow:var(--e-1),inset 0 1px rgba(255,255,255,.35);transition:transform .18s ease,filter .18s ease}
@@ -37,8 +48,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;backgroun
 .ask-cta:active{transform:none}
 html[data-theme="light"] .ask-cta{color:#241a02}
 @media(max-width:1100px){.ask-cta span{display:none}.ask-cta{width:40px;justify-content:center;padding:0}}
-.acts{display:flex;gap:12px;align-items:center}
-.fbp{display:flex;align-items:center;gap:8px;font-size:14px}
+.acts{display:flex;gap:10px;align-items:center}
 .burger{display:none;background:none;border:0;color:var(--text);font-size:28px;cursor:pointer}
 /* hero */
 .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:var(--bg) url("hero.jpg") right center/auto 100% no-repeat;background-image:image-set(url("hero.webp") type("image/webp"),url("hero.jpg") type("image/jpeg"))}
@@ -177,7 +187,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 20px;font-size:14px}
   align-items:stretch;gap:0;padding:8px 20px 16px;border-bottom:1px solid var(--line);display:none}
  .menu.open{display:flex}
  .menu>a{padding:12px 10px;border-radius:var(--r-xs);font-size:16px}
- .burger{display:block}.fbp span{display:none}
+ .burger{display:block}
  .hero{background-size:cover;background-position:70% center}
  .hero::before{background:rgba(7,12,20,.72)}
 }
@@ -378,29 +388,22 @@ footer{background:rgba(0,0,0,.13)}
 @keyframes menuScrimIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#menu.open,#menu.open a,#burger,body.menu-open::after{animation:none!important;transition:none!important;filter:none!important}}
 @media(min-width:1100px){
- #menu{gap:clamp(8px,1.25vw,19px)}
- #menu a{position:relative;padding:7px 8px;border-radius:11px;border-bottom-color:transparent;animation:desktopNavIn .52s cubic-bezier(.2,.75,.25,1) both;transition:color .22s ease,transform .24s cubic-bezier(.2,.75,.25,1),background-color .22s ease,box-shadow .22s ease,text-shadow .22s ease}
- #menu a:nth-child(1){animation-delay:.025s}#menu a:nth-child(2){animation-delay:.065s}#menu a:nth-child(3){animation-delay:.105s}#menu a:nth-child(4){animation-delay:.145s}#menu a:nth-child(5){animation-delay:.185s}#menu a:nth-child(6){animation-delay:.225s}#menu a:nth-child(7){animation-delay:.265s}#menu a:nth-child(8){animation-delay:.305s}
- #menu a::before{left:50%;right:auto;bottom:1px;width:0;height:2px;transform:translateX(-50%);border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold2));box-shadow:0 0 0 rgba(246,196,83,0);transition:width .28s cubic-bezier(.2,.75,.25,1),box-shadow .28s ease}
- #menu a:not([aria-current="page"]):hover::before{width:calc(100% - 18px);right:auto;transform:translateX(-50%);box-shadow:0 0 10px rgba(246,196,83,.4)}
- #menu a:hover{transform:translateY(-2px);background:rgba(246,196,83,.055);border-bottom-color:transparent;box-shadow:inset 0 0 0 1px rgba(246,196,83,.09);text-shadow:0 0 10px rgba(246,196,83,.16)}
- #menu a[aria-current="page"]{color:var(--gold2);background:linear-gradient(180deg,rgba(246,196,83,.09),rgba(246,196,83,.025));border-bottom-color:transparent;box-shadow:inset 0 0 0 1px rgba(246,196,83,.12);text-shadow:0 0 10px rgba(246,196,83,.14)}
- #menu a[aria-current="page"]::before{width:0;opacity:0}
- #menu a[aria-current="page"]::after{left:50%;right:auto;bottom:0;width:34px;height:3px;transform:translateX(-50%) scaleX(.25);border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold2),#fff1b9);background-size:100% 100%;box-shadow:0 0 10px rgba(246,196,83,.4);animation:desktopActiveLine .45s cubic-bezier(.2,.75,.25,1) both}
+ /* The desktop row: one quiet track holding the eight links, so the bar reads as
+    a single object. No lift, no glow, no two-pixel text underline — the current
+    page is a gold label with the short rule from the base rule above. */
+ /* gap is the only space between two anchors once they sit in the track, so it
+    stays at 6px — the target separation — and the padding does the rest. */
+ #menu{gap:6px;padding:3px;border:1px solid rgba(173,193,215,.12);border-radius:var(--r-pill);
+  background:rgba(255,255,255,.032)}
+ #menu a{padding:7px 9px;border-radius:var(--r-pill);animation:none;transition:color .18s ease,background-color .18s ease}
+ #menu a:hover{transform:none;background:rgba(255,255,255,.06);box-shadow:none;text-shadow:none}
+ #menu a[aria-current="page"]{background:rgba(246,196,83,.1);box-shadow:none;text-shadow:none}
+ #menu a::before{content:none}
+ #menu a[aria-current="page"]::after{animation:none;box-shadow:none}
 }
+html[data-theme="light"] #menu{border-color:rgba(23,36,44,.1);background:rgba(23,36,44,.035)}
 @keyframes desktopNavIn{from{opacity:0;transform:translateY(7px);filter:blur(1px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 @keyframes desktopActiveLine{from{opacity:0;transform:translateX(-50%) scaleX(.1)}to{opacity:1;transform:translateX(-50%) scaleX(1)}}
-.fbp{position:relative;isolation:isolate;overflow:hidden;padding:7px 12px;border:1px solid rgba(24,119,242,.18);border-radius:999px;background:linear-gradient(145deg,rgba(24,119,242,.075),rgba(255,255,255,.018));box-shadow:inset 0 1px rgba(255,255,255,.04);color:rgba(238,242,248,.92);transition:transform .28s cubic-bezier(.2,.75,.25,1),color .25s ease,border-color .25s ease,background .25s ease,box-shadow .25s ease;will-change:transform}
-.fbp::before{content:"";position:absolute;z-index:0;inset:0;border-radius:inherit;background:linear-gradient(110deg,transparent 12%,rgba(255,255,255,.2) 46%,rgba(255,255,255,.04) 60%,transparent 85%);transform:translateX(-140%) skewX(-18deg);transition:transform .7s cubic-bezier(.2,.75,.25,1);pointer-events:none}
-.fbp:hover::before{transform:translateX(140%) skewX(-18deg)}
-.fbp:hover{transform:translateY(-2px);color:#fff;border-color:rgba(65,153,255,.42);background:linear-gradient(145deg,rgba(24,119,242,.17),rgba(24,119,242,.055));box-shadow:0 8px 22px rgba(24,119,242,.16),inset 0 1px rgba(255,255,255,.12)}
-.fbp:active{transform:translateY(0) scale(.97)}
-.fbp:focus-visible{outline:2px solid rgba(82,168,255,.8);outline-offset:3px}
-.fbp .ic{position:relative;z-index:1;transform-origin:center;transition:transform .28s cubic-bezier(.2,.75,.25,1),filter .28s ease;will-change:transform}
-.fbp:hover .ic{animation:fbBadgeBounce .52s cubic-bezier(.2,.75,.25,1) both;filter:drop-shadow(0 3px 8px rgba(24,119,242,.48))}
-.fbp span{position:relative;z-index:1;left:0;transition:left .24s ease,letter-spacing .24s ease}
-.fbp:hover span{left:2px;letter-spacing:.01em}
-@keyframes fbBadgeBounce{0%{transform:scale(1) rotate(0)}45%{transform:scale(1.16) rotate(7deg)}72%{transform:scale(.97) rotate(-2deg)}100%{transform:scale(1.08) rotate(3deg)}}
 .hero .btns{max-width:900px}.hero .btns>.btn{flex:1 1 250px;min-width:0}
 .qbi{width:42px;height:42px;display:flex;align-items:center;justify-content:center;flex:none;border-radius:50%;color:#7ce1d1;background:rgba(44,196,174,.16);box-shadow:0 0 0 1px rgba(124,225,209,.2)}
 .qbi .i{width:25px;height:25px}
@@ -522,7 +525,7 @@ body{animation:none!important;background-size:auto!important;background-attachme
 /* Huge blurred blobs and a full-screen blended cursor light force constant compositing */
 .ambient-motion,.cursor-light{display:none!important}
 /* will-change on hundreds of cards creates hundreds of GPU layers; let the browser decide */
-.card,.qcard,.ccard,.btn,.chip,.qmore,.askbtn,.fbp .ic,.sky-star,.firefly,.shooting-star,.ambient-motion i{will-change:auto!important}
+.card,.qcard,.ccard,.btn,.chip,.qmore,.askbtn,.sky-star,.firefly,.shooting-star,.ambient-motion i{will-change:auto!important}
 /* Endless repaint-heavy loops (shadow / background-position / filter) replaced by static styling */
 .btn.fill,header.top .word,.title h1::before,.title h1::after,input:focus,textarea:focus,select:focus{animation:none!important}
 .hero h1 span{animation:none!important;background-position:30% center}
@@ -725,8 +728,7 @@ a,button,input,select,textarea,.chip,.qcard{touch-action:manipulation;-webkit-ta
      নিজে থেকে ছোট হয়, তার আগে পাতা পাশে উপচে পড়ে না;
    • ৯০১–১১৭৯px-এ লেখা ও প্যাডিং একটু ছোট এবং "Facebook Page" লেখাটি লুকানো (শুধু আইকন)।
    হিসাব: পর্দা − ৪০ (দুই পাশ) − ১৮০ (লোগো) − ৩২ (ফাঁক) − ডানের বোতাম = মেনুর জায়গা। নতুন লিংক যোগ করলে ৯০১, ১০৬০ ও ১১৮০px-এ মেপে দেখুন। */
-.menu a,.fbp span{white-space:nowrap}
-@media(min-width:1100px){#menu{flex:0 1 730px;justify-content:space-between;gap:4px}#menu a{padding:7px}}
+.menu a{white-space:nowrap}
 
 
 
@@ -924,7 +926,7 @@ body.dxp-open{overflow:hidden}
 
 /* ল্যাপটপের প্রস্থে (১১৮০–১৫৬০) হেডার সামান্য চওড়া হয়ে ডান পাশ কেটে যাচ্ছিল —
    ছোট পর্দার মতোই ফেসবুক বোতামের লেখা লুকিয়ে ঠিক রাখা হয় (হিজরি তারিখ ও সার্চ বোতামও তখন অটুট থাকে) */
-@media(min-width:1180px) and (max-width:1560px){.fbp span{display:none}}
+@media(min-width:1180px) and (max-width:1560px){}
 @media(min-width:1180px) and (max-width:1279px){#menu a{padding:7px 4px}}
 
 /* ===== কাগজে পড়া: read.html-এ উষ্ণ কাগজের পৃষ্ঠা (বাকি সাইট আগের মতোই) =====
@@ -1001,7 +1003,7 @@ html[data-paper="1"] #read .resume-close{background:#fff;border-color:#e0d5c0;co
 .dxp-chip-recent{border-color:rgba(246,196,83,.32);color:var(--gold2);background:rgba(246,196,83,.07)}
 
 /* ট্যাবলেট (≤১০৯৯): ডেস্কটপ নেভ জায়গায় না ধরায় বurger মেনু, ফেসবুক বোতাম আইকন-কেবল */
-@media(max-width:1099px){.burger{display:block}.fbp span{display:none}}
+@media(max-width:1099px){.burger{display:block}}
 
 
 /* ===== নিজের ফন্ট (self-hosted, কোনো Google/CDN নয়) ===== */
@@ -1082,7 +1084,6 @@ html[data-theme="light"] .menu a:hover,html[data-theme="light"] .menu a.on{color
 @media(max-width:1099px){html[data-theme="light"] .menu{background:var(--bg);border-bottom-color:var(--line)}}
 html[data-theme="light"] header.top{background:rgba(252,251,246,.97)!important;border-bottom-color:var(--line)!important;box-shadow:0 1px 18px rgba(23,36,44,.08)}
 html[data-theme="light"] .burger{color:var(--text)}
-html[data-theme="light"] .fbp{color:var(--text)}
 html[data-theme="light"] .dxp-open,html[data-theme="light"] #dxp-open,html[data-theme="light"] #dxp-open-bar{color:var(--text);border-color:var(--line)}
 
 /* ঘড়ি-বার */
@@ -1199,7 +1200,6 @@ html[data-theme="light"] .theme-toggle .tt-moon{display:none}
 
 /* হালকা থিমে লেখার রং: সাদা/হালকা রঙের জায়গায় গাঢ় কালি */
 html[data-theme="light"]{--teal:#0f6a60;--amber:#8a5a00}
-html[data-theme="light"] .fbp,
 html[data-theme="light"] #about .about-intro p,
 html[data-theme="light"] #about .about-point p,
 html[data-theme="light"] .about-list li,
@@ -1252,7 +1252,6 @@ html[data-theme="light"] .home-answers-all a:hover,
 html[data-theme="light"] .guidance-source:hover,
 html[data-theme="light"] .crumbs a:hover,
 html[data-theme="light"] .article-body a:hover{color:var(--gold)}
-html[data-theme="light"] .fbp:hover{color:var(--gold)}
 html[data-theme="light"] .video-lightbox-close{color:var(--text)}
 
 /* খুব ছোট ফোন (≤৪৩০px): নতুন দিন/রাত বোতামের জায়গা করে দিতে হেডার একটু ঘেঁষে */
@@ -1262,13 +1261,14 @@ html[data-theme="light"] .video-lightbox-close{color:var(--text)}
  .acts{gap:8px}
  .theme-toggle{width:32px;height:32px;border-radius:10px}
 }
-/* খুব ছোট ফোন (≤৩৬০px): দিন/রাত + ফেসবুক + সার্চ + মেনু চারটি বোতাম আর ৩৮px লোগো একসাথে
-   ৩২০px-এ আঁটে না, ফলে পুরো পাতা পাশে সরে যেত (৩৬px)। ফেসবুকের আইকনটি ফুটারে ও
-   মেনুতে দুবার আছে, তাই এখানে শুধু সেটিই সরানো হয় — বাকি বোতামগুলোর আকার অটুট থাকে। */
+/* খুব ছোট ফোন (≤৩৬০px): দিন/রাত + সার্চ + মেনু তিনটি বোতাম আর লোগো একসাথে ৩২০px-এ
+   আঁটে না। আগে ফেসবুকের চিপটি এখানে সরানো হতো; সেটি এখন হেডারে নেই, তাই লোগো আর
+   বোতামগুলোই একটু ঘেঁষে বসে — ট্যাপ করার আকার অটুট থাকে। */
 @media(max-width:360px){
  .bar{gap:6px;padding-left:14px;padding-right:14px;height:64px}
- .bar .word{height:36px}
- .fbp{display:none}
+ .bar .word{height:34px}
+ .acts{gap:6px}
+ .ask-cta{width:36px}
  .theme-toggle{width:30px;height:30px}
  #burger{width:38px;height:38px}
 }
@@ -1490,11 +1490,13 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
    --menu-fit and stops at 13.5px, which is still a readable size. */
 #menu a,#menu summary{flex-shrink:0;white-space:nowrap;font-size:var(--menu-fit,clamp(15px,1.02vw,17px))}
 
-/* Keep every section visible on desktop without horizontal overflow. */
+/* Keep every section visible on desktop without horizontal overflow. The track
+   is centred in the space between the wordmark and the actions, which is what
+   makes the three groups read as one bar. */
 @media(min-width:1100px){
  header.top .bar{max-width:1560px;width:100%;gap:10px;padding-inline:18px}
- #menu{flex:1 1 auto;min-width:0;max-width:1160px;gap:6px;justify-content:space-evenly}
- #menu a,#menu summary{padding:8px 5px;flex-shrink:0;white-space:nowrap}
+ #menu{flex:1 1 auto;min-width:0;max-width:1160px;justify-content:center}
+ #menu a{flex-shrink:0;white-space:nowrap}
  .bar .word{height:clamp(46px,3.6vw,56px)}
 }
 
@@ -1506,22 +1508,18 @@ html[data-theme="light"] .prayer-disclaimer{background:rgba(23,36,44,.025);borde
 /* Bengali headings use the site's bundled font; icons do not depend on glyph availability. */
 .guidance-heading>span{font-family:"Hind Siliguri",system-ui,sans-serif;letter-spacing:.04em}
 .scripture-card-icon .i{width:25px;height:25px}
-@media(min-width:1100px) and (max-width:1559px){.fbp span{display:none}}
 
 /* New book catalogue joins the shared navigation and home reading cards. */
 @media(min-width:800px){.home-scripture-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:1100px){#menu a{padding-inline:2px}}
-/* 1100–1279px is the tightest desktop row: the Bengali label text there is
-   rendered with the fallback font when the web font misses, which is wider than
-   the bundled one. The Facebook chip (icon only by now, and still in the footer
-   and the drawer) steps out and the row tightens, so যোগাযোগ never slides under
-   the buttons even without the web font. */
-@media(min-width:1100px) and (max-width:1279px){
+/* 1100–1299px is the tightest desktop row: the Bengali labels there are rendered
+   with the fallback font when the web font misses, which is wider than the
+   bundled one. The row tightens (smaller wordmark, tighter padding) so যোগাযোগ
+   never slides under the buttons even without the web font. */
+@media(min-width:1100px) and (max-width:1299px){
  header.top .bar{gap:8px;padding-inline:14px}
- #menu{gap:6px}
+ #menu{padding-inline:2px}
  #menu a{padding-inline:1px}
- .fbp{display:none}
- .bar .word{height:clamp(43px,3.2vw,48px)}
+ .bar .word{height:clamp(40px,3vw,44px)}
 }
 
 /* Unified site search entry */

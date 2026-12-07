@@ -223,7 +223,7 @@ Audited 12 pages × 9 viewports (320/360/390/412/768/1024/1280/1440/1920) plus i
 
 **Tablet nav breakpoint is now 1099/1100 px** (it was 900/901).
 - Reason: at 901–1024 the nine nav links need ~774 px while the header leaves them ~600 px, so the page scrolled sideways on tablets (28 px at 1024, 92 px at 960).
-- ≤1099: burger menu (`.burger`, `#menu` dropdown, `matchMedia('(max-width:1099px)')` in `effects.js`), `.fbp span` hidden, search trigger `#dxp-open` in `.acts`.
+- ≤1099: burger menu (`.burger`, `#menu` dropdown, `matchMedia('(max-width:1099px)')` in `effects.js`), search trigger `#dxp-open` in `.acts`. (The `.fbp span` rule is gone — the Facebook chip itself was removed from the bar in 2026-12; see the menu notes below.)
 - ≥1100: desktop nav; `@media(min-width:1100px) and (max-width:1179px){#menu a{font-size:14px;padding:7px 4px}}` and `@media(min-width:1180px) and (max-width:1279px){#menu a{padding:7px 4px}}`, `.fbp span` hidden ≤1279, search trigger `#dxp-open-bar` in the clock bar.
 - Measured with the real webfont: **0 px horizontal overflow at 768 / 901 / 960 / 1000 / 1024 / 1099 / 1100 / 1179 / 1180 / 1280 / 1366 / 1440 / 1600 / 1920 and no clipped nav label**. If a nav item is ever added, re-run that sweep before merging.
 
@@ -839,6 +839,18 @@ jsdom to prove the form card and its four fields are live.
     `responsive-browser` checks no entry is clipped at 1100–1920px.
   - `data-read-nav` rides the «ইসলামিক প্রশ্নোত্তর» link, so `read.html`/`saved.html`
     can re-point it; a reader page lights nothing (a saved article is not a section).
+  - **The bar's look (2026-12, at the owner's request).** The eight links sit in
+    one rounded track (`#menu{padding:3px;border-radius:var(--r-pill)}` on
+    ≥1100px) instead of floating loose, so the row reads as one object. The
+    current page is a gold label plus a 20px gold rule under it — deliberately
+    **not** the old lift-and-glow with a full-width 2px underline, because at this
+    size an underline looked like a rendering accident (the owner's screenshot).
+    On a phone the drawer keeps its own mark (a dot + a trailing rule).
+  - **The Facebook chip is gone from the bar** (2026-12, owner's request) on every
+    page; `.fbp` markup and its CSS are deleted. The footer's «সামাজিক যোগাযোগ»
+    row still carries the real Facebook link, which is where a follow link belongs.
+    `tests/header-bar.cjs` pins both: no `.fbp` in any `.acts`, no `.fbp` rules in
+    `style.css`, and the footer link still there.
   - `tools/page-template.cjs` strips any `aria-current="page"` from generated
     `s/*.html` section pages — they are sections, not `questions.html`.
 - **The fatwa page says it once (2026-12).** The owner read the top of
