@@ -294,9 +294,14 @@ body{background:radial-gradient(ellipse at 85% 8%,rgba(31,103,91,.15),transparen
 @keyframes driftB{0%{transform:translate3d(0,0,0) scale(1.1)}100%{transform:translate3d(-25vw,-16vh,0) scale(.78)}}
 @keyframes driftC{0%{transform:translate3d(-10vw,0,0) scale(.9)}100%{transform:translate3d(12vw,-22vh,0) scale(1.22)}}
 .cursor-light{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.16;mix-blend-mode:screen;background:radial-gradient(450px circle at var(--light-x,50%) var(--light-y,40%),rgba(255,231,174,.35),transparent 72%);transition:opacity .3s ease}
-.hero{background-position:calc(100% + var(--hero-shift-x,0px)) calc(50% + var(--hero-shift-y,0px));transition:background-position .18s ease-out}
+/* The hero picture no longer slides under the pointer: a background-position
+   transition on the largest box on the page repaints that whole box on every
+   pointer move, and the picture is behind a dark gradient anyway. */
+.hero{background-position:right center}
 .card,.qcard,.ccard{position:relative;overflow:hidden}
-.card::after,.qcard::after,.ccard::after{content:"";position:absolute;z-index:0;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;background:radial-gradient(340px circle at var(--shine-x,50%) var(--shine-y,40%),rgba(255,247,221,.10),transparent 72%)}
+/* The pointer-following sheen grows the card's paint area past its own box while
+   it is on screen, so the cards that carry it keep their paint contained. */
+.card::after,.qcard::after,.ccard::after{content:"";position:absolute;z-index:0;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;background:radial-gradient(340px circle at var(--shine-x,50%) var(--shine-y,40%),rgba(255,247,221,.10),transparent 72%);contain:paint}
 .card:hover::after,.qcard:hover::after,.ccard:hover::after{opacity:1}
 .card>*,.qcard>*,.ccard>*{position:relative;z-index:1}
 body>header,body>section,body>footer{position:relative;z-index:2}
@@ -526,8 +531,22 @@ body{animation:none!important;background-size:auto!important;background-attachme
 /* Endless repaint-heavy loops (shadow / background-position / filter) replaced by static styling */
 .btn.fill,header.top .word,.title h1::before,.title h1::after,input:focus,textarea:focus,select:focus{animation:none!important}
 .hero h1 span{animation:none!important;background-position:30% center}
-/* Off-screen sections and cards skip layout/paint until they scroll into view */
-footer,.about-lower-grid{content-visibility:auto;contain-intrinsic-size:auto 600px}
+/* Off-screen sections and cards skip layout/paint until they scroll into view.
+   The size hint matters as much as the flag: a placeholder that is too short
+   makes the page jump (and the scrollbar move) as each block is measured for
+   the first time, which is the "it stutters while scrolling" feeling. The two
+   hints below are the real heights of those blocks at a phone and at a desktop
+   width; `auto` makes the browser remember the measured height afterwards. */
+footer{content-visibility:auto;contain-intrinsic-size:auto 900px}
+.about-lower-grid{content-visibility:auto;contain-intrinsic-size:auto 600px}
+/* Every long card grid the reader scrolls through: the browser skips the layout
+   and paint of a row that is nowhere near the screen. Same size hint trick. */
+.guidance-card,.discover-card,.scripture-card,.prayer-card,.video-card,.lrow,.qcard,.ccard{
+  content-visibility:auto;contain-intrinsic-size:auto 180px}
+@media(prefers-reduced-motion:reduce){
+  .guidance-card,.discover-card,.scripture-card,.prayer-card,.video-card,.lrow,.qcard,.ccard{
+    content-visibility:visible;contain-intrinsic-size:none}
+}
 /* Smoother, momentum-friendly scrolling and tapping */
 html{-webkit-text-size-adjust:100%;text-rendering:optimizeLegibility}
 a,button,input,select,textarea,.chip,.qcard{touch-action:manipulation;-webkit-tap-highlight-color:transparent}

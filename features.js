@@ -94,14 +94,19 @@
  const store=d=>{try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(_){return false}};
  const paint=()=>{const x=load()[key]||{},done=!!x.done;button.setAttribute('aria-pressed',String(done));button.textContent=done?'পড়া হয়েছে ✓ — চিহ্ন সরান':'পড়া হয়েছে চিহ্নিত করুন';display.textContent=done?'পড়া হয়েছে':(x.p?'পড়ার অগ্রগতি: '+Math.round(x.p)+'%':'পড়ার অগ্রগতি এই ব্রাউজারে সংরক্ষিত থাকবে।')};
  button.addEventListener('click',()=>{if(body.dataset.loaded!=='true')return;const d=load(),x=d[key]||{};x.done=!x.done;x.t=Date.now();if(x.done)x.p=100;else if(x.p===100)x.p=0;d[key]=x;if(store(d))paint();else display.textContent='ব্রাউজারে সংরক্ষণ করা যায়নি।'});
- let scheduled=false;
- const update=()=>{scheduled=false;if(body.dataset.loaded!=='true'||!body.textContent.trim()||body.textContent.includes('লোড হচ্ছে'))return;
+ const update=()=>{if(body.dataset.loaded!=='true'||!body.textContent.trim()||body.textContent.includes('লোড হচ্ছে'))return;
   const rect=body.getBoundingClientRect(),height=rect.height;if(height<20)return;
   const p=Math.max(0,Math.min(100,Math.round((innerHeight-rect.top)/height*100)));
   if(p<2)return;const d=load(),x=d[key]||{};if(x.done||p<=(x.p||0))return;x.p=p;x.t=Date.now();d[key]=x;
   const keys=Object.keys(d);if(keys.length>500)keys.sort((a,b)=>(d[a].t||0)-(d[b].t||0)).slice(0,keys.length-500).forEach(k=>delete d[k]);
   if(store(d))paint();
  };
- window.addEventListener('scroll',()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update)}},{passive:true});
+ /* Reading progress is a note to the future, not a per-frame job: it is
+    computed once the reader stops scrolling, so the scroll itself stays empty
+    (the old handler read the whole article's text and localStorage every
+    frame). «পড়া হয়েছে» and the saved percentage are unchanged. */
+ let scrollTimer=0;
+ window.addEventListener('scroll',()=>{if(scrollTimer)return;scrollTimer=setTimeout(()=>{scrollTimer=0;update()},350)},{passive:true});
+ window.addEventListener('pagehide',update);
  window.addEventListener('storage',e=>{if(e.key===KEY)paint()});paint();
 })();

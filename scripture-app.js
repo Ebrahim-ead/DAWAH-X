@@ -2539,14 +2539,23 @@
   }
 
   /* ------------------------------ clock ------------------------------ */
+  /* The Dhaka clock is formatted once (not once a second through a new
+     Intl.DateTimeFormat, which was the reader's most repeated work), and it
+     stops while the tab is in the background. */
+  var clockFormat = null;
+  try {
+    clockFormat = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    });
+  } catch (err) { clockFormat = null; }
   function tick() {
+    if (document.hidden) return;
     var el = document.getElementById('dhakaClock');
     if (!el) return;
     try {
-      el.textContent = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric',
-        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
-      }).format(new Date());
+      var text = clockFormat ? clockFormat.format(new Date()) : '—';
+      if (el.textContent !== text) el.textContent = text;
     } catch (err) { el.textContent = '—'; }
   }
 
@@ -2562,5 +2571,6 @@
   swipeNav();
   tick();
   setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
   renderRoute();
 })();

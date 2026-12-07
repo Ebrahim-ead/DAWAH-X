@@ -74,6 +74,6 @@
   load();
   /* পাতা খোলা থাকলে দুই মিনিটে একবার নতুন তথ্য, আর প্রতি মিনিটে বয়স যাচাই */
   setInterval(function () { if (!document.hidden && !watching()) load(); }, 120000);
-  setInterval(apply, 60000);
+  setInterval(function () { if (!document.hidden) apply(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
 })();

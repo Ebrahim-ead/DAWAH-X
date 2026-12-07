@@ -14,7 +14,15 @@
    const h=Number(p.hour)%24,text=dateFormat.format(now);
    if(dateNode.textContent!==text){dateNode.textContent=text;dateNode.dateTime=iso}
    timeNode.textContent=dayPart(h)+' '+(h%12||12)+':'+p.minute+':'+p.second;timeNode.dateTime=iso};
-  updateClock();window.setInterval(updateClock,1000)
+  /* প্রতিটি টিকেই DOM লেখা হয় না: যেটুকু দেখা যাচ্ছে (মিনিট) সেটুকু বদলালেই লেখা হয়,
+     সেকেন্ড শুধু তখনই যখন ট্যাবটি সামনে আছে। পেছনের ট্যাবে ঘড়ি কাজ করে না। */
+  const tick=()=>{
+   if(document.hidden)return;
+   updateClock();
+  };
+  updateClock();
+  window.setInterval(tick,1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateClock()});
   /* হিজরি তারিখ (উম্মুল কুরা হিসাব): চাঁদ দেখার সাথে এক দিন কম-বেশি হতে পারে, তাই ইঙ্গিতে স্পষ্ট রাখা */
   const clockBar=dateNode.closest('.site-clock-inner');
   if(clockBar){
@@ -30,7 +38,24 @@
  const progress=document.getElementById('scroll-progress');
  const backToTop=document.createElement('button');backToTop.type='button';backToTop.id='back-to-top';backToTop.className='back-to-top';backToTop.setAttribute('aria-label','পাতার শুরুতে যান');backToTop.setAttribute('title','উপরে যান');backToTop.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';document.body.appendChild(backToTop);
  backToTop.addEventListener('click',()=>{const behavior=window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';try{window.scrollTo({top:0,behavior})}catch(_){window.scrollTo(0,0)}});
- const updateProgress=()=>{const max=document.documentElement.scrollHeight-window.innerHeight;const ratio=max>0?window.scrollY/max:0;if(progress)progress.style.transform='scaleX('+ ratio +')';backToTop.style.setProperty('--pct',String(Math.round(ratio*100)));backToTop.classList.toggle('is-visible',window.scrollY>480)};
+ /* Reading the page's height forces a fresh layout, and a scroll event can arrive
+    before that layout is needed — so the number is taken once per frame, and the
+    two writes only happen when they actually change (writing the same transform
+    every frame makes the compositor work for nothing). The ring under the button
+    was the worst offender: a rewritten custom property makes the browser repaint
+    that masked conic gradient, every scrolled pixel. It now moves in steps of
+    one percent. */
+ let lastPct=-1,lastVisible=null;
+ const updateProgress=()=>{
+  const y=window.scrollY;
+  const max=document.documentElement.scrollHeight-window.innerHeight;
+  const ratio=max>0?Math.min(1,y/max):0;
+  if(progress)progress.style.transform='scaleX('+ratio.toFixed(4)+')';
+  const pct=Math.round(ratio*100);
+  if(pct!==lastPct){lastPct=pct;backToTop.style.setProperty('--pct',String(pct))}
+  const visible=y>480;
+  if(visible!==lastVisible){lastVisible=visible;backToTop.classList.toggle('is-visible',visible)}
+ };
  let progressQueued=false;const queueProgress=()=>{if(progressQueued)return;progressQueued=true;requestAnimationFrame(()=>{progressQueued=false;updateProgress()})};
  window.addEventListener('scroll',queueProgress,{passive:true});window.addEventListener('resize',queueProgress);updateProgress();
  const visible=root.querySelector('section#'+root.dataset.page);
@@ -49,17 +74,21 @@
  /* ---- স্মার্ট হেডার: নিচে পড়ার সময় হেডার সরে যায়, উপরে টানলে বা কিবোর্ড ফোকাসে ফিরে আসে ---- */
  const topBar=document.querySelector('header.top');
  if(topBar){
-  let lastY=window.scrollY,away=0,queued=false;
+  let lastY=window.scrollY,away=0,queued=false,isAway=false;
+  /* The class is written only when it changes: adding and removing it every
+     frame restarts the header's transition and keeps the sticky bar repainting
+     while the reader scrolls. */
+  const setAway=value=>{if(value!==isAway){isAway=value;topBar.classList.toggle('is-away',value)}};
   const settle=()=>{
    queued=false;
    const y=window.scrollY,dy=y-lastY;
-   if(y<140||document.body.classList.contains('menu-open')||topBar.contains(document.activeElement)){topBar.classList.remove('is-away');away=0}
-   else if(dy>0){away+=dy;if(away>70)topBar.classList.add('is-away')}
-   else if(dy<0){away=0;topBar.classList.remove('is-away')}
+   if(y<140||document.body.classList.contains('menu-open')||topBar.contains(document.activeElement)){setAway(false);away=0}
+   else if(dy>0){away+=dy;if(away>70)setAway(true)}
+   else if(dy<0){away=0;setAway(false)}
    lastY=y;
   };
   window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(settle)}},{passive:true});
-  topBar.addEventListener('focusin',()=>{topBar.classList.remove('is-away');away=0});
+  topBar.addEventListener('focusin',()=>{setAway(false);away=0});
  }
 
  const revealSelector='.title,.card,.qcard,.askbox,.ccard,.about,.library-panel,.lrow,.fbrow,.quote,.badge,.joinbtn,.qtools,.field,.field-row,.field-group,.social,.contact-card,.channel-bar,.video-card';
@@ -79,11 +108,24 @@
   });
  };
  const revealTree=scope=>{if(scope.matches&&scope.matches(revealSelector))revealOne(scope);scope.querySelectorAll?.(revealSelector).forEach((el,i)=>revealOne(el,i));revealSoon()};
+ /* The card tilt is kept, but it is written once per animation frame and only
+    when the numbers change: the old handler ran a forced layout (a
+    getBoundingClientRect read) and up to four style writes for every single
+    pointer event, so moving the mouse across a row of cards made the page
+    stutter. The look is the same — it just cannot outrun the screen. */
  const tiltSelector='.card,.qcard,.ccard,.library-link,.video-card';
- const bindTilt=el=>{if(reduceMotion||el.dataset.tiltBound)return;el.dataset.tiltBound='1';el.addEventListener('pointermove',ev=>{if(ev.pointerType==='touch')return;const r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;el.style.setProperty('--tilt-x',(-y*5).toFixed(2)+'deg');el.style.setProperty('--tilt-y',(x*5).toFixed(2)+'deg');el.style.setProperty('--shine-x',(x*100+50).toFixed(1)+'%');el.style.setProperty('--shine-y',(y*100+50).toFixed(1)+'%')});el.addEventListener('pointerleave',()=>{el.style.removeProperty('--tilt-x');el.style.removeProperty('--tilt-y');el.style.removeProperty('--shine-x');el.style.removeProperty('--shine-y')})};
+ const bindTilt=el=>{if(reduceMotion||el.dataset.tiltBound)return;el.dataset.tiltBound='1';
+  let frame=0,next=null,painted='';
+  const apply=()=>{frame=0;if(!next)return;const value=next.join(' ');
+   if(value===painted)return;painted=value;
+   el.style.setProperty('--tilt-x',next[0]);el.style.setProperty('--tilt-y',next[1]);
+   el.style.setProperty('--shine-x',next[2]);el.style.setProperty('--shine-y',next[3])};
+  el.addEventListener('pointermove',ev=>{if(ev.pointerType==='touch')return;
+   const r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;
+   next=[(-y*5).toFixed(2)+'deg',(x*5).toFixed(2)+'deg',(x*100+50).toFixed(1)+'%',(y*100+50).toFixed(1)+'%'];
+   if(!frame)frame=requestAnimationFrame(apply)},{passive:true});
+  el.addEventListener('pointerleave',()=>{next=null;painted='';el.style.removeProperty('--tilt-x');el.style.removeProperty('--tilt-y');el.style.removeProperty('--shine-x');el.style.removeProperty('--shine-y')})};
  const tiltTree=scope=>{if(scope.matches&&scope.matches(tiltSelector))bindTilt(scope);scope.querySelectorAll?.(tiltSelector).forEach(bindTilt)};
- const cursorLight=document.querySelector('.cursor-light');
- if(!reduceMotion&&window.matchMedia('(hover:hover) and (pointer:fine)').matches){let raf=0;window.addEventListener('pointermove',ev=>{if(ev.pointerType==='touch'||raf)return;raf=requestAnimationFrame(()=>{raf=0;cursorLight?.style.setProperty('--light-x',ev.clientX+'px');cursorLight?.style.setProperty('--light-y',ev.clientY+'px');const hero=ev.target.closest?.('.hero');if(hero){const r=hero.getBoundingClientRect();hero.style.setProperty('--hero-shift-x',(((ev.clientX-r.left)/r.width-.5)*-14).toFixed(1)+'px');hero.style.setProperty('--hero-shift-y',(((ev.clientY-r.top)/r.height-.5)*-8).toFixed(1)+'px')}else{const h=document.querySelector('.hero');h?.style.setProperty('--hero-shift-x','0px');h?.style.setProperty('--hero-shift-y','0px')}})},{passive:true})}
  if(visible){revealTree(visible);tiltTree(visible);const watcher=new MutationObserver(changes=>changes.forEach(change=>change.addedNodes.forEach(node=>{if(node.nodeType===1){revealTree(node);tiltTree(node)}})));watcher.observe(visible,{childList:true,subtree:true})}
  /* The first screen must never be a hole: one pass as soon as the DOM is ready,
     one after the web font (which moves every box), and one when the page settles. */

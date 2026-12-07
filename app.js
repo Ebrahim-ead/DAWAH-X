@@ -1949,8 +1949,13 @@ if(readBody&&readArticle){
   near();
  };
  paintDoneCount();
+ /* লেখার অবস্থান জমানো একটা ব্যাপার, প্রতিটি স্ক্রলড ফ্রেমে আরেকটা নয়।
+    আগে প্রতি ফ্রেমেই inText + localStorage পড়া-লেখা হতো — পড়ার সময় স্ক্রল আটকে যাওয়ার
+    সবচেয়ে বড় কারণ এটাই ছিল। এখন স্ক্রল শুধু «শেষবার কখন দেখেছি» লিখে রাখে, আর হিসাবটা
+    থামার ৪০০ms পরে হয় (টাইমার স্ক্রলের ভেতরে কোনো কাজ করে না)। */
  const saveNow=()=>{
-  if(!RK||readBody.innerText.trim().length<200)return;
+  const text=readBody.innerText||readBody.textContent||'';
+  if(!RK||text.trim().length<200)return;
   const p=Math.round(frac()*100);
   if(p<4||p>98)return;
   const m=posMap();m[RK]={p,t:Date.now()};
@@ -1958,9 +1963,10 @@ if(readBody&&readArticle){
   if(ks.length>60)ks.sort((a,b)=>(m[a].t||0)-(m[b].t||0)).slice(0,ks.length-60).forEach(k=>delete m[k]);
   storePos(m);
  };
- let queued=0;
- window.addEventListener("scroll",()=>{if(queued)return;queued=requestAnimationFrame(()=>{queued=0;saveNow()})},{passive:true});
- window.addEventListener("pagehide",saveNow);
+ let timer=0;
+ const later=()=>{timer=0;saveNow()};
+ window.addEventListener("scroll",()=>{if(timer)return;timer=setTimeout(later,400)},{passive:true});
+ window.addEventListener("pagehide",()=>{if(timer){clearTimeout(timer);timer=0}saveNow()});
 }
 
 /* ---- "পড়ে শুনুন": ব্রাউজারের নিজের বাংলা ভয়েস দিয়ে লেখা শোনা (কোনো সার্ভার বা ডাউনলোড লাগে না) ---- */
@@ -2100,7 +2106,14 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
       (document.querySelector('footer')||document.body).prepend(note);
     }
   };
-  document.body.appendChild(script);
+  /* No hurry for a floating button in a corner: loading it during the first
+     paint competed with the hero picture and the first data requests, and the
+     first seconds are exactly when the page has to feel quick. It still appears
+     by itself a moment later. */
+  const attach=()=>{if(!script.isConnected)document.body.appendChild(script)};
+  const idle=()=>{if('requestIdleCallback' in window)requestIdleCallback(attach,{timeout:2500});else setTimeout(attach,1200)};
+  if(document.readyState==='complete')idle();
+  else addEventListener('load',idle,{once:true});
 }
 
 /* tawk.to লাইভ চ্যাট — tawk.to-র নিজের ভাসমান বাটন। এআই সহকারীর মতোই এখান
