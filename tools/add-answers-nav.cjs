@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* One-off structural edit: put «প্রশ্নোত্তর» (answers.html) in the shared menu
+/* One-off structural edit: put the reader's answers page (answers.html) in the shared menu
  * and the shared footer quick links, immediately after «প্রশ্ন করুন»
  * (ask.html), and mark it current on answers.html itself.
  *
