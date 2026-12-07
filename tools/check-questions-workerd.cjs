@@ -10,6 +10,9 @@ const { Miniflare } = require('miniflare');
   let mf;
   try {
     const common = fs.readFileSync('ai-worker/feedback-common.mjs', 'utf8').replace(/^export /gm, '');
+    // The internal-call marker is its own module (the dashboard uses it to skip a
+    // second limiter token); the harness splices it in like the shared helpers.
+    const internal = fs.readFileSync('ai-worker/internal-call.mjs', 'utf8').replace(/^export /gm, '');
     const module = fs.readFileSync('ai-worker/questions.mjs', 'utf8')
       .replace(/^import .*$/gm, '').replace(/^export /gm, '');
     const db = `
@@ -40,7 +43,7 @@ const QUESTIONS = { prepare(sql) {
   return st;
 } };
 `;
-    const script = common + '\n' + module + '\n' + db + `
+    const script = common + '\n' + internal + '\n' + module + '\n' + db + `
 export default {
   async fetch(req) {
     const env = {
