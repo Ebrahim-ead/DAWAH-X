@@ -1294,7 +1294,7 @@ setupLibrary({id:"f",deep:PAGE==="fatwa",rows:FT,manifest:PAGE==="fatwa"?FATWA_P
    ২) সাইট Netlify-তে থাকলে Netlify Forms-এ (`question` ফর্ম) জমা হয়।
    ৩) সরাসরি জমা না হলে (বা জমার কোনো পথ না থাকলে) তখনই WhatsApp ও Messenger-এর বোতাম দেখা দেয়; প্রশ্নটি লেখা অবস্থায় চ্যাট খোলে।
    WhatsApp/Messenger-এ ভিজিটর Send চাপলে তবেই প্রশ্ন পৌঁছায়। */
-{const btn=$("askbtn"),wa=$("askwa"),aq=$("aq"),msg=$("askm"),how=$("askhow");
+{const btn=$("askbtn"),wa=$("askwa"),aq=$("aq"),msg=$("askm"),how=$("askhow"),form=$("ask-form");
  if(btn&&aq&&msg){
   const field=id=>($(id)?.value||"").trim();
   /* Netlify Forms শুধু Netlify-তে চলে; GitHub Pages বা নিজস্ব ডোমেইনে সরাসরি জমার জন্য ASK_ACTION লাগে */
@@ -1399,7 +1399,10 @@ const askDbSave=async data=>{
   /* পুরনো (ক্যাশে থাকা) ask.html-এ WhatsApp বোতাম থাকলে সেটিও কাজ করে; নতুন পাতায় বোতামটি নেই */
   if(wa)wa.addEventListener("click",()=>{const m=compose();if(m){chatOptions(m.text,"");try{window.open(CHAT.whatsapp.url(m.text),"_blank","noopener")}catch(e){}}});
 
-  btn.addEventListener("click",async()=>{
+  /* The fields now live in a real <form> (ask.html), so Enter submits and the
+     browser's own keyboard/reporting behaviour applies. The send still runs here:
+     the form's submit is the ONE handler, and it never navigates. */
+  const send=async()=>{
    const m=compose();if(!m)return;
    if(looksAutomated()){const trap=$("ab");if(trap)trap.value="";msg.textContent="ফর্মটি পাঠানো হয়নি। অনুগ্রহ করে পাতা রিফ্রেশ করে আবার চেষ্টা করুন।";return}
    const {data,text}=m;
@@ -1442,7 +1445,9 @@ const askDbSave=async data=>{
     chatOptions(text,"সরাসরি জমা হয়েছে কি না নিশ্চিত করা যায়নি। আবার পাঠালে একই প্রশ্ন দুবার পৌঁছাতে পারে। ");
    }
    btn.disabled=false;
-  });
+  };
+  if(form){form.addEventListener("submit",event=>{event.preventDefault();send()})}
+  else btn.addEventListener("click",send);
  }}
 
 /* ---- পড়ার জায়গা মনে রাখা (read.html): ফিরে এলে «যেখানে ছিলেন সেখানে যান» বোতাম ----
@@ -1587,14 +1592,23 @@ const DXP={
  },
  /* ---- ছোট উপস্থিতি: হেডারে বোতাম + সার্চের জানালা ---- */
  /* লেখার সংখ্যা stats.json থেকে (না পেলে পুরোনো হিসাবটি) */
- total(){return this.n||20005},
+ /* লেখার সংখ্যা stats.json থেকে। সংখ্যাটি না আসা পর্যন্ত কিছুই লেখা হয় না —
+    আগে «২০,০০৫» দেখিয়ে পরে ২৪,২০৭-এ বদলে যেত, যা পাঠককে ভুল সংখ্যা দেখাত। */
+ total(){return this.n||0},
+ countText(){const n=this.total();return n>0?formatCount(n)+"টি লেখার শিরোনাম":"লেখার শিরোনাম"},
  /* সাম্প্রতিক খোঁজাগুলো (সর্বোচ্চ ৫টি) ব্রাউজারে জমা থাকে */
  recent(){try{const a=JSON.parse(localStorage.getItem("dawahx-recent")||"[]");return Array.isArray(a)?a.slice(0,5).filter(x=>typeof x==="string"&&x.trim()):[]}catch(e){return[]}},
  keepRecent(q){const t=String(q||"").trim();if(t.length<2)return;
   try{const a=this.recent().filter(x=>x!==t);a.unshift(t);localStorage.setItem("dawahx-recent",JSON.stringify(a.slice(0,5)))}catch(e){}},
  build(){
   if(this.dlg)return;
-  fetch("stats.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(s=>{if(s&&s.texts>0)this.n=s.texts}).catch(()=>{});
+  fetch("stats.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(s=>{
+   if(!s||!(s.texts>0)||s.texts===this.n)return;
+   this.n=s.texts;
+   /* জানালাটি যদি খোলা থাকে আর লেখা খালি থাকে, ওই একটি লাইনই আবার আঁকা হয় —
+      যাতে চোখের সামনে সংখ্যা বদলে না যায় (আগে ২০,০০৫ → ২৪,২০৭ হতো)। */
+   if(this.dlg&&this.dlg.open&&this.input&&!this.input.value.trim())this.idle();
+  }).catch(()=>{});
   const dlg=document.createElement("dialog");
   dlg.className="dxp";dlg.id="dxp";dlg.setAttribute("aria-label","সাইটে খুঁজুন");
   dlg.innerHTML='<div class="dxp-box"><div class="dxp-head">'
@@ -1665,6 +1679,23 @@ const DXP={
    else this.render(term,res);
   }).catch(()=>{if(mine===this.seq)this.render(term,{kind:"error"})});
  },
+ /* খালি অবস্থা: সাম্প্রতিক খোঁজা ও জনপ্রিয় বিষয়।
+    একই শব্দ দুই জায়গায় দেখানো হয় না — «জনপ্রিয় বিষয়» থেকে চাপা শব্দটি
+    পরের বার «সাম্প্রতিক খোঁজা»-তে উঠে আসে, তাই তখন সেটি সেখান থেকেই বাদ যায়।
+    লেখার সংখ্যা না জানা থাকলে সংখ্যা লেখা হয় না (আগে ভুল সংখ্যা দেখাত)। */
+ idle(){
+  const rec=this.recent();
+  const seen=new Set(rec.map(t=>foldBn(t)));
+  const popular=DXP_HINTS.filter(t=>!seen.has(foldBn(t)));
+  const chip=(t,attr)=>'<button class="dxp-chip'+(attr==="data-recent"?" dxp-chip-recent":"")+'" type="button" '+attr+'="'+escAttr(t)+'">'+escHTML(t)+'</button>';
+  this.body.innerHTML='<p class="dxp-note">যে বিষয়ে জানতে চান লিখুন — সাইটের '+this.countText()+' খোঁজা হয়।</p>'
+   +(rec.length?'<p class="dxp-note dxp-note-sub">সাম্প্রতিক খোঁজা</p><div class="dxp-hints">'+rec.map(t=>chip(t,"data-recent")).join("")+'</div>':'')
+   +(popular.length?'<p class="dxp-note'+(rec.length?' dxp-note-sub':'')+'">জনপ্রিয় বিষয়</p><div class="dxp-hints">'+popular.map(h=>chip(h,"data-hint")).join("")+'</div>':'');
+  const pick=t=>{this.input.value=t;this.input.focus();this.run(t)};
+  this.body.querySelectorAll("[data-hint]").forEach(b=>b.addEventListener("click",()=>pick(b.dataset.hint)));
+  this.body.querySelectorAll("[data-recent]").forEach(b=>b.addEventListener("click",()=>pick(b.dataset.recent)));
+ },
+
  /* ফল দেখানো: চিপ (শুরুতে), বার্তা, অথবা মিলে যাওয়া শিরোনামের তালিকা */
  render(q,res){
   if(!this.body)return;
@@ -1674,14 +1705,7 @@ const DXP={
   if(go)go.hidden=!res||res.kind!=="ok";
   if(!res||(res.kind!=="loading"&&term.length<2)){
    this.count.textContent="";
-   const rec=this.recent();
-   const chip=(t,attr)=>'<button class="dxp-chip'+(attr==="data-recent"?" dxp-chip-recent":"")+'" type="button" '+attr+'="'+escAttr(t)+'">'+escHTML(t)+'</button>';
-   this.body.innerHTML='<p class="dxp-note">যে বিষয়ে জানতে চান লিখুন — সাইটের '+formatCount(this.total())+'টি লেখার শিরোনাম থেকে খোঁজা হবে।</p>'
-    +(rec.length?'<p class="dxp-note dxp-note-sub">সাম্প্রতিক খোঁজা</p><div class="dxp-hints">'+rec.map(t=>chip(t,"data-recent")).join("")+'</div>':'')
-    +'<p class="dxp-note'+(rec.length?' dxp-note-sub':'')+'">জনপ্রিয় বিষয়</p><div class="dxp-hints">'+DXP_HINTS.map(h=>chip(h,"data-hint")).join("")+'</div>';
-   const pick=t=>{this.input.value=t;this.input.focus();this.run(t)};
-   this.body.querySelectorAll("[data-hint]").forEach(b=>b.addEventListener("click",()=>pick(b.dataset.hint)));
-   this.body.querySelectorAll("[data-recent]").forEach(b=>b.addEventListener("click",()=>pick(b.dataset.recent)));
+   this.idle();
    return;
   }
   if(res.kind==="loading"){this.count.textContent="খোঁজা হচ্ছে…";this.body.innerHTML='<p class="dxp-note dxp-loading">“'+escHTML(term)+'” খোঁজা হচ্ছে…</p>';return}

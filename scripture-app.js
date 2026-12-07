@@ -38,6 +38,7 @@
   if (META) META.sajda.forEach(function (id) { SAJDA[id] = true; });
 
   var ICON = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.2 20.2-3.7-3.7"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/></svg>',
     link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.2"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.2"/></svg>',
@@ -177,6 +178,8 @@
     query: '',
     searchLimit: 40,
     searchSeq: 0,
+    /* সূরার তালিকায় নাম দিয়ে লাইভ ছাঁকা (টাইপ করলেই ১১৪টি কার্ড থেকে ছাঁটা হয়) */
+    surahFilter: '',
     hadithQuery: '', hadithLimit: 20, hadithSearchLimit: 40, hadithSeq: 0,
     hadithBook: 'bukhari', hadithSec: 1, hadithScope: 'all',
     hadithGradeFilter: 'all', hadithGradeKey: 'daif', hadithGradeLimit: 20,
@@ -593,8 +596,26 @@
   }
 
   /* ------------------------------ home ------------------------------ */
+  /* নাম দিয়ে মিল: বাংলা নাম, ইংরেজি নাম, আরবি নাম, অথবা সূরার নম্বর
+     («ফাতিহা», «Fatiha», «فاتحة», ১/1 — একই ছাঁকা)। অক্ষরের হরফের তারতম্য
+     (কার/হসন্ত) বাদ দিয়ে মেলানো হয়, যাতে খোঁজা সহজ হয়। */
+  function surahName(q) {
+    return foldSurahText(q);
+  }
+  function foldSurahText(value) {
+    return String(value == null ? '' : value).toLowerCase()
+      .replace(/[\u200b-\u200d\u00ad\ufeff]/g, '')
+      .replace(/[\u0981-\u0983\u09bc-\u09cd\u09d7\u09e2\u09e3]/g, '')
+      .replace(/[\u09e6-\u09ef]/g, function (d) { return String('\u09e6\u09e7\u09e8\u09e9\u09ea\u09eb\u09ec\u09ed\u09ee\u09ef'.indexOf(d)); })
+      .replace(/\s+/g, ' ').trim();
+  }
   function filteredSurahs() {
+    var query = surahName(state.surahFilter);
     var list = S.filter(function (x) {
+      if (query) {
+        var hay = surahName(x.bn + ' ' + x.en + ' ' + (x.ar || '') + ' ' + x.n);
+        if (hay.indexOf(query) === -1) return false;
+      }
       var c = Q.counts[x.n - 1];
       if (state.filter === 'short') return c <= 20;
       if (state.filter === 'medium') return c > 20 && c <= 100;
@@ -671,6 +692,30 @@
     window.scrollTo(0, 0);
   }
 
+  function surahGridHtml() {
+    return filteredSurahs().map(surahCard).join('');
+  }
+  /* লাইভ ছাঁকা: প্রতি কী-চাপে শুধু কার্ডের অংশটুকু আঁকা হয় (ইনপুট ফোকাস
+     হারায় না), আর ফাঁকা ফল হলে স্পষ্ট বার্তা দেখায়। */
+  function paintSurahGrid() {
+    var grid = document.getElementById('surahGrid');
+    if (!grid) return;
+    grid.innerHTML = surahGridHtml();
+    var none = grid.parentNode && grid.parentNode.querySelector('.surah-none');
+    if (none) none.hidden = filteredSurahs().length > 0;
+    var clear = document.querySelector('.surah-find-clear');
+    if (state.surahFilter && !clear) {
+      var label = document.querySelector('.surah-find');
+      if (label) {
+        var button = document.createElement('button');
+        button.type = 'button'; button.className = 'surah-find-clear';
+        button.setAttribute('data-action', 'surah-find-clear');
+        button.setAttribute('aria-label', 'খোঁজা মুছুন');
+        button.textContent = '×';
+        label.appendChild(button);
+      }
+    } else if (!state.surahFilter && clear) clear.remove();
+  }
   function renderSurahs() {
     state.view = 'surahs';
     setTitle('সূরা সমূহ');
@@ -690,6 +735,13 @@
       '<a class="btn btn-ghost" href="#/bookmarks">★ সংরক্ষিত আয়াত</a></div>' +
       '<section class="surah-section" id="surahList">' +
         '<div class="surah-controls">' +
+          /* নাম দিয়ে লাইভ ছাঁকা: টাইপ করার সাথে সাথেই নিচের কার্ডগুলো ছাঁটা হয়
+             (সার্চ বোতাম চাপতে হয় না)। খালি রাখলে ১১৪টি সূরাই থাকে। */
+          '<label class="surah-find">' +
+            '<span class="surah-find-icon" aria-hidden="true">' + ICON.search + '</span>' +
+            '<input class="input" type="search" id="surahFind" data-action="surah-find" value="' + esc(state.surahFilter) + '" placeholder="সূরার নাম লিখুন — ফাতিহা, ইখলাস, কাহফ…" aria-label="নাম দিয়ে সূরা খুঁজুন" autocomplete="off"/>' +
+            (state.surahFilter ? '<button type="button" class="surah-find-clear" data-action="surah-find-clear" aria-label="খোঁজা মুছুন">×</button>' : '') +
+          '</label>' +
           '<div class="chip-row">' + filters + '</div>' +
           '<select class="select" id="sortSelect" aria-label="সাজানো">' +
             '<option value="number"' + (state.sort === 'number' ? ' selected' : '') + '>ক্রমানুসারে</option>' +
@@ -697,7 +749,8 @@
             '<option value="verses"' + (state.sort === 'verses' ? ' selected' : '') + '>বড় সূরা আগে</option>' +
           '</select>' +
         '</div>' +
-        '<div class="surah-grid">' + filteredSurahs().map(surahCard).join('') + '</div>' +
+        '<div class="surah-grid" id="surahGrid">' + surahGridHtml() + '</div>' +
+        '<p class="surah-none"' + (filteredSurahs().length ? ' hidden' : '') + '>এই নামে কোনো সূরা পাওয়া যায়নি। বানান দেখে আবার লিখুন, অথবা নিচের চিপ থেকে পুরো তালিকা দেখুন।</p>' +
       '</section>';
     updateBookmarkCount();
     window.scrollTo(0, 0);
@@ -2122,6 +2175,13 @@
     if (state.view === 'bookmarks') renderBookmarks();
   }
 
+  /* লেখার সাথে সাথে ছাঁকা — বোতাম চাপতে হয় না। */
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el || el.getAttribute('data-action') !== 'surah-find') return;
+    state.surahFilter = el.value;
+    paintSurahGrid();
+  });
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-action]');
     if (!el || el.tagName === 'FORM' || el.tagName === 'LABEL') return;
@@ -2149,6 +2209,13 @@
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         save('theme', state.theme); applyTheme();
         break;
+      case 'surah-find-clear': {
+        state.surahFilter = '';
+        var box = document.getElementById('surahFind');
+        if (box) { box.value = ''; box.focus(); }
+        paintSurahGrid();
+        break;
+      }
       case 'filter':
         state.filter = el.dataset.filter;
         if (state.view === 'surahs') renderSurahs(); else renderHome();

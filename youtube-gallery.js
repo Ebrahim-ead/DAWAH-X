@@ -101,6 +101,9 @@
     const b=document.createElement('button');
     b.type='button';b.className='chip'+(value===current?' on':'');b.dataset.value=value;b.textContent=label;
     b.setAttribute('aria-pressed',String(value===current));
+    /* A long channel name is ellipsised inside its pill; the full name stays
+       readable on hover and to a screen reader. */
+    b.title=label;b.setAttribute('aria-label',label);
     return b;
   }
   function chipRow(kind,name,items,current){

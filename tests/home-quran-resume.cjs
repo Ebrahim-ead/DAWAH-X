@@ -1,7 +1,10 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8'),script=fs.readFileSync('features.js','utf8');
-assert.match(html,/<a class="scripture-resume" id="scripture-resume" href="quran.html" hidden><\/a>/);
+// The anchor starts hidden with a readable default label: an anchor with no text at
+// all was one of the empty links the owner found. features.js fills in the real one.
+assert.match(html,/<a class="scripture-resume" id="scripture-resume" href="quran.html" hidden>[^<]*<\/a>/);
+assert.match(html,/<a class="scripture-resume"[^>]*hidden>[^<]{4,}<\/a>/,'it has a label before the script runs');
 function start(value,throws=false){
  let stored=value;const handlers={},resume={hidden:true,textContent:'',href:''};
  const document={getElementById(id){return id==='scripture-resume'?resume:null}};

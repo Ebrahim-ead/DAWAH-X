@@ -20,7 +20,10 @@ assert(/const ASK_DB="https:\/\/dawahx-assistant\.www-mdrazu55555\.workers\.dev\
 assert(/askDbSave/.test(app), 'the ask page has a database save path');
 // The e-mail path and the database path must both run, and neither may be
 // skipped when the other fails.
-const submit = app.slice(app.indexOf('btn.addEventListener("click"'), app.indexOf('/* ---- পড়ার জায়গা মনে রাখা'));
+// The form's ONE handler is its submit event (the fields are inside a real <form>),
+// with a click fallback for an older cached page; both run send().
+const submit = app.slice(app.indexOf('const send=async()=>{'), app.indexOf('/* ---- পড়ার জায়গা মনে রাখা'));
+assert(/form\.addEventListener\("submit"/.test(submit), 'the ask form is submitted through the form, not a lone button');
 assert(/Promise\.all\(/.test(submit), 'both delivery paths run together');
 assert(/if\(!stored&&!ok\)throw new Error\("not delivered"\)/.test(submit), 'only a double failure is reported as undelivered');
 assert(/আপনার দেওয়া ইমেইল বা ফোনে জানানো হবে/.test(submit), 'the reader is told the answer may come to them');

@@ -13,5 +13,24 @@
 .dxa-privacy a{color:#25614d}
 
 /* ফোনে বাটনটি একটু ছোট ও কোণে গুটিয়ে রাখা হয়, যাতে ফুটারের লেখা ঢাকা না পড়ে। */
+
+/* ---- বাটন কোনো লেখার ওপর বসে না -------------------------------------------------
+   বাম-নিচের কোণে বাটনটি থাকলেও পাতার শেষ অংশ ও ফুটারের নিচে ততটুকু ফাঁকা জায়গা
+   রাখা হয় (style.css-এও এই ফাঁকা জায়গা যোগ হয়), তাই নিচের লেখা ঢাকা পড়ে না।
+   এছাড়া স্ক্রল করে কোথাও গেলে বাটনটি সামান্য গুটে যায় — যাতে পড়ার সময় চোখে না
+   লাগে — আর হেডার/ফুটারের কাছে এলে আবার পুরো আকারে ফিরে আসে। */
+body{padding-bottom:var(--dxa-safe,0px)}
+@media(max-width:1100px){:root{--dxa-safe:0px}}
+/* প্যানেল খোলা থাকলে বাটনটি তার নিচে সরে যায় — প্যানেলের লেখা/ফোকাস রিং-এর
+   ওপর চড়ে বসে না, আর পর্দার বাইরে চলে যায় না। */
+body.dxa-open .dxa-trigger{bottom:max(6px,env(safe-area-inset-bottom))}
+/* ছোট পর্দায় প্যানেলটি হেডারের নিচ থেকেই শুরু হয় (উপরের বার ঢাকা পড়ে না) এবং
+   দুই পাশে সমান ফাঁকা জায়গা থাকে, তাই ফোকাস রিং কেটে যায় না। */
+@media(max-width:700px){.dxa-panel{left:8px;right:8px;width:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 58px);height:min(70dvh,calc(100dvh - 118px))}}
+@media(max-width:480px){.dxa-panel{left:8px;right:8px;width:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px);height:min(68dvh,calc(100dvh - 104px))}}
+/* ফোকাস রিং ঘরের ভেতরে আঁকা হয়, তাই ঘরের বাড়তি বর্ডারের সাথে দ্বিগুণ দেখায় না। */
+.dxa-form:focus-within{outline:2px solid #c49a36;outline-offset:1px;border-color:#c49a36}
+.dxa-form textarea:focus-visible{outline:0!important;box-shadow:none!important}
+/* নিচের নিয়মগুলো শেষে, তাই একই পর্দায় আগের নিয়মগুলোকে এরা জেতে। */
 @media(max-width:700px){.dxa-trigger{width:46px;height:46px;left:14px;bottom:14px}}
 @media(max-width:380px){.dxa-trigger{width:42px;height:42px}}

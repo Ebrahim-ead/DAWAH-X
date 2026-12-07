@@ -51,8 +51,14 @@
  }
  const reset=panel.querySelector('.dxa-reset');
  if(reset)reset.addEventListener('click',()=>{if(busy)return;stopSpeech();if(recognition)recognition.abort();voicePending=false;history=[];chat.replaceChildren();input.value='';bubble('নতুন কথোপকথন শুরু হয়েছে। কী জানতে চান?','status');input.focus()});
- function open(){panel.hidden=false;trigger.setAttribute('aria-expanded','true');input.focus()}
- function shut(){stopSpeech();if(recognition)recognition.abort();panel.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus()}
+ function open(){
+  /* The panel is anchored to the same corner as its button; on a phone the panel
+     is tall enough to reach the header. It stays inside the viewport and the page
+     behind it is marked so the button never rides on top of the panel. */
+  if(document.body&&document.body.classList)document.body.classList.add('dxa-open');
+  panel.hidden=false;trigger.setAttribute('aria-expanded','true');input.focus();
+ }
+ function shut(){stopSpeech();if(recognition)recognition.abort();if(document.body&&document.body.classList)document.body.classList.remove('dxa-open');panel.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus()}
  trigger.addEventListener('click',()=>panel.hidden?open():shut());close.addEventListener('click',shut);panel.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
  function bubble(text,kind){const el=document.createElement('div');el.className='dxa-message '+kind;el.textContent=text;chat.append(el);chat.scrollTop=chat.scrollHeight;return el}
  function sources(found,videoTask){

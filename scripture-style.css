@@ -274,6 +274,15 @@ html[data-theme="light"] .icon-sun { display: block; }
 .surah-section { scroll-margin-top: 90px; }
 .surah-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .surah-controls .select { font-size: 12.5px; padding: 7px 11px; }
+/* নাম দিয়ে লাইভ সূরা-খোঁজা: পিল-আকৃতির ছোট ঘর, বাকি নিয়ন্ত্রণের সাথে একই লাইনে */
+.surah-find { position: relative; display: flex; align-items: center; flex: 1 1 240px; min-width: 0; max-width: 330px; }
+.surah-find .input { width: 100%; padding: 8px 34px 8px 34px; font-size: 13px; }
+.surah-find-icon { position: absolute; left: 11px; display: grid; place-items: center; width: 15px; height: 15px; color: var(--muted); pointer-events: none; }
+.surah-find-icon svg { width: 15px; height: 15px; }
+.surah-find-clear { position: absolute; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--text); font-size: 17px; line-height: 1; cursor: pointer; }
+.surah-find-clear:hover { background: rgba(255,255,255,.16); }
+.surah-none { margin: 14px 0 0; color: var(--muted); font-size: 13.5px; }
+@media (max-width: 560px) { .surah-find { flex: 1 1 100%; max-width: none; } }
 .surah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 11px; }
 .surah-card {
   position: relative; text-align: center; padding: 16px 12px 14px;
