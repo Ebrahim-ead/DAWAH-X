@@ -177,7 +177,8 @@ const checkOverflow=async(page,label)=>{
    // «আমাদের সম্পর্কে» stays in the footer; «যোগাযোগ» is in the header (and the footer).
    assert.deepEqual(await page.locator('#menu > a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),expectedMenu);
    assert.equal(await page.locator('#menu .menu-group summary').count(),1,'one disclosure in the row');
-   assert.equal(await page.locator('#menu .ask-cta').count(),1,'and one gold ask shortcut');
+   assert.equal(await page.locator('.acts .ask-cta').count(),1,'and one gold ask shortcut');
+   assert.equal(await page.locator('#menu .ask-cta').count(),0,'the shortcut is not a bar entry');
    if(width<1100){const group=page.locator('#menu .menu-group');
     assert(!(await group.evaluate(node=>node.open)),'the panel starts closed');
     await group.locator('summary').click();
