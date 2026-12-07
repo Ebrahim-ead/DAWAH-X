@@ -112,9 +112,12 @@ export async function reviewWritings(request, env, origin) {
   try {
     if (input.action === 'list') {
       const status = ['pending', 'accepted', 'rejected'].includes(input.status) ? input.status : 'pending';
+      // Oldest first for the queue, newest first for everything else: a writing
+      // sent a minute ago must not hide below a hundred older rows.
+      const order = status === 'pending' ? 'created_at ASC, id ASC' : 'created_at DESC, id DESC';
       const { results } = await db.prepare(
         `SELECT id, name, email, title, section, body, created_at, status, note
-           FROM submissions WHERE status = ? ORDER BY created_at ASC, id ASC LIMIT 100`,
+           FROM submissions WHERE status = ? ORDER BY ${order} LIMIT 100`,
       ).bind(status).all();
       return json({ submissions: (results || []).map(r => ({
         id: Number(r.id), name: r.name, email: r.email, title: r.title, section: r.section,

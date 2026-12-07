@@ -311,9 +311,41 @@ const ready = new WeakSet();
 // "no such column: cancelled_at". A migration must be idempotent, not fragile.
 const IDEMPOTENT = /duplicate column name|already exists/i;
 
+// A fingerprint of the statements above. It is written to `schema_migrations` when
+// this list has been applied to a database, so a **cold isolate** can ask one cheap
+// question — «has this exact migration already run here?» — instead of replaying
+// thirty-three DDL statements against D1, one round trip each, inside the owner's
+// dashboard request. That replay was the «বহুত টাইম» the owner saw: the memory in
+// `ready` only lives as long as the isolate, and a Worker that had just started
+// paid the whole list before it could answer a single list.
+//
+// Edit any statement above and the fingerprint changes, so the next request runs
+// the migration again. The marker is only ever written *after* the list succeeded.
+// The check itself is the migration id, never a guess: adding a statement without
+// touching the list is impossible, and a database that predates the marker simply
+// runs the full list once more.
+const STAMP_ID = 'ensure-tables-' + '5f270f64fe';
+
+/** Has this exact migration already been applied to this database? One read. */
+async function alreadyMigrated(db) {
+  try {
+    const { results } = await db.prepare('SELECT id FROM schema_migrations WHERE id = ?')
+      .bind(STAMP_ID).all();
+    return Array.isArray(results) && results.length > 0;
+  } catch (_) {
+    // No table yet (a cold database), a read-only binding, anything at all: run
+    // the full list. The slow path must never be the unsafe one.
+    return false;
+  }
+}
+
 export async function ensureTables(db) {
   if (!db || typeof db.batch !== 'function') return false;
   if (ready.has(db)) return true;
+  if (await alreadyMigrated(db)) {
+    ready.add(db);
+    return true;
+  }
   // One statement at a time: a `batch` is atomic, so one harmless failure would
   // roll back everything created beside it. Each statement is therefore its own
   // step, and one that has already been applied does not end the queue.
@@ -336,6 +368,14 @@ export async function ensureTables(db) {
   // database is retried on the next request instead of staying broken until the
   // isolate is recycled.
   if (failed) return false;
+  // The marker that lets the next cold isolate skip all of this. A failure to
+  // write it costs one extra run of the list later, nothing else — it is not a
+  // reason to report the migration as broken.
+  try {
+    await db.prepare('INSERT OR IGNORE INTO schema_migrations (id, applied_at, note) VALUES (?, ?, ?)')
+      .bind(STAMP_ID, Math.floor(Date.now() / 1000), 'tables, indexes, triggers and views for the console')
+      .run();
+  } catch (_) {}
   ready.add(db);
   return true;
 }

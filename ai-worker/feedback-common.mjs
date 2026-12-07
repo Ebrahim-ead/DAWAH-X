@@ -21,6 +21,13 @@ export function json(body, status, origin) {
   // same route works from the site and from the signed-in diagnostics.
   if (origin) headers['Access-Control-Allow-Origin'] = origin;
   headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Dawahx-Token';
+  // A cross-origin page can read only the CORS-safelisted headers unless the
+  // server says otherwise. Without this line the console could not see the
+  // `Retry-After` it was just sent, fell back to its own thirty-second guess and
+  // told the owner «৩০ সেকেন্ড পরে আবার চেষ্টা হচ্ছে» for a limit that was a
+  // minute long (or a tenth of a second from ending). Exposing it lets the page
+  // wait the real time — and say the real number.
+  headers['Access-Control-Expose-Headers'] = 'Retry-After';
   return new Response(JSON.stringify(body), { status, headers });
 }
 
@@ -31,6 +38,8 @@ export function preflight(origin, methods = 'GET, POST, OPTIONS') {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Methods': methods,
       'Access-Control-Allow-Headers': 'Content-Type, X-Dawahx-Token',
+      // The retry time is read by the console, not only by a person: see `json()`.
+      'Access-Control-Expose-Headers': 'Retry-After',
       'Access-Control-Max-Age': '600',
       Vary: 'Origin',
     },

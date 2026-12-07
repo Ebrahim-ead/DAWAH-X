@@ -15,6 +15,7 @@
 // there is no terminal step and no manual migration for the owner.
 import {json, preflight, readJson, withinLimit, hashedIp, cleanText, looksLikeSpam} from './feedback-common.mjs';
 import {ensureTables} from './ensure-tables.mjs';
+import {limitUnlessInternal} from './internal-call.mjs';
 
 const BODY_MAX = 1200;
 const BODY_MIN = 5;
@@ -135,7 +136,10 @@ export async function reviewSuggestions(request, env, origin) {
 
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return json({ error: 'unavailable' }, 403, origin);
-  if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit', retry_after: 60 }, 429, origin);
+  // See questions.mjs: an internal read rides on the token the dashboard spent.
+  if (!(await limitUnlessInternal(request, () => withinLimit(env, 'ADMIN_LIMITER', ip)))) {
+    return json({ error: 'rate_limit', retry_after: 60 }, 429, origin);
+  }
 
   // A suggestion's own text and the owner's note are both bounded, so this is a
   // little larger than the comment route's body.

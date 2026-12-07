@@ -278,6 +278,10 @@ function corsHeaders(origin, allowed, methods) {
     headers['Access-Control-Allow-Methods'] = methods;
     headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Dawahx-Token';
     headers['Access-Control-Max-Age'] = '600';
+    // A cross-origin page cannot read a header the server has not exposed, and
+    // without `Retry-After` the console had to guess the wait — it guessed thirty
+    // seconds and said so. The real number is now visible to it.
+    headers['Access-Control-Expose-Headers'] = 'Retry-After';
   }
   return headers;
 }

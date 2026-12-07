@@ -26,10 +26,16 @@ for (const key of ['comments', 'questions', 'writings', 'drafts']) {
   assert(new RegExp('pending' + key.charAt(0).toUpperCase() + key.slice(1) + '|pending:\\s*\\{').test(worker),
     'the Worker answers a pending count for ' + key);
 }
-assert(/count\('comments', 'pending'\)/.test(worker)
-  && /count\('questions', 'pending'\)/.test(worker)
-  && /count\('submissions', 'pending'\)/.test(worker),
+// Each count names the database that holds its table as well as the table: the
+// questions and the submitted writings are not in the comments database, and
+// reading them from there was the bug that made two lists always empty.
+assert(/count\(store, 'comments', 'pending'\)/.test(worker)
+  && /count\(questionStore, 'questions', 'pending'\)/.test(worker)
+  && /count\(writingStore, 'submissions', 'pending'\)/.test(worker),
   'and counts them with COUNT(*), not by re-listing the rows');
+assert(/const questionStore = questionsDb\(env\)/.test(worker)
+  && /const writingStore = writingsDb\(env\)/.test(worker),
+  'from the database that owns each table');
 // A row of the strip opens the section it counts — and loads it. Opening the panel
 // alone left whatever list was loaded before on screen, which looked like the click
 // did nothing (a real bug, fixed by goToSection).

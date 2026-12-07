@@ -20,6 +20,7 @@ import { reviewOwnArticles } from './own-articles.mjs';
 import { reviewSuggestions } from './suggestions.mjs';
 import { readFailed } from './unanswered.mjs';
 import { signOwner } from './owner-actions.mjs';
+import { markInternal } from './internal-call.mjs';
 
 const LIST_MAX = 100;
 
@@ -29,6 +30,25 @@ function db(env) {
     if (store && typeof store.prepare === 'function') return store;
   }
   return null;
+}
+
+// The questions and the submitted writings live in their **own** databases, not in
+// the one the comments share. This route used to read all three lists from the
+// comments database, so `questions` and `submissions` answered «no such table»
+// there — and `rows()` turns that into an empty list. The result was the panel
+// the owner described: a reader's question is sent, it is stored (the public
+// `/questions` route reads it from the right place), and the console says «এখনো
+// কিছু নেই». Each list is now read from the binding that actually owns its table,
+// and a deployment missing that binding still answers with an empty list rather
+// than failing the whole dashboard.
+function questionsDb(env) {
+  const store = env?.QUESTIONS;
+  return store && typeof store.prepare === 'function' ? store : null;
+}
+
+function writingsDb(env) {
+  const store = env?.WRITINGS;
+  return store && typeof store.prepare === 'function' ? store : null;
 }
 
 async function samePassword(env, supplied) {
@@ -166,26 +186,33 @@ export async function ownerDashboard(request, env, origin) {
     questions: cursor(input.before_questions || input.before),
     writings: cursor(input.before_writings || input.before),
   };
-  const page = async (sql, view, at) => {
+  const page = async (source, sql, view, at) => {
     // `bind` is the status to match, or nothing at all for «সব» — the where clause
     // already says `1 = 1`, so no placeholder is left unbound.
     const args = VIEWS[view.name]?.where === '1 = 1' ? [] : [view.bind];
     if (at) args.push(at);
     args.push(PAGE + 1);
-    const list = await rows(store, sql, ...args);
+    // `source` is the database that owns the table: comments share the comments
+    // database, questions and submitted writings have one each. Reading all three
+    // from one binding was the reason two of the three lists were always empty.
+    const list = await rows(source, sql, ...args);
     const more = list.length > PAGE;
     return { list: more ? list.slice(0, PAGE) : list, more };
   };
+  // A missing binding is only ever «this deployment has no questions database»:
+  // the list is empty, the rest of the dashboard still answers.
+  const questionStore = questionsDb(env);
+  const writingStore = writingsDb(env);
   const [commentPage, questionPage, writingPage] = await Promise.all([
-    page(`SELECT id, name, body, article, created_at, status FROM comments
+    page(store, `SELECT id, name, body, article, created_at, status FROM comments
             WHERE ${commentView.where}${before.comments ? ' AND created_at < ?' : ''}
             ORDER BY created_at DESC LIMIT ?`, commentView, before.comments),
-    page(`SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status FROM questions
+    questionStore ? page(questionStore, `SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status FROM questions
             WHERE ${questionView.where}${before.questions ? ' AND created_at < ?' : ''}
-            ORDER BY created_at DESC LIMIT ?`, questionView, before.questions),
-    page(`SELECT id, name, title, body, created_at, status FROM submissions
+            ORDER BY created_at DESC LIMIT ?`, questionView, before.questions) : { list: [], more: false },
+    writingStore ? page(writingStore, `SELECT id, name, title, body, created_at, status FROM submissions
             WHERE ${writingView.where}${before.writings ? ' AND created_at < ?' : ''}
-            ORDER BY created_at DESC LIMIT ?`, writingView, before.writings),
+            ORDER BY created_at DESC LIMIT ?`, writingView, before.writings) : { list: [], more: false },
   ]);
   const comments = commentPage.list;
   const questions = questionPage.list;
@@ -196,7 +223,9 @@ export async function ownerDashboard(request, env, origin) {
   // note missing and then fills itself in a second later.
   // `rows` already treats a missing table as an empty list, so a database created
   // before this one simply has no notes yet.
-  const notes = await rows(store, 'SELECT question_id, note, updated_at FROM owner_notes');
+  const notes = questionStore
+    ? await rows(questionStore, 'SELECT question_id, note, updated_at FROM owner_notes')
+    : [];
   const noteById = new Map(notes.map((row) => [Number(row.question_id), row]));
 
   // The «asked before» hint, borrowed from the questions route rather than copied:
@@ -205,11 +234,11 @@ export async function ownerDashboard(request, env, origin) {
   const twinsById = new Map();
   if (questionStatus === 'pending') {
     try {
-      const answers = await reviewQuestions(new Request(request.url, {
+      const answers = await reviewQuestions(markInternal(new Request(request.url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
         body: JSON.stringify({ password: input.password, action: 'similar-batch', ids: questions.map((row) => Number(row.id)) }),
-      }), env, origin);
+      })), env, origin);
       if (answers.status === 200) {
         const body = await answers.json().catch(() => null);
         for (const [id, list] of Object.entries((body && body.map) || {})) twinsById.set(Number(id), list);
@@ -220,14 +249,15 @@ export async function ownerDashboard(request, env, origin) {
   // The «today» strip needs the pending numbers whatever filters are on screen:
   // counts are cheap (`COUNT(*)` on an indexed status) and the alternatives are a
   // second request or a stale badge.
-  const count = async (table, status) => {
-    const found = await rows(store, 'SELECT COUNT(*) AS n FROM ' + table + ' WHERE status = ?', status);
+  const count = async (source, table, status) => {
+    if (!source) return 0;
+    const found = await rows(source, 'SELECT COUNT(*) AS n FROM ' + table + ' WHERE status = ?', status);
     return Number(found[0] && found[0].n) || 0;
   };
   const [pendingComments, pendingQuestions, pendingWritings] = await Promise.all([
-    count('comments', 'pending'),
-    count('questions', 'pending'),
-    count('submissions', 'pending'),
+    count(store, 'comments', 'pending'),
+    count(questionStore, 'questions', 'pending'),
+    count(writingStore, 'submissions', 'pending'),
   ]);
 
   // «নিজের লেখা» lives in its own module with its own shape and its own history
@@ -235,11 +265,11 @@ export async function ownerDashboard(request, env, origin) {
   let articles = [];
   let events = [];
   try {
-    const own = await reviewOwnArticles(new Request(request.url, {
+    const own = await reviewOwnArticles(markInternal(new Request(request.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
       body: JSON.stringify({ password: input.password, action: 'list' }),
-    }), env, origin);
+    })), env, origin);
     if (own.status === 200) {
       const body = await own.json().catch(() => null);
       if (body && Array.isArray(body.articles)) articles = body.articles;
@@ -257,7 +287,7 @@ export async function ownerDashboard(request, env, origin) {
   let suggestionCounts = { pending: 0, seen: 0, rejected: 0 };
   let suggestionStatus = 'pending';
   try {
-    const answer = await reviewSuggestions(new Request(request.url, {
+    const answer = await reviewSuggestions(markInternal(new Request(request.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
       body: JSON.stringify({
@@ -265,7 +295,7 @@ export async function ownerDashboard(request, env, origin) {
         action: 'list',
         status: ['pending', 'seen', 'rejected'].includes(input.suggestions) ? input.suggestions : 'pending',
       }),
-    }), env, origin);
+    })), env, origin);
     if (answer.status === 200) {
       const body = await answer.json().catch(() => null);
       if (body && Array.isArray(body.suggestions)) suggestions = body.suggestions;
@@ -277,8 +307,9 @@ export async function ownerDashboard(request, env, origin) {
   // «একটি প্রশ্ন ৯ দিন অপেক্ষায়» needs the age of the oldest pending one, and that
   // is a different question from the page of rows on screen (which a filter may
   // have narrowed to approved). One indexed read answers it.
-  const oldestPending = await rows(store,
-    'SELECT MIN(created_at) AS at FROM questions WHERE status = ?', 'pending');
+  const oldestPending = questionStore
+    ? await rows(questionStore, 'SELECT MIN(created_at) AS at FROM questions WHERE status = ?', 'pending')
+    : [];
 
   // «কে কী করল» — the console's own change log, newest first. One indexed read;
   // the table is bounded at five hundred rows, so this is never a large answer.
@@ -301,14 +332,19 @@ export async function ownerDashboard(request, env, origin) {
   const unsubscribed = [];
   try {
     const found = await rows(store, 'SELECT email, created_at FROM owner_unsubscribed ORDER BY created_at DESC LIMIT 200');
-    for (const row of found) {
+    // One digest per address, all at once. Awaited one by one inside a loop this
+    // was up to two hundred round trips through the crypto queue for a list that
+    // is only ever read on a dashboard load — a measurable part of «কিছু আসতে
+    // অনেক সময় লাগছে» on a site with a long unsubscribe list.
+    const signed = await Promise.all(found.map((row) => signOwner(env, String(row.email || ''))));
+    found.forEach((row, index) => {
       const email = String(row.email || '');
       unsubscribed.push({
         email,
         at: Number(row.created_at) || 0,
-        unsub_link: 'owner/unsubscribe?email=' + encodeURIComponent(email) + '&sig=' + (await signOwner(env, email)),
+        unsub_link: 'owner/unsubscribe?email=' + encodeURIComponent(email) + '&sig=' + signed[index],
       });
-    }
+    });
   } catch (_) {}
 
   // «ব্যর্থ প্রশ্ন»: what the assistant could not answer, with the officer's own mark.
@@ -336,10 +372,13 @@ export async function ownerDashboard(request, env, origin) {
     const at = Number(row[field]) || 0;
     return at >= from && at < to;
   });
+  // Each count comes from the database that holds that table — the same rule the
+  // three lists above follow. A missing binding is a zero for that bar, never a
+  // failed strip.
   const [weekQuestions, weekComments, weekWritings, weekEvents] = await Promise.all([
-    rows(store, 'SELECT created_at FROM questions WHERE created_at >= ?', since),
+    questionStore ? rows(questionStore, 'SELECT created_at FROM questions WHERE created_at >= ?', since) : [],
     rows(store, 'SELECT created_at FROM comments WHERE created_at >= ?', since),
-    rows(store, 'SELECT created_at FROM submissions WHERE created_at >= ?', since),
+    writingStore ? rows(writingStore, 'SELECT created_at FROM submissions WHERE created_at >= ?', since) : [],
     rows(store, 'SELECT created_at FROM own_events WHERE action = ? AND created_at >= ?', 'publish', since),
   ]);
   const week = days.map((day) => ({
@@ -358,7 +397,9 @@ export async function ownerDashboard(request, env, origin) {
   // filter, no limit — so one press leaves the owner holding a file that could
   // rebuild the site's written content. It is still a read: nothing is written,
   // nothing is deleted, and the same password and limiter guard it as the rest.
-  const backup = input.backup === true ? await fullBackup(store) : null;
+  const backup = input.backup === true
+    ? await fullBackup({ shared: store, questions: questionStore, writings: writingStore })
+    : null;
 
   return json({
     ok: true,
@@ -439,11 +480,22 @@ const BACKUP_TABLES = {
   suggestions: 'SELECT id, name, kind, body, created_at, status, note FROM suggestions ORDER BY id',
 };
 
-async function fullBackup(store) {
+async function fullBackup(stores) {
   const tables = {};
   const counts = {};
   for (const [name, sql] of Object.entries(BACKUP_TABLES)) {
-    const list = await rows(store, sql);
+    // `questions` and `submissions` are in their own databases; everything else is
+    // in the comments database. A backup that read them all from one binding
+    // produced two empty tables and called it a copy of everything.
+    const source = name === 'questions' ? stores.questions
+      : name === 'submissions' ? stores.writings
+      : stores.shared;
+    if (!source) {
+      tables[name] = [];
+      counts[name] = 0;
+      continue;
+    }
+    const list = await rows(source, sql);
     tables[name] = list;
     counts[name] = list.length;
   }

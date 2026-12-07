@@ -19,7 +19,15 @@ const moduleUrl = require('node:url').pathToFileURL(path.join(root, 'ai-worker/o
 const origin = 'https://ebrahim-ead.github.io';
 
 // A tiny D1: enough to answer the three SELECTs this route makes.
-function makeD1() {
+//
+// `only` is the set of tables this *database* actually holds, because the
+// production deployment has three of them: comments and the owner's articles in
+// `dawahx_comments`, questions in `dawahx_questions`, submitted writings in
+// `dawahx_writings`. A fake that answered every table from one binding is what
+// let the real bug — the dashboard reading questions and submissions from the
+// comments database, where they do not exist — pass this file for months.
+function makeD1(only) {
+  const holds = only ? new Set(only) : null;
   const tables = {
     comments: [{ id: 1, name: 'পাঠক', body: 'মন্তব্য', article: 'a', created_at: 1764000000, status: 'pending' }],
     questions: [{
@@ -40,8 +48,15 @@ function makeD1() {
         sql,
         bind(...values) { statement.values = values; return statement; },
         async all() {
+          const from = /FROM (\w+)/.exec(sql);
+          const table = from ? from[1] : '';
+          // A table this database does not hold is an error, exactly as D1 answers
+          // it — and the route turns that into an empty list, which is why the
+          // wrong binding showed «এখনো কিছু নেই» instead of a failure.
+          if (holds && table && !holds.has(table)) {
+            throw new Error('D1_ERROR: no such table: ' + table);
+          }
           if (/COUNT\(\*\)/.test(sql)) {
-            const table = /FROM (\w+)/.exec(sql)[1];
             const status = statement.values && statement.values[0];
             const list = tables[table] || [];
             return { results: [{ n: list.filter((row) => row.status === status).length }] };
@@ -71,10 +86,13 @@ const request = (body, headers = {}, url = 'https://worker.test/owner/dashboard'
 
 (async () => {
   const { ownerDashboard } = await import(moduleUrl);
+  // The deployment's real shape: three databases, not one.
   const env = () => ({
     ADMIN_PASSWORD: 'owner-secret',
     ADMIN_LIMITER: { limit: async () => ({ success: true }) },
-    COMMENTS: makeD1(),
+    COMMENTS: makeD1(['comments', 'own_articles', 'own_events', 'owner_notes', 'schema_migrations']),
+    QUESTIONS: makeD1(['questions', 'owner_notes', 'schema_migrations']),
+    WRITINGS: makeD1(['submissions', 'schema_migrations']),
   });
 
   // --- 1. the door ----------------------------------------------------------
@@ -96,7 +114,7 @@ const request = (body, headers = {}, url = 'https://worker.test/owner/dashboard'
   assert.equal((await limited.json()).retry_after, 60, 'in the body as well, for a page that cannot read headers');
 
   // --- 2. one call, four sections ------------------------------------------
-  const database = makeD1();
+  const database = makeD1(['comments', 'own_articles', 'own_events', 'owner_notes', 'schema_migrations']);
   const response = await ownerDashboard(request({ password: 'owner-secret' }), { ...env(), COMMENTS: database }, origin);
   assert.equal(response.status, 200);
   const body = await response.json();
@@ -123,11 +141,11 @@ const request = (body, headers = {}, url = 'https://worker.test/owner/dashboard'
 
   // A filter is honoured, and a nonsense filter falls back instead of failing.
   const filtered = await (await ownerDashboard(request({ password: 'owner-secret', comments: 'approved' }),
-    { ...env(), COMMENTS: makeD1() }, origin)).json();
+    { ...env(), COMMENTS: makeD1(['comments', 'own_articles', 'own_events', 'owner_notes', 'schema_migrations']) }, origin)).json();
   assert.equal(filtered.shown.comments, 'approved', 'a real filter is used');
   assert.equal(filtered.counts.pending.comments, 1, 'while the queue count stays true');
   const nonsense = await (await ownerDashboard(request({ password: 'owner-secret', comments: 'DROP TABLE' }),
-    { ...env(), COMMENTS: makeD1() }, origin)).json();
+    { ...env(), COMMENTS: makeD1(['comments', 'own_articles', 'own_events', 'owner_notes', 'schema_migrations']) }, origin)).json();
   assert.equal(nonsense.shown.comments, 'pending', 'an unknown filter is refused, not run');
 
   // The shapes match the routes this replaced, so the page needs no second shape.
@@ -152,7 +170,7 @@ const request = (body, headers = {}, url = 'https://worker.test/owner/dashboard'
   // status, no page. Asking is one flag, and the flag is not free — it reads seven
   // tables, so a dashboard load that did not ask must not pay for it.
   assert.equal(body.backup, undefined, 'a normal dashboard carries no backup');
-  const backupDb = makeD1();
+  const backupDb = makeD1(['comments', 'own_articles', 'own_events', 'owner_notes', 'schema_migrations']);
   const backupAnswer = await ownerDashboard(request({ password: 'owner-secret', backup: true }),
     { ...env(), COMMENTS: backupDb }, origin);
   assert.equal(backupAnswer.status, 200);

@@ -13,6 +13,7 @@
 // to the password-protected review route and never to a public caller.
 import {json, preflight, readJson, withinLimit, hashedIp, cleanText, looksLikeSpam} from './feedback-common.mjs';
 import {ensureTables} from './ensure-tables.mjs';
+import {limitUnlessInternal} from './internal-call.mjs';
 
 const QUESTION_MAX = 4000;
 const ANSWER_MAX = 8000;
@@ -176,7 +177,11 @@ export async function reviewQuestions(request, env, origin) {
 
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return json({ error: 'unavailable' }, 403, origin);
-  if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit', retry_after: 60 }, 429, origin);
+  // One request from the console may call this route for a hint; that request has
+  // already paid its limiter token. A browser's call still pays its own.
+  if (!(await limitUnlessInternal(request, () => withinLimit(env, 'ADMIN_LIMITER', ip)))) {
+    return json({ error: 'rate_limit', retry_after: 60 }, 429, origin);
+  }
 
   // Answers are long, so this limit is larger than the comment route's.
   const parsed = await readJson(request, ANSWER_MAX * 3 + 4096); // বাংলা ৩ বাইট/অক্ষর
@@ -206,9 +211,15 @@ export async function reviewQuestions(request, env, origin) {
       const notes = await db.prepare('SELECT question_id, note, updated_at FROM owner_notes')
         .all().then(({ results }) => results || []).catch(() => []);
       const noteById = new Map(notes.map((row) => [Number(row.question_id), row]));
+      // A queue is worked from its oldest row; a list of published or rejected
+      // rows is read from its newest. Both were ascending, so a question sent a
+      // minute ago sat at the bottom of two hundred rows — under «আরও দেখুন», which
+      // this list does not even have. The reader's own send now appears at the top
+      // of the page it belongs on.
+      const order = status === 'pending' ? 'created_at ASC, id ASC' : 'created_at DESC, id DESC';
       const { results } = await db.prepare(
         `SELECT id, name, contact, topic, religion, question, answer, created_at, answered_at, status
-           FROM questions WHERE status = ? ORDER BY created_at ASC, id ASC LIMIT 200`,
+           FROM questions WHERE status = ? ORDER BY ${order} LIMIT 200`,
       ).bind(status).all();
       // Questions that already have an answer, read once, so each row of this list
       // can say «this has been asked before» without a second request per card.

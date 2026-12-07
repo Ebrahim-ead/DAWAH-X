@@ -18,6 +18,7 @@
 // markdown subset and never inserts HTML, so a text written in the editor can
 // never become a script on a public page.
 import { json, preflight, readJson, withinLimit, cleanText } from './feedback-common.mjs';
+import { limitUnlessInternal } from './internal-call.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 
 const TITLE_MAX = 200;
@@ -221,7 +222,11 @@ export async function reviewOwnArticles(request, env, origin) {
 
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return json({ error: 'unavailable' }, 403, origin);
-  if (!(await withinLimit(env, 'ADMIN_LIMITER', ip))) return json({ error: 'rate_limit', retry_after: 60 }, 429, origin);
+  // Internal reads ride on the token the dashboard already spent; a browser's
+  // call pays its own, exactly as before.
+  if (!(await limitUnlessInternal(request, () => withinLimit(env, 'ADMIN_LIMITER', ip)))) {
+    return json({ error: 'rate_limit', retry_after: 60 }, 429, origin);
+  }
 
   // A long article plus its metadata; the body itself is capped at 60k.
   const parsed = await readJson(request, BODY_MAX * 3 + 4096); // বাংলা ৩ বাইট/অক্ষর

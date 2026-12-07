@@ -412,12 +412,16 @@
       button.dataset.status = value;
       button.setAttribute('aria-pressed', value === status ? 'true' : 'false');
       button.addEventListener('click', () => {
+        // Pressing the tab that is already on screen asks for nothing: the rows
+        // under it are already that list, and a needless request is a needless
+        // token from a limiter the owner shares with everything else he does.
+        const same = value === status;
         status = value;
         renderFilters();
         // The owner's own articles are already in memory; filtering them must
         // not spend an admin request or a rate-limit token.
         if (mode === 'own') renderOwnList();
-        else load();
+        else if (!same) load();
       });
       filtersEl.appendChild(button);
     }
@@ -602,7 +606,7 @@
     } catch (error) {
       if (error.code === 'incorrect') { closeOn401(); return; }
       say(messageEl, error.code === 'rate_limit'
-        ? 'সার্ভার একটু অপেক্ষা করতে বলেছে — কয়েক সেকেন্ড পরে আবার চাপুন।'
+        ? 'সার্ভার এক মিনিটে অনেক অনুরোধ পেয়েছে — এক মিনিটের মতো অপেক্ষা করে আবার চাপুন।'
         : 'আরও আনা যায়নি — আবার চেষ্টা করুন।', 'error');
     } finally {
       state.loading = false;
@@ -1848,7 +1852,7 @@
     if (code === 'title_required') return 'শিরোনাম অন্তত তিন অক্ষরের দিন।';
     if (code === 'body_required') return 'লেখার ঘরটি খালি রাখা যাবে না।';
     if (code === 'conflict') return 'অন্য কোথাও থেকে লেখাটি বদলেছে — «সম্পাদনা» চেপে নতুন অবস্থাটি নিন।';
-    if (code === 'rate_limit') return 'সার্ভার এই মুহূর্তে বেশি অনুরোধ পেয়েছে — কয়েক সেকেন্ড পরে আবার সংরক্ষণ করুন।';
+    if (code === 'rate_limit') return 'সার্ভার এক মিনিটে অনেক অনুরোধ পেয়েছে — এক মিনিটের মতো অপেক্ষা করে আবার সংরক্ষণ করুন। লেখাটি এই ট্যাবে রক্ষিত আছে।';
     if (code === 'unavailable') return 'সংরক্ষণাগার এখন পাওয়া যাচ্ছে না — কিছুক্ষণ পরে আবার চেষ্টা করুন।';
     return 'সংরক্ষণ করা যায়নি — একবার আবার চেষ্টা করুন।';
   }
@@ -2201,7 +2205,9 @@
   // the three different «লোড করা যায়নি / চেষ্টা হয়েছে» lines that used to be shown
   // for the same cause.
   function consoleErrorText(code) {
-    if (code === 'rate_limit') return 'সার্ভার এই মুহূর্তে বেশি অনুরোধ পেয়েছে — কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।';
+    // A limit that survived every retry is not «একবার আবার চেষ্টা করুন»: waiting is
+    // the only thing that helps, so the sentence says so and says it is not a bug.
+    if (code === 'rate_limit') return 'সার্ভার এক মিনিটে অনেক অনুরোধ পেয়েছে — কিছুক্ষণ (এক মিনিটের মতো) অপেক্ষা করে আবার চেষ্টা করুন। এটি কোনো ত্রুটি নয়, এবং লেখা কিছুই হারায়নি।';
     if (code === 'unavailable') return 'সার্ভারের ডাটাবেস এখন পাওয়া যাচ্ছে না — কিছুক্ষণ পরে আবার চেষ্টা করুন।';
     if (code === 'failed') return 'এই অংশটি লোড করা যায়নি — একবার আবার চেষ্টা করুন।';
     if (code === 'invalid_link') return 'লিংকটি ইউটিউব ভিডিওর নয় — ভিডিও পাতার ঠিকানা দিন।';
@@ -2550,7 +2556,7 @@
     } catch (error) {
       if (error.code === 'incorrect') { closeOn401(); return; }
       say(messageEl, error.code === 'rate_limit'
-        ? 'সার্ভার একটু অপেক্ষা করতে বলেছে — কয়েক সেকেন্ড পরে আবার চাপুন।'
+        ? 'সার্ভার এক মিনিটে অনেক অনুরোধ পেয়েছে — এক মিনিটের মতো অপেক্ষা করে আবার চাপুন।'
         : 'ব্যাকআপ তৈরি করা যায়নি — আবার চেষ্টা করুন।', 'error');
     } finally {
       delete button.dataset.busy;
@@ -2997,7 +3003,7 @@
     } catch (error) {
       password = '';
       if (error.code !== 'rate_limit') shakeGate();
-      say(gateStatus, error.code === 'incorrect' ? 'পাসওয়ার্ড ঠিক নয়।' : error.code === 'rate_limit' ? 'সার্ভার এই মুহূর্তে বেশি অনুরোধ পেয়েছে — কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।' : 'সার্ভারে পৌঁছানো যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।', 'error');
+      say(gateStatus, error.code === 'incorrect' ? 'পাসওয়ার্ড ঠিক নয়।' : error.code === 'rate_limit' ? 'সার্ভার এক মিনিটে অনেক অনুরোধ পেয়েছে — এক মিনিটের মতো অপেক্ষা করে আবার ঢুকুন। পাসওয়ার্ড ঠিকই আছে।' : 'সার্ভারে পৌঁছানো যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।', 'error');
     } finally {
       enterBtn.disabled = false;
       delete enterBtn.dataset.busy;
@@ -4178,7 +4184,7 @@
     if (code === 'sync_denied') return 'টোকেনটি অনুমতি দিচ্ছে না — Actions: write অনুমতি দরকার।';
     if (code === 'sync_missing') return 'ওয়ার্কফ্লোটি খুঁজে পাওয়া যায়নি — টোকেনটি এই রিপো দেখতে পারে কি না দেখুন।';
     if (code === 'sync_busy') return 'সবে একবার চালানো হয়েছে — এক মিনিট পরে আবার চাপুন।';
-    if (code === 'rate_limit') return 'সার্ভার একটু অপেক্ষা করতে বলেছে — কয়েক সেকেন্ড পরে আবার চাপুন।';
+    if (code === 'rate_limit') return 'সার্ভার এক মিনিটে অনেক অনুরোধ পেয়েছে — এক মিনিটের মতো অপেক্ষা করে আবার চাপুন।';
     return 'শুরু করা যায়নি — একবার আবার চেষ্টা করুন।';
   }
 

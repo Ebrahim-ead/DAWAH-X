@@ -19,7 +19,12 @@ const root = path.resolve(__dirname, '..');
 // the test runs the same code the Worker runs, with nothing stubbed.
 const common = fs.readFileSync(path.join(root, 'ai-worker/feedback-common.mjs'), 'utf8')
   .replace(/^export /gm, '');
-const source = common + '\n' + fs.readFileSync(path.join(root, 'ai-worker/questions.mjs'), 'utf8')
+// `internal-call.mjs` decides whether a request came from the Worker itself (the
+// dashboard's own reads) or from a browser; it is a module of its own, so the
+// harness splices it in the same way it splices the shared helpers.
+const internal = fs.readFileSync(path.join(root, 'ai-worker/internal-call.mjs'), 'utf8')
+  .replace(/^export /gm, '');
+const source = common + '\n' + internal + '\n' + fs.readFileSync(path.join(root, 'ai-worker/questions.mjs'), 'utf8')
   .replace(/^import .*$/gm, '')
   .replace(/^export /gm, '');
 
