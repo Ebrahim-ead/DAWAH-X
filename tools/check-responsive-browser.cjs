@@ -328,7 +328,9 @@ const checkOverflow=async(page,label)=>{
    const acts=await page.locator('.acts').boundingBox();assert(bounds.at(-1).right<=acts.x+1,`${width}px: navigation overlaps actions`);
    // The gold shortcut sits in the actions rather than in the row, and with the
    // dropdown gone there is no panel that could cover the links beside it.
-   assert.equal(await page.locator('#menu > a[href="ask.html"]').count(),0,`${width}px: the form is not a bar link`);
+   // The ask form is the gold button in the actions here; the drawer's line for it
+   // exists in the DOM but must not take up any of the desktop row.
+   assert.equal(await page.locator('#menu > a[href="ask.html"]:visible').count(),0,`${width}px: the form is not a bar link`);
    assert(await page.locator('.acts .ask-cta').isVisible(),`${width}px: the gold ask button is in the actions`);
    assert.equal(await page.locator('#menu details, #menu .menu-panel').count(),0,`${width}px: the bar has no dropdown`);
    await checkOverflow(page,`${width}px desktop navigation`);await context.close();page=null;
