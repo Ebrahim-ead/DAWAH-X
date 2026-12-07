@@ -88,9 +88,13 @@ assert(!/tawk-chat\.css/.test(sw), 'and nothing caches a stylesheet that no long
   p.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   p.scrollTo = () => {};
   Object.defineProperty(p.document, 'currentScript', { value: { src: 'https://example.test/DAWAH-X/app.js' } });
+  // The assistant's button is not on the critical path any more: it is attached
+  // after `load` (or idle), so the test fires that event instead of sleeping.
+  p.requestIdleCallback = (fn) => setTimeout(fn, 0);
   p.eval(app);
+  p.dispatchEvent(new p.Event('load'));
   await new Promise((r) => setTimeout(r, 60));
-  assert(added.some((one) => /assistant\.js$/.test(one)), 'the assistant is still loaded as before');
+  assert(added.some((one) => /assistant\.js$/.test(one)), 'the assistant is still loaded, just not during the first paint');
   assert(added.some((one) => /tawk-chat\.js$/.test(one)), 'and the chat loader sits beside it');
   page.window.close();
 

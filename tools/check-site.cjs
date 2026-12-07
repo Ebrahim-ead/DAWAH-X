@@ -56,9 +56,21 @@ for(const f of pages){
 const sw=read('sw.js');
 const pre=(sw.match(/const PRECACHE=\[([\s\S]*?)\];/)||[])[1]||'';
 if(!/const VERSION='v\d+'/.test(sw))fail('sw.js: VERSION পাওয়া যায়নি');
+/* The readers are not in the install-time shell on purpose: quran.html and
+   hadith.html pull 3 MB of Quran text and hadith index, and downloading that on
+   a first visit (before the reader has asked for either) is what made the site
+   feel slow to open. sw.js caches them at run time on their own first open, so
+   they still open offline from the second visit on. The shell itself carries
+   every other page. */
+const RUNTIME_ONLY=new Set(['quran.html','hadith.html']);
 for(const f of pages){
  if(f==='__forms.html'||/^google[0-9a-f]+\.html$/i.test(f)||/^series-[0-9a-f]{10}\.html$/.test(f))continue; /* পৃথক সিরিজ পাতা ব্যবহারের সময় ক্যাশ হয় */
+ if(RUNTIME_ONLY.has(f))continue;
  if(!pre.includes("'"+f+"'"))fail(`sw.js: প্রি-ক্যাশ তালিকায় ${f} নেই (অফলাইনে খুলবে না)`);
+}
+for(const f of RUNTIME_ONLY){
+ if(!exists(f))fail(`sw.js: ${f} নেই`);
+ if(pre.includes("'"+f+"'"))fail(`sw.js: ${f} প্রথম দর্শনেই নামানো হচ্ছে — এটি শুধু ব্যবহারের সময় ক্যাশ হবে`);
 }
 for(const m of pre.matchAll(/'([^']+)'/g)){
  if(!exists(m[1]))fail(`sw.js: প্রি-ক্যাশে এমন ফাইল আছে যার অস্তিত্ব নেই → ${m[1]}`);

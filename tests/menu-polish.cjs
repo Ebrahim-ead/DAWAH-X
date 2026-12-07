@@ -76,12 +76,20 @@ assert(/\.scripture-card,\.home-unified-link a,\.keep-list li\{box-shadow:var\(-
   'flat cards get the same inner hairline the others have');
 
 // --- 5. the passive scripts and the font start early, but block nothing -------
-for (const name of ['effects.js', 'features.js', 'prayer-times.js']) {
+/* `effects.js` is no longer preloaded as well as deferred: `defer` already means
+   "download with the HTML, run after it", so the preload was a second reference
+   to the same file and only competed with the hero picture for bandwidth. The
+   scripts that the first screen waits for keep their preload. */
+for (const name of ['features.js', 'prayer-times.js']) {
   assert(home.includes('<link rel="preload" as="script" href="' + name + '" fetchpriority="low"/>'),
     name + ' is preloaded while the HTML parses');
+}
+for (const name of ['effects.js', 'features.js', 'prayer-times.js']) {
   assert(home.includes('<script defer src="' + name + '">'), name + ' still runs in the same order');
   assert(!home.includes('data-passive'), 'no invented attribute is left on ' + name);
 }
+assert(!/rel="preload" as="script" href="effects\.js"/.test(home),
+  'effects.js is fetched once, by its defer tag');
 assert(/<link rel="preload" as="font" type="font\/woff2" href="fonts\/hind-siliguri-bengali-400-normal\.woff2" crossorigin\/>/.test(home),
   'the face every word is painted in is fetched with the HTML, not after the sheet');
 // app.js is the one script that must stay eager: it draws the notice and the menu.

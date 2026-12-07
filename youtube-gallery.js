@@ -70,19 +70,47 @@
     ['Haramain Bangla TV','হারামাইন বাংলা টিভি'],
     ['As Salafi','আস-সালাফী'],
   ];
-  const VT_SUFFIX='(?:ের|র|ে|য়|তে|কে|টি|টা|ও|ই|য়ে|য়ের|দের|গুলো|সমূহ|টাই|টিও)?';
-  const vtEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   /* শিরোনামকে মেলানোর উপযোগী করা: যতিচিহ্ন → ফাঁকা (হাইফেন ও ঊর্ধ্বকমা শব্দের ভেতরে থাকে), ছোট হাতের অক্ষর */
   const vtFold=t=>' '+String(t||'').normalize('NFC').toLowerCase().replace(/[\u200c\u200d]/g,'').replace(/[।,!?|()\[\]{}:;"“”…┇•·\/\\#*~=+<>—–_.]+/g,' ').replace(/\s+/g,' ').trim()+' ';
+  /* --- বিষয়ের মিল: একটি দীর্ঘ রেগেক্স নয়, একটি Set --------------------------
+     Nineteen unicode regular expressions over 13,898 titles cost about 800 ms of
+     blocked main thread on the video page — every scroll and tap during that time
+     waits. A word can only match at a word boundary, so the title is split into
+     words once and each pattern is asked about one fixed word instead: the same
+     answer, without the backtracking. Prefix rules ("নামাজ*") accept any word that
+     starts with the stem, which is what `[^ ]*` meant before. */
   const vtRules=VIDEO_TOPICS.map(([label,words])=>{
-    const alts=words.split(/\s+/).filter(Boolean).map(w=>w.endsWith('*')?vtEsc(w.slice(0,-1).toLowerCase())+'[^ ]*':vtEsc(w.toLowerCase())+VT_SUFFIX);
-    return {label,re:new RegExp(' (?:'+alts.join('|')+')(?= )','u')};
+    const exact=new Set(),prefix=[];
+    for(const raw of words.split(/\s+/).filter(Boolean)){
+      const word=raw.toLowerCase();
+      if(word.endsWith('*'))prefix.push(word.slice(0,-1));else exact.add(word);
+    }
+    return {label,exact,prefix};
   });
+  /* The Bengali endings the old pattern allowed after a topic word, as a plain
+     list so a title word can be stripped instead of regex-matched. */
+  const VT_SUFFIXES=['ের','র','ে','য়','তে','কে','টি','টা','ও','ই','য়ে','য়ের','দের','গুলো','সমূহ','টাই','টিও'].sort((a,b)=>b.length-a.length);
   const topicsOf=new WeakMap();
   let topicsPresent=null;   /* একবারেই সব ভিডিওর বিষয় গুনে রাখি (হাজারো ভিডিওতে ২২টি রেগেক্স বারবার চালানো নয়) */
   const videoTopics=video=>{
     let list=topicsOf.get(video);
-    if(!list){const t=vtFold(video.title);list=vtRules.filter(rule=>rule.re.test(t)).map(rule=>rule.label);topicsOf.set(video,list);}
+    if(list)return list;
+    const words=vtFold(video.title).split(' ');
+    list=[];
+    for(const rule of vtRules){
+      let hit=false;
+      for(const word of words){
+        if(rule.exact.has(word)){hit=true;break}
+        /* «নামাজ» লিখলে «নামাজের», «নামাজে», «নামাজটি»-ও ধরা পড়ে */
+        for(const suffix of VT_SUFFIXES){
+          if(word.length>suffix.length&&word.endsWith(suffix)&&rule.exact.has(word.slice(0,-suffix.length))){hit=true;break}
+        }
+        if(!hit)for(const stem of rule.prefix){if(word.startsWith(stem)){hit=true;break}}
+        if(hit)break;
+      }
+      if(hit)list.push(rule.label);
+    }
+    topicsOf.set(video,list);
     return list;
   };
   let topic=topicState;     // '' = সব বিষয়
