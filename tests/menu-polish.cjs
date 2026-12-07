@@ -18,7 +18,7 @@ assert(/Math\.max\(13\.5,size-0\.5\)/.test(app), 'the loop stops at the 13.5px f
 assert(!/size<12\.5/.test(app), 'the 12.5px floor of the ten-link bar is gone');
 
 // --- 2. the questions group is a real disclosure -----------------------------
-assert(/<details class="menu-group"/.test(home), 'the four question pages live in a <details>');
+assert(/<details class="menu-group"/.test(home), 'the question pages live in a <details>');
 assert(/<summary>প্রশ্নোত্তর/.test(home), 'the entry says প্রশ্নোত্তর once');
 assert(/\.menu-group\[open\] \.menu-caret\{transform:rotate\(180deg\)\}/.test(css), 'the caret says the panel is open');
 // It works without JavaScript, so the click-away and Escape are additions, never

@@ -11,12 +11,12 @@
  * it, and `tests/menu-order.cjs` checks that every page agrees. Running it twice
  * changes nothing.
  *
- *  1. The four question pages become one entry, «প্রশ্নোত্তর», with a disclosure
- *     holding the four real destinations (নাস্তিকতা, ইসলামিক ফতোয়া, আমার প্রশ্ন,
- *     সব উত্তর) — six links in the bar instead of ten.
+ *  1. The question pages become one entry, «প্রশ্নোত্তর», with a disclosure
+ *     holding the real destinations (ইসলামিক প্রশ্নোত্তর, আমার প্রশ্ন, সব উত্তর)
+ *     — six links in the bar instead of ten.
  *  2. «প্রশ্ন করুন» leaves the bar and becomes the gold button in the actions,
  *     because it is the one thing a reader most often comes to do.
- *  3. The current page is marked on the entry that leads to it: the four question
+ *  3. The current page is marked on the entry that leads to it: the question
  *     pages light «প্রশ্নোত্তর», a sub-page also carries `aria-current="true"`
  *     inside the panel, and read.html/saved.html keep their `data-read-nav` hook.
  */
@@ -35,8 +35,9 @@ const MENU = [
   { href: 'islamic-books.html', label: 'বই' },
   {
     href: 'answers.html', label: 'প্রশ্নোত্তর', panel: [
-      { href: 'questions.html', label: 'নাস্তিকতা বিষয়ক প্রশ্নোত্তর' },
-      { href: 'fatwa.html', label: 'ইসলামিক প্রশ্নোত্তর (ফতোয়া)' },
+      // «নাস্তিকতা বিষয়ক প্রশ্নোত্তর» is gone: its 929 entries now live in
+      // ইসলামিক প্রশ্নোত্তর, so there is one list of questions and one row here.
+      { href: 'fatwa.html', label: 'ইসলামিক প্রশ্নোত্তর' },
       { href: 'ask.html', label: 'আমার প্রশ্ন করুন' },
       { href: 'answers.html', label: 'সব উত্তর' },
     ],
@@ -80,7 +81,7 @@ function item(page, entry) {
   const list = entry.panel
     .map((sub) => {
       const chosen = sub.href === page.href;
-      const hook = sub.href === 'questions.html' && page.readHook ? ' data-read-nav=""' : '';
+      const hook = sub.href === 'fatwa.html' && page.readHook ? ' data-read-nav=""' : '';
       return `<li><a href="${sub.href}"${chosen ? ' aria-current="page"' : ''}${hook}>${sub.label}</a></li>`;
     })
     .join('');

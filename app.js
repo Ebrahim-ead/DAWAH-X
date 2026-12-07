@@ -160,7 +160,8 @@ const readTitle=$("read-title");
 if(readTitle){
  const P=new URLSearchParams(location.search),key=(P.get("k")||"").toLowerCase(),vid=P.get("v")||"",from=P.get("from")==="f"?"f":"q";
  const back=$("read-back"),body=$("read-body"),nav=document.querySelector("[data-read-nav]");
- const backHref=from==="f"?"fatwa.html":"questions.html",backLabel=from==="f"?"ইসলামিক প্রশ্নোত্তর":"নাস্তিকতা বিষয়ক প্রশ্নোত্তর";
+ /* One list, so «back» is the same page whichever list the reader came from. */
+ const backHref="fatwa.html",backLabel="ইসলামিক প্রশ্নোত্তর";
  /* তালিকায় পাঠক যে বিভাগ / খোঁজ / পৃষ্ঠায় ছিলেন, "ফিরে যান" লিংক সেখানেই ফেরায় */
  let backTo=backHref;try{const s=sessionStorage.getItem("dawahx-list-"+from);if(s)backTo+="?"+s}catch(e){}
  if(back){back.href=backTo;back.textContent=backLabel}
@@ -210,7 +211,7 @@ if(readTitle){
  /* read.html?v=<id>: তালিকার ইউটিউব ভিডিও এই পাতাতেই চলে (SITE_VIDEOS-এ থাকা ভিডিওই শুধু) */
  const showVideo=()=>{
   if(!siteVideo(vid)){readTitle.textContent="ভিডিওটি পাওয়া যায়নি";body.innerHTML=`<p>এই ভিডিওটি সাইটের তালিকায় নেই।</p><p><a class="askbtn" href="${backHref}">${backLabel} তালিকায় ফিরে যান</a></p>`;return}
-  const row=[...QS,...FT].find(r=>videoIdOf(r[2])===vid)||["","ভিডিও"],by=SITE_VIDEOS[vid];
+  const row=[...FT,...QS].find(r=>videoIdOf(r[2])===vid)||["","ভিডিও"],by=SITE_VIDEOS[vid];
   readTitle.textContent=toLatinDigits(row[1]);document.title=toLatinDigits(row[1])+" — DAWAH X";
   const cat=$("read-cat");if(cat&&row[0]){cat.textContent=row[0];cat.hidden=false}
   $("read-meta").innerHTML=[by,"ইউটিউব ভিডিও"].filter(Boolean).map(v=>`<span>${escHTML(v)}</span>`).join('<span aria-hidden="true">·</span>');
@@ -537,7 +538,7 @@ function setupLibrary(cfg){
  pager.setAttribute("aria-label","পৃষ্ঠা বদল");
  pager.innerHTML='<button type="button" class="pg-btn pg-prev" data-pg="prev">← আগের</button><span class="pg-info"></span><input class="pg-input" type="text" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="পৃষ্ঠা নম্বর লিখুন"><button type="button" class="pg-btn pg-go" data-pg="go">যান</button><button type="button" class="pg-btn pg-next" data-pg="next">পরের →</button><p class="pg-total"></p>';
  const pgPrev=pager.querySelector(".pg-prev"),pgNext=pager.querySelector(".pg-next"),pgGo=pager.querySelector(".pg-go"),pgInput=pager.querySelector(".pg-input"),pgInfo=pager.querySelector(".pg-info"),pgTotal=pager.querySelector(".pg-total");
- /* own = এটি এই তালিকার নিজের পাতা (questions.html / fatwa.html): তখন বিভাগ, খোঁজ ও পৃষ্ঠা ঠিকানায় (?c= &s= &p=) রাখা হয় */
+ /* own = এটি এই তালিকার নিজের পাতা (fatwa.html): তখন বিভাগ, খোঁজ ও পৃষ্ঠা ঠিকানায় (?c= &s= &p=) রাখা হয় */
  const own=Boolean(cfg.deep),PER=LIBRARY_PAGE_SIZE;
  const manifest=cfg.manifest||[];
  const total=manifest.reduce((n,x)=>n+x.count,0);
@@ -1220,15 +1221,6 @@ const FT=[
 ["আক্বীদা","দু‘আ করলে ফেরেশতারা দু‘আকারীর জন্য দু‘আ করেন—ছহীহ হাদীছ আছে কি?","441"]
 ].map(x=>[x[0],x[1],AI+x[2]]);
 
-/* পূর্ণ সূচির chunk ফাইল — শুধু সংশ্লিষ্ট পেজে, প্রয়োজন হলে লোড হয় */
-const QUESTION_PARTS=[
- {category:"Islamic Authors · নতুন লেখা",src:"questions-catalog-part-03.js",count:11},
- {category:"From Muslims · নতুন লেখা",src:"questions-catalog-part-04.js",count:5},
- {category:"Insight Zone · নতুন লেখা",src:"questions-catalog-part-05.js",count:2},
- {category:"Response to Anti-Islam",src:"questions-catalog-part-00.js",count:327},
- {category:"From Muslims · প্রশ্নোত্তর",src:"questions-catalog-part-01.js",count:227},
- {category:"From Muslims · প্রবন্ধ",src:"questions-catalog-part-02.js",count:357}
-];
 const FATWA_PARTS=[
  {category:"আত-তাহরীক · নতুন প্রবন্ধ",src:"fatwa-catalog-part-07.js",count:31},
  {category:"আত-তাহরীক · নতুন প্রশ্নোত্তর",src:"fatwa-catalog-part-08.js",count:39},
@@ -1240,10 +1232,18 @@ const FATWA_PARTS=[
  {category:"আল-ইতিছাম",src:"fatwa-catalog-part-01.js",count:4641},
  {category:"আত-তাহরীক · প্রবন্ধ",src:"fatwa-catalog-part-02.js",count:3599},
  {category:"আল-ইতিছাম · প্রবন্ধ",src:"fatwa-catalog-part-03.js",count:2252},
- {category:"আল-ইতিছাম · অতিরিক্ত প্রশ্নোত্তর",src:"fatwa-catalog-part-04.js",count:143}
+ {category:"আল-ইতিছাম · অতিরিক্ত প্রশ্নোত্তর",src:"fatwa-catalog-part-04.js",count:143},
+ {category:"Islamic Authors · নতুন লেখা",src:"questions-catalog-part-03.js",count:11},
+ {category:"From Muslims · নতুন লেখা",src:"questions-catalog-part-04.js",count:5},
+ {category:"Insight Zone · নতুন লেখা",src:"questions-catalog-part-05.js",count:2},
+ {category:"Response to Anti-Islam",src:"questions-catalog-part-00.js",count:327},
+ {category:"From Muslims · প্রশ্নোত্তর",src:"questions-catalog-part-01.js",count:227},
+ {category:"From Muslims · প্রবন্ধ",src:"questions-catalog-part-02.js",count:357}
 ];
-setupLibrary({id:"q",deep:PAGE==="qa",eager:true,rows:QS,manifest:PAGE==="qa"?QUESTION_PARTS:[],partsKey:"DAWAH_QUESTIONS_PARTS",label:"পূর্ণ সূচি",loadingText:"পূর্ণ প্রশ্নোত্তর সূচি লোড হচ্ছে…"});
-setupLibrary({id:"f",deep:PAGE==="fatwa",rows:FT,manifest:PAGE==="fatwa"?FATWA_PARTS:[],partsKey:"DAWAH_FATWAS_PARTS",label:"পূর্ণ ফতোয়া ও প্রবন্ধ সূচি",loadingText:"ফতোয়া ও প্রবন্ধ সূচি লোড হচ্ছে…"});
+/* One list of questions now: the 929 rows that used to sit behind questions.html
+   are the last six sources in FATWA_PARTS, and this is the only library the site
+   builds. */
+setupLibrary({id:"f",deep:PAGE==="fatwa",rows:FT,manifest:PAGE==="fatwa"?FATWA_PARTS:[],partsKey:"DAWAH_FATWAS_PARTS",label:"পূর্ণ সূচি",loadingText:"প্রশ্নোত্তর ও প্রবন্ধের সূচি লোড হচ্ছে…"});
 
 /* ===== প্রশ্ন পাঠানো =====
    ফর্মে একটিই বোতাম: "প্রশ্ন পাঠান"। নাম, যোগাযোগ (ইমেইল অথবা ফোন — যেকোনো একটি), ধর্মীয় পরিচয় ও প্রশ্ন আবশ্যক।
@@ -1507,7 +1507,8 @@ if(readTools){
 /* ===== সাইট জুড়ে সার্চ (⌘K / Ctrl+K, হেডারের খোঁজা বোতাম, অথবা "/") =====
    শিরোনামের সূচি (search/titles.json + search/tNN.json) দিয়ে সঙ্গে সঙ্গে ফল দেখানো হয়;
    পূর্ণ লেখার ভেতরে খুঁজতে "সব ফলাফল দেখুন" — সেটি প্রশ্নোত্তর পাতার নিজের সার্চে নিয়ে যায় (?s=শব্দ)। */
-const DXP_SIDE={q:"নাস্তিকতা বিষয়ক প্রশ্নোত্তর",f:"ইসলামিক প্রশ্নোত্তর"};
+/* One list of questions, so both sides of the search report the same section. */
+const DXP_SIDE={q:"ইসলামিক প্রশ্নোত্তর",f:"ইসলামিক প্রশ্নোত্তর"};
 const DXP_HINTS=["নামাজ","রোজা","তাকদীর","যাকাত","হিজাব","জুমা","কুরআন","তাওহীদ","কুরবানি","দো‘আ"];
 const DXP={
  dlg:null,input:null,body:null,count:null,all:null,items:[],active:-1,timer:0,seq:0,
@@ -1558,7 +1559,7 @@ const DXP={
    +'<input aria-label="সাইটে খুঁজুন" autocomplete="off" enterkeyhint="search" id="dxp-q" placeholder="লেখা খুঁজুন — নামাজ, তাকদীর, হিজাব…" type="search"/>'
    +'<button aria-label="সার্চ বন্ধ করুন" class="dxp-close" type="button">×</button></div>'
    +'<div class="dxp-body" id="dxp-body"></div>'
-   +'<div class="dxp-foot"><span aria-live="polite" class="dxp-count" id="dxp-count"></span><a class="dxp-all" href="questions.html" id="dxp-all">সব ফলাফল দেখুন ›</a></div></div>';
+   +'<div class="dxp-foot"><span aria-live="polite" class="dxp-count" id="dxp-count"></span><a class="dxp-all" href="fatwa.html" id="dxp-all">সব ফলাফল দেখুন ›</a></div></div>';
   document.body.appendChild(dlg);
   this.dlg=dlg;this.input=dlg.querySelector("#dxp-q");this.body=dlg.querySelector("#dxp-body");
   this.count=dlg.querySelector("#dxp-count");this.all=dlg.querySelector("#dxp-all");
@@ -1626,7 +1627,7 @@ const DXP={
   if(!this.body)return;
   this.items=[];this.active=-1;
   const term=q.trim(),go=this.all;
-  if(go)go.href="questions.html"+(term?"?s="+encodeURIComponent(term):"");
+  if(go)go.href="fatwa.html"+(term?"?s="+encodeURIComponent(term):"");
   if(go)go.hidden=!res||res.kind!=="ok";
   if(!res||(res.kind!=="loading"&&term.length<2)){
    this.count.textContent="";
@@ -1645,7 +1646,7 @@ const DXP={
   if(res.kind!=="ok"){this.count.textContent="";try{ /* পরিসংখ্যান: কোন শব্দে কিছু পাওয়া যায়নি (একই শব্দে বারবার নয়) */
    this._missed=this._missed||new Set();
    if(!this._missed.has(term)){this._missed.add(term);window.dawahxTrack?.("search-none/"+encodeURIComponent(term).slice(0,60))}}catch(e){}
-   this.body.innerHTML='<p class="dxp-note">শিরোনামে “'+escHTML(term)+'” পাওয়া যায়নি। <a class="dxp-all" href="questions.html?s='+encodeURIComponent(term)+'">লেখার ভেতরে খুঁজুন ›</a></p>';return}
+   this.body.innerHTML='<p class="dxp-note">শিরোনামে “'+escHTML(term)+'” পাওয়া যায়নি। <a class="dxp-all" href="fatwa.html?s='+encodeURIComponent(term)+'">লেখার ভেতরে খুঁজুন ›</a></p>';return}
   this.count.textContent="“"+toLatinDigits(term)+'” — '+formatCount(res.total)+"টি শিরোনামে মিলেছে";
   this.body.innerHTML=res.rows.map(r=>{
    const href="read.html?k="+escAttr(r.k)+"&from="+r.side+"&q="+encodeURIComponent(term);

@@ -37,14 +37,13 @@ a:hover,a:focus-visible{border-color:#f6c453;outline:none}
 <div aria-hidden="true" class="code">404</div>
 <h1>দুঃখিত, এই পাতাটি পাওয়া যায়নি</h1>
 <p>লিংকটি ভুল হতে পারে অথবা পাতাটি সরিয়ে নেওয়া হয়েছে। নিচের লিংক থেকে আপনার প্রয়োজনীয় পাতায় যান।</p>
-<form action="questions.html" class="find" data-search="" method="get" role="search">
+<form action="fatwa.html" class="find" data-search="" method="get" role="search">
 <label for="find404">সাইটে খুঁজুন</label>
 <input autocomplete="off" id="find404" name="s" placeholder="যেমন: নামাজ, তাকদীর, হিজাব, যাকাত" type="search"/>
 <button type="submit">খুঁজুন</button>
 </form>
 <nav aria-label="প্রধান পাতা">
 <a class="primary" data-page="index.html" href="index.html">হোমে ফিরে যান</a>
-<a data-page="questions.html" href="questions.html">নাস্তিকতা বিষয়ক প্রশ্নোত্তর</a>
 <a data-page="fatwa.html" href="fatwa.html">ইসলামিক প্রশ্নোত্তর</a>
 <a data-page="videos.html" href="videos.html">ভিডিও</a>
 <a data-page="ask.html" href="ask.html">প্রশ্ন করুন</a><a data-page="contact.html" href="contact.html">যোগাযোগ</a>
@@ -53,7 +52,7 @@ a:hover,a:focus-visible{border-color:#f6c453;outline:none}
 <script>
 /* Point the links at the site root, wherever the site is hosted (GitHub Pages project folder or a domain root). */
 (function(){var m=location.pathname.match(/^\/DAWAH-X\//i);var root=m?m[0]:"/";document.querySelectorAll("a[data-page]").forEach(function(a){a.href=root+a.getAttribute("data-page")});
-var f=document.querySelector("form[data-search]");if(f)f.action=root+"questions.html"})();
+var f=document.querySelector("form[data-search]");if(f)f.action=root+"fatwa.html"})();
 </script>
 </body>
 </html>

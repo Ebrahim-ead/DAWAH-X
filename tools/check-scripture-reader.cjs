@@ -94,7 +94,7 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   click(w,'#v2 [data-action=audio]');assert(w.__audio[0].paused);assert.equal($('#v2 [data-action=audio]').getAttribute('aria-pressed'),'false');
   // The footer quick links list every section once; count the links themselves
   // rather than the <li>s, so a wrapper element cannot shift the number.
-  assert.equal(w.document.querySelectorAll('footer .qlinks a').length,16);
+  assert.equal(w.document.querySelectorAll('footer .qlinks a').length,15);
   assert.equal(w.document.querySelector('footer .qlinks a[href="answers.html"]')?.textContent,'প্রশ্নোত্তর');
   click(w,'#showEnglish'); assert.equal($('#v1 .english-translation'),null);
   click(w,'#showEnglish'); await waitFor(()=>$('#v1 .english-translation .tr-text')?.textContent.includes('In the name'), 'English translation re-enabled');

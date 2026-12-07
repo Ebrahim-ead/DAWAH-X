@@ -17,12 +17,14 @@ const server=http.createServer((req,res)=>{
  fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end();return}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(data)});
 });
 // The header menu, in order. Six entries stand as links in the row (হোম · কুরআন ·
-// হাদিস · বই · ভিডিও · যোগাযোগ); the four question pages — including প্রশ্ন করুন —
+// হাদিস · বই · ভিডিও · যোগাযোগ); the three question pages — including প্রশ্ন করুন —
 // live in the «প্রশ্নোত্তর» <details> panel, and the gold ask button in the actions
 // is the shortcut to the form. `expectedMenu` is the row, `panelMenu` the panel, so
 // both orders are pinned; about/services stay in the footer.
 const expectedMenu=['index.html','quran.html','hadith.html','islamic-books.html','videos.html','contact.html'];
-const panelMenu=['questions.html','fatwa.html','ask.html','answers.html'];
+// One questions list: three rows in the panel, and questions.html is a
+// forwarder that is no longer one of them.
+const panelMenu=['fatwa.html','ask.html','answers.html'];
 const checkOverflow=async(page,label)=>{
  const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
  assert(sizes.scroll<=sizes.width+1,`${label}: horizontal overflow ${sizes.scroll-sizes.width}px`);

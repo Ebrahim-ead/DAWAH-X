@@ -108,7 +108,9 @@ const manifestOf=(name)=>{
  }
  return rows;
 };
-for(const name of ['QUESTION_PARTS','FATWA_PARTS']){
+/* One list of questions: the 929 rows that used to have their own manifest are
+   the last six sources in FATWA_PARTS now, so only that manifest exists. */
+for(const name of ['FATWA_PARTS']){
  const rows=manifestOf(name);
  if(!rows){fail(`app.js: ${name} পাওয়া যায়নি`);continue}
  for(const p of rows){

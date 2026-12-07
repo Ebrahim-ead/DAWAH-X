@@ -39,7 +39,7 @@ try {
 }
 
 const pages = ['index.html', 'videos.html', 'ask.html', 'submit-writing.html', 'own-writing.html',
-  'faq.html', 'fatwa.html', 'questions.html', 'sources.html', 'recent.html', 'search-all.html',
+  'faq.html', 'fatwa.html', 'sources.html', 'recent.html', 'search-all.html',
   'quran.html', 'hadith.html', 'policy.html', 'series.html', 'read.html', 'saved.html'];
 
 (async () => {

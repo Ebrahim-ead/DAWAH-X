@@ -53,7 +53,7 @@ for (const [file, heading] of [['credits-scripture.html', 'কুরআন ও �
 }
 
 // --- 4. saved.html has no invented active link ----------------------------
-// The four question pages are one «প্রশ্নোত্তর» disclosure now, so a reader page
+// The question pages are one «প্রশ্নোত্তর» disclosure now, so a reader page
 // lights nothing: not the summary, and not a row inside the panel.
 const saved = read('saved.html');
 const savedNav = saved.slice(saved.indexOf('<nav'), saved.indexOf('</nav>'));
@@ -63,7 +63,7 @@ assert(!/class="on"|aria-current/.test(savedNav),
 // the panel — the summary itself claims nothing.
 assert(!/data-read-nav/.test(savedNav.split('<div class="menu-panel"')[0]),
   'the summary carries no reader hook');
-assert(/<a href="questions\.html" data-read-nav=""/.test(savedNav),
+assert(/<a href="fatwa\.html" data-read-nav=""/.test(savedNav),
   'the hook the reader script needs is on the panel row now');
 assert(/<a class="ask-cta" href="ask\.html">/.test(saved),
   'the gold প্রশ্ন করুন button is still one press away from the reader');

@@ -53,7 +53,8 @@ export function sitePageMatches(question){
  if(/যোগাযোগ|ফোন|ফোনের|whatsapp|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ|ইমেইল|email/iu.test(q))pages.push('contact.html');
  if(/নীতি|তথ্যসূত্র|উৎস|রেফারেন্স|সংশোধন/iu.test(q))pages.push('policy.html');
  if(/সেবা|কার্যক্রম|উদ্দেশ্য|service/iu.test(q))pages.push('services.html');
- if(/নাস্তিক|সংশয়|সংশয়|সন্দেহ|atheis/iu.test(q))pages.push('questions.html');
+ /* Those questions are part of the one Islamic questions list now. */
+ if(/নাস্তিক|সংশয়|সংশয়|সন্দেহ|atheis/iu.test(q))pages.push('fatwa.html');
  if(/ইসলামিক প্রশ্নোত্তর|ফতোয়া|ফতোয়া|মাসআলা|মাসায়েল|fatwa/iu.test(q))pages.push('fatwa.html');
  if(/কুরআন|কোরআন|হাদিস|হাদীস|হাদীছ|অনুবাদ|ইংরেজি|english|quran|hadith|বিভাগ|সেকশন|ফিচার|সুবিধা|নতুন|কী কী|কি কি|কী আছে|কি আছে/iu.test(q))pages.push('index.html');
  // Snapshot pages another section links to: a raw /main/ fetch of these lists

@@ -833,6 +833,23 @@ jsdom to prove the form card and its four fields are live.
     a section).
   - `tools/page-template.cjs` strips both the row marker and `data-current` from
     generated `s/*.html` section pages — they are sections, not `questions.html`.
+- **One questions list (2026-12).** There used to be two: `questions.html`
+  («নাস্তিকতা বিষয়ক প্রশ্নোত্তর», 929 rows in `questions-catalog-part-*.js`) and
+  `fatwa.html` («ইসলামিক প্রশ্নোত্তর», 22,815 rows). Their entries overlapped by
+  zero rows, but the split made the menu carry four question links and made the
+  site describe itself by the questions it answers. The 929 rows are now the last
+  six sources of `FATWA_PARTS` — the chunk files write to `DAWAH_FATWAS_PARTS` and
+  are referenced from the one manifest — so the list is 23,744 rows and there is
+  one `setupLibrary()` call. `questions.html` survives only as a forwarder — not
+  linked from the menu, still in `sw.js`'s precache and the sitemap so old links
+  and bookmarks never 404. `QS` stays in `app.js`: it is the
+  quick-search sample the prayer/assistant surfaces read without loading chunks.
+  - The «নাস্তিকতা» wording is gone from every page that described the site, not
+    from the article titles: hero, about, services, the home cards and stat tiles,
+    the search filter, the ask form (`আকীদা ও বিশ্বাস`), the reader's own-submission
+    categories and the assistant's section map. Titles are the authors' words.
+  - A new questions entry means: a `fatwa-catalog-part-*.js` chunk + a row in
+    `FATWA_PARTS` + a matching `count` (checked by `tools/check-site.cjs`).
 - **One design scale (2026-12).** Radii are `--r-xs/-md/-lg` (+ the 18px cards
   already used), depth is `--e-1/2/3` plus `--ink-hair` (the 1px inner light that
   makes a dark card read as a surface), type is `--t-h2/-h3/-lead`, body line
