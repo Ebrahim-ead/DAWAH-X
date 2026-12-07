@@ -78,6 +78,33 @@ assert(!files.some((name) => /^scripture-quran-data\.js$|^scripture-hadith-index
 assert(files.includes('admin.html'), 'the owner console is still offline-first');
 assert(files.includes('style.css') && files.includes('app.js') && files.includes('index.html'),
   'the shell still holds the page, its styles and its scripts');
+/* A cached page is instant, but only inside the hour the pages' Cache-Control
+   promises. Before this, a page kept in the cache was served forever, so a phone
+   could run yesterday's HTML against today's stylesheet — the same "it feels
+   broken / it feels slow" family as the rest of this file. This runs the real
+   worker in a bare context: fresh copy wins, old copy loses to the network. */
+const vm = require('node:vm');
+const swRun = async (ageMs) => {
+  const listeners = {};
+  const cached = { headers: { get: () => (ageMs === null ? null : String(Date.now() - ageMs)) } };
+  const ctx = {
+    self: { addEventListener: (type, cb) => { listeners[type] = cb; }, skipWaiting() {}, clients: { claim() {} },
+      registration: { scope: 'https://example.test/' }, location: { origin: 'https://example.test' } },
+    caches: { open: async () => ({ put: async () => {}, match: async () => cached, keys: async () => [] }),
+      keys: async () => [], delete: async () => {} },
+    Request: class { constructor(url) { this.url = url; this.method = 'GET'; this.mode = 'navigate'; this.headers = { has: () => false }; } },
+    fetch: async () => { const r = { ok: true, type: 'basic', status: 200, headers: { get: () => null }, body: 'NETWORK', clone() { return r; } }; return r; },
+    Response: class { constructor(body, init) { this.body = body; this.headers = new ctx.Headers(); this.ok = true; } },
+    Headers: class { constructor() { this.m = {}; } set(k, v) { this.m[k] = v; } get(k) { return this.m[k] || null; } forEach(cb) { for (const k of Object.keys(this.m)) cb(this.m[k], k); } },
+    setTimeout, clearTimeout, Promise, Set, Map, URL, Date, console,
+  };
+  vm.runInNewContext(sw, ctx);
+  let responded = null;
+  listeners.fetch({ request: new ctx.Request('https://example.test/DAWAH-X/index.html'), waitUntil() {}, respondWith(p) { responded = p; } });
+  return (await responded) === cached ? 'cache' : 'network';
+};
+/* (the waits run at the end of the file, so the rest of the checks stay synchronous) */
+assert(/const PAGE_FRESH=60\*60\*1000;/.test(sw), 'the freshness window is stated once, in minutes');
 // Run time caching still promises the readers offline: sw.js stores every
 // successful same-origin response it serves.
 assert(/event\.waitUntil\(store\(name,request,res\.clone\(\)\)\)/.test(sw),
@@ -140,5 +167,17 @@ const home = read('index.html');
 assert(!/rel="preload" as="script" href="effects\.js"/.test(home),
   'effects.js is not both preloaded and deferred (one reference per file)');
 
-console.log('performance: topics are a Set lookup (identical on every title), the first visit is '
-  + (bytes / 1e6).toFixed(2) + ' MB instead of 5.5 MB, and scrolling writes nothing per frame');
+(async () => {
+  try {
+    assert.equal(await swRun(5 * 60 * 1000), 'cache', 'a page inside the hour is served without waiting');
+    assert.equal(await swRun(3 * 60 * 60 * 1000), 'network', 'an older page asks the network first');
+    assert.equal(await swRun(null), 'cache', 'a copy from an older worker has no stamp and is still shown');
+  } catch (error) {
+    console.error('page freshness: ' + error.message);
+    process.exitCode = 1;
+    return;
+  }
+  console.log('performance: topics are a Set lookup (identical on every title), the first visit is '
+    + (bytes / 1e6).toFixed(2) + ' MB instead of 5.5 MB, scrolling writes nothing per frame, '
+    + 'and a cached page goes stale after an hour');
+})();

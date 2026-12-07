@@ -63,9 +63,12 @@
     render(list);
   }
 
+  /* This file is replaced by the workflow that writes it, so a plain request is
+     enough: the answer would be a few hundred bytes, and `no-store` only made
+     the browser throw away the copy it could have kept for a minute. */
   function load() {
     var id = ++requestId;
-    fetch(ENDPOINT + '?t=' + Date.now(), { cache: 'no-store', credentials: 'omit' })
+    fetch(ENDPOINT, { cache: 'no-cache', credentials: 'omit' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) { if (id !== requestId) return; if (data) adopt(data); apply(); })
       .catch(function () { if (id === requestId) apply(); });  /* আনা না গেলেও পুরোনো তথ্য সময় পার হলে সরে যায় */

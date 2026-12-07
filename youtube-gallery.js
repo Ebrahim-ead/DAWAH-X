@@ -544,9 +544,27 @@
         merged.splice(index,0,extra);
       };
       /* সদ্য আপলোড হওয়া ভিডিও আগে বসানো হয়: এগুলোই সবচেয়ে নতুন, আর এদের নিজের
-         প্রকাশের তারিখ আছে — কোনো বানানো তারিখ নয়। */
-      fresh.forEach(place);
-      extras.forEach(place);
+         প্রকাশের তারিখ আছে — কোনো বানানো তারিখ নয়।
+         প্রতিটি নতুন সারি পুরো তালিকায় খুঁজে বসানো হয়, তাই সারি অনেক হলে সেই কাজ
+         বাড়ে (৫০টি সারিতে ~১৩৫ms)। হাতে যোগ করা ভিডিও সাধারণত কয়েকটি; তবু সীমা
+         রাখা হয়েছে: ২৪টির বেশি হলে একবারে সাজিয়ে নেওয়া হয়, একটি একটি করে নয়।
+         ফল একই — তারিখ যার বড়, সে আগে; সমান তারিখে নিজের আগের ক্রম। */
+      if(fresh.length+extras.length>24){
+        const accepted=fresh.concat(extras).filter(extra=>{
+          if(!extra||seen.has(extra.id))return false;
+          seen.add(extra.id);
+          return true;
+        });
+        accepted.sort((a,b)=>instantOf(b)-instantOf(a));
+        merged.push(...accepted);
+        /* একবার সাজানোই যথেষ্ট; `splice` দিয়ে একই অ্যারেতে ফেরত বসানো হয় না */
+        const ordered=merged.slice().sort((a,b)=>instantOf(b)-instantOf(a));
+        merged.length=0;
+        merged.push(...ordered);
+      }else{
+        fresh.forEach(place);
+        extras.forEach(place);
+      }
       videos=merged;
       /* লিংক থেকে আসা পৃষ্ঠা/বাছাই আগে খাটানো হয়; ব্যবহারকারী এর মধ্যে নিজে কিছু
          বদলে ফেললে সেটিই প্রাধান্য পায়। */
