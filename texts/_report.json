@@ -1,13 +1,75 @@
 {
- "at": "2026-12-09T09:27:41.125Z",
+ "at": "2026-12-09T09:38:08.245Z",
  "request": {
-  "set": "none",
-  "hosts": [],
-  "run": 50
+  "set": "discovered",
+  "hosts": [
+   "at",
+   "ai",
+   "ik",
+   "ra",
+   "ia"
+  ],
+  "minutes": 324,
+  "limit": 3000,
+  "run": 1796809088108
  },
  "done": 0,
- "skipped": 0,
- "failed": [],
- "bySource": {},
+ "skipped": 14465,
+ "failed": [
+  [
+   "https://at-tahreek.com/article_details/11075",
+   "no content"
+  ],
+  [
+   "https://at-tahreek.com/article_details/10060",
+   "no content"
+  ],
+  [
+   "https://at-tahreek.com/article_details/8407",
+   "no content"
+  ],
+  [
+   "https://at-tahreek.com/article_details/3420",
+   "no content"
+  ],
+  [
+   "https://at-tahreek.com/article_details/5377",
+   "no content (redirected to https://at-tahreek.com/)"
+  ]
+ ],
+ "bySource": {
+  "at": {
+   "queued": 5,
+   "done": 0,
+   "failed": 5,
+   "passes": 1
+  }
+ },
+ "sameId": [
+  "https://www.response-to-anti-islam.com/show/ইসলাম-কি-অন্য-মুসলিমের-দোষ-গোপন-রাখতে-বলে-অপরাধীকে-প্রশ্রয়-দেয়--/407",
+  "https://www.response-to-anti-islam.com/show/সৃষ্টিকর্তার-অস্তিত্ব-নিয়ে-কালাম-কসমোলজিক্যাল-আর্গুমেন্ট/402",
+  "https://www.response-to-anti-islam.com/show/কিয়ামতের-পূর্বে-শেষ-যুগে-কি-ঘোড়া-ও-তলোয়ার-দিয়ে-যুদ্ধ-হবে--/399",
+  "https://www.response-to-anti-islam.com/show/কোনটি-আগে-সৃষ্টি-করা-হয়েছে,-আকাশ-নাকি-পৃথিবী--/397",
+  "https://www.response-to-anti-islam.com/show/নবী-ﷺ-কি-কিয়ামত-অতি-দ্রুত-হবে-মনে-করে-ভুল-ধারণা-পোষণ-করতেন--/396",
+  "https://www.response-to-anti-islam.com/show/নবী(ﷺ)-এবং-সাহাবী(রা.)গণ-কি-কুরআনের-কিছু-আয়াত-ভুলে-গিয়েছিলেন--/386",
+  "https://www.response-to-anti-islam.com/show/ইসলামে-কি-নিরাপরাধ-নারী-শিশু-হত্যার-অনুমতি-দেয়া-হয়েছে--/385",
+  "https://www.response-to-anti-islam.com/show/হাদিসে-কি-নোংরা-পানিকে-পবিত্র-বলা-হয়েছে--/384",
+  "https://www.response-to-anti-islam.com/show/সব-নারীকেই-কি-তাদের-স্বামীর-পাঁজরের-হাড়-থেকে-সৃষ্টি-করা-হয়েছে--/182",
+  "https://www.response-to-anti-islam.com/show/ইসলাম-কি-ছোঁয়াচে-রোগের-অস্তিত্ব-অস্বীকার-করে--/63",
+  "https://www.response-to-anti-islam.com/show/সুরা-মায়িদাহর-৬৯-নং-আয়াতে-কি-ভুল-আছে--/380",
+  "https://www.response-to-anti-islam.com/show/কিয়ামতের-প্রথম-আলামত-কী--এ-প্রসঙ্গে-হাদিসের-তথ্যে-কি-অসঙ্গতি-আছে--/367",
+  "https://www.response-to-anti-islam.com/show/আবু-হুরায়রা(রা.)-থেকে-এত-অধিক-পরিমাণে-হাদিস-বর্ণনা-পাওয়া-যায়-কেন--/352",
+  "https://www.response-to-anti-islam.com/show/ইসলামোফোবিয়া/315",
+  "https://www.response-to-anti-islam.com/show/হাদিস-কি-২০০-হিজরির-পরে-লিপিবদ্ধ-হয়েছিল--/265",
+  "https://www.response-to-anti-islam.com/show/মক্কা-মদীনায়-কি-মহামারী-হতে-পারে--/264",
+  "https://www.response-to-anti-islam.com/show/-আল্লাহ-কি-আসলেই-মক্কায়-পুজিত-৩৬০-দেবতার-একজন-ছিলেন--/206",
+  "https://www.response-to-anti-islam.com/show/জিজিয়া-কি-আসলেই-শোষণমূলক-বিধান--/197",
+  "https://www.response-to-anti-islam.com/show/নবী-মুসা(আ.)-এর-সময়কালে-ফিরআউনের-সহচর-হামান-(Haman)-:-কুরআনের-ঐতিহাসিক-বর্ণনায়-কি-ভুল-আছে--/168",
+  "https://www.response-to-anti-islam.com/show/কিন্তু-তোমার-ধর্ম-তো-উত্তরাধিকার-সূত্রে-পাওয়া-/135",
+  "https://www.response-to-anti-islam.com/show/আল্লাহ-কেন-শয়তান-সৃষ্টি-করলেন--/133",
+  "https://www.response-to-anti-islam.com/show/কবরের-আযাবঃ-আগে-ও-পরে-মারা-যাওয়া-ব্যক্তিরা-কি-পাপ-অনুযায়ী-যথার্থ-শাস্তি-পাবে--/131",
+  "https://www.response-to-anti-islam.com/show/কুরআনে-কি-আসলেই-খ্রিষ্টানদের-ত্রিত্ববাদ-(Trinity)-নিয়ে-ভুল-তথ্য-আছে--/119",
+  "https://www.response-to-anti-islam.com/show/আল্লাহ-কি-মানুষের-সাথে-কোন-মাধ্যম-ছাড়া-সরাসরি-কথা-বলেন--/95"
+ ],
  "total": 26480
 }
