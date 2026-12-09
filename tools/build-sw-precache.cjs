@@ -48,7 +48,7 @@ const SHELL_DATA = ['islamic-books-catalog.js', 'content-index.json', 'content-h
    the reader never pays for it until they open it — a page in the cache costs
    nothing on the first visit. Its HTML is the only large page kept. */
 const CONSOLE = [
-  'admin.html', 'admin.js', 'admin-cms.js', 'admin-queue.js', 'admin-find.js',
+  'admin.html', 'admin.js', 'admin-sections.js', 'admin-cms.js', 'admin-queue.js', 'admin-find.js',
   'admin-draft.js', 'admin-gate-fx.js', 'admin-diagnostics.js', 'admin-health.js',
   'admin-session.js', 'console-theme.js', 'admin.webmanifest',
 ];
