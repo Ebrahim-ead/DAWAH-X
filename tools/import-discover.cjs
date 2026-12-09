@@ -42,6 +42,16 @@ const decodeEnt = s => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g,
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
 const norm = u => { try { return decodeURIComponent(u); } catch (e) { return u; } };
 
+/* যেসব ঠিকানা সাইটে আর নেই (বাদ পড়া নয়, ওখানে লেখাই নেই — ফরম, বিজ্ঞাপন, মুছে ফেলা)।
+   বারবার আনার চেষ্টা না করে তালিকা থেকে বাদ রাখা হয়; tools/discovered-skip.json-এ জমা থাকে। */
+const SKIP_FILE = path.join(__dirname, 'discovered-skip.json');
+const SKIP = (() => {
+  try {
+    const j = JSON.parse(fs.readFileSync(SKIP_FILE, 'utf8'));
+    return new Set((Array.isArray(j) ? j : j.urls || []).map(u => norm(u).replace(/[?#].*$/, '').replace(/\/+$/, '')));
+  } catch (e) { return new Set(); }
+})();
+
 /* সাইটম্যাপ: <loc> তালিকা (sitemapindex হলে ভিতরের প্রতিটি সাইটম্যাপও পড়া হয়) */
 async function sitemap(root, filter) {
   const urls = [], errors = [], seen = new Set();
@@ -263,7 +273,16 @@ async function listingPages(site, col) {
         entry.errors.push(...info.errors);
         entry.counts.pages = info.pages;
       }
-      entry.items = col.list();
+      entry.items = col.list().filter(x => !SKIP.has(norm(x.u).replace(/[?#].*$/, '').replace(/\/+$/, '')));
+      /* সাইট এই রানে উত্তর দেয়নি (বা তালিকা আগের চেয়ে অনেক ছোট এসেছে) — পুরোনো তালিকাই রাখা হয়,
+         নইলে একটা ব্যর্থ রানে আগে পাওয়া শত শত লেখার ঠিকানা হারিয়ে যায় */
+      const keep = prev.sites && prev.sites[code] && Array.isArray(prev.sites[code].items) ? prev.sites[code].items : [];
+      if (keep.length && entry.items.length < keep.length * 0.8) {
+        entry.errors.push('এই রানে তালিকা ছোট এসেছে (' + entry.items.length + ' ≤ ' + Math.floor(keep.length * 0.8) +
+          ') — আগের তালিকা (' + keep.length + ') অপরিবর্তিত রাখা হলো');
+        entry.items = keep;
+        entry.stale = true;
+      }
       entry.counts.listed = entry.items.length;
       entry.counts.found = entry.items.filter(x => x.t && x.t.length >= 4).length;
     } catch (e) {

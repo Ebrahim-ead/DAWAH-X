@@ -195,7 +195,10 @@ function catalogRows(){const w={};const rows=[];for(const f of fs.readdirSync(RO
    ক্যাটালগ শুধু আগে-আনা লেখার তালিকা, তাই নতুন সংখ্যা/বিভাগের লেখা ও আগে বাদ পড়া লেখা
    এই তালিকা থেকেই পাওয়া যায়; ইতিমধ্যে থাকা key বাদ দেওয়া হয় নিচের সাধারণ নিয়মেই। */
 function discoveredRows(){try{const d=JSON.parse(fs.readFileSync(path.join(__dirname,'discovered.json'),'utf8')),rows=[];
- for(const s in(d.sites||{}))for(const it of(d.sites[s].items||[]))if(it&&it.u)rows.push([it.c||(d.sites[s]&&d.sites[s].name)||s,it.t||'',it.u]);return rows}catch(e){return[]}}
+ /* সাইটে আর নেই (ফরম, বিজ্ঞাপন, মুছে ফেলা) — tools/discovered-skip.json-এর ঠিকানা আর আনা হয় না */
+ const sk=u=>{try{let p=new URL(u).pathname;try{p=decodeURIComponent(p)}catch(e){}return p.replace(/\/+$/,'').normalize('NFC')}catch(e){return String(u)}};
+ let skip=new Set();try{const j=JSON.parse(fs.readFileSync(path.join(__dirname,'discovered-skip.json'),'utf8'));skip=new Set((Array.isArray(j)?j:j.urls||[]).map(sk))}catch(e){}
+ for(const s in(d.sites||{}))for(const it of(d.sites[s].items||[]))if(it&&it.u&&!skip.has(sk(it.u)))rows.push([it.c||(d.sites[s]&&d.sites[s].name)||s,it.t||'',it.u]);return rows}catch(e){return[]}}
 
 /* ---- সংরক্ষণ ---- */
 const buckets=new Map();
