@@ -188,6 +188,14 @@ footer{border-top:1px solid var(--line);padding:30px 0 34px;font-size:14px}
 .video-chips .chip{max-width:min(100%,320px)}
 @media(max-width:560px){.video-chips .chip{max-width:78vw}}
 .chip:hover{border-color:var(--gold)}.chip.on{background:var(--gold);color:#1a1300;border-color:var(--gold);font-weight:600}
+/* A chip carries its own count: how many pieces that group holds. Numbers are
+   tabular so the row does not jump, and the badge keeps the same contrast when
+   the chip is the selected one. */
+.chip{display:inline-flex;align-items:center;gap:7px}
+.chip-n{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:20px;padding:0 7px;line-height:18px}
+.chip.on .chip-n{color:#1a1300;background:rgba(26,19,0,.12);border-color:rgba(26,19,0,.25)}
+html[data-theme="light"] .chip-n{background:rgba(0,0,0,.05);color:var(--muted)}
+html[data-theme="light"] .chip.on .chip-n{color:#1a1300;background:rgba(26,19,0,.12)}
 .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .qcard{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card);transition:.2s}
 .qcard:hover{border-color:var(--gold);transform:translateY(-3px)}

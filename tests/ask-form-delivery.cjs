@@ -13,6 +13,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
   if(String(url).includes('/questions')){dbCalls++;if(failDb)throw Error('offline');return {ok:true,json:async()=>({saved:true,pending:true})}}
   requests++;if(failSend)throw Error('offline');return {ok:true,json:async()=>({success:'true'})}},AbortController,URLSearchParams,Promise,setTimeout,clearTimeout,Date};
  vm.runInNewContext(src.slice(start,end),context);
+ /* app.js calls window.fetch so a test (or an embedder) can swap delivery */
+ context.window.fetch=(...a)=>context.fetch(...a);
  // The fields live in a real <form> now, so the ONE handler is its submit event:
  // pressing the button, or Enter in a field, both come through here.
  const submit=async()=>{const event={preventDefault(){this.prevented=true}};const done=nodes['ask-form'].events.submit(event);assert.equal(event.prevented,true,'the form never navigates away');await done;
@@ -36,5 +38,28 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  nodes.aq.value='আবার একটি প্রশ্ন?';failSend=true;failDb=true;dbCalls=0;await submit();assert.equal(requests,1);assert.equal(dbCalls,1,'the database is tried for every question');assert.equal(clipboard,0,'do not copy personal data without a click');assert.match(nodes.askm.children[0].textContent,/দুবার/);
  const copy=nodes.askm.children[1].children.find(e=>e.className==='ask-copy');assert(copy);await copy.events.click();assert.equal(copy.textContent,'কপি করা যায়নি');failCopy=false;await copy.events.click();assert.equal(copy.textContent,'কপি হয়েছে ✓');
  nodes.ab.value='spam';await submit();assert.equal(requests,1,'honeypot should still block automated messages');assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);nodes.ab.value='';nodes.abot.value='spam';await submit();assert.equal(requests,1);assert.equal(dbCalls,1);assert.match(nodes.askm.textContent,/পাঠানো হয়নি/);
- console.log('question form: quick delivery, uncertain failure, explicit copy and honeypot pass');
+ /* FormSubmit says «needs activation»: the question is stored, so the reader is told
+  it is pending, and the e-mail path is explained rather than looking broken. */
+ nodes.abot.value=''; /* the honeypot was filled by the previous check */
+ failSend=false;failDb=false;dbCalls=0;requests=0;
+ const realFetch=context.fetch;
+ context.fetch=async(url)=>{
+  if(String(url).includes('/questions')){dbCalls++;return {ok:true,json:async()=>({saved:true,pending:true})}}
+  requests++;return {ok:false,json:async()=>({success:'false',message:'Please activate your form: check your inbox'})}};
+ nodes.aq.value='ইমেইল সক্রিয় নয়?';
+ await submit();
+ assert.equal(dbCalls,1,'the database still takes the question');
+ assert.match(nodes.askm.textContent,/প্রশ্নটি জমা হয়েছে/,'a stored question is reported as stored');
+ assert.match(nodes.askm.textContent,/অনুমতি \(Activation\)/,'and the pending activation is named');
+ /* Nothing stored + not activated: the reader is told it did not arrive, with the chat paths. */
+ context.fetch=async(url)=>{
+  if(String(url).includes('/questions')){dbCalls++;throw Error('offline')}
+  requests++;return {ok:false,json:async()=>({success:'false',message:'Form needs activation'})}};
+ dbCalls=0;requests=0;nodes.aq.value='কোথাও জমা হয়নি?';
+ await submit();
+ assert.equal(dbCalls,1);assert.equal(requests,1);
+ assert.match(nodes.askm.children[0].textContent,/অনুমতি \(Activation\) পায়নি/,'the failure names activation, not a vague network error');
+ assert.equal(nodes.aq.value,'কোথাও জমা হয়নি?');
+ context.fetch=realFetch;
+ console.log('question form: quick delivery, uncertain failure, explicit copy and honeypot pass; activation is explained');
 })().catch(e=>{console.error(e);process.exitCode=1});
