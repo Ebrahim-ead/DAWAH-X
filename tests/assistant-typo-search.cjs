@@ -14,6 +14,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  const start=app.indexOf('const FOLD_MAP='),end=app.indexOf('/* ===== /মিলে-যাওয়া লেখা ও ভিডিও ===== */',start);assert(start>=0&&end>start);
  const sandbox={atob,Float32Array,Uint8Array,Promise,Set,Map,fetch:async u=>new Response(fs.readFileSync(path.join(root,String(u))))};
  vm.runInNewContext('const toLatinDigits=s=>String(s).replace(/[০-৯]/g,d=>String("০১২৩৪৫৬৭৮৯".indexOf(d)));\n'+app.slice(start,end)+'\nglobalThis.suggest=SUGGEST;',sandbox);
+ const norm=t=>String(t||'').replace(/^\s*প্রশ্ন\s*[:ঃ]?\s*\([^)]*\)\s*[:ঃ]?\s*/,'').replace(/[^\p{L}\p{N}]+/gu,'').toLowerCase();
  const samples=[
   {q:'কোর্ট বিবাহ করা কি জায়েজ',key:'08d0113908f2a6'},
   {q:'কোর্ট বিবহ জায়েজ',key:'08d0113908f2a6',from:'বিবহ',to:'বিবাহ'},
@@ -22,7 +23,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  ];
  for(const s of samples){
   const found=await sandbox.suggest.find(s.q,{includeVideos:false,includeBodyMatches:true});s.ids=Array.from(found.texts.slice(0,6),x=>x.k);s.correction=found.correction;
-  assert(found.limited,'bounded search must not claim complete coverage');assert(s.ids.includes(s.key),'real index candidate for '+s.q);
+  assert(found.limited,'bounded search must not claim complete coverage');
+  /* কখনো একই লেখার দুই কপি (al-itisam: /view_question_answer/N ও /article_details/N,
+     শিরোনাম হুবহু এক) একই তালিকায় থাকে — ছয়টি ঘরের একটিতে তার ভাই-কপি থাকলে
+     একই ফল, তাই একই শিরোনামের যেকোনো কপিকেই গ্রহণ করা হয় (নইলে কোন কপিটি
+     আগে বসবে তার উপর পরীক্ষা নির্ভর হয়ে পড়ে)। */
+  const want=norm(JSON.parse(fs.readFileSync(path.join(root,'texts',s.key.slice(-3)+'.json')))[s.key].t);
+  const shown=s.ids.some(k=>{let r=null;try{r=JSON.parse(fs.readFileSync(path.join(root,'texts',k.slice(-3)+'.json')))[k]}catch(e){}return r&&norm(r.t)===want});
+  assert(shown,'real index candidate for '+s.q+' (got '+s.ids.join(',')+')');
   if(s.from){assert.equal(s.correction?.from,s.from);assert.equal(s.correction?.to,s.to)}else assert.equal(s.correction,undefined);
   const article=JSON.parse(fs.readFileSync(path.join(root,'texts',s.key.slice(-3)+'.json')))[s.key];
   assert(articleCandidate(article.h,queryTerms(s.q),s.correction),'source must pass independently checked filter: '+s.q);
@@ -45,7 +53,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  const env={ALLOWED_ORIGINS:origin,RATE_LIMITER:{limit:async()=>({success:true})},AI:{run:async(_,args)=>{calls++;prompt=args.messages[1].content;return {response:'প্রাসঙ্গিক উৎসের তথ্য [1]'}}}};
  const ask=async(q,ids,correction)=>{const r=new Request('https://worker.test/',{method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},body:JSON.stringify({message:q,ids,pages:[],history:[],lookupComplete:true,allSources:true,scriptureSearch:true,siteSearchLimited:true,...(correction?{searchCorrection:correction}:{})})});return (await worker.fetch(r,env)).json()};
  try{
-  for(const s of samples){const d=await ask(s.q,s.ids,s.correction);assert.equal(d.grounded,true,s.q);assert(d.sources.some(x=>x.key===s.key),s.q);assert(prompt.includes('Latest question: '+s.q),'original question must remain unchanged');assert.match(prompt,/typo/);assert.equal(d.search_limited,true)}
+  for(const s of samples){const d=await ask(s.q,s.ids,s.correction);assert.equal(d.grounded,true,s.q);
+   /* নিজের কপিই লাগবে নয় — একই শিরোনামের ভাই-কপি (al-itisam: দুই ঠিকানা) হলেও চলে */
+   assert(d.sources.some(x=>norm(JSON.parse(fs.readFileSync(path.join(root,'texts',x.key.slice(-3)+'.json')))[x.key].t)===norm(JSON.parse(fs.readFileSync(path.join(root,'texts',s.key.slice(-3)+'.json')))[s.key].t)),s.q);assert(prompt.includes('Latest question: '+s.q),'original question must remain unchanged');assert.match(prompt,/typo/);assert.equal(d.search_limited,true)}
   const before=calls;const d=await ask('রোজা অপরিচিতবিষয়', ['0ef127f864a7f3'],{from:'ইনজেকসান',to:'ইনজেকসন'});assert.equal(d.grounded,false,'a hint unrelated to the question must not bypass validation');assert.equal(calls,before);
  }finally{global.fetch=old}
  assert(fs.readFileSync(path.join(root,'assistant.js'),'utf8').includes('সম্ভাব্য বানান ব্যবহার'), 'users must be told about a suggested spelling');
