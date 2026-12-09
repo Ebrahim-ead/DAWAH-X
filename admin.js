@@ -1465,10 +1465,21 @@
   const ownBody = document.getElementById('own-body');
   const ownKindCustom = document.getElementById('own-kind-custom');
   // অংশ-সম্পাদক: লেখার জায়গাটি বড় টেক্সটএরিয়া নয়, ছোট ছোট অংশের সারি।
-  const ownSectionsEl = document.querySelector('[data-own-sections]');
-  const ownSectionsEmpty = document.querySelector('[data-own-sections-empty]');
-  const PARTS = window.DawahxSections || null;
-  let ownSections = PARTS ? PARTS.fromText('') : [];
+  // কনটেন্ট স্টুডিও: চারটি ধাপের বাক্স (ভূমিকা, অধ্যায়, উপসংহার, তথ্যসূত্র)
+  const ownIntro = document.getElementById('own-intro');
+  const ownOutro = document.getElementById('own-outro');
+  const ownSubtitleInput = document.getElementById('own-subtitle');
+  const ownChaptersEl = document.querySelector('[data-own-chapters]');
+  const ownRefsEl = document.querySelector('[data-own-refs]');
+  const ownExcerptCount = document.querySelector('[data-own-excerpt-count]');
+  const ownSummaryKicker = document.querySelector('[data-own-summary-kicker]');
+  const ownSummaryTitle = document.querySelector('[data-own-summary-title]');
+  const ownSummarySub = document.querySelector('[data-own-summary-sub]');
+  const ownSummaryExcerpt = document.querySelector('[data-own-summary-excerpt]');
+  const ownSummaryCount = document.querySelector('[data-own-summary-count]');
+  const ownChecklist = document.querySelector('[data-own-checklist]');
+  const ownPreviewOpen = document.querySelector('[data-own-preview-open]');
+  const ownPreviewBox = document.querySelector('[data-own-preview-box]');
   const ownCountEl = document.querySelector('[data-own-count]');
   const ownTotalEl = document.querySelector('[data-own-total]');
   const ownSaveBtn = document.getElementById('own-save-draft');
@@ -1566,6 +1577,11 @@
       source: ownSourceInput ? ownSourceInput.value.trim() : '',
       publishAt: ownPublishInput ? ownPublishInput.value : '',
       body: ownBody ? ownBody.value : '',
+      // কনটেন্ট স্টুডিওর অতিরিক্ত ঘর — Worker-এ আলাদা কলাম নেই, তাই এগুলো
+      // লেখার ভেতরেই যায় (উপশিরোনাম লেখার প্রথম শিরোনাম হিসেবে), আর ঠিকানা
+      // শুধু এই ট্যাবের খসড়ায় থাকে।
+      subtitle: ownSubtitleInput ? ownSubtitleInput.value.trim() : '',
+      contentType: (document.querySelector('input[name="own-content-type"]:checked') || {}).value || 'প্রবন্ধ',
     };
   }
 
@@ -1620,174 +1636,215 @@
     if (ownBody) ownBody.value = own.snapshot.body;
     // পুরোনো লেখা খোলার সময়ও লেখাটি আবার অংশে ভাগ হয়, যাতে সম্পাদনাও একই
     // রকম সহজ থাকে। খালি লেখা হলে একটি খালি অনুচ্ছেদ দিয়েই শুরু।
-    bodyToSections();
-    paintSections();
+    bodyToStudio();
+    paintStudio();
   }
 
-  // --- অংশ-সম্পাদক -----------------------------------------------------------
-  // প্রতিটি অংশ একটি ছোট বাক্স: ধরন-চিহ্ন, লেখার ঘর, আর উপরে-নিচে সরানো ও
-  // মুছে ফেলার বোতাম। কোনও চিহ্ন টাইপ করতে হয় না — শিরোনাম, তালিকা ও উদ্ধৃতি
-  // নিজের জায়গায় বসে, আর ফাঁক সাইট নিজেই ঠিক করে।
-  const PART_WORDS = { para: 'অনুচ্ছেদ', heading: 'উপশিরোনাম', list: 'তালিকা', quote: 'উদ্ধৃতি' };
+  // --- the content studio ----------------------------------------------------
+  // Four numbered steps, the way the owner's reference editor works: what kind
+  // of piece it is, its identity, its text as an introduction + chapters +
+  // conclusion, and its sources. The boxes write ordinary markdown into the one
+  // #own-body field, so the Worker, the tab's draft, the preview and every
+  // published article stay exactly what they were.
+  const STUDIO = window.DawahxStudio || null;
+  let studio = STUDIO ? STUDIO.blank() : { intro: '', chapters: [], outro: '', refs: [] };
 
-  // বাক্সের লেখা থেকে আবার সাধারণ লেখা তৈরি করে textarea-তে রাখা — এখানেই
-  // সংরক্ষণ, খসড়া ও প্রিভিউ একই পথে চলে।
-  function sectionsToBody() {
-    if (!PARTS || !ownBody) return;
-    const text = PARTS.serialize(ownSections);
+  // লেখা জমা হয় একই জায়গায়: ধাপগুলো → markdown → #own-body
+  function studioToBody() {
+    if (!STUDIO || !ownBody) return;
+    const text = STUDIO.serialize(studio);
     if (ownBody.value === text) return;
     ownBody.value = text;
     ownBody.dispatchEvent(new Event('input', { bubbles: false }));
   }
 
-  function bodyToSections() {
-    if (!PARTS || !ownBody) return;
-    ownSections = PARTS.fromText(ownBody.value);
+  function bodyToStudio() {
+    if (!STUDIO || !ownBody) return;
+    studio = STUDIO.parse(ownBody.value);
   }
 
-  function ownSectionField(section, at) {
+  const chapterBox = (chapter, at) => {
     const box = document.createElement('div');
-    box.className = 'ad-section';
-    box.dataset.type = section.type;
-    box.dataset.at = String(at);
-
+    box.className = 'ad-chapter';
+    box.dataset.chapter = String(at);
     const head = document.createElement('div');
-    head.className = 'ad-section-head';
-    const tag = document.createElement('span');
-    tag.className = 'ad-section-tag';
-    tag.textContent = PART_WORDS[section.type] || PART_WORDS.para;
-    head.appendChild(tag);
+    head.className = 'ad-chapter-head';
+    const label = document.createElement('span');
+    label.className = 'ad-chapter-label';
+    label.textContent = 'অধ্যায় ' + ownDigits(at + 1);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'ad-chapter-del';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', 'অধ্যায় ' + ownDigits(at + 1) + ' মুছুন');
+    del.addEventListener('click', () => {
+      studio.chapters.splice(at, 1);
+      studioToBody(); paintStudio(); refreshOwnPreview();
+    });
+    head.append(label, del);
 
-    const moves = document.createElement('div');
-    moves.className = 'ad-section-move';
-    const makeMove = (label, text, delta, className) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = className || '';
-      button.textContent = text;
-      button.setAttribute('aria-label', label);
-      button.addEventListener('click', (event) => {
-        event.preventDefault();
-        // ✕ is the delete button; ▲▼ are the moves. Delete is decided by the
-        // label, not by a delta of zero — a section at the top must still be
-        // removable.
-        if (className === 'ad-section-del') PARTS.remove(ownSections, at);
-        else if (!PARTS.move(ownSections, at, delta)) return;
-        sectionsToBody();
-        paintSections();
-        refreshOwnPreview();
-      });
-      return button;
-    };
-    const up = makeMove('অংশটি উপরে সরান', '▲', -1);
-    up.disabled = at === 0;
-    const down = makeMove('অংশটি নিচে সরান', '▼', 1);
-    down.disabled = at === ownSections.length - 1;
-    moves.append(up, down, makeMove('অংশটি মুছুন', '✕', 0, 'ad-section-del'));
-    head.appendChild(moves);
-    box.appendChild(head);
+    const title = document.createElement('input');
+    title.type = 'text';
+    title.className = 'ad-chapter-title';
+    title.value = chapter.title || '';
+    title.placeholder = 'যেমন: বিষয়টির ঐতিহাসিক প্রেক্ষাপট';
+    title.setAttribute('aria-label', 'অধ্যায় ' + ownDigits(at + 1) + '-এর শিরোনাম');
+    title.addEventListener('input', () => { chapter.title = title.value; studioToBody(); });
 
-    if (section.type === 'list') {
-      const list = document.createElement('div');
-      list.className = 'ad-section-items';
-      (section.items || ['']).forEach((item, index) => {
-        const row = document.createElement('div');
-        row.className = 'ad-section-row';
-        const dot = document.createElement('span');
-        dot.className = 'ad-section-dot';
-        dot.textContent = section.ordered ? String(index + 1) + '.' : '•';
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.className = 'ad-section-title';
-        input.value = item;
-        input.placeholder = 'তালিকার একটি পয়েন্ট';
-        input.setAttribute('aria-label', 'তালিকার পয়েন্ট ' + ownDigits(index + 1));
-        input.addEventListener('input', () => {
-          section.items[index] = input.value;
-          sectionsToBody();
-        });
-        // Enter চাপলে পরের পয়েন্ট, খালি পয়েন্টে Enter চাপলে সেটি মুছে যায়।
-        input.addEventListener('keydown', (event) => {
-          if (event.key !== 'Enter') return;
-          event.preventDefault();
-          if (!input.value.trim() && (section.items || []).length > 1) {
-            section.items.splice(index, 1);
-          } else {
-            section.items.splice(index + 1, 0, '');
-          }
-          sectionsToBody();
-          paintSections();
-          const next = ownSectionsEl?.querySelectorAll('.ad-section')[at]?.querySelectorAll('.ad-section-title')[Math.min(index + 1, section.items.length - 1)];
-          next?.focus();
-        });
-        row.append(dot, input);
-        list.appendChild(row);
-      });
-      const add = document.createElement('button');
-      add.type = 'button';
-      add.className = 'ad-section-add-item';
-      add.textContent = '＋ পয়েন্ট';
-      add.addEventListener('click', () => {
-        section.items.push('');
-        sectionsToBody();
-        paintSections();
-        const rows = ownSectionsEl?.querySelectorAll('.ad-section')[at]?.querySelectorAll('.ad-section-title');
-        rows?.[rows.length - 1]?.focus();
-      });
-      list.appendChild(add);
-      box.appendChild(list);
-    } else if (section.type === 'heading') {
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.className = 'ad-section-title';
-      input.value = section.text || '';
-      input.placeholder = 'এই অংশের শিরোনাম';
-      input.setAttribute('aria-label', 'উপশিরোনাম');
-      input.addEventListener('input', () => { section.text = input.value; sectionsToBody(); });
-      box.appendChild(input);
-    } else {
-      const area = document.createElement('textarea');
-      area.rows = section.type === 'quote' ? 2 : 3;
-      area.value = section.text || '';
-      area.placeholder = section.type === 'quote' ? 'যে বাক্যটি উদ্ধৃত করতে চান' : 'এখানে লিখুন…';
-      area.setAttribute('aria-label', PART_WORDS[section.type] || 'অনুচ্ছেদ');
-      area.addEventListener('input', () => {
-        section.text = area.value;
-        // লেখার সাথে সাথে বাক্সটি লম্বা হয়, যাতে ছোট লেখার নিচে ফাঁকা জায়গা না থাকে।
-        area.style.height = 'auto';
-        area.style.height = Math.max(64, area.scrollHeight) + 'px';
-        sectionsToBody();
-      });
-      box.appendChild(area);
-      // প্রথম আঁকার সময়েই উচ্চতা মিলিয়ে নেওয়া হয়
-      window.setTimeout(() => { area.style.height = 'auto'; area.style.height = Math.max(64, area.scrollHeight) + 'px'; }, 0);
-    }
+    const body = document.createElement('textarea');
+    body.rows = 6;
+    body.className = 'ad-chapter-body';
+    body.value = chapter.body || '';
+    body.placeholder = 'অনুচ্ছেদ লিখুন। নতুন অনুচ্ছেদের মাঝে একটি খালি লাইন দিন।';
+    body.setAttribute('aria-label', 'অধ্যায় ' + ownDigits(at + 1) + '-এর লেখা');
+    body.addEventListener('input', () => { chapter.body = body.value; studioToBody(); });
+
+    const tlabel = document.createElement('label');
+    tlabel.className = 'ad-field';
+    const tspan = document.createElement('span');
+    tspan.textContent = 'অধ্যায়ের শিরোনাম';
+    const req = document.createElement('b');
+    req.className = 'ad-req'; req.setAttribute('aria-hidden', 'true'); req.textContent = '*';
+    tspan.appendChild(req);
+    tlabel.append(tspan, title);
+
+    const blabel = document.createElement('label');
+    blabel.className = 'ad-field';
+    const bspan = document.createElement('span');
+    bspan.textContent = 'অধ্যায়ের লেখা';
+    const breq = document.createElement('b');
+    breq.className = 'ad-req'; breq.setAttribute('aria-hidden', 'true'); breq.textContent = '*';
+    bspan.appendChild(breq);
+    blabel.append(bspan, body);
+
+    box.append(head, tlabel, blabel);
     return box;
+  };
+
+  const refRow = (ref, at) => {
+    const box = document.createElement('div');
+    box.className = 'ad-ref';
+    box.dataset.ref = String(at);
+    const head = document.createElement('div');
+    head.className = 'ad-ref-head';
+    const label = document.createElement('span');
+    label.className = 'ad-ref-label';
+    label.textContent = 'তথ্যসূত্র ' + ownDigits(at + 1);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'ad-ref-del';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', 'তথ্যসূত্র ' + ownDigits(at + 1) + ' মুছুন');
+    del.addEventListener('click', () => {
+      studio.refs.splice(at, 1);
+      studioToBody(); paintStudio(); refreshOwnPreview();
+    });
+    head.append(label, del);
+
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.value = ref.name || '';
+    name.maxLength = 160;
+    name.placeholder = 'উৎসের নাম — যেমন: সহীহ বুখারী, ১ম খণ্ড';
+    name.setAttribute('aria-label', 'উৎসের নাম');
+    name.addEventListener('input', () => { ref.name = name.value; studioToBody(); });
+
+    const url = document.createElement('input');
+    url.type = 'url';
+    url.value = ref.url || '';
+    url.maxLength = 400;
+    url.placeholder = 'https://…';
+    url.setAttribute('aria-label', 'উৎসের ঠিকানা');
+    url.addEventListener('input', () => { ref.url = url.value; studioToBody(); });
+
+    const nl = document.createElement('label');
+    nl.className = 'ad-field';
+    const ns = document.createElement('span');
+    ns.textContent = 'উৎসের নাম';
+    const nreq = document.createElement('b');
+    nreq.className = 'ad-req'; nreq.setAttribute('aria-hidden', 'true'); nreq.textContent = '*';
+    ns.appendChild(nreq);
+    nl.append(ns, name);
+
+    const ul = document.createElement('label');
+    ul.className = 'ad-field';
+    const us = document.createElement('span');
+    us.textContent = 'নির্ভরযোগ্য HTTPS URL';
+    const ureq = document.createElement('b');
+    ureq.className = 'ad-req'; ureq.setAttribute('aria-hidden', 'true'); ureq.textContent = '*';
+    us.appendChild(ureq);
+    ul.append(us, url);
+
+    box.append(head, nl, ul);
+    return box;
+  };
+
+  function paintStudio() {
+    if (!STUDIO) return;
+    if (ownChaptersEl) ownChaptersEl.replaceChildren(...studio.chapters.map(chapterBox));
+    if (ownRefsEl) ownRefsEl.replaceChildren(...studio.refs.map(refRow));
+    if (ownIntro && ownIntro.value !== studio.intro) ownIntro.value = studio.intro;
+    if (ownOutro && ownOutro.value !== studio.outro) ownOutro.value = studio.outro;
+    paintOwnSummary();
   }
 
-  function paintSections() {
-    if (!ownSectionsEl || !PARTS) return;
-    ownSectionsEl.replaceChildren(...ownSections.map((section, at) => ownSectionField(section, at)));
-    if (ownSectionsEmpty) ownSectionsEmpty.hidden = ownSections.length > 0;
+  function addChapter(focus) {
+    studio.chapters.push({ title: '', body: '' });
+    studioToBody(); paintStudio(); refreshOwnPreview();
+    if (focus) {
+      const inputs = ownChaptersEl?.querySelectorAll('.ad-chapter-title');
+      inputs?.[inputs.length - 1]?.focus();
+    }
   }
 
-  // একটি নতুন অংশ যোগ হয় ঠিক যেখানে লেখা শেষ হচ্ছে—শেষের পরে।
-  function addSection(type) {
-    if (!PARTS) return;
-    const section = PARTS.blank(type);
-    ownSections.push(section);
-    sectionsToBody();
-    paintSections();
-    refreshOwnPreview();
-    const boxes = ownSectionsEl?.querySelectorAll('.ad-section');
-    const last = boxes?.[boxes.length - 1];
-    last?.querySelector('input,textarea')?.focus();
-    last?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  function addRef(focus) {
+    studio.refs.push({ name: '', url: '' });
+    studioToBody(); paintStudio(); refreshOwnPreview();
+    if (focus) {
+      const inputs = ownRefsEl?.querySelectorAll('input');
+      inputs?.[inputs.length - 2]?.focus();
+    }
+  }
+
+  // ডান পাশের live summary — শিরোনাম, উপশিরোনাম, পরিচিতি, লেখক ও শব্দসংখ্যা
+  function paintOwnSummary() {
+    const fields = ownFields();
+    const type = document.querySelector('input[name="own-content-type"]:checked');
+    if (ownSummaryKicker) ownSummaryKicker.textContent = (type && type.value) || 'প্রবন্ধ';
+    if (ownSummaryTitle) ownSummaryTitle.textContent = fields.title || 'আপনার শিরোনাম এখানে';
+    if (ownSummarySub) ownSummarySub.textContent = ownSubtitleInput?.value.trim() || 'উপশিরোনাম যোগ করলে এখানে দেখা যাবে।';
+    if (ownSummaryExcerpt) ownSummaryExcerpt.textContent = fields.excerpt || 'সংক্ষিপ্ত পরিচিতি যোগ করলে এখানে দেখা যাবে।';
+    if (ownSummaryCount) ownSummaryCount.textContent = ownDigits(STUDIO ? STUDIO.wordCount(fields.body) : 0) + ' শব্দ';
+    if (ownExcerptCount) ownExcerptCount.textContent = ownDigits(fields.excerpt.length) + '/২৮০';
+    // প্রকাশের আগে — which of the four things still want attention
+    if (ownChecklist) {
+      const items = [
+        ['শিরোনাম দেওয়া হয়েছে', fields.title.trim().length >= 3],
+        ['বিভাগ বাছাই করা হয়েছে', Boolean(fields.kind)],
+        ['সংক্ষিপ্ত পরিচিতি লেখা হয়েছে', fields.excerpt.trim().length > 0],
+        ['লেখার ভূমিকা আছে', studio.intro.trim().length > 0],
+        ['অন্তত একটি অধ্যায় আছে', studio.chapters.length > 0],
+        ['উৎস যাচাই করা হয়েছে', studio.refs.length > 0],
+      ];
+      ownChecklist.replaceChildren(...items.map(([text, done]) => {
+        const li = document.createElement('li');
+        li.textContent = (done ? '✓ ' : '· ') + text;
+        if (done) li.className = 'ad-check-done';
+        return li;
+      }));
+    }
   }
 
   function refreshOwnPreview() {
     const fields = ownFields();
-    if (ownCountEl) ownCountEl.textContent = ownDigits(fields.body.trim().length) + ' অক্ষর · ' + ownDigits(fields.title.trim().length) + ' শিরোনামে';
+    // «লেখা» row of the summary: how long the piece is, and how it is divided.
+    // It used to read «০ অক্ষর · ১৪ শিরোনামে» — the title's length labelled as
+    // "headings", which told the writer nothing.
+    if (ownCountEl) {
+      const chars = ownDigits(fields.body.trim().length) + ' অক্ষর';
+      const chaps = studio.chapters.length;
+      ownCountEl.textContent = chaps ? chars + ' · ' + ownDigits(chaps) + ' অধ্যায়' : chars;
+    }
     if (!ownPreviewEl || !markdown) return;
     ownPreviewEl.replaceChildren(markdown.renderBody(fields.body, { headingBase: 2 }));
   }
@@ -1918,7 +1975,7 @@
           loadOwnIntoEditor(article);
           if (ownTitleInput) ownTitleInput.value = version.title || '';
           if (ownBody) ownBody.value = version.body || '';
-          bodyToSections(); paintSections();
+          bodyToStudio(); paintStudio();
           refreshOwnPreview();
           ownTitleInput?.focus();
           sayOwn('আগের সংস্করণটি এডিটরে আছে — «প্রকাশ করুন» বা «খসড়া সংরক্ষণ» চাপলে তবেই কিছু বদলাবে।', 'ok');
@@ -2234,7 +2291,9 @@
     draftTimer = window.setTimeout(() => {
       const fields = ownFields();
       // After a save the editor's own text is the saved text: no draft is needed.
-      window.DawahxDraft.write({ title: fields.title, body: fields.body, id: own.selected });
+      window.DawahxDraft.write({
+        title: fields.title, body: fields.body, subtitle: fields.subtitle, id: own.selected,
+      });
     }, 1000);
   }
 
@@ -2262,8 +2321,9 @@
     take.textContent = 'ফিরিয়ে আনুন';
     take.addEventListener('click', () => {
       if (ownTitleInput) ownTitleInput.value = draft.title;
+      if (ownSubtitleInput && draft.subtitle) ownSubtitleInput.value = draft.subtitle;
       if (ownBody) ownBody.value = draft.body;
-      bodyToSections(); paintSections();
+      bodyToStudio(); paintStudio();
       refreshOwnPreview();
       box.hidden = true;
       sayOwn('খসড়াটি ফিরিয়ে আনা হয়েছে — «প্রকাশ করুন» চাপলে সাইটে যাবে।', 'info');
@@ -2279,39 +2339,60 @@
     box.append(text, take, drop);
   }
 
-  // পুরো লেখা একসাথে পেস্ট করলে সেটি একটি বাক্সে গাদা হয়ে থাকে না — অংশে
-  // ভাগ হয়ে যায়। লেখক চাইলে এখনও এক বাক্সে লিখতে পারেন; এটি শুধু সুবিধা।
-  ownSectionsEl?.addEventListener('paste', (event) => {
-    const text = String((event.clipboardData || {}).getData ? event.clipboardData.getData('text/plain') : '');
-    if (!text || !text.includes('\n')) return; // a normal single-line paste stays put
-    const area = event.target;
-    if (!area || (area.tagName !== 'TEXTAREA' && area.tagName !== 'INPUT')) return;
-    event.preventDefault();
-    const box = area.closest('.ad-section');
-    const at = box ? Number(box.dataset.at) : ownSections.length - 1;
-    const incoming = PARTS.parse(text);
-    if (!incoming.length) return;
-    // Replace the empty box being pasted into; otherwise keep what is there.
-    const current = ownSections[at];
-    const currentEmpty = !current || (!String(current.text || '').trim() && !(current.items || []).join('').trim());
-    ownSections.splice(currentEmpty ? at : at + 1, currentEmpty ? 1 : 0, ...incoming);
-    if (!ownSections.length) ownSections.push(PARTS.blank('para'));
-    sectionsToBody();
-    paintSections();
-    refreshOwnPreview();
-    sayOwn('লেখাটি ' + ownDigits(incoming.length) + ' অংশে ভাগ করা হয়েছে।', 'info');
+  // --- the studio's own controls ---------------------------------------------
+  // «＋ অধ্যায় যোগ» / «＋ তথ্যসূত্র যোগ» — each press adds one block at the end,
+  // and the box that appears is where the cursor goes.
+  for (const button of document.querySelectorAll('[data-add-chapter]')) {
+    button.addEventListener('click', (event) => { event.preventDefault(); addChapter(true); });
+  }
+  for (const button of document.querySelectorAll('[data-add-ref]')) {
+    button.addEventListener('click', (event) => { event.preventDefault(); addRef(true); });
+  }
+  ownIntro?.addEventListener('input', () => {
+    studio.intro = ownIntro.value;
+    studioToBody(); paintOwnSummary(); refreshOwnPreview();
   });
-
-  // --- the section buttons ---------------------------------------------------
-  // «＋ অনুচ্ছেদ / উপশিরোনাম / তালিকা / উদ্ধৃতি» — each press adds one box at the
-  // end. Nothing has to be typed to make a heading or a list: the box's kind is
-  // what it is, and the spaces around it are the site's own.
-  for (const button of document.querySelectorAll('[data-add-section]')) {
-    button.addEventListener('click', (event) => {
-      event.preventDefault();
-      addSection(button.getAttribute('data-add-section'));
+  ownOutro?.addEventListener('input', () => {
+    studio.outro = ownOutro.value;
+    studioToBody(); paintOwnSummary(); refreshOwnPreview();
+  });
+  ownSubtitleInput?.addEventListener('input', () => { paintOwnSummary(); keepDraft(); });
+  ownExcerptInput?.addEventListener('input', () => { paintOwnSummary(); });
+  // «কনটেন্টের ধরন» — a প্রবন্ধ is filed as an essay and a সাধারণ পৃষ্ঠা as a
+  // reference page, so the card is not decoration: it seeds the division the
+  // article is saved under. The owner can still change the division afterwards;
+  // the card never overwrites that once the owner has touched it.
+  let kindTouched = false;
+  ownKindInput?.addEventListener('change', () => { kindTouched = true; });
+  for (const radio of document.querySelectorAll('input[name="own-content-type"]')) {
+    radio.addEventListener('change', () => {
+      if (!kindTouched && ownKindInput) {
+        const wanted = radio.value === 'সাধারণ পৃষ্ঠা' ? 'অন্যান্য' : 'নিজস্ব প্রবন্ধ';
+        if ([...ownKindInput.options].some((option) => option.value === wanted)) ownKindInput.value = wanted;
+      }
+      paintOwnSummary(); keepDraft();
     });
   }
+  // «পূর্ণ preview» — the small summary card opens the real reader view below.
+  ownPreviewOpen?.addEventListener('click', () => {
+    if (!ownPreviewBox) return;
+    ownPreviewBox.open = true;
+    ownPreviewBox.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    refreshOwnPreview();
+  });
+  // পুরো লেখা একসাথে পেস্ট করলে সেটি ভূমিকা/অধ্যায়ে ভাগ হয়ে যায়।
+  ownIntro?.addEventListener('paste', (event) => {
+    const text = String((event.clipboardData || {}).getData ? event.clipboardData.getData('text/plain') : '');
+    if (!text || !/^#{1,6}[ \t]+/m.test(text)) return; // plain prose is just prose
+    event.preventDefault();
+    const parsed = STUDIO.parse(text);
+    studio = parsed;
+    studioToBody();
+    paintStudio();
+    refreshOwnPreview();
+    sayOwn('লেখাটি ' + ownDigits(parsed.chapters.length) + ' টি অধ্যায়ে ভাগ করা হয়েছে।', 'info');
+  });
+
   // The division list shows the free box only when «অন্যান্য» is chosen.
   function syncKindCustom(focus) {
     if (!ownKindInput || !ownKindCustom) return;
