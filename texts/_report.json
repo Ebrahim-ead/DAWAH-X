@@ -1,23 +1,23 @@
 {
- "at": "2026-12-09T05:23:21.807Z",
+ "at": "2026-12-09T05:38:07.429Z",
  "request": {
   "set": "none",
   "hosts": [],
-  "run": 45,
+  "run": 46,
   "probeTries": 1,
   "probeDepth": 1,
-  "probeKids": 4,
+  "probeKids": 5,
   "probeText": 10,
   "probeLen": 1500,
   "probe": [
-   "https://www.response-to-anti-islam.com/bn/posts/421/x"
+   "https://islamicauthors.com/article/457"
   ],
   "sel": [
    "h1",
-   "h1.post-title",
-   ".entry-content",
-   "time[datetime]",
-   "h2"
+   ".article-header",
+   ".article-content",
+   ".article-body time",
+   ".author-card"
   ]
  },
  "done": 0,
@@ -26,57 +26,85 @@
  "bySource": {},
  "probe": [
   {
-   "u": "https://www.response-to-anti-islam.com/bn/posts/421/x",
+   "u": "https://islamicauthors.com/article/457",
    "status": 200,
-   "final": "https://www.response-to-anti-islam.com/bn/posts/421/%E0%A6%A8%E0%A6%AC%E0%A7%80%28%EF%B7%BA%29-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A7%83%E0%A6%95-%E0%A6%86%E0%A6%B8%E0%A6%AE%E0%A6%BE%28%E0%A6%B0%E0%A6%BE.%29%E0%A6%95%E0%A7%87-%E0%A6%A8%E0%A6%BF%E0%A6%9C-%E0%A6%89%E0%A6%9F%E0%A7%87%E0%A6%B0-%E0%A6%AA%E0%A6%BF%E0%A6%A0%E0%A7%87-%E0%A6%AC%E0%A6%B8%E0%A6%A4%E0%A7%87-%E0%A6%AC%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%A6%E0%A7%8D%E0%A6%AC%E0%A6%BE%E0%A6%B0%E0%A6%BE-%E0%A6%95%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%A6%E0%A6%BE%E0%A6%B0-%E0%A6%AC%E0%A6%BF%E0%A6%A7%E0%A6%BE%E0%A6%A8-%E0%A6%B2%E0%A6%99%E0%A7%8D%E0%A6%98%E0%A6%A8-%E0%A6%B9%E0%A7%9F%E0%A7%87%E0%A6%9B%E0%A6%BF%E0%A6%B2--",
-   "len": 198947,
-   "title": "নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হ",
+   "final": "https://islamicauthors.com/article/457",
+   "len": 56284,
+   "title": "আমরা কি সৃষ্টি, নাকি শুধু রূপান্তর? — IslamicAuthors",
    "h1": [
     {
-     "t": "নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার ",
+     "t": "আমরা কি সৃষ্টি, নাকি শুধু রূপান্তর?",
      "path": [
-      "div.p-4.md:p-8",
-      "article.bg-white.md:rounded-lg.shadow-lg.overflow-hidden",
-      "div.lg:col-span-3",
-      "div.grid.grid-cols-1.lg:grid-cols-4.gap-8",
-      "div.max-w-screen-2xl.mx-auto.px-0.sm:px-6",
-      "main.flex-1"
+      "header.article-header",
+      "article.article-body.svelte-17e7cgh",
+      "div.layout.svelte-17e7cgh",
+      "div.page.ia-page-container.svelte-17e7cgh",
+      "main.main.svelte-12qhfyh",
+      "div.ia-root.lang-bn.svelte-12qhfyh"
      ]
     }
    ],
-   "best": "div.p-4.md:p-8",
+   "best": "article.article-body.svelte-17e7cgh",
    "tree": [
     {
-     "s": "div.flex.items-center.mb-4",
-     "n": 39,
-     "t": "রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিযোগের জবাব"
+     "s": "header.article-header",
+     "n": 113,
+     "t": "বিজ্ঞান আমরা কি সৃষ্টি, নাকি শুধু রূপান্"
     },
     {
-     "s": "h1.post-title.text-3xl.md:text-4xl.font-bold",
-     "n": 86,
-     "t": "নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে "
+     "s": "div.article-content",
+     "n": 10490,
+     "t": "“মানুষ কি সত্যিই সৃষ্টি, নাকি আমরা কেবল ",
+     "c": [
+      {
+       "s": "p",
+       "n": 0,
+       "t": ""
+      },
+      {
+       "s": "p",
+       "n": 73,
+       "t": "“মানুষ কি সত্যিই সৃষ্টি, নাকি আমরা কেবল "
+      },
+      {
+       "s": "p",
+       "n": 365,
+       "t": "প্রশ্নটি প্রথমে সাধারণ মনে হলেও এর ভেতরে"
+      },
+      {
+       "s": "p",
+       "n": 96,
+       "t": "এই প্রশ্নের উত্তর দিতে হলে প্রথমেই “সৃষ্"
+      },
+      {
+       "s": "img.tiptap-image",
+       "n": 0,
+       "t": ""
+      }
+     ]
     },
     {
-     "s": "div.flex.flex-wrap.items-center.justify-between",
-     "n": 62,
-     "t": "Dec 07, 2026 48 বার দেখা হয়েছে মুহাম্মা"
+     "s": "div.mobile-actions.svelte-17e7cgh",
+     "n": 16,
+     "t": "লাইক শেয়ার করুন"
     },
     {
-     "s": "div.flex.flex-wrap.items-center.justify-between",
-     "n": 59,
-     "t": "শেয়ার করুন: শর্ট লিংক www.response-to-a"
+     "s": "section#comments.comments.svelte-17e7cgh",
+     "n": 50,
+     "t": "মন্তব্য এখনো কোনো মন্তব্য নেই। প্রথম মন্"
+    },
+    {
+     "s": "div.author-card.svelte-17e7cgh",
+     "n": 88,
+     "t": "MA Musa Abdullah 2 আর্টিকেল কুরআন অপরাধ "
     }
    ],
-   "time": [
-    "time Dec 07, 2026 2026-12-07 19:15:43",
-    "time Jan 20, 2018 2018-01-20 12:22:49",
-    "time Jan 21, 2018 2018-01-21 18:26:30"
-   ],
+   "time": [],
    "meta": [
-    "og:title=নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার ",
+    "og:title=",
     "article:published_time=",
     "author=",
-    "og:site_name=response-to-anti-islam"
+    "og:site_name="
    ],
    "vids": {
     "ids": [],
@@ -86,27 +114,26 @@
     [
      "h1",
      1,
-     "h1.post-title.text-3xl.md:text-4xl.font-bold >  :: নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হয়েছিল?"
+     "h1.title.font-display.svelte-17e7cgh >  :: আমরা কি সৃষ্টি, নাকি শুধু রূপান্তর?"
     ],
     [
-     "h1.post-title",
+     ".article-header",
      1,
-     "h1.post-title.text-3xl.md:text-4xl.font-bold >  :: নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হয়েছিল?"
+     "header.article-header > div.eyebrow.font-mono.svelte-17e7cgh , h1.title.font-display.svelte-17e7cgh , p.subtitle.font-body.svelte-17e7cgh , div.author-row.svelte-17e7cgh :: বিজ্ঞান আমরা কি সৃষ্টি, নাকি শুধু রূপান্তর? ইসলাম, দর্শন ও বিজ্ঞানের আলোকে MA Musa Abdullah ২৩ আগ, ২০২৬ · 8 মি"
     ],
     [
-     ".entry-content",
+     ".article-content",
      1,
-     "div.entry-content.text-justify > p.MsoNormal , p.MsoNormal , p.MsoNormal , p.MsoNormal , p.MsoNormal , p.MsoNormal :: অভিযোগঃ একটি হাদিসে দেখা যায় আসমা বিনত আবু বকর(রা.) যখন ভারী বোঝা বহন করছিলেন, নবী(ﷺ) তাঁকে নিজ উটের পিঠে বসতে"
+     "div.article-content > p , p , p , p , img.tiptap-image , h2#সৃষ্টি-বলতে-কী-বোঝায় :: “মানুষ কি সত্যিই সৃষ্টি, নাকি আমরা কেবল আগে থেকে থাকা পদার্থের রূপান্তর?”প্রশ্নটি প্রথমে সাধারণ মনে হলেও এর ভে"
     ],
     [
-     "time[datetime]",
-     20,
-     "time >  :: Dec 07, 2026",
-     "time >  :: Jan 20, 2018"
-    ],
-    [
-     "h2",
+     ".article-body time",
      0
+    ],
+    [
+     ".author-card",
+     1,
+     "div.author-card.svelte-17e7cgh > div.author-card-head.svelte-17e7cgh , div.author-more-grid.svelte-17e7cgh :: MA Musa Abdullah 2 আর্টিকেল কুরআন অপরাধ প্রমাণে প্রযুক্তির ব্যবহার, ইসলাম কী বলে 5 মিনিট"
     ]
    ]
   }
