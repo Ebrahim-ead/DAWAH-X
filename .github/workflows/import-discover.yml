@@ -113,7 +113,7 @@ jobs:
   # set:"none" দিয়ে চালানো হয়, ফাঁকা ফল আসে) → রিপোর্ট দেখে তবে mode=real।
   import:
     needs: discover
-    if: always() && needs.discover.result != 'cancelled' && (inputs.mode == 'real' || inputs.mode == 'discover')
+    if: always() && needs.discover.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -131,6 +131,15 @@ jobs:
           IN_LIMIT: ${{ inputs.limit }}
           IN_HOSTS: ${{ inputs.hosts }}
         run: |
+          # dispatch-এ ইনপুট না থাকলে tools/discover-request.json থেকে mode/limit/hosts
+          if [ -z "$IN_MODE" ]; then
+            IN_MODE=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write(r.mode||"discover")}catch(e){process.stdout.write("discover")}')
+            IN_LIMIT=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write(String(r.limit||1200))}catch(e){process.stdout.write("1200")}')
+            IN_HOSTS=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write((r.hosts||[]).join(","))}catch(e){process.stdout.write("")}')
+            echo "IN_MODE=$IN_MODE" >> "$GITHUB_ENV"
+            echo "IN_LIMIT=$IN_LIMIT" >> "$GITHUB_ENV"
+            echo "IN_HOSTS=$IN_HOSTS" >> "$GITHUB_ENV"
+          fi
           node -e '
             const fs=require("fs");
             const mode=process.env.IN_MODE||"real";

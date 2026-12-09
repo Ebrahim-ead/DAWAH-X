@@ -1,1 +1,1 @@
-{"set":"none","hosts":[],"run":46,"probeTries":1,"probeDepth":1,"probeKids":5,"probeText":10,"probeLen":1500,"probe":["https://islamicauthors.com/article/457"],"sel":["h1",".article-header",".article-content",".article-body time",".author-card"]}
+{"set": "none", "hosts": [], "run": 47}
