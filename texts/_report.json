@@ -1,13 +1,47 @@
 {
- "at": "2026-12-09T08:31:12.067Z",
+ "at": "2026-12-09T08:40:35.893Z",
  "request": {
-  "set": "none",
-  "hosts": [],
-  "run": 49
+  "set": "discovered",
+  "hosts": [
+   "at",
+   "ai",
+   "ik",
+   "ra",
+   "ia"
+  ],
+  "minutes": 324,
+  "limit": 1200,
+  "run": 1796805635750
  },
- "done": 0,
- "skipped": 0,
- "failed": [],
- "bySource": {},
- "total": 24530
+ "done": 2397,
+ "skipped": 15192,
+ "failed": [
+  [
+   "https://at-tahreek.com/article_details/11075",
+   "no content"
+  ],
+  [
+   "https://at-tahreek.com/article_details/10060",
+   "no content"
+  ],
+  [
+   "https://at-tahreek.com/article_details/8407",
+   "no content"
+  ]
+ ],
+ "bySource": {
+  "at": {
+   "queued": 2290,
+   "done": 1197,
+   "failed": 3,
+   "passes": 1
+  },
+  "ai": {
+   "queued": 4408,
+   "done": 1200,
+   "failed": 0,
+   "passes": 1
+  }
+ },
+ "total": 26927
 }
