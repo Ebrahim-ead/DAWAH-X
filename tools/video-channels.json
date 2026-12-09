@@ -60,6 +60,30 @@
       "backfill": true,
       "lastLatest": "2026-12-09T08:00:25.000Z",
       "lastCount": 3028
+    },
+    {
+      "title": "",
+      "handle": "@anZumTv24",
+      "channelId": "",
+      "backfill": true
+    },
+    {
+      "title": "",
+      "handle": "@TafseerulQuranTablig",
+      "channelId": "",
+      "backfill": true
+    },
+    {
+      "title": "",
+      "handle": "@ShaikhMotiurRahmanOfficial",
+      "channelId": "",
+      "backfill": true
+    },
+    {
+      "title": "",
+      "handle": "@SunnahSolutionOfficial",
+      "channelId": "",
+      "backfill": true
     }
   ]
 }

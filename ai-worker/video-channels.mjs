@@ -1,4 +1,4 @@
-// The eight channels whose uploads the site shows, in one place.
+// The channels whose uploads the site shows, in one place.
 //
 // The list used to live only in tools/video-channels.json, which is a Node file
 // the Worker cannot read. It is repeated here so the Worker can ask YouTube
@@ -17,6 +17,16 @@ export const CHANNELS = [
   { id: 'UCtip528n2pKDumGCvftZPIg', title: 'Al-Itisam TV' },
   { id: 'UCiqrAAWEzcRZttPHFyeJDpA', title: 'Haramain Bangla TV' },
   { id: 'UCd1RxRQKzgh4tEvZ8K7fnLQ', title: 'As Salafi' },
+  // Added from their handles. The channel id is filled in by the first
+  // tools/update-videos.cjs run (it reads the id from the channel's own page and
+  // the name from the feed), and the id is copied here. Until then the entry is
+  // listed with an empty id: the newest-uploads route skips it rather than
+  // guessing an id, and tests/live-uploads.cjs holds both lists to the same set
+  // of channels by handle so nothing is quietly dropped on one side only.
+  { id: '', handle: '@anZumTv24', title: '' },
+  { id: '', handle: '@TafseerulQuranTablig', title: '' },
+  { id: '', handle: '@ShaikhMotiurRahmanOfficial', title: '' },
+  { id: '', handle: '@SunnahSolutionOfficial', title: '' },
 ];
 
 // A channel id starts with "UC" and is 24 characters long. The real ids below are
@@ -43,5 +53,7 @@ export function videoChannels(env) {
       // A malformed override must not empty the site's newest-uploads strip.
     }
   }
-  return CHANNELS.slice();
+  // A channel whose id is not known yet cannot be asked for; skipping it keeps one
+  // unfinished line from emptying the strip.
+  return CHANNELS.filter((channel) => ID.test(channel.id)).map((channel) => ({ id: channel.id, title: channel.title }));
 }
