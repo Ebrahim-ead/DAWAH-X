@@ -21,7 +21,10 @@ const MENU = ['index.html', 'quran.html', 'hadith.html', 'islamic-books.html', '
   'answers.html', 'videos.html', 'contact.html', 'ask.html'];
 const FOOTER = ['index.html', 'quran.html', 'hadith.html', 'islamic-books.html', 'about.html',
   'services.html', 'fatwa.html', 'videos.html', 'ask.html', 'answers.html', 'contact.html',
-  'saved.html', 'policy.html', 'own-writing.html', 'submit-writing.html'];
+  'saved.html', 'policy.html', 'own-writing.html', 'submit-writing.html',
+  /* recent.html and sources.html were reachable only through the assistant and the
+     service worker, so people could not find them though crawlers could. */
+  'recent.html', 'sources.html'];
 for (const page of ['islamic-books.html', 'islamic-book-collection.html', 'islamic-book-read.html']) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   const nav = html.match(/<nav\b[^>]*\bid="menu"[^>]*>([\s\S]*?)<\/nav>/);

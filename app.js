@@ -180,6 +180,20 @@ function safeArticle(html,pageUrl,source){
  out.querySelectorAll("p,li,blockquote,td").forEach(b=>{const t=b.textContent,ar=(t.match(/[\u0600-\u06ff]/g)||[]).length,bn=(t.match(/[\u0980-\u09ff]/g)||[]).length;if(ar>12&&ar>bn*3){b.lang="ar";b.dir="rtl";b.classList.add("ar")}});
  return out}
 const readTitle=$("read-title");
+/* read.html is one page serving every article, and it carries no canonical of its
+   own: 2,500 landing pages in s/ describe the same articles, so without this the
+   reader page and its landing page are two URLs with one body of text. The
+   canonical names the address the reader actually opened (the landing page when
+   they arrived from one, read.html itself otherwise), so the two never compete. */
+const setReadCanonical=()=>{
+ const link=document.querySelector('link[rel="canonical"]');
+ if(!link)return;
+ /* Points at this page as opened. It is self-referential on purpose: both the
+    reader page and the s/ landing pages are noindex,follow, so neither is
+    indexed twice and the canonical only has to stop the *crawler that follows*
+    from treating the pair as two competing copies of one article. */
+ try{link.href=location.origin+location.pathname+location.search}catch(_){}
+};
 if(readTitle){
  const P=new URLSearchParams(location.search),key=(P.get("k")||"").toLowerCase(),vid=P.get("v")||"",from=P.get("from")==="f"?"f":"q";
  const back=$("read-back"),body=$("read-body"),nav=document.querySelector("[data-read-nav]");
@@ -236,7 +250,7 @@ if(readTitle){
  const showVideo=()=>{
   if(!siteVideo(vid)){readTitle.textContent="ভিডিওটি পাওয়া যায়নি";body.innerHTML=`<p>এই ভিডিওটি সাইটের তালিকায় নেই।</p><p><a class="askbtn" href="${backHref}">${backLabel} তালিকায় ফিরে যান</a></p>`;return}
   const row=[...FT,...QS].find(r=>videoIdOf(r[2])===vid)||["","ভিডিও"],by=SITE_VIDEOS[vid];
-  readTitle.textContent=toLatinDigits(row[1]);document.title=toLatinDigits(row[1])+" — DAWAH X";
+  readTitle.textContent=toLatinDigits(row[1]);document.title=toLatinDigits(row[1])+" — DAWAH X";setReadCanonical();
   const cat=$("read-cat");if(cat&&row[0]){cat.textContent=row[0];cat.hidden=false}
   $("read-meta").innerHTML=[by,"ইউটিউব ভিডিও"].filter(Boolean).map(v=>`<span>${escHTML(v)}</span>`).join('<span aria-hidden="true">·</span>');
   const frame=document.createElement("div"),player=document.createElement("iframe"),tip=document.createElement("p");
@@ -254,7 +268,7 @@ if(readTitle){
   if(typeof x.t!=="string"||!x.t.trim()||typeof x.h!=="string"||!x.h.trim()||typeof x.u!=="string"||!/^https?:\/\//i.test(x.u))throw new Error("Invalid article");
   const sourceUrl=new URL(x.u);if(!["http:","https:"].includes(sourceUrl.protocol))throw new Error("Invalid source URL");
   const srcName=TEXT_SOURCES[x.s]||hostOf(x.u);
-  readTitle.textContent=toLatinDigits(x.t);document.title=toLatinDigits(x.t)+" — DAWAH X";
+  readTitle.textContent=toLatinDigits(x.t);document.title=toLatinDigits(x.t)+" — DAWAH X";setReadCanonical();
   const cat=$("read-cat");if(cat&&x.c){cat.textContent=x.c;cat.hidden=false}
   $("read-meta").innerHTML=[srcName,x.a,bnDate(x.d)].filter(Boolean).map(v=>`<span>${escHTML(v)}</span>`).join('<span aria-hidden="true">·</span>');
   body.textContent="";body.appendChild(safeArticle(x.h,/^https?:\/\//i.test(x.u||"")?x.u:"",x.s));

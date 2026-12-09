@@ -8,7 +8,10 @@ assert.match(css,/\.fg ul\.qlinks\{display:grid;grid-template-columns:repeat\(2,
 // the two reader-written sections stay next to each other.
 // One questions list: the footer keeps «ইসলামিক প্রশ্নোত্তর» and no longer has a
 // second link whose label was «নাস্তিকতা বিষয়ক প্রশ্নোত্তর».
-const expected=['index.html','quran.html','hadith.html','islamic-books.html','about.html','services.html','fatwa.html','videos.html','ask.html','answers.html','contact.html','saved.html','policy.html','own-writing.html','submit-writing.html'];
+// «সাম্প্রতিক» and «উৎস» close the list: both pages were linked only from the
+// assistant and the service worker, i.e. crawlers could reach them but readers
+// could not.
+const expected=['index.html','quran.html','hadith.html','islamic-books.html','about.html','services.html','fatwa.html','videos.html','ask.html','answers.html','contact.html','saved.html','policy.html','own-writing.html','submit-writing.html','recent.html','sources.html'];
 let count=0;
 for(const page of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){
  const html=fs.readFileSync(page,'utf8');
