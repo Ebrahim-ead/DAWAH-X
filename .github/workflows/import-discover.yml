@@ -5,14 +5,22 @@ name: Discover new library texts
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'discover = শুধু তালিকা দেখো · real = তালিকা থেকে লেখা নামাও'
+        required: false
+        default: 'discover'
       hosts:
-        description: 'শুধু এই সাইটগুলো (ফাঁকা = সব; যেমন at,ai,ik,ra,ia,fm,iz)'
+        description: 'শুধু এই সাইটগুলো (ফাঁকা = সব; যেমন at,ai,ik,ra,ia)'
         required: false
         default: ''
       minutes:
-        description: 'সময়সীমা (মিনিট)'
+        description: 'তালিকা পড়ার সময়সীমা (মিনিট)'
         required: false
         default: '45'
+      limit:
+        description: 'real-এ এক রানে সর্বোচ্চ কতটি লেখা'
+        required: false
+        default: '1200'
   push:
     branches: ['arena/**']
     paths: ['tools/import-discover.cjs', '.github/workflows/import-discover.yml', 'tools/discover-request.json']
@@ -53,7 +61,7 @@ jobs:
             echo "DISCOVER_ARGS=$H" >> "$GITHUB_ENV"
           fi
           echo "DISCOVER_MINUTES=$M" >> "$GITHUB_ENV"
-          echo "hosts=$DISCOVER_ARGS · minutes=$M"
+          echo "hosts=$DISCOVER_ARGS · minutes=$M · mode=${{ inputs.mode }}"
       - name: Discover
         run: DISCOVER_MINUTES="$DISCOVER_MINUTES" node tools/import-discover.cjs $DISCOVER_ARGS 2>&1 | tee tools/discover-report.txt
       - name: Summarise what is new
@@ -69,9 +77,10 @@ jobs:
             const out={updated:d.updated,sites:{}};
             for(const s in d.sites){const it=d.sites[s].items||[];const h=have[s]||new Set();
               const missing=it.filter(x=>!h.has(key(x.u)));
-              out.sites[s]={listed:it.length,imported:h.size,missing:missing.length,
-                sample:missing.slice(0,5).map(x=>x.t.slice(0,60)),errors:(d.sites[s].errors||[]).slice(0,5),counts:d.sites[s].counts||{}};
-              console.log("["+s+"] তালিকায় "+it.length+" · সাইটে আছে "+h.size+" · এখনো আনা হয়নি "+missing.length);}
+              const named=missing.filter(x=>x.t).length;
+              out.sites[s]={listed:it.length,imported:h.size,missing:missing.length,missingNamed:named,
+                sample:missing.filter(x=>x.t).slice(0,5).map(x=>x.t.slice(0,60)),errors:(d.sites[s].errors||[]).slice(0,8),counts:d.sites[s].counts||{}};
+              console.log("["+s+"] তালিকায় "+it.length+" · সাইটে আছে "+h.size+" · এখনো আনা হয়নি "+missing.length+" (শিরোনামসহ "+named+")");}
             fs.writeFileSync("tools/discover-report.json",JSON.stringify(out,null,1));
           ' 2>&1 | tee -a tools/discover-report.txt
       - name: Upload report
@@ -98,3 +107,78 @@ jobs:
             if git push -q origin "HEAD:${GITHUB_REF_NAME}"; then echo "pushed (try $i)"; break; fi
             sleep 20
           done
+
+  # ---- পাওয়া তালিকা থেকে লেখা নামানো (import-texts.cjs, set:"discovered") ----
+  # প্রথমে mode=discover (কিছুই লেখা হয় না, mock/fixture ছাড়া শুধু খালি নয় —
+  # set:"none" দিয়ে চালানো হয়, ফাঁকা ফল আসে) → রিপোর্ট দেখে তবে mode=real।
+  import:
+    needs: discover
+    if: always() && needs.discover.result != 'cancelled' && (inputs.mode == 'real' || inputs.mode == 'discover')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --prefix /tmp/imp cheerio@1.0.0
+      - name: Import the discovered texts
+        env:
+          NODE_PATH: /tmp/imp/node_modules
+          IN_MODE: ${{ inputs.mode }}
+          IN_LIMIT: ${{ inputs.limit }}
+          IN_HOSTS: ${{ inputs.hosts }}
+        run: |
+          node -e '
+            const fs=require("fs");
+            const mode=process.env.IN_MODE||"real";
+            const hosts=(process.env.IN_HOSTS||"at,ai,ik,ra,ia").split(/[ ,]+/).filter(Boolean);
+            const limit=+(process.env.IN_LIMIT||1200);
+            const req={set:mode==="real"?"discovered":"none",hosts:mode==="real"?hosts:[],minutes:mode==="real"?320:0,limit,run:Date.now()};
+            fs.writeFileSync("tools/import-request.json",JSON.stringify(req));
+            console.log("mode="+mode+" · set="+req.set+" · limit="+limit+" · hosts="+hosts.join(","));
+          '
+          if [ "$IN_MODE" = "real" ]; then
+            node tools/import-texts.cjs 2>&1 | tee tools/import-discovered-report.txt
+          else
+            echo "dry run — কিছুই নামানো হয়নি; tালিকা ও রিপোর্ট দেখুন" | tee tools/import-discovered-report.txt
+          fi
+      - name: Rebuild search index, related lists and share pages
+        if: inputs.mode == 'real'
+        run: node --max-old-space-size=4096 tools/build-site-data.cjs
+      - name: Refresh series, discovery, faq and sitemaps
+        if: inputs.mode == 'real'
+        run: |
+          node tools/build-series.cjs
+          node tools/build-discovery.cjs
+          node tools/build-faq.cjs
+          node tools/build-sitemaps.cjs
+      - name: Refresh site totals
+        if: inputs.mode == 'real'
+        run: node tools/build-stats.cjs
+      - name: Commit
+        if: inputs.mode == 'real'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- texts search rel s stats.json series.json series.html 'series-*.html' index.html 'sitemap-*.xml' sitemap.xml robots.txt source-data.json source-index.json 'source-??-*.json' recent-data.json sources.html recent.html faq.html
+          git diff --cached --quiet && { echo "নতুন কিছু নেই"; exit 0; }
+          git commit -q -m "Import discovered library texts (automated) [skip-data-jobs]"
+          for i in 1 2 3 4; do
+            git fetch -q origin "${GITHUB_REF_NAME}"
+            git rebase -X theirs "origin/${GITHUB_REF_NAME}" >/dev/null 2>&1 || git rebase --abort >/dev/null 2>&1 || true
+            if git push -q origin "HEAD:${GITHUB_REF_NAME}"; then echo "pushed (try $i)"; break; fi
+            sleep 20
+          done
+      - name: Upload import report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovered-import-report
+          path: |
+            tools/import-discovered-report.txt
+            texts/_report.json
+          if-no-files-found: ignore
+          retention-days: 60

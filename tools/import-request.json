@@ -1,1 +1,1 @@
-{"set":"none","hosts":[],"run":40,"probeTries":2,"ping":["https://www.response-to-anti-islam.com/sitemap-bn.xml","https://at-tahreek.com/article_details/922200","https://al-itisam.com/article_details/7000"],"probe":["https://ikhlasbd.com/monthly_archive"],"probeRaw":["body",0,400]}
+{"set":"none","hosts":[],"run":41,"probeTries":2}

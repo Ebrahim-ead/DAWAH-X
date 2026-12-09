@@ -208,8 +208,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  const shareKey=fullShare[0].replace(/\.html$/,'');
  assert(new RegExp('id="comments"[^>]*data-article="'+shareKey+'"').test(fullShare[1]),'each article page carries its own key');
  assert(/comments\.js/.test(fullShare[1]));
+ /* The importer may leave only landing pages in s/ (SHARE_MAX default 0 = every
+    text gets a full page), so a redirect stub is optional; when one exists it
+    must stay a bare redirect with no comment block of its own. */
  const stubShare=shareFiles.map(f=>fs.readFileSync(path.join(shareDir,f),'utf8')).find(h=>h.includes('location.replace'));
- assert(stubShare&&/noindex/.test(stubShare)&&!stubShare.includes('data-article='),'a redirect stub keeps no comment block of its own');
+ if(stubShare)assert(/noindex/.test(stubShare)&&!stubShare.includes('data-article='),'a redirect stub keeps no comment block of its own');
  for(const page of ['index.html','read.html','fatwa.html','quran.html','hadith.html']){
   const html=fs.readFileSync(path.join(root,page),'utf8');
   assert(/href="submit-writing.html"/.test(html),'the footer links the submission page on '+page);

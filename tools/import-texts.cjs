@@ -164,6 +164,8 @@ function clean($,root,base){
 const textLen=h=>h.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().length;
 
 /* ---- কোন লেখাগুলো আনতে হবে ---- */
+/* উৎসের নিজের আইডি ধরে খোঁজা: ra-এর ঠিকানা বদলেছে (/show/<slug>/409 → /bn/posts/409/<slug>) */
+const {sourceId,haveIds}=require('./source-id.cjs');
 function builtinRows(){const s=fs.readFileSync(path.join(ROOT,'app.js'),'utf8');const grab=n=>{const i=s.indexOf('const '+n+'=['),j=s.indexOf('].map(',i);return (0,eval)(s.slice(i+7+n.length,j+1))};
  const QB=s.match(/const QB="([^"]+)"/)[1],AI=s.match(/AI="([^"]+)"/)[1];
  return[...grab('QS').map(x=>[x[0],x[1],x[2].startsWith('http')?x[2]:encodeURI(QB+x[2])]),...grab('FT').map(x=>[x[0],x[1],String(x[2]).startsWith('http')?x[2]:AI+x[2]])]}
@@ -173,7 +175,7 @@ function catalogRows(){const w={};const rows=[];for(const f of fs.readdirSync(RO
    ক্যাটালগ শুধু আগে-আনা লেখার তালিকা, তাই নতুন সংখ্যা/বিভাগের লেখা ও আগে বাদ পড়া লেখা
    এই তালিকা থেকেই পাওয়া যায়; ইতিমধ্যে থাকা key বাদ দেওয়া হয় নিচের সাধারণ নিয়মেই। */
 function discoveredRows(){try{const d=JSON.parse(fs.readFileSync(path.join(__dirname,'discovered.json'),'utf8')),rows=[];
- for(const s in(d.sites||{}))for(const it of(d.sites[s].items||[]))if(it&&it.u&&it.t)rows.push([it.c||(d.sites[s]&&d.sites[s].name)||s,it.t,it.u]);return rows}catch(e){return[]}}
+ for(const s in(d.sites||{}))for(const it of(d.sites[s].items||[]))if(it&&it.u)rows.push([it.c||(d.sites[s]&&d.sites[s].name)||s,it.t||'',it.u]);return rows}catch(e){return[]}}
 
 /* ---- সংরক্ষণ ---- */
 const buckets=new Map();
@@ -302,11 +304,19 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
   report.probe.push(o)}
  migrate(); /* তালিকা তৈরির আগে, যাতে মুছে দেওয়া রেকর্ড এই রানেই আবার আনা হয় */
  const want=new Set(REQ.hosts||Object.keys(SOURCES)),seen=new Set(),queue={};
+ /* আগে-আনা লেখার আইডি (প্রতি উৎস) — ঠিকানা বদলালেও একই লেখা আবার আনা হয় না */
+ const HAD=haveIds(OUT),seenIds={};
  const found=REQ.set==='discovered'||REQ.discovered?discoveredRows():[];
  const rows=REQ.set==='all'?[...builtinRows(),...catalogRows(),...found]:REQ.set==='builtin'?builtinRows():found;
  for(const r of[...builtinRows(),...catalogRows(),...found]){const s=sourceOf(r[2]);if(s)(WANT[s]=WANT[s]||new Set()).add(keyOfUrl(r[2]))}
  for(const r of rows){const s=sourceOf(r[2]);if(!s||!want.has(s)||SOURCES[s].manual)continue;const k=keyOfUrl(r[2]);if(seen.has(k))continue;seen.add(k);
-  if(loadBucket(bucketOf(k)).data[k]){report.skipped++;continue}(queue[s]=queue[s]||[]).push({k,s,c:r[0],t:r[1],u:r[2]})}
+  if(loadBucket(bucketOf(k)).data[k]){report.skipped++;continue}
+  /* একই লেখা অন্য ঠিকানায় ইতিমধ্যে আছে (উৎসের আইডি এক) */
+  const id=sourceId(r[2]);
+  if(id){if((HAD.get(s)||new Set).has(id)){(report.sameId=report.sameId||[]).push(r[2]);report.skipped++;continue}
+   /* একই রানে একই লেখা দুই ঠিকানায় (পুরোনো ও নতুন ধাঁচের) — একবারই */
+   if((seenIds[s]=seenIds[s]||new Set()).has(id)){(report.sameId=report.sameId||[]).push(r[2]);report.skipped++;continue}seenIds[s].add(id)}
+  (queue[s]=queue[s]||[]).push({k,s,c:r[0],t:r[1],u:r[2]})}
  const WB={};
  for(const s of Object.keys(SOURCES))if(SOURCES[s].wayback&&(queue[s]||REQ.wayback)){const cf=path.join(OUT,'_wayback-'+s+'.json');
   if(fs.existsSync(cf)&&!REQ.wayback){WB[s]=new Map(Object.entries(JSON.parse(fs.readFileSync(cf,'utf8'))).map(([k,v])=>[k.normalize('NFC'),{ts:v[0],orig:v[1]}]));(report.wayback=report.wayback||{})[s]={cached:WB[s].size};continue}
