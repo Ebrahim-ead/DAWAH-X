@@ -72,7 +72,7 @@
  }
  // Every published section the assistant may cite. Keep in step with
  // ai-worker/site-knowledge.mjs; an unknown path is dropped from citations.
- const sitePages=new Set(['index.html','quran.html','hadith.html','islamic-books.html','islamic-book-collection.html','islamic-book-read.html','fatwa.html','answers.html','ask.html','submit-writing.html','own-writing.html','series.html','sources.html','recent.html','videos.html','search-all.html','saved.html','faq.html','about.html','services.html','contact.html','policy.html']);
+ const sitePages=new Set(['index.html','questions.html','read.html','suggest.html','assistant-share.html','quran.html','hadith.html','islamic-books.html','islamic-book-collection.html','islamic-book-read.html','fatwa.html','answers.html','ask.html','submit-writing.html','own-writing.html','series.html','sources.html','recent.html','videos.html','search-all.html','saved.html','faq.html','about.html','services.html','contact.html','policy.html']);
  function isFollowUp(q){const t=q.trim();return /^(?:আমার ক্ষেত্রে|আমার অবস্থায়|আমার অবস্থায়|আমি সফরে থাকলে|আমি অসুস্থ থাকলে|আমি গর্ভবতী হলে|আমি যদি|আমার যদি)(?:\s|[?？।!,:ঃ]|$)/u.test(t)||/^(?:এটা|এটি|এগুলো|ওটা|সেটা|সেটি|সেগুলো|এর|এদের|তার|তাদের|তাহলে|আর|আরও|আরো|তারপর|এ বিষয়ে|এ বিষয়ে|ওই বিষয়ে|ওই বিষয়ে|এই আয়াতের|এই আয়াতের|এই হাদিসের|এই হাদীসের|এ আয়াতের|এ আয়াতের|এ হাদিসের|এ হাদীসের)(?:\s|[?？।!,:ঃ]|$)/u.test(t)||/^(?:কেন|কীভাবে|কিভাবে|কখন|কোথায়|কোথায়|বিস্তারিত|ব্যাখ্যা)(?:\s*(?:বলুন|বলেন|বলবেন|জানান|করুন|চাই|দিন))?\s*[?？।!]*$/u.test(t)||/^(?:why|how|what about (?:it|that|this)|explain|tell me more)[?.!\s]*$/i.test(t)}
  function searchContext(q){if(!isFollowUp(q))return q;const parts=[q],users=history.filter(m=>m.role==='user');for(let i=users.length-1;i>=0;i--){parts.push(users[i].content);if(!isFollowUp(users[i].content))break}return parts.join(' ')}
  function pageMatches(q){const site=/(?:dawah\s*x|দা[ওউ]য়?া?হ|দাওয়াহ|দাওয়াহ|ওয়েবসাইট|ওয়েবসাইট|ওয়েবসাইট|সাইট|আপনাদের|তোমাদের)/i.test(q);if(!site)return [];const pages=['about.html'];if(/সেবা|কার্যক্রম|কাজ|উদ্দেশ্য|service/i.test(q))pages.push('services.html');if(/যোগাযোগ|ফোন|নম্বর|whatsapp|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ/i.test(q))pages.push('contact.html');if(/নীতি|তথ্যসূত্র|উৎস|রেফারেন্স|সংশোধন/i.test(q))pages.push('policy.html');return pages}
@@ -108,6 +108,16 @@
    if(item.type==='book'&&item.origin==='dawahx'&&typeof item.title==='string'&&item.title.trim()){
     link('['+item.number+'] '+item.title,url('islamic-books.html?q='+encodeURIComponent(item.title.slice(0,60))));continue;
    }
+   // The owner's own writing and the approved reader answers are cited where
+   // they are published, with the fragment the page uses to open that one item,
+   // so the reader lands on the paragraph the answer came from.
+   if((item.type==='own-writing'||item.type==='reader-answer')&&sitePages.has(item.path)){
+    // The page decides what a fragment may be: own-writing.html opens one
+    // essay from #w/<id>, and answers.html shows the whole list, so it takes
+    // no fragment at all.
+    const anchor=/^w\/[a-z0-9-]{1,60}$/i.test(String(item.anchor||''))?'#'+item.anchor:'';
+    link('['+item.number+'] '+item.title+' · DAWAH X',url(item.path)+anchor);continue;
+   }
    if(!/^[a-f0-9]{14}$/.test(item.key||'')&&!sitePages.has(item.path))continue;
    link('['+item.number+'] '+item.title,item.path&&sitePages.has(item.path)?url(item.path):url('read.html?k='+encodeURIComponent(item.key)));snapshot(item,'DAWAH-X',item.path==='islamic-books.html'?'islamic-books-catalog.js':item.path&&sitePages.has(item.path)?item.path:'texts/'+item.key.slice(-3)+'.json');
   }chat.append(box);chat.scrollTop=chat.scrollHeight}
@@ -122,7 +132,7 @@
    else if(item.type==='quran'&&Number.isInteger(item.surah)&&Number.isInteger(item.verse))href='https://ebrahim-ead.github.io/ead/quran.html#'+item.surah+':'+item.verse;
    else if(item.type==='hadith'&&/^(bukhari|muslim|abu-dawud|tirmidhi|nasai|ibn-majah|mishkat)$/.test(item.book||'')&&Number.isInteger(item.chapter)&&Number.isInteger(item.hadith))href='https://ebrahim-ead.github.io/ead/hadith.html#'+item.book+':'+item.chapter+':'+item.hadith;
    else if(/^[a-f0-9]{14}$/.test(item.key||''))href=url('read.html?k='+item.key);
-   else if(sitePages.has(item.path))href=url(item.path);
+   else if(sitePages.has(item.path))href=url(item.path)+(/^w\/[a-z0-9-]{1,60}$/i.test(String(item.anchor||''))?'#'+item.anchor:'');
    return href?{title:(Number.isInteger(item.number)?'['+item.number+'] ':'')+trim(item.title,100),href}:null;
   }).filter(Boolean);
   if(!docs.length)return;

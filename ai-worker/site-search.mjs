@@ -94,9 +94,19 @@ const PAIRS = [
   ['বিয়ে', 'বিবাহ'], ['মসজিদ', 'মাসজিদ'], ['জুমা', 'জুম্মা', 'জুমআ'], ['কুরবানি', 'কোরবানি'],
   ['বিতর', 'বিতির', 'বেতের'], ['সেহরি', 'সাহরি', 'সাহারি'], ['রাকাত', 'রাকআত'], ['হজ', 'হজ্জ'],
   ['ওমরা', 'উমরা'], ['রাসুল', 'রসুল'], ['মুহাম্মদ', 'মুহাম্মাদ', 'মোহাম্মদ'], ['জান্নাত', 'জন্নত'],
-  ['জাহান্নাম', 'জাহান্নম'], ['ফজিলত', 'ফযিলত', 'ফযীলত'], ['বিদআত', 'বেদাত'], ['ঈমান', 'ইমান'],
+  ['জাহান্নাম', 'জাহান্নম'], ['ফজিলত', 'ফযিলত', 'ফযীলত', 'মর্যাদা', 'গুরুত্ব', 'বৈশিষ্ট্য'], ['বিদআত', 'বেদাত'], ['ঈমান', 'ইমান'],
   ['গুনাহ', 'গুনাহ্', 'পাপ'], ['নফল', 'নফিল'], ['তাহাজ্জুদ', 'তাহাজুদ'], ['আকিকা', 'আকীকা', 'আক্বীকা'],
   ['জাকাত', 'যাকাত'], ['ফিতরা', 'ফিত্রা'], ['সুদ', 'সূদ', 'রিবা'], ['মদ', 'মাদক', 'মদ্যপান', 'অ্যালকোহল'],
+  // Everyday words the visitor types but the sources publish in another form.
+  // সদকা is the visitor's word; the corpus writes সাদাকা/ছাদাক্বা. গিবত is
+  // indexed with গ as well, but the common গীবত spelling must reach it.
+  ['সদকা', 'সাদাকা', 'ছাদাকা', 'ছাদাক্বা', 'দান', 'খয়রাত'], ['গিবত', 'গীবত'], ['কবর', 'কবরস্থান', 'মাজার'],
+  ['শিরক', 'সিরক'], ['তাওবা', 'তওবা', 'তাওবাহ'], ['পর্দা', 'সতর', 'হিজাব', 'নিকাব'],
+  ['তালাক', 'তালাক্ব'], ['মহর', 'মোহর'], ['ইদ্দত', 'ইদত'], ['মিরাস', 'উত্তরাধিকার', 'ওয়ারিশ'],
+  ['ওয়াক্ত', 'ওক্ত', 'নামাজের সময়'], ['ফরজ', 'ফরয', 'ফরজসমূহ'], ['সুন্নত', 'সুন্নাহ', 'সুন্নৎ'],
+  ['মাকরুহ', 'মকরুহ'], ['নাজায়েজ', 'নাজায়েয', 'হারাম'], ['জায়েজ', 'জায়েয', 'বৈধ', 'হালাল'],
+  ['গোসল', 'গুসুল'], ['অন্ত্যেষ্টিক্রিয়া', 'জানাজা', 'জানাযা'], ['যাবতীয়', 'সব'],
+  ['আকীদা', 'আক্বীদা'], ['তাওহীদ', 'তৌহিদ'], ['শাফায়াত', 'শুফাআ'],
 ];
 const SYNONYMS = new Map();
 for (const group of PAIRS) {
@@ -148,6 +158,31 @@ export function typoDistance(a, b) {
   for (const [x, y] of [[a, b], [undouble(a), undouble(b)], [dropYa(a), dropYa(b)]]) best = Math.min(best, one(x, y));
   return best;
 }
+// The site's index folds য into জ, which is right for finding a word and wrong
+// for judging one: সূরা যুমার and জুম‘আর are different words that the index
+// cannot tell apart. When choosing between candidates, presence is re-checked
+// with a fold that keeps that pair apart.
+const STRICT_MAP = { 'ী': 'ি', 'ূ': 'ু', 'ঈ': 'ই', 'ঊ': 'উ', 'ছ': 'স', 'শ': 'স', 'ষ': 'স', 'ণ': 'ন', 'ৎ': 'ত' };
+function strictFold(value) {
+  return String(value ?? '').normalize('NFC').toLowerCase()
+    .replace(/[০-৯]/g, d => String(BN_DIGITS.indexOf(d)))
+    .replace(/[\u200b-\u200d\u00ad\ufeff\u0981]/g, '')
+    .replace(/([\p{L}\p{M}])[‘’'ʼ](?=\p{L})/gu, '$1')
+    .replace(/\u09af\u09bc/g, '\u09df').replace(/\u09a1\u09bc/g, '\u09dc').replace(/\u09a2\u09bc/g, '\u09dd')
+    .replace(/([কত])\u09cd\u09ac/g, '$1')
+    .replace(/[ীূঈঊছশষণৎ]/g, c => STRICT_MAP[c]);
+}
+// A group is present when the word the visitor typed is in the text, or when
+// any spelling of it the index accepts is. The first half is what keeps the
+// index's য/জ merge from confirming a word the source never wrote (সূরা যুমার
+// is not জুম‘আর); the second keeps a source that spells the word its own way
+// (ফযীলত for ফজিলত) from losing a match it has earned.
+const formsPresent = (text, forms) => {
+  if (!text) return false;
+  if (typeof forms.typed === 'string' && forms.typed && text.includes(forms.typed)) return true;
+  return forms.some(form => text.includes(strictFold(form)));
+};
+
 // The site's fold is not the worker's; ask the index with both so a word that
 // differs by শ/স or য/জ is found either way.
 function variants(token) {
@@ -155,9 +190,28 @@ function variants(token) {
   const forms = new Set([token, siteFold(token), fold(token), normalized, siteFold(normalized), fold(normalized)]);
   const extra = [...forms];
   for (const form of extra) for (const synonym of SYNONYMS.get(form) || []) forms.add(synonym);
-  // The index tokenizes whole words, so a case ending is a different key. Try
-  // the word the visitor wrote and its stem, never an arbitrary guess.
-  for (const form of extra) {
+  // The sources write the Arabic hamza as ‘, ’ or ʼ inside a word (জুম‘আর,
+  // রাসূলুল্লাহ) and the index splits the word at that mark. The visitor writes
+  // জুমার, which folds to জুমার; the source's জুম‘আর folds to জুমআর. The hamza's
+  // own vowel is the only difference, so every word is also asked with আ and া
+  // swapped, and with the mark kept or removed. Lookup only widens: the text the
+  // model reads and the question the visitor sees are untouched.
+  for (const form of [...forms]) {
+    const joined = String(form).replace(/[‘’'ʼ`´]/g, '');
+    if (joined !== form) forms.add(joined);
+    for (const variant of [joined, form]) {
+      const withVowel = variant.replace(/া/g, 'আ'), withoutVowel = variant.replace(/আ/g, 'া');
+      if (withVowel !== variant) forms.add(withVowel);
+      if (withoutVowel !== variant) forms.add(withoutVowel);
+    }
+    const split = String(form).replace(/[‘’'ʼ`´]/g, ' ');
+    for (const piece of split.split(/\s+/)) if ([...piece].length >= 3) forms.add(piece);
+  }
+  // The index tokenizes whole words, so a case ending is a different key. Every
+  // form — the word typed and each synonym it reached — is asked both whole and
+  // stemmed: হজের finds হজ, and the হজ্জ synonym must also offer হজ্জের, which
+  // is the spelling the sources actually publish (হজ্জ ফরজ হয়).
+  for (const form of [...forms]) {
     const stem = form.replace(/(?:গুলোকে|গুলোর|গুলোতে|গুলো|গুলি|দেরকে|দের|টির|টিকে|টি|টা|কে|তে|ের|রা|েরা|ে|র)$/u, '');
     if ([...stem].length >= 3 && stem !== form) forms.add(stem);
   }
@@ -180,8 +234,11 @@ export function widen(query) {
   return [...new Set(words.map(w => ENGLISH[w.toLowerCase()]).filter(Boolean))];
 }
 
-// Title index (search/tNN.json): word → article ids. Titles are the strongest
-// signal that an article is about the question, so they are read first.
+// Collect the title postings of every asked form. The return value is the raw
+// evidence, not a pre-computed score: which titles carry which asked form (and
+// how strongly), and which forms the index has seen at all. Rarity, grouping
+// and the combination with the body index happen in the scoring block below,
+// where the whole question is visible.
 async function titleHits(tokens, mirrors, meta, titles) {
   const count = titles.shards, lists = [];
   const shardIds = [...new Set(tokens.map(t => shardOf(t, count)))];
@@ -189,29 +246,43 @@ async function titleHits(tokens, mirrors, meta, titles) {
     const batch = shardIds.slice(i, i + 4);
     const parts = await Promise.allSettled(batch.map(n => cachedJSON('search/t' + String(n).padStart(2, '0') + '.json', 'tshard', mirrors, 2 * 1024 * 1024)));
     parts.forEach((part, j) => { if (part.status === 'fulfilled') lists.push([batch[j], part.value]); });
-    if (parts.some(p => p.status === 'rejected')) return { failed: true, hits: new Map(), seen: new Set(), exact: new Set() };
+    if (parts.some(p => p.status === 'rejected')) return { failed: true, seen: new Set(), exact: new Set(), perForm: new Map() };
   }
-  const byShard = new Map(lists), hits = new Map(), seen = new Set(), exacts = new Set();
+  const byShard = new Map(lists), seen = new Set(), exacts = new Set();
   const ids = raw => {
     if (typeof raw !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(raw)) throw Error('Invalid title postings');
     return decode(raw, meta.n);
   };
+  // form → {id: points}. A form is credited once per title however many title
+  // words it reaches, so a word spelled two ways does not count twice.
+  const perForm = new Map();
   for (const token of tokens) {
     const data = byShard.get(shardOf(token, count));
     if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
+    let list = null;
     // A title that begins with the word the visitor wrote is the strongest
     // sign the article is about it; a longer word that merely starts with the
     // same letters (সুদ → সুদৃশ্য) is weaker, so it counts less.
     const exact = Object.hasOwn(data, token) ? ids(data[token]) : null;
-    if (exact) { seen.add(token); exacts.add(token); for (const id of exact) hits.set(id, (hits.get(id) || 0) + 6); }
+    if (exact) {
+      seen.add(token); exacts.add(token);
+      list = new Map();
+      for (const id of exact) list.set(id, 6);
+      perForm.set(token, list);
+    }
     if ([...token].length >= 3) for (const key in data) {
       if (key === token || !key.startsWith(token)) continue;
+      // A case ending on the same stem is the same word (যাকাতের/যাকাত); any
+      // other continuation is a different word that merely shares a prefix.
+      const sameWord = /(?:গুলোকে|গুলোর|গুলোতে|গুলো|গুলি|দেরকে|দের|টির|টিকে|টি|টা|কে|তে|ের|রা|েরা)$/u.test(key);
       seen.add(token);
-      const weigh = /(?:গুলোকে|গুলোর|গুলোতে|গুলো|গুলি|দেরকে|দের|টির|টিকে|টি|টা|কে|তে|ের|রা|েরা)$/u.test(key) ? 4 : 1;
-      for (const id of ids(data[key])) hits.set(id, (hits.get(id) || 0) + weigh);
+      list = list || new Map();
+      const weigh = sameWord ? 4 : 1;
+      for (const id of ids(data[key])) list.set(id, Math.max(list.get(id) || 0, weigh));
+      perForm.set(token, list);
     }
   }
-  return { failed: false, hits, seen, exact: exacts };
+  return { failed: false, seen, exact: exacts, perForm };
 }
 
 // The site publishes its own spelling vocabulary with a hash of the index it was
@@ -231,9 +302,10 @@ async function typoVocabulary(mirrors, meta, titles) {
 
 // Body index (search/NNN.json): word → article ids, for answers whose wording is
 // in the body while the title says something else.
-async function bodyHits(tokens, mirrors, meta) {
+async function bodyHits(groups, mirrors, meta) {
+  const tokens = [...new Set(groups.flat())];
   const count = meta.shards, shardIds = [...new Set(tokens.map(t => shardOf(t, count)))];
-  if (shardIds.length > 24) return { failed: false, hits: new Map(), limited: true };
+  if (shardIds.length > 24) return { failed: false, hits: new Map(), seen: new Set(), limited: true };
   const byShard = new Map();
   for (let i = 0; i < shardIds.length; i += 3) {
     const batch = shardIds.slice(i, i + 3);
@@ -243,14 +315,18 @@ async function bodyHits(tokens, mirrors, meta) {
       byShard.set(batch[j], part.value);
     });
   }
-  const hits = new Map();
+  const hits = new Map(), seen = new Set(), perForm = new Map();
   for (const token of tokens) {
     const data = byShard.get(shardOf(token, count));
     if (!data) continue;
     const exact = Object.hasOwn(data, token) ? data[token] : null;
-    if (exact) for (const id of decode(exact, meta.n)) hits.set(id, (hits.get(id) || 0) + 1);
+    if (!exact) continue;
+    seen.add(token);
+    const ids = decode(exact, meta.n);
+    perForm.set(token, ids);
+    for (const id of ids) hits.set(id, (hits.get(id) || 0) + 1);
   }
-  return { failed: false, hits, limited: byShard.size !== shardIds.length };
+  return { failed: false, hits, seen, perForm, limited: byShard.size !== shardIds.length };
 }
 
 function sideOf(titles, id) {
@@ -274,11 +350,13 @@ async function relations(keysList, mirrors) {
   return out;
 }
 
-// Ranking is deliberately simple and explainable: a title hit counts more than
-// a body hit, and every question word should be present. It orders candidates
+// Ranking is deliberately simple and explainable: a title that carries the
+// question's rare words outranks one that only repeats its everyday words, then
+// a higher title score, then many question words present. It orders candidates
 // only; the worker still reloads each article and the model decides relevance.
 export function rank(candidates, wanted) {
-  return [...candidates].sort((a, b) => b.titleScore - a.titleScore || b.groups - a.groups || a.key.localeCompare(b.key)).slice(0, wanted);
+  const num = (value, fallback = 0) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
+  return [...candidates].sort((a, b) => num(b.score) - num(a.score) || num(b.titleScore) - num(a.titleScore) || num(b.groups) - num(a.groups) || String(a.key || '').localeCompare(String(b.key || ''))).slice(0, wanted);
 }
 
 export async function siteSearch(query, mirrors, options = {}) {
@@ -295,6 +373,14 @@ export async function siteSearch(query, mirrors, options = {}) {
 async function search(query, mirrors, options = {}) {
   const limit = Number.isInteger(options.limit) ? Math.min(Math.max(options.limit, 1), 8) : 4;
   const raw = String(query || '');
+  // The visitor's own words, and the index fold of them. The index is asked
+  // with the folded form, but a published title is checked against the words
+  // the visitor wrote, because the index fold joins spellings the reader keeps
+  // apart (যাকাত/জাকাত, যুমার/জুম‘আর) and would confirm a word the title does
+  // not really contain.
+  const askedWords = (String(raw).normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [])
+    .map(w => w.replace(/[০-৯]/g, d => String(BN_DIGITS.indexOf(d))))
+    .filter(w => [...w].length >= 2 && [...w].length <= 40);
   const words = (siteFold(raw).match(/[\p{L}\p{M}\p{N}]+/gu) || []).filter(w => [...w].length >= 2 && [...w].length <= 40);
   if (!words.length) return { items: [], failed: false, limited: true };
   const meta = await cachedJSON('search/meta.json', 'meta', mirrors, 256 * 1024);
@@ -323,6 +409,11 @@ async function search(query, mirrors, options = {}) {
     // Remember the word as typed: a spelling variant is a different spelling of
     // the same word, so it must never be reported as a correction.
     forms.asked = word;
+    // The form the visitor typed, folded the strict way. Lookup still uses
+    // every variant; only the judgement of "is this word really in the title"
+    // uses this, so the index's য/জ merge cannot manufacture a match.
+    const typed = askedWords.find(w => variants(w).some(f => forms.includes(f)));
+    forms.typed = strictFold(typed || word);
     groups.push(forms);
     if (groups.length === 10) break;
   }
@@ -371,29 +462,153 @@ async function search(query, mirrors, options = {}) {
     title = await titleHits(expanded, mirrors, meta, titles);
     if (title.failed) return { items: [], failed: true, limited: false };
   }
-  const body = await bodyHits([...new Set(expanded)], mirrors, meta);
-  const scores = new Map();
-  for (const [id, points] of title.hits) scores.set(id, { id, titleScore: points, groups: 0, body: 0 });
-  for (const [id, points] of body.hits) {
-    const row = scores.get(id) || { id, titleScore: 0, groups: 0, body: 0 };
-    row.body = points; scores.set(id, row);
+  const body = await bodyHits(groups, mirrors, meta);
+  // Every asked word is worth its rarity: the logarithm of how many documents
+  // the index holds per document that carries it. A word the title index never
+  // saw — the everyday verbs and question words that fill these titles — is
+  // worth nothing, which is what stops «দেওয়া যাবে» from choosing the article.
+  // When the title index has no entry at all, the body posting width stands in.
+  const weightOf = (forms, perForm) => {
+    let best = 0;
+    for (const form of forms) {
+      const list = perForm.get(form);
+      const size = list ? list.size : 0;
+      if (size > 0) best = Math.max(best, Math.log(1 + meta.n / size));
+    }
+    return best;
+  };
+  const weights = groups.map(forms => weightOf(forms, title.perForm) || weightOf(forms, body.perForm));
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+  // Presence is counted per group, not per form: a title that spells the word
+  // two ways is not twice as relevant, and a group is credited once. Title
+  // evidence is the article's own statement of what it is about; body evidence
+  // says it at least discusses the subject somewhere.
+  const rows = new Map();
+  // Title and body presence are counted separately: an article whose title is
+  // on the subject but whose body index misses a spelling still earned the
+  // title credit, and vice versa.
+  const add = (id, g, field, points) => {
+    if (!weights[g]) return;
+    let row = rows.get(id);
+    if (!row) { row = { id, titleScore: 0, coverage: 0, bodyCoverage: 0, groups: 0, body: 0, inTitle: new Set(), inBody: new Set() }; rows.set(id, row); }
+    if (field === 'title') row.titleScore += points || 0;
+    const seen = field === 'title' ? row.inTitle : row.inBody;
+    if (seen.has(g)) return;
+    seen.add(g);
+    row.groups = row.inTitle.size + row.inBody.size;
+    if (field === 'title') row.coverage += weights[g];
+    else row.bodyCoverage += weights[g];
+  };
+  for (let g = 0; g < groups.length; g++) {
+    for (const form of groups[g]) {
+      const list = title.perForm.get(form);
+      if (list) for (const [id, points] of list) add(id, g, 'title', points);
+    }
   }
-  // Count how many distinct question groups an article matches at all, so an
-  // article containing all the words outranks one with a single common word.
+  for (let g = 0; g < groups.length; g++) {
+    for (const form of groups[g]) for (const id of body.perForm.get(form) || []) add(id, g, 'body', 0);
+  }
+  for (const [id, row] of rows) row.body = body.hits.get(id) || 0;
+  for (const row of rows.values()) {
+    // How many asked words the article carries anywhere, for the final gate.
+    row.groups = new Set([...row.inTitle, ...row.inBody]).size;
+    delete row.inTitle; delete row.inBody;
+  }
+  // A title is the strongest statement of what an article is about, so title
+  // coverage weighs four times as much as body coverage. The remaining points
+  // break ties inside a coverage band.
+  const scored = [...rows.values()].map(row => {
+    const cover = totalWeight ? row.coverage / totalWeight : 0;
+    const bodyCover = totalWeight ? row.bodyCoverage / totalWeight : 0;
+    return { ...row, cover, score: cover * 4 + bodyCover + Math.min(row.titleScore, 40) / 100 };
+  }).sort((a, b) => b.score - a.score || b.body - a.body || a.id - b.id);
+  // The index credits a title word through its own spelling-only match, which
+  // joins homographs readers keep apart (যুমার/জুম‘আর, সুদ/সুদৃশ্য). So the best
+  // candidates are looked at by their published title and category, and credit
+  // is recomputed from what those really say. A candidate that neither text
+  // confirms keeps no credit, so a shallow index coincedence cannot outrank an
+  // article that states the subject.
+  const probes = scored.slice(0, 24);
+  const probeRel = await relations(probes.map(row => keyOf(keys, row.id)), mirrors);
+  for (const row of probes) {
+    const record = probeRel.get(keyOf(keys, row.id));
+    const title = Array.isArray(record) ? strictFold(record[0] || '') : '';
+    const category = Array.isArray(record) ? strictFold(record[1] || '') : '';
+    let titleCoverage = 0, bodyCoverage = 0, titleGroups = 0, bodyGroups = 0;
+    for (let g = 0; g < groups.length; g++) {
+      if (!weights[g]) continue;
+      if (formsPresent(title, groups[g])) { titleCoverage += weights[g]; titleGroups += 1; }
+      else if (formsPresent(category, groups[g])) { bodyCoverage += weights[g]; bodyGroups += 1; }
+    }
+    row.realCoverage = titleCoverage;
+    row.realBodyCoverage = bodyCoverage;
+    row.realGroups = titleGroups;
+    row.realBodyGroups = bodyGroups;
+  }
+  // Confirmed title coverage weighs four times as much as confirmed category
+  // coverage; the index score only separates candidates that confirm the same
+  // amount. This is the order the returned articles are chosen in.
+  // Breadth matters as much as weight. The size of one word's inverse document
+  // frequency says nothing about whether the article answers the question, so
+  // the weight is multiplied by the share of the question's own words the text
+  // really carries. Without that factor a single rare but incidental word
+  // («হজের …») outranks an article that has both the subject and the question's
+  // intent («ফিতরার পরিমাণ কতটুকু?»).
+  const breadth = groups.filter((_, g) => weights[g]).length || 1;
+  const reordered = probes.map(row => {
+    const cover = totalWeight ? (row.realCoverage || 0) / totalWeight : 0;
+    const bodyCover = totalWeight ? (row.realBodyCoverage || 0) / totalWeight : 0;
+    return {
+      ...row,
+      key: row.key || keyOf(keys, row.id),
+      rankScore: cover * (row.realGroups || 0) / breadth * 4
+        + bodyCover * (row.realBodyGroups || 0) / breadth
+        + Math.min(row.titleScore, 40) / 100,
+    };
+  }).sort((a, b) => b.rankScore - a.rankScore || b.body - a.body || a.id - b.id);
+  const picked = rank(reordered, 20);
   const groupShape = groups.map(g => new Set(g));
-  const candidates = [...scores.values()].filter(row => row.titleScore || row.body);
-  const shortlist = candidates.sort((a, b) => b.titleScore - a.titleScore || b.body - a.body || a.id - b.id).slice(0, 40);
-  const picked = rank(shortlist.map(row => ({ ...row, key: keyOf(keys, row.id), groups: 0 })), 16);
-  const rel = await relations(picked.map(x => x.key), mirrors);
+  const rel = new Map();
+  for (const row of picked) { const record = probeRel.get(row.key); if (record) rel.set(row.key, record); }
+  // Ties are common: many published questions are "about" the same two words.
+  // When two candidates carry the same share of the question, the shorter title
+  // is the more focused answer — a title that is nearly the question itself
+  // beats one that mentions both words in passing among twenty others.
+  const focus = new Map();
+  for (const row of picked) {
+    const record = rel.get(row.key);
+    const title = Array.isArray(record) ? String(record[0] || '') : '';
+    if (!title.trim()) continue;
+    // Strict fold: the index merges য and জ, which would let সূরা যুমার pose
+    // as জুম‘আর. A focused title says the word really.
+    const folded = strictFold(title);
+    const present = groups.filter(g => formsPresent(folded, g)).length;
+    const length = Math.max(1, (folded.match(/[\p{L}\p{M}\p{N}]+/gu) || []).length);
+    focus.set(row.key, (present / length) * Math.min(1, present / Math.max(1, groupShape.length)));
+  }
+  // Focus only breaks a real tie. Coverage — how much of the question's own
+  // weight the article actually carries — is the stronger statement, so a short
+  // title that shares three filler words can never jump over an article that
+  // carries the subject itself.
+  const coverOf = row => ((row.realCoverage || 0) + (row.realBodyCoverage || 0)) / (totalWeight || 1);
+  picked.sort((a, b) => coverOf(b) - coverOf(a) || (focus.get(b.key) || 0) - (focus.get(a.key) || 0) || b.score - a.score || a.key.localeCompare(b.key));
   const items = [];
   for (const row of picked) {
     const record = rel.get(row.key);
     if (!Array.isArray(record) || typeof record[0] !== 'string' || !record[0].trim()) continue;
-    const haystack = `${record[0]} ${record[1] || ''}`;
-    const folded = siteFold(haystack);
-    const matched = groupShape.filter(g => [...g].some(f => folded.includes(f))).length;
-    if (matched < Math.min(groupShape.length, 2) && !row.titleScore) continue;
-    items.push({ key: row.key, side: sideOf(titles, row.id), title: record[0].slice(0, 250), category: typeof record[1] === 'string' ? record[1].slice(0, 120) : '', matched, titleScore: row.titleScore });
+    const titleText = String(record[0] || ''), categoryText = String(record[1] || '');
+    const matched = groups.filter(g => formsPresent(titleText, g) || formsPresent(categoryText, g)).length;
+    // The old safeguard — two asked words visible in the title or category —
+    // stays for the ordinary case. A candidate that carries most of the
+    // question's weight in its title needs no second word in the category:
+    // «জুমার ফজিলত» must reach the জুমআ article whose source calls the virtue
+    // মর্যাদা. Everyday words carry no weight, so they never open this door.
+    // A word-for-word confirmed match on the question's rare words is the bar;
+    // the old two-word rule still covers the cases where the source says the
+    // same thing in another word (ফজিলত written মর্যাদা).
+    const confirmed = (row.realCoverage || 0) > 0 || (row.realBodyCoverage || 0) >= (totalWeight || 1) * 0.6;
+    if (!confirmed && matched < Math.min(groupShape.length, 2)) continue;
+    items.push({ key: row.key, side: sideOf(titles, row.id), title: record[0].slice(0, 250), category: typeof record[1] === 'string' ? record[1].slice(0, 120) : '', matched, titleScore: row.titleScore, coverage: Math.round(row.cover * 100) / 100 });
     if (items.length === limit) break;
   }
   return { items, failed: false, limited: body.limited === true || groups.length === 10, ...(correction ? { correction } : {}) };

@@ -18,6 +18,7 @@ import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptur
 import {searchScripture,articleCandidate,topics,score,near,fold as foldForSearch} from './topic-search.mjs';
 import {siteSearch,siteArticle} from './site-search.mjs';
 import {localizeWords} from './query-words.mjs';
+import {ownSources} from './site-own-sources.mjs';
 import {hadithRecords,hadithChapterTexts,hadithIndexed,videoHits,bookHits} from './site-coverage.mjs';
 // Cloudflare Worker: the browser sends article IDs, never source text or credentials.
 const SITE = 'https://ebrahim-ead.github.io/DAWAH-X/';
@@ -311,7 +312,7 @@ async function ownerToken(env, raw) {
 }
 // Only known identifiers and provenance leave the Worker. Candidate links are
 // not citations and are not proof that the texts answer the question.
-function referenceInfo(r,number){return {number,title:r.title,...(r.snapshot?{snapshot:r.snapshot}:{}),...(r.type==='video'?{type:r.type,videoId:r.id}:r.type==='book'?{type:r.type,origin:'dawahx'}:r.type==='quran'?{type:r.type,surah:r.surah,verse:r.verse}:r.type==='hadith'?{type:r.type,book:r.book,chapter:r.chapter,hadith:r.hadith,...(r.origin?{origin:r.origin}:{}),...(r.readerIndex?{readerIndex:r.readerIndex}:{})}:r.path?{path:r.path}:{key:r.key})}}
+function referenceInfo(r,number){return {number,title:r.title,...(r.snapshot?{snapshot:r.snapshot}:{}),...(r.type==='video'?{type:r.type,videoId:r.id}:r.type==='book'?{type:r.type,origin:'dawahx'}:r.type==='quran'?{type:r.type,surah:r.surah,verse:r.verse}:r.type==='hadith'?{type:r.type,book:r.book,chapter:r.chapter,hadith:r.hadith,...(r.origin?{origin:r.origin}:{}),...(r.readerIndex?{readerIndex:r.readerIndex}:{})}:r.path?{path:r.path}:r.own?{type:r.type,path:String(r.url||'').replace(/^\//,'').split('#')[0],...(String(r.url||'').includes('#')?{anchor:String(r.url).split('#')[1]}:{}),label:r.category||''}:{key:r.key})}}
 // Keep paragraph boundaries so long articles can be searched for useful passages.
 function plain(html) { return String(html || '').replace(/<!--[\s\S]*?-->/g,' ').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<\s*(?:br\s*\/?|\/\s*(?:p|div|li|h[1-6]|blockquote|tr))\s*>/gi,'\n').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/[ \t\r]+/g,' ').replace(/\n\s*\n+/g,'\n').trim(); }
 // Small, explicit Banglish vocabulary used only for source search; unknown
@@ -848,6 +849,12 @@ export default {
    // are only a starting point, never the limit of what the site contains.
    const wantSiteArticles=body.allSources===true&&sourceFilter==='all';
    const siteRefs=sourceFilter==='all'?await sitePages(selectedPages,query,mirrors):{items:[],failed:false},articleRefs=sourceFilter==='all'?await references(body.ids,query,mirrors):{items:[],failed:false},corpusRefs=wantSiteArticles?await siteArticleRefs(query,mirrors):{items:[],failed:false};
+   // The newest thing the site publishes: the owner's own writing and the answers
+   // the owner has approved for readers. They live in D1, not in the static
+   // corpus, so neither the article index nor the snapshots can see them. Fetching
+   // them is a database read, not a source fetch, so it costs no part of the
+   // worker's network budget; it runs only for a whole-site search.
+   const ownRefs=wantSiteArticles?await ownSources(query,env):{items:[],failed:false};
    // A Worker has a hard CPU/time limit per request, and exceeding it returns a
    // bare 503 with no body — the reader gets nothing at all. The catalogue sweep
    // (hadith reader rows, video titles, book names) is the most expensive and the
@@ -862,10 +869,10 @@ export default {
    if(ref){try{record=await lookupScripture(ref,mirrors)}catch(error){if(body.allSources!==true)throw error;directFailed=true}}
    // A category that failed is named once, in a fixed order, so a reader can
    // tell which part of the site could not be checked.
-   const failures=[...new Set([...(scriptureRefs.failedSources||[]),...(body.siteSearchFailed===true?['site_search']:[]),...(siteRefs.failed?['site_pages']:[]),...(articleRefs.failed?['articles']:[]),...(corpusRefs.failed?['corpus']:[]),...(wideRefs.failed||[]),...(directFailed?['direct_lookup']:[])])];
+   const failures=[...new Set([...(scriptureRefs.failedSources||[]),...(body.siteSearchFailed===true?['site_search']:[]),...(siteRefs.failed?['site_pages']:[]),...(articleRefs.failed?['articles']:[]),...(corpusRefs.failed?['corpus']:[]),...(ownRefs.failed?['own_content']:[]),...(wideRefs.failed||[]),...(directFailed?['direct_lookup']:[])])];
    // A part of the whole-site search that failed makes the answer partial too:
    // the model is told which sources could not be checked, and says so.
-   const partial=scriptureRefs.failed||siteRefs.failed||articleRefs.failed||corpusRefs.failed||(wideRefs.failed||[]).length>0||body.siteSearchFailed===true||directFailed;
+   const partial=scriptureRefs.failed||siteRefs.failed||articleRefs.failed||corpusRefs.failed||ownRefs.failed||(wideRefs.failed||[]).length>0||body.siteSearchFailed===true||directFailed;
    if(partial)console.warn('assistant-search-failed',failures.join(','));
    const catalogRef=siteRefs.items.find(x=>x.path==='islamic-books.html'),catalogAnswer=body.allSources===true?directBookInventory(body.message.trim(),catalogRef):null;
    if(catalogAnswer)return reply({answer:catalogAnswer,sources:[referenceInfo(catalogRef,1)],grounded:true,mode:'grounded',partial,search_limited:true,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{})},200,origin,allowed);
@@ -883,7 +890,12 @@ export default {
    const selected=(body.allSources===true||body.scriptureSearch===true)?articleRefs.items.filter(x=>articleCandidate(x.text,terms,correction,x.title)):articleRefs.items;
    // Whole-site hits (hadith reader records, video titles, book names) come
    // last: they are candidates found by a bounded search, never a verdict.
-   const candidates=[...selected,...corpusRefs.items.filter(x=>!selected.some(y=>y.key===x.key)),...(wideRefs.items||[]).filter(x=>!selected.some(y=>y.key===x.key)&&!corpusRefs.items.some(y=>y.key===x.key))];
+   // The owner's own writing and approved answers are the strongest new evidence
+   // the site has, so they are placed before the wide catalogue sweep: a video
+   // title or a book name must never push the owner's own answer out of the
+   // excerpt budget. Each keeps its own type so the citation can point at it.
+   const ownCandidates=ownRefs.items.map(x=>({type:x.kind,key:x.key,title:x.title,text:x.text,url:x.url,source:x.source,category:x.category,own:true}));
+   const candidates=[...selected,...ownCandidates.filter(x=>!selected.some(y=>y.key===x.key)),...corpusRefs.items.filter(x=>!selected.some(y=>y.key===x.key)&&!ownCandidates.some(y=>y.key===x.key)),...(wideRefs.items||[]).filter(x=>!selected.some(y=>y.key===x.key)&&!ownCandidates.some(y=>y.key===x.key)&&!corpusRefs.items.some(y=>y.key===x.key))];
    const excluded=candidates.some(x=>AUTO_EVIDENCE_EXCLUDED.has(x.key));
    // A page count is not a verdict on the question; keep the caveat visible.
    if(corpusRefs.limited)limited=true;
@@ -907,7 +919,7 @@ export default {
    // Do not discard candidate evidence merely because a router labels an
    // implicit religious question as everyday chat. Matches are still only
    // candidates: the grounded model must evaluate relevance and can abstain.
-   const hasCandidateEvidence=topics(terms).length>0&&(scriptureRefs.items.length>0||articles.length>0||siteRefs.items.length>0);
+   const hasCandidateEvidence=topics(terms).length>0&&(scriptureRefs.items.length>0||articles.length>0||siteRefs.items.length>0||ownCandidates.length>0);
    if(body.allSources===true&&sourceFilter==='all'&&!hasCandidateEvidence&&await routeMessage(body.message.trim(),history,env.AI)==='CHAT'){
     const messages=[{role:'system',content:CHAT_SYSTEM},...history,{role:'user',content:body.message.trim()}];
     const result=await generateAnswer(answerModel,messages,CHAT_TOKENS,false);
