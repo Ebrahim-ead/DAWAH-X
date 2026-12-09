@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T08:40:35.893Z",
+ "at": "2026-12-09T08:54:09.317Z",
  "request": {
   "set": "discovered",
   "hosts": [
@@ -13,8 +13,8 @@
   "limit": 1200,
   "run": 1796805635750
  },
- "done": 2397,
- "skipped": 15192,
+ "done": 2287,
+ "skipped": 17589,
  "failed": [
   [
    "https://at-tahreek.com/article_details/11075",
@@ -27,21 +27,33 @@
   [
    "https://at-tahreek.com/article_details/8407",
    "no content"
+  ],
+  [
+   "https://at-tahreek.com/article_details/3420",
+   "no content"
+  ],
+  [
+   "https://al-itisam.com/article_details/2257",
+   "no content"
+  ],
+  [
+   "https://at-tahreek.com/article_details/5377",
+   "no content (redirected to https://at-tahreek.com/)"
   ]
  ],
  "bySource": {
   "at": {
-   "queued": 2290,
-   "done": 1197,
-   "failed": 3,
+   "queued": 1093,
+   "done": 1088,
+   "failed": 5,
    "passes": 1
   },
   "ai": {
-   "queued": 4408,
-   "done": 1200,
-   "failed": 0,
+   "queued": 3208,
+   "done": 1199,
+   "failed": 1,
    "passes": 1
   }
  },
- "total": 26927
+ "total": 29214
 }
