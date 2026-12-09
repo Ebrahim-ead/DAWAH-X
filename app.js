@@ -535,11 +535,22 @@ function textKey(u){try{u=decodeURI(u)}catch(e){}let h1=0xdeadbeef,h2=0x41c6ce57
  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
  return (4294967296*(2097151&h2)+(h1>>>0)).toString(16).padStart(14,"0")}
 function textBucket(k){return k.slice(-3)}
-/* texts/index.json: {full:{উৎস:host}, missing:[key], keys:[key]} */
+/* texts/index.json: {full:{উৎস:code}, alias:{উৎস:[সারির key + লেখার key]}, missing:[key], keys:[key]}
+   alias: সূচির ঠিকানাটি পুরোনো বা কাটা, কিন্তু লেখাটি সাইটে অন্য key-তে আছে (tools/build-text-index.cjs)।
+   এটি না থাকলে ওই কার্ডগুলো সাইটের পাঠ না পেয়ে উৎস সাইটে চলে যেত। */
+const TEXT_HOSTS={ai:"al-itisam.com",at:"at-tahreek.com",ik:"ikhlasbd.com",ra:"www.response-to-anti-islam.com",fm:"www.frommuslims.com",ia:"islamicauthors.com",iz:"www.insightzonebd.com"};
 let LOCAL_TEXTS=null;
 const localTextsReady=(location.protocol==="file:"||!($("qgrid")||$("fgrid"))?Promise.resolve(null):fetch("texts/index.json").then(r=>r.ok?r.json():null).catch(()=>null)).then(x=>{
- if(x&&x.n)LOCAL_TEXTS={hosts:new Set(Object.values(x.full||{})),missing:new Set(x.missing||[]),keys:new Set(x.keys||[])};return LOCAL_TEXTS});
-const localKeyOf=u=>{if(!LOCAL_TEXTS)return"";const k=textKey(u);if(LOCAL_TEXTS.keys.has(k))return k;let h="";try{h=new URL(u).host}catch(e){}return LOCAL_TEXTS.hosts.has(h)&&!LOCAL_TEXTS.missing.has(k)?k:""};
+ if(!x||!x.n)return LOCAL_TEXTS;
+ const alias=new Map();
+ for(const s in (x.alias||{}))for(const pair of x.alias[s])alias.set(pair.slice(0,14),pair.slice(14));
+ LOCAL_TEXTS={hosts:new Set(Object.values(x.full||{})),full:new Set(Object.keys(x.full||{})),alias,missing:new Set(x.missing||[]),keys:new Set(x.keys||[])};return LOCAL_TEXTS});
+const localKeyOf=u=>{if(!LOCAL_TEXTS)return"";const k=textKey(u);
+ if(LOCAL_TEXTS.keys.has(k))return k;
+ if(LOCAL_TEXTS.alias.has(k))return LOCAL_TEXTS.alias.get(k);
+ let h="",code="";try{const url=new URL(u);h=url.host;code=Object.keys(TEXT_HOSTS).find(c=>TEXT_HOSTS[c]===h)||""}catch(e){}
+ const covered=code?LOCAL_TEXTS.full.has(code):LOCAL_TEXTS.hosts.has(h);
+ return covered&&!LOCAL_TEXTS.missing.has(k)?k:""};
 /* তালিকার ইউটিউব ভিডিও: কার্ডে চাপলে ইউটিউবে না গিয়ে সাইটের পাঠ-পাতায় (read.html?v=<id>) প্লেয়ার খোলে।
    শুধু এই তালিকার ভিডিওই সাইটে চলে (ভিডিওর id → চ্যানেলের নাম); তালিকায় নতুন ভিডিও দিলে তার id এখানে যোগ করতে হবে */
 const SITE_VIDEOS={"pfuxmCur3j4":"Insight Zone","ADf5pMhySeI":"Insight Zone","-Q5qDzfik28":"Insight Zone"};
