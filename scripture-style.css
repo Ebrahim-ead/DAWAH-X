@@ -860,6 +860,9 @@ html[data-theme="light"] .icon-sun { display: block; }
 
 /* ---------- hadith section (v10) ---------- */
 .hadith-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 20px 0; }
+/* The heading over that grid. It is a real <h2> for the outline, and it is set
+   like the other section heads rather than with the h1's display size. */
+.hadith-grid-title { margin: 4px 0 12px; font-size: 19px; font-weight: 700; color: var(--text-strong); }
 .hadith-book {
   display: block; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px;
   background: linear-gradient(160deg, var(--surface), var(--bg-2)); color: var(--text);
