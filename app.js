@@ -639,11 +639,17 @@ function setupLibrary(cfg){
  /* গ্রুপের মোট লেখা: ক্যাটালগের অংশগুলোর গণনা + বাছাইকৃত সারি (base)। একই লিংক দুই অংশে থাকলে
     কোথাও দুইবার গোনা হয় না — ক্যাটালগ এমনিতেই এক-একটি অনন্য সারি। */
  const countCache=new Map();
+ /* একই লেখা দুই ক্যাটালগ-অংশে থাকলে চিপে একবারই গোনা হয় — নইলে ফাঁক পূরণের নতুন অংশের
+    সারিগুলো পুরোনো অংশের সাথে মিলে সংখ্যা বেশি দেখাত। তালিকা লোড হওয়ার পর প্রকৃত সারি থেকেই
+    গোনা হয় (একই পরিচয় একবার); তার আগে অংশগুলোর গণনা ধরে, যেখানে একই `src` দুইবার গোনা হয় না। */
+ const partOwner=new Map();                    /* part → তার group */
+ for(const x of manifest)partOwner.set(x.category,CAT_OF.get(x.category)||x.category);
  const countOf=c=>{
   if(c===ALL)return base.length+manifest.reduce((n,x)=>n+x.count,0);
   if(countCache.has(c))return countCache.get(c);
+  if(loaded.size){const n=base.filter(x=>groupOf(x)===c).length+rows.filter(x=>groupOf(x)===c&&!base.includes(x)).length;countCache.set(c,n);return n}
   const fromBase=base.filter(x=>groupOf(x)===c).length;
-  const fromParts=manifest.filter(x=>(CAT_OF.get(x.category)||x.category)===c).reduce((n,x)=>n+x.count,0);
+  const fromParts=manifest.filter(x=>partOwner.get(x.category)===c).reduce((n,x)=>n+x.count,0);
   const n=fromBase+fromParts;countCache.set(c,n);return n};
  const isReady=c=>partsFor(c).every(x=>loaded.has(x.category));
  const isLoading=c=>partsFor(c).some(x=>pending.has(x.category));
