@@ -23,7 +23,9 @@ let fatwas=0,articles=0;
 for(const rows of Object.values(fatwaParts))for(const r of rows){
   if(String(r[0]||'').includes('প্রবন্ধ'))articles++;else fatwas++;
 }
-const questions=count(loadCatalog('questions','DAWAH_QUESTIONS_PARTS'));
+/* হোমপেজের পট্টি দুটিই ফতোয়া-সূচির সারি থেকেই দেখায় (questions.html যা দেখায় তার সাথে এক); শূন্য হলে
+   পট্টির সংখ্যাটি লুকিয়ে যেত — সূচির নাম থেকে সাবধান হয়ে নয়, একই সূচি থেকেই গোনা হয়। */
+const questions=fatwas;
 
 /* বই: পাঠকের তালিকা (islamic-books-catalog.js) থেকেই গোনা — হোমপেজের «৮৫৪টি
    বই» হাতে লেখা ছিল, তালিকা বেড়ে ১১৫০ হওয়ার পরও পুরোনো সংখ্যাই দেখাত। */
