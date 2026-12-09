@@ -1,1 +1,1 @@
-{"hosts":["ai"],"minutes":30,"mode":"real","limit":250,"minHours":0.5}
+{"hosts":["ai"],"minutes":40,"mode":"real","limit":120,"minHours":0.5}
