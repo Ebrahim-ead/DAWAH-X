@@ -136,6 +136,31 @@ point.closest = (sel) => (sel === '.ad-section-row' ? {} : null);
 loadWrap(makeDocument(point))('**');
 assert.equal(point.value, '**একটি** পয়েন্ট', 'a list point can still hold bold words');
 
+// --- the console on a phone -------------------------------------------------
+// The owner writes from a phone, and the browser sweep fails any control under
+// 40px tall there. The new boxes must be thumb-sized, and the rule that says so
+// has to come after the desktop sizes or it is silently undone.
+const phoneBlock = html.indexOf('/* Every control the owner presses');
+assert(phoneBlock > 0, 'the console has its phone rules');
+const phoneRules = html.slice(phoneBlock, phoneBlock + 2000);
+// The ▲▼✕ buttons and «＋ পয়েন্ট» are named in the phone block's shared
+// thumb-size rule; the check that this rule actually wins is the ordering
+// test below — the failure the browser sweep caught on the first push.
+const sharedPhoneRule = phoneRules.split('\n').find(
+  (line) => line.includes('.ad-section-move button') && line.includes('.ad-section-add-item'));
+assert(sharedPhoneRule && /min-height:42px/.test(sharedPhoneRule),
+  'the section controls are thumb-sized on a phone');
+assert(phoneRules.includes('.ad-section-move button{width:42px;height:42px}'),
+  'and the ▲▼✕ buttons get a square thumb target, wide as well as tall');
+for (const desktop of ['.ad-section-move button{width:28px', '.ad-section-add-item{justify-self:start;min-height:30px']) {
+  const at = html.indexOf(desktop);
+  assert(at > 0, 'the desktop size exists: ' + desktop.slice(0, 24));
+  assert(at < phoneBlock, 'the phone rules come after the desktop sizes it has to win over');
+}
+// A division chosen from a list must look like the inputs beside it.
+assert(/\.ad-editor input,\.ad-editor textarea,\.ad-editor select\{/.test(html),
+  'the division list is skinned with the rest of the editor');
+
 // Nothing that already worked was taken away.
 assert(script.includes("ownSaveBtn?.addEventListener('click', () => saveOwn('draft'))"), 'saving a draft is untouched');
 assert(script.includes("ownPublishBtn?.addEventListener('click', () => saveOwn('published'))"), 'publishing is untouched');
