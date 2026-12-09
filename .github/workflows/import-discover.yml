@@ -158,11 +158,28 @@ jobs:
             fs.writeFileSync("tools/import-request.json",JSON.stringify(req));
             console.log("mode="+mode+" · set="+req.set+" · limit="+limit+" · hosts="+hosts.join(","));
           '
-          if [ "$IN_MODE" = "real" ]; then
-            node tools/import-texts.cjs 2>&1 | tee tools/import-discovered-report.txt
-          else
-            echo "dry run — কিছুই নামানো হয়নি; tালিকা ও রিপোর্ট দেখুন" | tee tools/import-discovered-report.txt
+          if [ "$IN_MODE" != "real" ]; then
+            echo "dry run — কিছুই নামানো হয়নি; তালিকা ও রিপোর্ট দেখুন" | tee tools/import-discovered-report.txt
+            exit 0
           fi
+          # সাইটগুলো ধীরে উত্তর দেয়; এক পাকে সব শেষ না হলে পরের পাকে বাকিটা নামে (আগে-আনা লেখা নিজেই বাদ পড়ে)।
+          : > tools/import-discovered-report.txt
+          for pass in 1 2 3; do
+            echo "--- pass $pass ---" | tee -a tools/import-discovered-report.txt
+            node tools/import-texts.cjs 2>&1 | tee -a tools/import-discovered-report.txt
+            LEFT=$(node -e '
+              const fs=require("fs"),path=require("path");
+              const {addrOf}=require("./tools/source-id.cjs");
+              let d={};try{d=JSON.parse(fs.readFileSync("tools/discovered.json","utf8"))}catch(e){}
+              const have={};
+              for(const f of fs.readdirSync("texts")){if(!/^[0-9a-f]{3}\.json$/.test(f))continue;const o=JSON.parse(fs.readFileSync(path.join("texts",f),"utf8"));for(const k in o){const u=addrOf(o[k].u||"");(have[o[k].s]=have[o[k].s]||new Set()).add(u)}}
+              let left=0;
+              for(const s in d.sites||{})for(const it of (d.sites[s].items||[])){if(!it.t)continue;if(!(have[s]&&have[s].has(addrOf(it.u))))left++;}
+              process.stdout.write(String(left));
+            ')
+            echo "বাকি আছে: $LEFT" | tee -a tools/import-discovered-report.txt
+            [ "$LEFT" = "0" ] && break
+          done
       - name: Rebuild search index, related lists and share pages
         if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
         run: node --max-old-space-size=4096 tools/build-site-data.cjs
