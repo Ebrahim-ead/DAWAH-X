@@ -1,24 +1,24 @@
 {
- "at": "2026-12-09T10:33:30.128Z",
+ "at": "2026-12-09T11:02:36.183Z",
  "request": {
   "set": "discovered",
   "hosts": [
    "ai"
   ],
   "minutes": 30,
-  "limit": 250,
-  "run": 1796811470195
+  "limit": 120,
+  "run": 1796814156065
  },
- "done": 250,
- "skipped": 5111,
+ "done": 120,
+ "skipped": 3039,
  "failed": [],
  "bySource": {
   "ai": {
-   "queued": 2307,
-   "done": 250,
+   "queued": 4379,
+   "done": 120,
    "failed": 0,
    "passes": 1
   }
  },
- "total": 27230
+ "total": 26910
 }
