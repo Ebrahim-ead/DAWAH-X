@@ -128,7 +128,10 @@ footer{border-top:1px solid var(--line);padding:30px 0 34px;font-size:14px}
 .fg li a{color:var(--muted)}.fg li a:hover{color:var(--gold)}
 .fg li::before{content:"›";color:var(--gold);margin-right:8px}
 .fg .word{height:64px;width:auto}
+/* 13px muted on the cream strip measured 4.40:1 — just under the 4.5 floor.
+   The tagline is a small line of text, so it gets the stronger body ink. */
 .tags{color:var(--muted);margin-top:14px;font-size:13px}
+html[data-theme="light"] .tags{color:#4e5f6b}
 .soc{display:flex;gap:12px}.soc .ic{width:30px;height:30px}
 .sub{display:flex}
 .sub input{flex:1;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px 0 0 8px;color:var(--text);padding:10px 14px;font:inherit}
@@ -1260,8 +1263,11 @@ html[data-theme="light"] .saved-del,
 html[data-theme="light"] .saved-empty{color:var(--muted)}
 html[data-theme="light"] .site-clock-date{color:#2b3b45}
 html[data-theme="light"] .site-clock-hijri{color:#4a5b66}
+/* The «·» between the date and the hijri date is small text, so it is held to
+   the 4.5:1 text floor rather than the decoration one: the .55 alpha measured
+   2.24:1 on the cream card. */
 html[data-theme="light"] .site-clock-separator,
-html[data-theme="light"] .site-clock-hijri::before{color:rgba(138,90,0,.55)}
+html[data-theme="light"] .site-clock-hijri::before{color:#8a5a00}
 html[data-theme="light"] .video-search-label input::placeholder,
 html[data-theme="light"] #dxp-q::placeholder{color:#7c8b96}
 html[data-theme="light"] .about-point h3,
@@ -2052,7 +2058,10 @@ html[data-theme="light"] .answers-tools input{background:#fff;border-color:rgba(
   .stat-strip li:nth-child(n+3){border-top:1px solid var(--hair);padding-top:var(--s-2);margin-top:var(--s-2)}}
 /* the explanation under the strip is a footnote, so it is set like one */
 .stats-explanation{max-width:74ch;margin:var(--s-3) auto 0;text-align:center;
-  color:rgba(167,179,199,.86);font-size:.78rem;line-height:1.8;text-wrap:pretty}
+  color:var(--muted);font-size:.78rem;line-height:1.8;text-wrap:pretty}
+/* This footnote used to be a fixed translucent blue-grey — a dark-theme colour.
+   In the light theme it sat at 1.64:1 on the cream card. It follows the theme's
+   muted ink now (4.66:1 light, 8+ dark). */
 
 
 /* --- one measure: radii, depth and the gold hairline -----------------------

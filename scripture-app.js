@@ -1729,6 +1729,10 @@
         '<div><b>উৎসে জাল</b><p>' + bn(((window.HADITH_GRADE_INDEX || {}).mawdu || []).length) +
         ' টি হাদিস · পৃথক «সিলসিলা» গ্রন্থের পূর্ণ পাঠ নয়</p></div><span class="card-arrow">→</span></a>' +
       '</div>' +
+      // The book titles below are <h3>, so the list needs its own <h2> or the
+      // outline jumps from the page's <h1> straight to level 3 — which a screen
+      // reader announces as a missing section.
+      '<h2 class="hadith-grid-title">গ্রন্থসমূহ</h2>' +
       '<div class="hadith-grid">' + cards + '</div>' +
       '<div class="feature-actions"><button type="button" class="btn" data-action="hadith-random">' + ICON.shuffle + ' এলোমেলো হাদিস</button>' +
       '<a class="btn btn-ghost" href="#/hadith2/saved">★ সংরক্ষিত হাদিস (' + bn(state.hadithBookmarks.length) + ')</a>' +
