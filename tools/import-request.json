@@ -1,1 +1,1 @@
-{"set":"none","hosts":[],"run":37,"probeTries":3,"probeDepth":1,"probeKids":12,"probe":["https://www.response-to-anti-islam.com/bn/posts","https://islamicauthors.com/article"],"probeHtml":".mb-8.sm\\:mb-10.lg\\:mb-12","probeText":10,"probeRaw":["a[href*=\"/show/\"]",0,2500]}
+{"set":"none","hosts":[],"run":38,"probeTries":3,"probeDepth":1,"probeKids":4,"probe":["https://www.response-to-anti-islam.com/bn/posts"],"probeRaw":["article",0,1800],"probeHtml":"article","probeText":20}
