@@ -1,1 +1,1 @@
-{"set":"none","hosts":[],"run":41,"probeTries":2}
+{"set":"none","hosts":[],"run":42,"probeTries":2,"probeDepth":1,"probeKids":6,"probe":["https://at-tahreek.com/category_archive/1","https://at-tahreek.com/monthly_archive","https://al-itisam.com/category_archive/1","https://islamicauthors.com/article"],"sel":["a[href*=\"page=\"]","a[rel=\"next\"]",".pagination a","a.list-row","time"],"probeHtml":"a.list-row","probeText":14}
