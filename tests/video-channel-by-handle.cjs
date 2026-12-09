@@ -79,7 +79,40 @@ try {
   const stats = JSON.parse(fs.readFileSync(path.join(dir, 'stats.json'), 'utf8'));
   assert.equal(stats.videos, list.length, 'the home page counter follows the list');
 
-  console.log('Channel by handle: a single line with a handle becomes a real channel — id found, name read from the feed, new upload added.');
+  // --- the bookkeeping the pipeline reads --------------------------------
+  // update-videos.cjs decides whether a channel has fallen behind from
+  // `lastLatest`/`lastCount` in the same file. A backfill that adds thousands of
+  // videos but leaves those numbers at the old value makes every filled channel
+  // look stuck. The block is lifted out of the real script and run on a stale
+  // config, so what is tested is the code that runs, not a copy of it.
+  const real = fs.readFileSync(path.join(__dirname, '../tools/backfill-videos.cjs'), 'utf8');
+  const start = real.indexOf('  const newest = new Map(), counts = new Map();');
+  const end = real.indexOf('if (configChanged) fs.writeFileSync(CONFIG', start);
+  assert(start > 0 && end > start, 'the bookkeeping block is in the backfill script');
+  const block = real.slice(start, end);
+  const rows = [
+    { id: 'aaaaaaaaaaa', channelTitle: 'চ্যানেল ক', publishedAt: '2026-12-09T10:00:00Z' },
+    { id: 'bbbbbbbbbbb', channelTitle: 'চ্যানেল ক', publishedAt: '2026-12-08T10:00:00Z' },
+    { id: 'ccccccccccc', channelTitle: 'চ্যানেল ক', publishedAt: '' },
+    { id: 'ddddddddddd', channelTitle: 'চ্যানেল খ', publishedAt: '2026-11-01T10:00:00Z' },
+  ];
+  const stale = { channels: [
+    { title: 'চ্যানেল ক', lastLatest: '2026-01-01T00:00:00.000Z', lastCount: 15 },
+    { title: 'চ্যানেল খ', lastLatest: '2026-11-01T10:00:00.000Z', lastCount: 1 },
+    { title: 'এখনো কিছু নেই', lastCount: 0 },
+  ] };
+  const bookkeep = new Function('videos', 'config', 'configChanged', block + '\nreturn { config, configChanged };');
+  const result = bookkeep(rows, stale, false);
+  const filled = result.config.channels[0];
+  assert.equal(filled.lastCount, 3, 'the count follows the catalogue, undated rows included');
+  assert.equal(filled.lastLatest, '2026-12-09T10:00:00.000Z', 'and the newest date is the newest one with a date');
+  assert.equal(result.config.channels[1].lastCount, 1, 'a channel that did not change is left exactly as it was');
+  assert.equal(result.config.channels[2].lastCount, 0, 'a channel with no videos is not given an invented date');
+  assert.equal(result.configChanged, true, 'and the file is written because something changed');
+  const settled = bookkeep(rows, JSON.parse(JSON.stringify(result.config)), false);
+  assert.equal(settled.configChanged, false, 'running again on the settled config writes nothing');
+
+  console.log('Channel by handle: a single line with a handle becomes a real channel — id found, name read from the feed, new upload added, bookkeeping kept true.');
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }
