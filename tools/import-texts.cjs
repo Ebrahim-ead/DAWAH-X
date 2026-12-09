@@ -433,4 +433,9 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
   if(streak>=25)st.stopped='25 failures in a row'}));
  delete report.partial;report.total=flush();fs.writeFileSync(path.join(OUT,'_report.json'),JSON.stringify(report,null,1));
  if(fs.existsSync(path.join(OUT,'_probe.json')))fs.unlinkSync(path.join(OUT,'_probe.json'));
- console.log(JSON.stringify({done:report.done,failed:report.failed.length,total:report.total,bySource:report.bySource}))})();
+ console.log(JSON.stringify({done:report.done,failed:report.failed.length,total:report.total,bySource:report.bySource}))
+})().catch(e=>{ /* ক্র্যাশ হলেও কারণটা ফাইলে থাকে — আর্টিফ্যাক্ট বা কমিট থেকে পড়া যায় */
+ try{flush()}catch(_){}
+ try{const f=path.join(OUT,'_report.json');let r={};try{r=JSON.parse(fs.readFileSync(f,'utf8'))}catch(_){}
+  r.fatal=String(e&&e.stack||e).slice(0,2000);r.fatalAt=new Date().toISOString();fs.writeFileSync(f,JSON.stringify(r,null,1))}catch(_){}
+ console.error('FATAL',e);process.exit(1)})

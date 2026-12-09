@@ -166,7 +166,7 @@ jobs:
           : > tools/import-discovered-report.txt
           for pass in 1 2 3; do
             echo "--- pass $pass ---" | tee -a tools/import-discovered-report.txt
-            node tools/import-texts.cjs 2>&1 | tee -a tools/import-discovered-report.txt
+            node tools/import-texts.cjs 2>&1 | tee -a tools/import-discovered-report.txt || echo "pass $pass ব্যর্থ — যা এসেছে তা রাখা হয়" | tee -a tools/import-discovered-report.txt
             LEFT=$(node -e '
               const fs=require("fs"),path=require("path");
               const {addrOf}=require("./tools/source-id.cjs");
@@ -178,6 +178,19 @@ jobs:
               process.stdout.write(String(left));
             ')
             echo "বাকি আছে: $LEFT" | tee -a tools/import-discovered-report.txt
+            # যা এসেছে এখনই জমা রাখা হয় — রান মাঝপথে থামলেও ফল হারায় না
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A -- texts 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Import discovered library texts (partial $pass)"
+              for i in 1 2 3; do
+                git fetch -q origin "${GITHUB_REF_NAME}"
+                git rebase -X theirs "origin/${GITHUB_REF_NAME}" >/dev/null 2>&1 || git rebase --abort >/dev/null 2>&1 || true
+                git push -q origin "HEAD:${GITHUB_REF_NAME}" && break
+                sleep 15
+              done
+            fi
             [ "$LEFT" = "0" ] && break
           done
       - name: Rebuild search index, related lists and share pages
