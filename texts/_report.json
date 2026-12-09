@@ -1,27 +1,31 @@
 {
- "at": "2026-12-09T05:00:10.904Z",
+ "at": "2026-12-09T05:07:49.737Z",
  "request": {
   "set": "none",
   "hosts": [],
-  "run": 42,
+  "run": 43,
   "probeTries": 2,
   "probeDepth": 1,
-  "probeKids": 6,
+  "probeKids": 5,
+  "probeText": 12,
   "probe": [
-   "https://at-tahreek.com/category_archive/1",
-   "https://at-tahreek.com/monthly_archive",
+   "https://at-tahreek.com/monthly_archive?page=2",
+   "https://at-tahreek.com/category_archive/1?page=2",
    "https://al-itisam.com/category_archive/1",
-   "https://islamicauthors.com/article"
+   "https://www.response-to-anti-islam.com/bn/posts/421/x"
   ],
   "sel": [
-   "a[href*=\"page=\"]",
+   "a[href*=\"monthly_archive\"]",
+   "a[href*=\"article_details\"]",
    "a[rel=\"next\"]",
-   ".pagination a",
-   "a.list-row",
-   "time"
+   "h1.post-title",
+   "h1",
+   ".entry-content",
+   "article",
+   ".prose",
+   "main"
   ],
-  "probeHtml": "a.list-row",
-  "probeText": 14
+  "probeHtml": "a[rel=\"next\"]"
  },
  "done": 0,
  "skipped": 0,
@@ -29,130 +33,9 @@
  "bySource": {},
  "probe": [
   {
-   "u": "https://at-tahreek.com/category_archive/1",
+   "u": "https://at-tahreek.com/monthly_archive?page=2",
    "status": 200,
-   "final": "https://at-tahreek.com/category_archive/1",
-   "len": 239216,
-   "title": "সম্পাদকীয়  - মাসিক আত-তাহরীক",
-   "h1": [
-    {
-     "t": "সম্পাদকীয়",
-     "path": [
-      "div.col-md-12",
-      "div.row",
-      "div.container",
-      "section.breadcumb-section",
-      "body",
-      "html"
-     ]
-    }
-   ],
-   "best": "body",
-   "tree": [
-    {
-     "s": "div.mobile-footer-wrapper",
-     "n": 332,
-     "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
-     "c": [
-      {
-       "s": "div#mobileSideNav.mobileSideNav",
-       "n": 306,
-       "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম"
-      },
-      {
-       "s": "div.mobile-footer",
-       "n": 25,
-       "t": "হোম ডাউনলোড কল প্রশ্ন আরও"
-      }
-     ]
-    },
-    {
-     "s": "div.header-top-area",
-     "n": 46,
-     "t": "[email protected] | 01558-340390, 01770-"
-    },
-    {
-     "s": "header.hedar-baner-section",
-     "n": 294,
-     "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
-     "c": [
-      {
-       "s": "div.header-baner",
-       "n": 294,
-       "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র"
-      },
-      {
-       "s": "div.container",
-       "n": 0,
-       "t": ""
-      }
-     ]
-    },
-    {
-     "s": "section.breadcumb-section",
-     "n": 10,
-     "t": "সম্পাদকীয়"
-    },
-    {
-     "s": "div.main_content_area",
-     "n": 99673,
-     "t": "লক্ষ্যহীন শিক্ষা, দিশাহীন প্রজন্ম : বইয়ে",
-     "c": [
-      {
-       "s": "div.container",
-       "n": 99673,
-       "t": "লক্ষ্যহীন শিক্ষা, দিশাহীন প্রজন্ম : বইয়ে"
-      }
-     ]
-    },
-    {
-     "s": "div.scroll-top",
-     "n": 0,
-     "t": ""
-    }
-   ],
-   "time": [],
-   "meta": [
-    "og:title=সম্পাদকীয়  - মাসিক আত-তাহরীক ",
-    "article:published_time=",
-    "author=Monthly At-tahreek",
-    "og:site_name= মাসিক আত-তাহরীক । ধর্ম, সমাজ ও সাহিত্য বিষয়ক গবেষ"
-   ],
-   "vids": {
-    "ids": [],
-    "at": [
-     "a. {\"href\":\"https://www.youtube.com/c/AtTahreekTV/playlists\"} < li < ul < div.socials-link < div.col-md-6.col-xs-3.text-right < div.row"
-    ]
-   },
-   "sel": [
-    [
-     "a[href*=\"page=\"]",
-     0
-    ],
-    [
-     "a[rel=\"next\"]",
-     0
-    ],
-    [
-     ".pagination a",
-     0
-    ],
-    [
-     "a.list-row",
-     0
-    ],
-    [
-     "time",
-     0
-    ]
-   ],
-   "html": "",
-   "htmlLen": 0
-  },
-  {
-   "u": "https://at-tahreek.com/monthly_archive",
-   "status": 200,
-   "final": "https://at-tahreek.com/monthly_archive",
+   "final": "https://at-tahreek.com/monthly_archive?page=2",
    "len": 44795,
    "title": "মাসিক আত-তাহরীক  - সকল সংখ্যা",
    "h1": [
@@ -225,11 +108,6 @@
        "t": "১৯৯৭-২০১৫ পর্যন্ত সকল সংখ্যার PDF লিংক ২"
       }
      ]
-    },
-    {
-     "s": "div.scroll-top",
-     "n": 0,
-     "t": ""
     }
    ],
    "time": [],
@@ -247,7 +125,13 @@
    },
    "sel": [
     [
-     "a[href*=\"page=\"]",
+     "a[href*=\"monthly_archive\"]",
+     56,
+     "a >  :: সকল সংখ্যা",
+     "a >  :: সকল সংখ্যা"
+    ],
+    [
+     "a[href*=\"article_details\"]",
      0
     ],
     [
@@ -255,15 +139,165 @@
      0
     ],
     [
-     ".pagination a",
+     "h1.post-title",
      0
     ],
     [
-     "a.list-row",
+     "h1",
+     1,
+     "h1 >  :: ২০২৬ সকল সংখ্যা"
+    ],
+    [
+     ".entry-content",
      0
     ],
     [
-     "time",
+     "article",
+     0
+    ],
+    [
+     ".prose",
+     0
+    ],
+    [
+     "main",
+     0
+    ]
+   ],
+   "html": "",
+   "htmlLen": 0
+  },
+  {
+   "u": "https://at-tahreek.com/category_archive/1?page=2",
+   "status": 200,
+   "final": "https://at-tahreek.com/category_archive/1?page=2",
+   "len": 239216,
+   "title": "সম্পাদকীয়  - মাসিক আত-তাহরীক",
+   "h1": [
+    {
+     "t": "সম্পাদকীয়",
+     "path": [
+      "div.col-md-12",
+      "div.row",
+      "div.container",
+      "section.breadcumb-section",
+      "body",
+      "html"
+     ]
+    }
+   ],
+   "best": "body",
+   "tree": [
+    {
+     "s": "div.mobile-footer-wrapper",
+     "n": 332,
+     "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
+     "c": [
+      {
+       "s": "div#mobileSideNav.mobileSideNav",
+       "n": 306,
+       "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম"
+      },
+      {
+       "s": "div.mobile-footer",
+       "n": 25,
+       "t": "হোম ডাউনলোড কল প্রশ্ন আরও"
+      }
+     ]
+    },
+    {
+     "s": "div.header-top-area",
+     "n": 46,
+     "t": "[email protected] | 01558-340390, 01770-"
+    },
+    {
+     "s": "header.hedar-baner-section",
+     "n": 294,
+     "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
+     "c": [
+      {
+       "s": "div.header-baner",
+       "n": 294,
+       "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র"
+      },
+      {
+       "s": "div.container",
+       "n": 0,
+       "t": ""
+      }
+     ]
+    },
+    {
+     "s": "section.breadcumb-section",
+     "n": 10,
+     "t": "সম্পাদকীয়"
+    },
+    {
+     "s": "div.main_content_area",
+     "n": 99673,
+     "t": "লক্ষ্যহীন শিক্ষা, দিশাহীন প্রজন্ম : বইয়ে",
+     "c": [
+      {
+       "s": "div.container",
+       "n": 99673,
+       "t": "লক্ষ্যহীন শিক্ষা, দিশাহীন প্রজন্ম : বইয়ে"
+      }
+     ]
+    }
+   ],
+   "time": [],
+   "meta": [
+    "og:title=সম্পাদকীয়  - মাসিক আত-তাহরীক ",
+    "article:published_time=",
+    "author=Monthly At-tahreek",
+    "og:site_name= মাসিক আত-তাহরীক । ধর্ম, সমাজ ও সাহিত্য বিষয়ক গবেষ"
+   ],
+   "vids": {
+    "ids": [],
+    "at": [
+     "a. {\"href\":\"https://www.youtube.com/c/AtTahreekTV/playlists\"} < li < ul < div.socials-link < div.col-md-6.col-xs-3.text-right < div.row"
+    ]
+   },
+   "sel": [
+    [
+     "a[href*=\"monthly_archive\"]",
+     11,
+     "a >  :: সকল সংখ্যা",
+     "a >  :: সকল সংখ্যা"
+    ],
+    [
+     "a[href*=\"article_details\"]",
+     640,
+     "a >  :: লক্ষ্যহীন শিক্ষা, দিশাহীন প্রজন্ম : বইয়ের বোঝা বাড়ছে, হারাচ্ছে মানুষ গড়ার উদ্দেশ্য",
+     "a.read-more >  :: Read More"
+    ],
+    [
+     "a[rel=\"next\"]",
+     0
+    ],
+    [
+     "h1.post-title",
+     0
+    ],
+    [
+     "h1",
+     1,
+     "h1 >  :: সম্পাদকীয়"
+    ],
+    [
+     ".entry-content",
+     0
+    ],
+    [
+     "article",
+     0
+    ],
+    [
+     ".prose",
+     0
+    ],
+    [
+     "main",
      0
     ]
    ],
@@ -329,11 +363,6 @@
      "s": "section.magazine-section.section-padding.wow.slideInUp",
      "n": 0,
      "t": ""
-    },
-    {
-     "s": "section.addvertisement-banner.text-center",
-     "n": 0,
-     "t": ""
     }
    ],
    "time": [],
@@ -351,8 +380,16 @@
    },
    "sel": [
     [
-     "a[href*=\"page=\"]",
-     0
+     "a[href*=\"monthly_archive\"]",
+     2,
+     "a >  :: সকল সংখ্যা",
+     "a >  :: সকল সংখ্যা"
+    ],
+    [
+     "a[href*=\"article_details\"]",
+     32,
+     "a > img :: ",
+     "a >  :: দুটি নির্বাচন, একটি যুদ্ধ: কোন পথে বিশ্ব?"
     ],
     [
      "a[rel=\"next\"]",
@@ -360,101 +397,97 @@
      "a >  :: >"
     ],
     [
-     ".pagination a",
+     "h1.post-title",
      0
     ],
     [
-     "a.list-row",
+     "h1",
      0
     ],
     [
-     "time",
+     ".entry-content",
+     0
+    ],
+    [
+     "article",
+     0
+    ],
+    [
+     ".prose",
+     0
+    ],
+    [
+     "main",
      0
     ]
    ],
-   "html": "",
-   "htmlLen": 0
+   "html": "<a href=\"https://al-itisam.com/category_archive/1\" rel=\"next\">></a>",
+   "htmlLen": 67
   },
   {
-   "u": "https://islamicauthors.com/article",
+   "u": "https://www.response-to-anti-islam.com/bn/posts/421/x",
    "status": 200,
-   "final": "https://islamicauthors.com/article",
-   "len": 24616,
-   "title": "সকল আর্টিকেল — IslamicAuthors",
+   "final": "https://www.response-to-anti-islam.com/bn/posts/421/%E0%A6%A8%E0%A6%AC%E0%A7%80%28%EF%B7%BA%29-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A7%83%E0%A6%95-%E0%A6%86%E0%A6%B8%E0%A6%AE%E0%A6%BE%28%E0%A6%B0%E0%A6%BE.%29%E0%A6%95%E0%A7%87-%E0%A6%A8%E0%A6%BF%E0%A6%9C-%E0%A6%89%E0%A6%9F%E0%A7%87%E0%A6%B0-%E0%A6%AA%E0%A6%BF%E0%A6%A0%E0%A7%87-%E0%A6%AC%E0%A6%B8%E0%A6%A4%E0%A7%87-%E0%A6%AC%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%A6%E0%A7%8D%E0%A6%AC%E0%A6%BE%E0%A6%B0%E0%A6%BE-%E0%A6%95%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%A6%E0%A6%BE%E0%A6%B0-%E0%A6%AC%E0%A6%BF%E0%A6%A7%E0%A6%BE%E0%A6%A8-%E0%A6%B2%E0%A6%99%E0%A7%8D%E0%A6%98%E0%A6%A8-%E0%A6%B9%E0%A7%9F%E0%A7%87%E0%A6%9B%E0%A6%BF%E0%A6%B2--",
+   "len": 198947,
+   "title": "নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হ",
    "h1": [
     {
-     "t": "সকল আর্টিকেল",
+     "t": "নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার ",
      "path": [
-      "header.header",
-      "div.page.ia-page-container",
-      "main.main.svelte-12qhfyh",
-      "div.ia-root.lang-bn.svelte-12qhfyh",
-      "div",
-      "body"
+      "div.p-4.md:p-8",
+      "article.bg-white.md:rounded-lg.shadow-lg.overflow-hidden",
+      "div.lg:col-span-3",
+      "div.grid.grid-cols-1.lg:grid-cols-4.gap-8",
+      "div.max-w-screen-2xl.mx-auto.px-0.sm:px-6",
+      "main.flex-1"
      ]
     }
    ],
-   "best": "div.page.ia-page-container",
+   "best": "div.p-4.md:p-8",
    "tree": [
     {
-     "s": "header.header",
-     "n": 28,
-     "t": "সব সকল আর্টিকেল ৪৭২ আর্টিকেল"
+     "s": "div.flex.items-center.mb-4",
+     "n": 39,
+     "t": "রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিযোগের জবাব"
     },
     {
-     "s": "div.controls.font-body.svelte-1j1uvs9",
-     "n": 134,
-     "t": "সাজান নতুনপুরনোসম্প্রতি আপডেটজনপ্রিয় ক্"
+     "s": "h1.post-title.text-3xl.md:text-4xl.font-bold",
+     "n": 86,
+     "t": "নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে "
     },
     {
-     "s": "div.list",
-     "n": 934,
-     "t": "০১ তুলনামূলক ধর্মতত্ব তুলনামূলক ধর্মতত্ত",
+     "s": "div.flex.flex-wrap.items-center.justify-between",
+     "n": 62,
+     "t": "Dec 07, 2026 47 বার দেখা হয়েছে মুহাম্মা"
+    },
+    {
+     "s": "div.flex.flex-wrap.items-center.justify-between",
+     "n": 59,
+     "t": "শেয়ার করুন: শর্ট লিংক www.response-to-a"
+    },
+    {
+     "s": "div.bootstrap-article-body",
+     "n": 7733,
+     "t": "অভিযোগঃ একটি হাদিসে দেখা যায় আসমা বিনত আ",
      "c": [
       {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 89,
-       "t": "০১ তুলনামূলক ধর্মতত্ব তুলনামূলক ধর্মতত্ত"
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 138,
-       "t": "০২ তুলনামূলক ধর্মতত্ব মৃত্যুর পর পরকালে "
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 108,
-       "t": "০৩ তুলনামূলক ধর্মতত্ব হিন্দুধর্মে গরুর ম"
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 60,
-       "t": "০৪ কুরআন বাংলায় প্রকাশিত তাফসীরের তালিকা"
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 69,
-       "t": "০৫ ইতিহাস মুহাম্মাদ(সা:) কি ইবরাহীম (আ:)"
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 59,
-       "t": "০৬ বিজ্ঞান ডান কাতে ঘুমানো কি ক্ষতিকর? G"
+       "s": "div.engage-mag-content-container.engage-mag-has-thumbnail",
+       "n": 7733,
+       "t": "অভিযোগঃ একটি হাদিসে দেখা যায় আসমা বিনত আ"
       }
      ]
-    },
-    {
-     "s": "nav.pagination.font-body.svelte-1j1uvs9",
-     "n": 32,
-     "t": "পূর্ববর্তী পৃষ্ঠা ১ / ৪০ পরবর্তী"
     }
    ],
-   "time": [],
+   "time": [
+    "time Dec 07, 2026 2026-12-07 19:15:43",
+    "time Jan 20, 2018 2018-01-20 12:22:49",
+    "time Jan 21, 2018 2018-01-21 18:26:30"
+   ],
    "meta": [
-    "og:title=",
+    "og:title=নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার ",
     "article:published_time=",
     "author=",
-    "og:site_name="
+    "og:site_name=response-to-anti-islam"
    ],
    "vids": {
     "ids": [],
@@ -462,32 +495,50 @@
    },
    "sel": [
     [
-     "a[href*=\"page=\"]",
-     1,
-     "a.page-link.svelte-1j1uvs9 >  :: পরবর্তী"
+     "a[href*=\"monthly_archive\"]",
+     0
+    ],
+    [
+     "a[href*=\"article_details\"]",
+     0
     ],
     [
      "a[rel=\"next\"]",
      0
     ],
     [
-     ".pagination a",
+     "h1.post-title",
      1,
-     "a.page-link.svelte-1j1uvs9 >  :: পরবর্তী"
+     "h1.post-title.text-3xl.md:text-4xl.font-bold >  :: নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হয়েছিল?"
     ],
     [
-     "a.list-row",
-     12,
-     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ০১ তুলনামূলক ধর্মতত্ব তুলনামূলক ধর্মতত্ত্ব পড়া শুরু করবেন যেভাবে: Prince Frerase 12 মিনিট",
-     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ০২ তুলনামূলক ধর্মতত্ব মৃত্যুর পর পরকালে গিয়ে যদি দেখি, ইসলাম সত্য নয়; বরং অন্য কোনো ধর্ম সত্য, তাহলে আমাদের কী"
+     "h1",
+     1,
+     "h1.post-title.text-3xl.md:text-4xl.font-bold >  :: নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হয়েছিল?"
     ],
     [
-     "time",
+     ".entry-content",
+     1,
+     "div.entry-content.text-justify > p.MsoNormal , p.MsoNormal , p.MsoNormal , p.MsoNormal , p.MsoNormal , p.MsoNormal :: অভিযোগঃ একটি হাদিসে দেখা যায় আসমা বিনত আবু বকর(রা.) যখন ভারী বোঝা বহন করছিলেন, নবী(ﷺ) তাঁকে নিজ উটের পিঠে বসতে"
+    ],
+    [
+     "article",
+     35,
+     "article.bg-white.md:rounded-lg.shadow-lg.overflow-hidden > div.aspect-w-16.aspect-h-9 , div.p-4.md:p-8 :: রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিযোগের জবাব নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধ",
+     "article.bg-white.rounded-lg.shadow-md.overflow-hidden > a , div.p-4 :: তাকদির আগে থেকে নির্ধারিত হলে মানুষের বিচার হবে কেন? যাদের কাছে ইসলামের দাওয়াহ পৌঁছেনি তাদের কী হবে? Jan 20, 2"
+    ],
+    [
+     ".prose",
      0
+    ],
+    [
+     "main",
+     1,
+     "main.flex-1 > section.bg-gray-50.py-4.hidden.md:block , div.max-w-screen-2xl.mx-auto.px-0.sm:px-6 :: হোম / পোস্ট / নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হয়েছিল? রাসুলুল্ল"
     ]
    ],
-   "html": "<a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/477\"><span class=\"rank font-mono svelte-1j1uvs9\">০১</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">তুলনামূলক ধর্ম…(18)</div><div class=\"font-display list-title svelte-1j1uvs9\">তুলনামূলক ধর্ম…(43)</div><div class=\"font-body list-author svelte-1j1uvs9\">Prince Frerase</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">12 মিনিট</div></a>",
-   "htmlLen": 448
+   "html": "",
+   "htmlLen": 0
   }
  ],
  "total": 24207
