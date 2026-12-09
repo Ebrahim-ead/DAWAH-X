@@ -136,6 +136,10 @@ html[data-theme="light"] .tags{color:#4e5f6b}
 .sub{display:flex}
 .sub input{flex:1;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px 0 0 8px;color:var(--text);padding:10px 14px;font:inherit}
 .sub button{background:var(--gold);border:0;border-radius:0 8px 8px 0;padding:0 18px;font:inherit;font-weight:700;cursor:pointer;color:#1a1300}
+/* In the light theme --gold becomes #8a5a00, so the dark #1a1300 label fell to
+   3.06:1 on it. The dark theme keeps the dark ink on bright gold; light gets
+   the cream ink instead (5.83:1). */
+html[data-theme="light"] .sub button{color:#fffdf8}
 #subm{font-size:13px;color:var(--gold2);margin-top:8px;min-height:20px}
 .copy{text-align:right;color:var(--muted);font-size:12px;margin-top:16px}
 .btns{gap:16px}
@@ -198,7 +202,10 @@ html[data-theme="light"] .tags{color:#4e5f6b}
 .chip-n{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:20px;padding:0 7px;line-height:18px}
 .chip.on .chip-n{color:#1a1300;background:rgba(26,19,0,.12);border-color:rgba(26,19,0,.25)}
 html[data-theme="light"] .chip-n{background:rgba(0,0,0,.05);color:var(--muted)}
-html[data-theme="light"] .chip.on .chip-n{color:#1a1300;background:rgba(26,19,0,.12)}
+/* The selected chip turns dark-gold in this theme, and its count badge sat
+   #1a1300 on #7d5100 — 2.68:1. The badge is a translucent dark wash, so it
+   goes white like the chip label and clears the floor at 5.8:1. */
+html[data-theme="light"] .chip.on .chip-n{color:#fffdf8;background:rgba(26,19,0,.22);border-color:rgba(255,253,248,.42)}
 .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .qcard{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card);transition:.2s}
 .qcard:hover{border-color:var(--gold);transform:translateY(-3px)}
@@ -2281,7 +2288,10 @@ html[data-theme="light"] .fg-suggest-btn{color:#6b4b00}
 .sug-card{margin-top:6px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);padding:22px}
 .sug-form{display:grid;gap:14px}
 .sug-form label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
-.sug-form label small{opacity:.85}
+/* The «(ঐচ্ছিক)» next to a field name is already muted; knocking it further to
+   85% put it at 3.9:1 on the light card at 10.8px. It stays at full muted
+   strength and takes the same weight cue instead of a faded one. */
+.sug-form label small{opacity:1;color:inherit}
 .sug-form input,.sug-form select,.sug-form textarea{width:100%;min-width:0;font:inherit;font-size:15px;color:var(--text);
   background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
 .sug-form textarea{resize:vertical;min-height:170px;line-height:1.8}
