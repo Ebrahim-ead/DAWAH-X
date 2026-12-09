@@ -14,13 +14,30 @@ const keyOfUrl=u=>{try{u=decodeURI(u)}catch(e){}let h1=0xdeadbeef,h2=0x41c6ce57;
 const SOURCES={
  ai:{host:'al-itisam.com',delay:350,extract($){const meta=$('.post-footer-meta-info').first().text();
    return{title:$('.section-title h1').first().text(),body:$('.post-cont-wrapper').first(),date:(meta.match(/[\u0980-\u09ff]+\s+[০-৯0-9]{1,2},\s*[০-৯0-9]{4}/)||[''])[0],author:''}}},
- ra:{host:'www.response-to-anti-islam.com',delay:500,extract($){const head=$('h1.post-title').first().parent();
-   return{title:$('h1.post-title').first().text(),body:$('.entry-content').first(),date:(head.text().match(/[A-Z][a-z]{2} \d{1,2}, \d{4}/)||[''])[0],author:head.find('a[href*="author_id"]').first().text()}}},
+ ra:{host:'www.response-to-anti-islam.com',delay:500,
+   /* লেখার ঠিকানা দুই ধাঁচের: পুরোনো /show/<slug>/409 এবং নতুন /bn/posts/409/<slug> */
+   urlOf:u=>{const m=/(\d{1,8})\/?$/.exec(String(u))||/\/bn\/posts\/(\d+)/.exec(String(u));const id=m?m[1]:'';
+    const h=((/\/bn\/posts\/[^/]+\/([^/?#]+)\/?$/.exec(String(u))||[])[1]||'');return id?('https://www.response-to-anti-islam.com/show/'+(h?decodeURIComponent(h):'')+'/'+id):u},
+   /* নতুন ঠিকানায় লেখা div.entry-content-এ; পুরোনোতে .entry-content (একই শ্রেণি) */
+   extract($){const head=$('h1.post-title').first().parent();
+   let body=$('.entry-content').first();
+   /* নতুন ঠিকানার পাতা: লেখা div.entry-content.text-justify-এ; পাতায় একাধিক h1 থাকলে প্রথমটি */
+   const title=$('h1.post-title').first().text()||$('h1').first().text();
+   let date=(head.text().match(/[A-Z][a-z]{2} \d{1,2}, \d{4}/)||[''])[0];
+   if(!date){const tm=$('time[datetime]').first().attr('datetime')||'';if(tm)date=tm.slice(0,10)}
+   return{title,body,date,author:head.find('a[href*="author_id"]').first().text()}}},
  /* cardTitle: কিছু পাতার শিরোনামে ভাঙা HTML থাকায় h1 ফাঁকা আসে; তখন তালিকার শিরোনামই নেওয়া হয় */
  at:{host:'at-tahreek.com',delay:350,cardTitle:true,extract($){const body=$('.main_content_area .article-details').first();body.find('.subjects,.fb-comments,#fb-root,.related-articles').remove();
    const crumbs=$('.styled_breadcumb a').toArray().map(a=>$(a).text().replace(/\s+/g,' ').trim()).filter(Boolean);
    return{title:$('.bread-title h1').first().text(),body,date:crumbs.find(t=>/[০-৯0-9]{4}/.test(t))||'',author:''}}},
- ia:{host:'islamicauthors.com',delay:600,extract($){const art=$('article.article-body').first();
+ ia:{host:'islamicauthors.com',delay:600,
+   /* তালিকা-কার্ডের লেখা "বিভাগ শিরোনাম লেখক N মিনিট" — শিরোনাম আলাদা করা (শুধু তালিকা থেকে আসা নামে) */
+   tidyTitle:t=>{const s=String(t||'').replace(/\s+/g,' ').trim();
+    const m=/\s(?:\d+|[০-৯]+)\s*মিনিট\s*$/.exec(s);let x=m?s.slice(0,m.index):s;
+    /* "বিভাগ" শব্দগুলো এক-দুই শব্দের, তারপর শিরোনাম — কমপক্ষে ৩ শব্দ থাকলে শেষ ২ শব্দ বাদ */
+    const w=x.split(' ');if(w.length>=6)x=w.slice(2).join(' ').replace(/\s+[^\s]{2,40}$/,'').trim();
+    return x||s},
+   extract($){const art=$('article.article-body').first();
    return{title:art.find('.article-header h1').first().text(),body:art.find('.article-content').first(),date:'',
     /* লেখক-কার্ডের লেখা: "<ছবির আদ্যক্ষর> <নাম> <সংখ্যা> আর্টিকেল …" */
     author:(t=>{const m=t.match(/^\S{1,2}\s+(.{2,140}?)\s+[0-9০-৯]+\s*আর্টিকেল/);return m?m[1]:''})(art.find('.author-card').first().text().replace(/\s+/g,' ').trim())}}}
@@ -164,8 +181,9 @@ function clean($,root,base){
 const textLen=h=>h.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().length;
 
 /* ---- কোন লেখাগুলো আনতে হবে ---- */
-/* উৎসের নিজের আইডি ধরে খোঁজা: ra-এর ঠিকানা বদলেছে (/show/<slug>/409 → /bn/posts/409/<slug>) */
-const {sourceId,haveIds}=require('./source-id.cjs');
+/* ঠিকানার (key) বদল এড়াতে উৎসের নিজের ঠিকানা/আইডি ধরে খোঁজা:
+   ra-এর নতুন ঠিকানা (/bn/posts/409/<slug>) পুরোনো রেকর্ডের (/show/<slug>/409) সাথে একই ধাঁচে আনা হয় */
+const {sourceId,addrOf,haveIds}=require('./source-id.cjs');
 function builtinRows(){const s=fs.readFileSync(path.join(ROOT,'app.js'),'utf8');const grab=n=>{const i=s.indexOf('const '+n+'=['),j=s.indexOf('].map(',i);return (0,eval)(s.slice(i+7+n.length,j+1))};
  const QB=s.match(/const QB="([^"]+)"/)[1],AI=s.match(/AI="([^"]+)"/)[1];
  return[...grab('QS').map(x=>[x[0],x[1],x[2].startsWith('http')?x[2]:encodeURI(QB+x[2])]),...grab('FT').map(x=>[x[0],x[1],String(x[2]).startsWith('http')?x[2]:AI+x[2]])]}
@@ -309,7 +327,10 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
  const found=REQ.set==='discovered'||REQ.discovered?discoveredRows():[];
  const rows=REQ.set==='all'?[...builtinRows(),...catalogRows(),...found]:REQ.set==='builtin'?builtinRows():found;
  for(const r of[...builtinRows(),...catalogRows(),...found]){const s=sourceOf(r[2]);if(s)(WANT[s]=WANT[s]||new Set()).add(keyOfUrl(r[2]))}
- for(const r of rows){const s=sourceOf(r[2]);if(!s||!want.has(s)||SOURCES[s].manual)continue;const k=keyOfUrl(r[2]);if(seen.has(k))continue;seen.add(k);
+ for(let r of rows){const s=sourceOf(r[2]);if(!s||!want.has(s)||SOURCES[s].manual)continue;
+  /* ক্যাটালগ/তালিকার ঠিকানা ছোট করা (utm ইত্যাদি বাদ) — audio-র পুরোনো ঠিকানা অপরিবর্তিত থাকে */
+  const canon=addrOf(r[2]);if(canon!==r[2])r=[r[0],r[1],canon];
+  const k=keyOfUrl(r[2]);if(seen.has(k))continue;seen.add(k);
   if(loadBucket(bucketOf(k)).data[k]){report.skipped++;continue}
   /* একই লেখা অন্য ঠিকানায় ইতিমধ্যে আছে (উৎসের আইডি এক) */
   const id=sourceId(r[2]);

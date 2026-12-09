@@ -1,4 +1,13 @@
 'use strict';
+/* লেখার পাতার ঠিকানা নিজেই; উৎস যেখানে সংখ্যা দেয় সেখানে সেটিই (ra বাদে —
+   তার নতুন ও পুরোনো ঠিকানা একই লেখা, তাই /show/<slug>/<id> ধাঁচে ফেরানো হয়)। */
+function addrOf(u) {
+  const s = String(u || '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  const m = /\/bn\/posts\/(\d+)\/([^/?#]+)$/.exec(s);
+  if (m) { try { return 'https://www.response-to-anti-islam.com/show/' + m[2] + '/' + m[1]; } catch (e) { return s; } }
+  return s;
+}
+
 /* উৎস সাইটের নিজের সংখ্যা/আইডি — একই লেখা ঠিকানা বদলালেও (যেমন
    response-to-anti-islam.com-এর /show/<slug>/409 → /bn/posts/409/<slug>)
    একই লেখা হিসেবে চেনার জন্য। tools/import-discover.cjs ও tools/import-texts.cjs দুটোই এটি ব্যবহার করে। */
@@ -16,7 +25,7 @@ function sourceId(u) {
   if (m) return 'r' + m[1];
   m = /\/view_question_answer\/(\d+)/.exec(s);            // al-itisam প্রশ্নোত্তর
   if (m) return 'q' + m[1];
-  m = /islamicauthors\.com\/article\/([^/?#]+)$/.exec(s); // ia
+  m = /islamicauthors\.com\/article\/([^/?#]+)$/.exec(s); // ia — স্লাগ আগে, এখন সংখ্যা (/article/457)
   if (m) return 'i' + decodeURIComponent(m[1]).toLowerCase();
   return '';
 }
@@ -40,4 +49,4 @@ function haveIds(textsDir) {
   return out;
 }
 
-module.exports = { sourceId, haveIds };
+module.exports = { sourceId, addrOf, haveIds };

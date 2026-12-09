@@ -105,62 +105,84 @@ const SITES = {
     code: 'ra', name: 'Response to Anti-Islam', host: 'www.response-to-anti-islam.com', kind: 'listing',
     /* লেখার ঠিকানা /bn/posts/<id>/<slug> (আগের রেকর্ডে /show/<slug>/<id>) */
     item: /\/bn\/posts\/\d+\/[^/]+$/,
-    /* পুরোনো ঠিকানার ধাঁচ, যাতে আগে-আনা লেখাগুলোও তালিকায় ধরা পড়ে */
-    alt: /\/show\/[^/]+\/\d+$/,
     pages: page => 'https://www.response-to-anti-islam.com/bn/posts' + (page > 1 ? '?page=' + page : '')
   },
   ia: {
     code: 'ia', name: 'Islamic Authors', host: 'islamicauthors.com', kind: 'listing',
-    item: /\/article\/[^/?#]+$/, sitemap: 'https://islamicauthors.com/sitemap.xml',
-    pages: page => 'https://islamicauthors.com/article' + (page > 1 ? '?page=' + page : '')
+    item: /\/article\/[^/?#]+$/,
+    pages: page => 'https://islamicauthors.com/article' + (page > 1 ? '?page=' + page : ''),
+    /* কার্ডে বিভাগ · শিরোনাম · লেখক · পাঠের সময় একসাথে থাকে; শিরোনাম আলাদা করা হয় */
+    card(t, html, raw) {
+      const at = html.indexOf(raw);
+      const card = at >= 0 ? html.slice(Math.max(0, html.lastIndexOf('<a', at)), at + raw.length + 1200) : raw;
+      const m = /class=["'][^"']*\blist-title\b[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(card);
+      if (m) return strip(m[1]);
+      return String(t || '').split(/(?:\s{2,}|\b\d+\s*মিনিট\b)/)[0];
+    }
   }
 };
 
-/* sitemap-এ article_details-এর সাথে শিরোনাম নেই; শিরোনাম আসে তালিকা-পাতা থেকে।
-   তাই আত-তাহরীক/আল-ইতিছামেও তালিকা-পাতা পড়া হয় — সংখ্যা ও বিভাগ দুটোই। */
+/* আত-তাহরীক / আল-ইতিছাম / আল-ইখলাছ: প্রতি সংখ্যার (monthly_archive/<n>) পাতায়
+   সেই সংখ্যার সব লেখা থাকে — শিরোনাম ও লেখকের নামসহ। সংখ্যাগুলো ক্রমিক (১ … সর্বশেষ),
+   তাই ১ থেকে সর্বশেষ পর্যন্ত হাঁটলেই সাইটের পুরো আর্কাইভ দেখা হয়। বিভাগ-পাতা
+   (category_archive) কোনো ক্রমে সাজানো নয় (পাতা-ভাগও নেই), তাই তার দরকার নেই;
+   কোনো লেখা কোনো সংখ্যায় না থাকলে সাইটম্যাপ সেটি ধরে। */
 async function magazinePages(site, col) {
-  const info = { issues: [], cats: [], pages: 0, errors: [] };
+  const info = { issues: [], errors: [], pages: 0, latest: 0 };
   const base = 'https://' + site.host;
+  const nums = new Set();
+  /* ১) সর্বশেষ সংখ্যা: /monthly_archive-এর লিংক + সাইটম্যাপ + এগিয়ে খোঁজা */
   const r = await get(base + '/monthly_archive');
-  if (r.status === 200) {
-    for (const m of r.html.matchAll(/monthly_archive\/(\d+)/g)) if (!info.issues.includes(+m[1])) info.issues.push(+m[1]);
-  } else info.errors.push('monthly_archive: HTTP ' + r.status);
-  info.issues.sort((a, b) => a - b);
-  const c = await get(base + '/category-list');
-  if (c.status === 200) for (const m of c.html.matchAll(/category_archive\/(\d+)/g)) if (!info.cats.includes(+m[1])) info.cats.push(+m[1]);
-  info.cats.sort((a, b) => a - b);
-  /* সর্বশেষ সংখ্যা আগে: নতুন লেখা সাধারণত সেখানেই; তারপর বাকি সংখ্যা, তারপর বিভাগ */
-  const issueOrder = [...info.issues].reverse();
-  const issueList = info.issues.length > 24 ? issueOrder.slice(0, 24) : issueOrder;
-  info.pagesOrder = [...issueList.map(n => ({ t: 'issue', n })), ...info.cats.map(n => ({ t: 'cat', n }))];
-  for (const step of info.pagesOrder) {
-    if (Date.now() > DEADLINE) { info.errors.push('সময় শেষ — ' + (step.t === 'issue' ? 'সংখ্যা ' : 'বিভাগ ') + step.n + '-এ থামা হয়েছে'); break; }
-    const url = base + '/' + (step.t === 'issue' ? 'monthly_archive/' : 'category_archive/') + step.n;
+  if (r.status === 200) for (const m of r.html.matchAll(/monthly_archive\/(\d+)/g)) nums.add(+m[1]);
+  else info.errors.push('monthly_archive: HTTP ' + r.status);
+  let latest = Math.max(0, ...nums);
+  for (let k = 1; k <= 24 && Date.now() < DEADLINE; k++) {
+    const rr = await get(base + '/monthly_archive/' + (latest + k));
+    if (rr.status !== 200) break;
+    latest += 1;
+    await sleep(300);
+  }
+  info.latest = latest;
+  info.issues = Array.from({ length: latest }, (_, i) => i + 1);
+  /* ২) নতুন সংখ্যা আগে, তারপর পুরোনো — সময় শেষ হলে নতুন লেখা আগে পাওয়া যায় */
+  const order = [...info.issues].reverse();
+  for (const n of order) {
+    if (Date.now() > DEADLINE) { info.errors.push('সময় শেষ — সংখ্যা ' + n + '-এ থামা হয়েছে (পুরোনো সংখ্যা বাকি)'); break; }
+    const url = base + '/monthly_archive/' + n;
     const p = await get(url);
-    if (p.status !== 200) { info.errors.push(url.replace(base + '/', '') + ': HTTP ' + p.status); continue; }
-    const found = links(p.html, url, /\/article_details\/\d+$/, { imgAlt: true });
-    for (const l of found) col.add(l.u, l.t, '', site.name);
+    if (p.status === 404 || p.status === 410) continue;
+    if (p.status !== 200) { info.errors.push('সংখ্যা ' + n + ': HTTP ' + p.status); continue; }
+    for (const l of links(p.html, url, /\/article_details\/\d+$/, { imgAlt: true })) {
+      /* তালিকার লিংকে "শিরোনাম - লেখক" থাকে; শিরোনামের অংশটুকু রাখা হয়
+         (লেখকের নামে ড. / মো. থাকায় ৪০ অক্ষরের সীমা ধরে না, তাই শেষ '-' পর্যন্ত) */
+      const t = (l.t || '').replace(/\s+-\s+[^-]{2,90}$/, '').replace(/\s+-\s+\S.*$/, '');
+      col.add(l.u, t, '', site.name);
+    }
     info.pages++;
-    if (step.t === 'issue') info.issuesDone = (info.issuesDone || 0) + 1;
-    else info.catsDone = (info.catsDone || 0) + 1;
     await sleep(400);
   }
   return info;
 }
 
+/* তালিকা-পাতা: "পরবর্তী" লিংক ধরে ধরে হাঁটা (কোনো সাইট ?page=N দিলেও একই পাতা দেয়,
+   তাই URL অনুমান করা হয় না — সাইটের নিজের লিংকই অনুসরণ করা হয়)। */
 async function listingPages(site, col) {
-  const info = { pages: 0, errors: [] };
-  for (let page = 1; page <= 500; page++) {
-    if (Date.now() > DEADLINE) { info.errors.push('সময় শেষ — পাতা ' + page + '-এ থামা হয়েছে'); break; }
-    const url = site.pages(page);
+  const info = { pages: 0, errors: [], last: '' };
+  let url = site.pages(1), seen = new Set();
+  while (url && info.pages < 600) {
+    if (Date.now() > DEADLINE) { info.errors.push('সময় শেষ — পাতা ' + (info.pages + 1) + '-এ থামা হয়েছে'); break; }
+    if (seen.has(url)) break;
+    seen.add(url);
     const r = await get(url);
     /* 404/410 = তালিকা শেষ (সাইট শেষ পাতার পরে 404 দেয়), ব্যর্থতা নয় */
     if (r.status === 404 || r.status === 410) break;
-    if (r.status !== 200) { info.errors.push('পাতা ' + page + ': HTTP ' + r.status); break; }
+    if (r.status !== 200) { info.errors.push('পাতা ' + (info.pages + 1) + ': HTTP ' + r.status); break; }
     const before = col.size;
     for (const l of links(r.html, url, site.item, { imgAlt: true })) {
+      let t = l.t || '';
+      if (site.card) t = site.card(t, r.html, l.raw);
       /* তালিকার শুরুতে ক্রমিক নম্বর ("০১ ") থাকলে বাদ */
-      const t = (l.t || '').replace(/^[০-৯0-9]{1,3}\s+/, '');
+      t = t.replace(/^[০-৯0-9]{1,3}\s+/, '');
       if (!t || t.length < 4) continue;
       let d = '';
       const at = r.html.indexOf(l.raw);
@@ -169,9 +191,13 @@ async function listingPages(site, col) {
       if (tm) d = tm[1];
       col.add(l.u.replace(/\/+$/, ''), t, d, site.name);
     }
-    info.pages = page;
-    if (col.size === before) { info.errors.push('পাতা ' + page + ': নতুন লেখা নেই — তালিকা শেষ'); break; }
-    if (!/href=["'][^"']*[?&]page=\d+/.test(r.html)) break;
+    info.pages++;
+    info.last = url;
+    if (col.size === before) { info.errors.push('পাতা ' + info.pages + ': নতুন লেখা নেই — তালিকা শেষ'); break; }
+    /* সাইটের নিজের "পরবর্তী" লিংক */
+    const next = (/<a\b([^>]*\brel=["']next["'][^>]*)>/i.exec(r.html) || [])[1] || '';
+    const nx = decodeEnt((/href\s*=\s*["']([^"']+)["']/i.exec(next) || [])[1] || '');
+    url = nx ? (() => { try { return new URL(nx, url).href; } catch (e) { return ''; } })() : '';
     await sleep(600);
   }
   return info;
@@ -194,21 +220,18 @@ async function listingPages(site, col) {
     const entry = { name: site.name, items: [], errors: [], counts: {} };
     try {
       if (site.kind === 'magazine') {
-        /* ১) সাইটম্যাপ = সাইটের সব লেখার ঠিকানা (শিরোনাম ছাড়া) — কিছু না হারানোর নিশ্চয়তা */
+        /* ১) সংখ্যা ধরে ধরে পুরো আর্কাইভ (শিরোনামসহ) */
+        const info = await magazinePages(site, col);
+        /* ২) সাইটম্যাপ = কোনো সংখ্যায় না-থাকা লেখাও (শিরোনাম ছাড়া; পরে বাদ যায়) */
         const sm = await sitemap('https://' + site.host + '/sitemap.xml', u => site.item.test(u));
         entry.counts.sitemap = sm.urls.length;
         entry.errors.push(...sm.errors);
         for (const u of sm.urls) col.add(u, '', '', site.name);
-        /* ২) তালিকা-পাতা = শিরোনাম (ও নতুন লেখা, যেটি এখনো সাইটম্যাপে ওঠেনি) */
-        const info = await magazinePages(site, col);
         entry.errors.push(...info.errors);
         entry.totalIssues = info.issues.length;
-        entry.issues = info.issues;
-        entry.cats = info.cats;
         entry.counts.issues = info.issues.length;
-        entry.counts.cats = info.cats.length;
-        entry.counts.issuePages = info.issuesDone || 0;
-        entry.counts.catPages = info.catsDone || 0;
+        entry.counts.issuePages = info.pages;
+        entry.latestIssue = info.latest;
       } else {
         const info = await listingPages(site, col);
         entry.errors.push(...info.errors);

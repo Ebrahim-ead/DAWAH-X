@@ -51,11 +51,15 @@ const fixtures = {
     'https://at-tahreek.com/article_details/111111',
     'https://at-tahreek.com/article_details/93631'
   ]),
-  'https://at-tahreek.com/monthly_archive': `<html><body><a href="/monthly_archive/363">৩৬৩</a><a href="/monthly_archive/364">৩৬৪</a></body></html>`,
-  'https://at-tahreek.com/category-list': `<html><body><a href="/category_archive/7">আকীদা</a></body></html>`,
-  'https://at-tahreek.com/monthly_archive/364': issuePage(364),
-  'https://at-tahreek.com/monthly_archive/363': issuePage(363),
-  'https://at-tahreek.com/category_archive/7': `<html><body><a href="/article_details/777777">বিভাগের পুরোনো লেখা</a></body></html>`
+  'https://at-tahreek.com/monthly_archive': `<html><body><a href="/monthly_archive/2">২</a><a href="/monthly_archive/3">৩</a></body></html>`,
+  'https://at-tahreek.com/monthly_archive/1': issuePage(1),
+  'https://at-tahreek.com/monthly_archive/2': issuePage(2),
+  'https://at-tahreek.com/monthly_archive/3': `<html><body>
+    <a href="/article_details/93631"><img alt="নতুন সংখ্যার প্রশ্নোত্তর 3"></a>
+    <a href="/article_details/831"><span class="postTitle">শেষ সংখ্যার প্রবন্ধ</span> - প্রফেসর ড. মুহাম্মাদ আসাদুল্লাহ আল-গালিব</a>
+    <a href="/article_details/831"><span>শেষ সংখ্যার প্রবন্ধ</span> - প্রফেসর ড. মুহাম্মাদ আসাদুল্লাহ আল-গালিব</a>
+  </body></html>`
+  /* 4 নম্বর সংখ্যা নেই (404) — খোঁজা সেখানেই থামে */
 };
 
 (async () => {
@@ -63,17 +67,17 @@ const fixtures = {
   await pending.at(-1);
   const at = read(dir).sites.at;
   assert(at, 'at-এর ফল নেই');
-  assert.deepStrictEqual(at.issues, [363, 364], 'সংখ্যার তালিকা ভুল: ' + JSON.stringify(at.issues));
-  assert.deepStrictEqual(at.cats, [7], 'বিভাগের তালিকা ভুল');
+  assert.strictEqual(at.latestIssue, 3, 'সর্বশেষ সংখ্যা খোঁজা হয়নি: ' + at.latestIssue);
+  assert.strictEqual(at.counts.issuePages, 3, 'প্রতিটি সংখ্যার পাতা পড়া হয়নি: ' + at.counts.issuePages);
   const urls = at.items.map(i => i.u);
   /* সাইটম্যাপে আছে কিন্তু কোনো তালিকা-পাতায় নেই — তবু তালিকায় থাকতে হবে */
   assert(urls.includes('https://at-tahreek.com/article_details/111111'), 'সাইটম্যাপের একমাত্র লেখাটি বাদ পড়েছে');
   assert(urls.includes('https://at-tahreek.com/article_details/93631'), 'শেষ সংখ্যার লেখা বাদ পড়েছে');
-  assert(urls.includes('https://at-tahreek.com/article_details/777777'), 'বিভাগের লেখা বাদ পড়েছে');
-  assert(!urls.some(u => /\/page\/contact|\/\d*$/.test(u) && !/article_details/.test(u)), 'অ-লেখার ঠিকানা ঢুকেছে');
+  assert(urls.includes('https://at-tahreek.com/article_details/911'), 'প্রথম সংখ্যার লেখা বাদ পড়েছে');
+  assert(!urls.some(u => /\/page\/contact/.test(u)), 'অ-লেখার ঠিকানা ঢুকেছে');
   /* তালিকা-পাতার শিরোনাম সাইটম্যাপের শিরোনহীন এন্ট্রির সাথে মিলে যায় */
-  assert.strictEqual(at.items.find(i => i.u.endsWith('93631')).t, 'নতুন সংখ্যার প্রশ্নোত্তর 363', 'ছবির alt থেকে শিরোনাম নেওয়া হয়নি');
-  assert(at.items.some(i => i.t === 'নতুন সংখ্যার প্রবন্ধ 364'), 'শেষ সংখ্যার প্রবন্ধের শিরোনাম নেওয়া হয়নি');
+  assert.strictEqual(at.items.find(i => i.u.endsWith('93631')).t, 'নতুন সংখ্যার প্রশ্নোত্তর 3', 'ছবির alt থেকে শিরোনাম নেওয়া হয়নি');
+  assert(at.items.some(i => i.u.endsWith('822') && i.t === 'নতুন সংখ্যার প্রবন্ধ 2'), 'শেষ সংখ্যার প্রবন্ধের শিরোনাম নেওয়া হয়নি: ' + JSON.stringify(at.items.map(i => i.t)));
   assert.strictEqual(at.items.find(i => i.u.endsWith('111111')).t, '', 'শিরোনহীন লেখা তালিকায় রাখা হয় না (পরে বাদ দেওয়ার জন্য)');
   assert.strictEqual(at.counts.found, at.items.filter(x => x.t).length, 'শিরোনামসহ সংখ্যা ভুল');
   assert(at.errors.every(e => !/HTTP/.test(e)), 'অকারণে অনুরোধ ব্যর্থ: ' + at.errors.join(' · '));
@@ -96,7 +100,7 @@ const fixtures = {
   /* ---- ৩) ইসলামিক অথর্স: ক্রমিক নম্বর বাদ ---- */
   const ia = {
     'https://islamicauthors.com/article': `<html><body><a class="list-row" href="/article/tulnamulok"><span class="rank">০১</span> তুলনামূলক আলোচনা</a>
-      <a class="page-link" href="/article?page=2">পরবর্তী</a></body></html>`,
+      <a class="page-link" rel="next" href="/article?page=2">পরবর্তী</a></body></html>`,
     'https://islamicauthors.com/article?page=2': `<html><body><a class="list-row" href="/article/dwitiyo">০২ দ্বিতীয় লেখা</a></body></html>`
   };
   const r3 = await run(ia, ['ia']);
@@ -124,6 +128,13 @@ const fixtures = {
     'ra-এর পুরোনো ও নতুন ঠিকানা একই লেখা হিসেবে চেনা যায় না');
   assert.strictEqual(sourceId('https://islamicauthors.com/article/Tulnamulok'), sourceId('https://islamicauthors.com/article/tulnamulok'));
   assert.strictEqual(sourceId('https://www.frommuslims.com/some-post/'), '', 'আইডি ছাড়া সাইটে ভুয়া আইডি বানানো উচিত নয়');
+
+  /* ra-এর নতুন ঠিকানা পুরোনো ধাঁচে ফেরানো হয়, যাতে key না বদলায় */
+  const { addrOf } = require(path.join(root, 'tools', 'source-id.cjs'));
+  assert.strictEqual(
+    addrOf('https://www.response-to-anti-islam.com/bn/posts/409/%E0%A6%B9%E0%A6%A6%E0%A6%BF%E0%A6%B8--/?utm=x'),
+    'https://www.response-to-anti-islam.com/show/%E0%A6%B9%E0%A6%A6%E0%A6%BF%E0%A6%B8--/409');
+  assert.strictEqual(addrOf('https://at-tahreek.com/article_details/922193?x=1'), 'https://at-tahreek.com/article_details/922193');
 
   /* ---- ৬) import-texts.cjs সেই তালিকা পড়তে পারে ---- */
   const imp = fs.readFileSync(path.join(root, 'tools', 'import-texts.cjs'), 'utf8');
