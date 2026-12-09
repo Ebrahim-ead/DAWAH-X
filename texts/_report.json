@@ -1,59 +1,13 @@
 {
- "at": "2026-12-09T09:08:15.001Z",
+ "at": "2026-12-09T09:27:41.125Z",
  "request": {
-  "set": "discovered",
-  "hosts": [
-   "at",
-   "ai",
-   "ik",
-   "ra",
-   "ia"
-  ],
-  "minutes": 324,
-  "limit": 1200,
-  "run": 1796805635750
+  "set": "none",
+  "hosts": [],
+  "run": 50
  },
- "done": 1199,
- "skipped": 19876,
- "failed": [
-  [
-   "https://al-itisam.com/article_details/2257",
-   "no content"
-  ],
-  [
-   "https://at-tahreek.com/article_details/11075",
-   "no content"
-  ],
-  [
-   "https://at-tahreek.com/article_details/10060",
-   "no content"
-  ],
-  [
-   "https://at-tahreek.com/article_details/8407",
-   "no content"
-  ],
-  [
-   "https://at-tahreek.com/article_details/3420",
-   "no content"
-  ],
-  [
-   "https://at-tahreek.com/article_details/5377",
-   "no content (redirected to https://at-tahreek.com/)"
-  ]
- ],
- "bySource": {
-  "at": {
-   "queued": 5,
-   "done": 0,
-   "failed": 5,
-   "passes": 1
-  },
-  "ai": {
-   "queued": 2009,
-   "done": 1199,
-   "failed": 1,
-   "passes": 1
-  }
- },
- "total": 30413
+ "done": 0,
+ "skipped": 0,
+ "failed": [],
+ "bySource": {},
+ "total": 26480
 }
