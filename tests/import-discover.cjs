@@ -83,9 +83,9 @@ const fixtures = {
   assert(at.errors.every(e => !/HTTP/.test(e)), 'অকারণে অনুরোধ ব্যর্থ: ' + at.errors.join(' · '));
 
   /* ---- ২) তালিকা-পাতা ধরে ধরে হাঁটা + কার্ডের তারিখ + শেষ পাতা (404) ---- */
-  const card = (id, t) => `<article><a href="/bn/posts/${id}/${encodeURIComponent(t)}">${t}</a><time datetime="2026-11-0${id % 9 + 1}"></time></article>`;
+  const card = (id, t, badge) => `<article><div class="p-4"><a href="/bn/posts/${id}/${encodeURIComponent(t)}"><div class="flex items-center mb-2"><span class="inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali">${badge}</span></div></a><h3 class="font-semibold"><a href="/bn/posts/${id}/${encodeURIComponent(t)}">${t}</a></h3><time datetime="2026-11-0${id % 9 + 1}"></time></div></article>`;
   const ra = {
-    'https://www.response-to-anti-islam.com/bn/posts': `<html><body>${card(401, 'নারীর উত্তরাধিকার প্রসঙ্গে একটি দীর্ঘ শিরোনাম')}${card(402, 'হাদিস ও বিজ্ঞান প্রসঙ্গে আরেকটি শিরোনাম')}<a rel="next" href="?page=2">পরবর্তী</a></body></html>`,
+    'https://www.response-to-anti-islam.com/bn/posts': `<html><body>${card(401, 'নারীর উত্তরাধিকার প্রসঙ্গে একটি দীর্ঘ শিরোনাম', 'রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিজ্ঞানের জবাব')}${card(402, 'হাদিস ও বিজ্ঞান প্রসঙ্গে আরেকটি শিরোনাম', 'বিজ্ঞান')}<a rel="next" href="?page=2">পরবর্তী</a></body></html>`,
     'https://www.response-to-anti-islam.com/bn/posts?page=2': `<html><body>${card(403, 'তৃতীয় পাতার একটি নতুন শিরোনাম')}<a href="?page=3">পরবর্তী</a></body></html>`
   };
   const r2 = await run(ra, ['ra']);
@@ -93,6 +93,9 @@ const fixtures = {
   const out2 = read(r2.dir).sites.ra;
   assert.strictEqual(out2.items.length, 3, 'দুই পাতার লেখা একসাথে পাওয়া যায়নি: ' + out2.items.length);
   assert.strictEqual(out2.items.find(i => i.u.includes('/401/')).d, '2026-11-06', 'কার্ডের তারিখ নেওয়া হয়নি');
+  /* কার্ডে বিভাগের ব্যাজ আর শিরোনাম আলাদা — শিরোনামে কেবল শিরোনামই থাকে */
+  assert.strictEqual(out2.items.find(i => i.u.includes('/401/')).t, 'নারীর উত্তরাধিকার প্রসঙ্গে একটি দীর্ঘ শিরোনাম', 'বিভাগের ব্যাজ শিরোনামে রয়ে গেছে');
+  assert.strictEqual(out2.items.find(i => i.u.includes('/402/')).t, 'হাদিস ও বিজ্ঞান প্রসঙ্গে আরেকটি শিরোনাম', 'বিভাগের ব্যাজ শিরোনামে রয়ে গেছে');
   assert.strictEqual(out2.items.find(i => i.u.includes('/402/')).d, '2026-11-07', 'কার্ডের তারিখ নেওয়া হয়নি');
   assert.strictEqual(out2.errors.length, 0, 'শেষ পাতা (404) ভুল ধরায় ব্যর্থ দেখাচ্ছে: ' + out2.errors.join(' · '));
   assert.strictEqual(out2.counts.pages, 2, 'পাতা গণনা ভুল');
@@ -100,9 +103,10 @@ const fixtures = {
   /* ---- ৩) ইসলামিক অথর্স: ক্রমিক নম্বর বাদ ---- */
   const ia = {
     'https://islamicauthors.com/article': `<html><body><a class="list-row" href="/article/tulnamulok"><span class="rank">০১</span> তুলনামূলক আলোচনা</a>
-      <a class="page-link" rel="next" href="/article?page=2">পরবর্তী</a></body></html>`,
+      <a class="page-link" href="/article?page=2">পরবর্তী</a></body></html>`,
     'https://islamicauthors.com/article?page=2': `<html><body><a class="list-row" href="/article/dwitiyo">০২ দ্বিতীয় লেখা</a></body></html>`
   };
+  /* কোনো rel="next" নেই — pagination-এর "?page=2" লিংকই অনুসরণ করা হয় */
   const r3 = await run(ia, ['ia']);
   await pending.at(-1);
   const out3 = read(r3.dir).sites.ia;

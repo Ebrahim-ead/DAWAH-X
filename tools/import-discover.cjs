@@ -105,11 +105,35 @@ const SITES = {
     code: 'ra', name: 'Response to Anti-Islam', host: 'www.response-to-anti-islam.com', kind: 'listing',
     /* লেখার ঠিকানা /bn/posts/<id>/<slug> (আগের রেকর্ডে /show/<slug>/<id>) */
     item: /\/bn\/posts\/\d+\/[^/]+$/,
-    pages: page => 'https://www.response-to-anti-islam.com/bn/posts' + (page > 1 ? '?page=' + page : '')
+    pages: page => 'https://www.response-to-anti-islam.com/bn/posts' + (page > 1 ? '?page=' + page : ''),
+    /* কার্ডের লেখায় আগে বিভাগের ব্যাজ বসে ("রাসুলুল্লাহ (ﷺ) … জবাব নবী(ﷺ) …");
+       শিরোনাম বুঝতে ব্যাজটুকু বাদ দেওয়া হয় (ব্যাজ = bg-brand-100 বাক্সের লেখা) */
+    card(t, html, raw) {
+      const at = html.indexOf(raw);
+      const card = at >= 0 ? html.slice(Math.max(0, html.lastIndexOf('<article', at)), at + raw.length + 1500) : raw;
+      /* শিরোনাম: একই কার্ডের h3-এর ভেতরের সবচেয়ে বড় লিংক (আসল সাইটে h3-এর ভেতরে
+         একটি ফাঁকা লিংকও থাকে; ছোট/ফাঁকা টুকরো নয়, portanto বড়টি) */
+      const h = /<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(card);
+      if (h) {
+        const inH = [...h[1].matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)].map(m => strip(m[2])).filter(Boolean);
+        if (inH.length) {
+          const best = inH.sort((a, b) => b.length - a.length)[0];
+          /* h3-এর লেখা = শিরোনাম; কিন্তু তালিকায় ব্যাজ+শিরোনাম জোড়া লাগা থাকলে
+             রেঞ্জও বেশি — তখন শিরোনাম-লিংকটির লেখাই নেওয়া হয় */
+          return best;
+        }
+      }
+      /* h3 না থাকলে: কার্ডের শুরুতে বসা বিভাগ-ব্যাজটুকু বাদ */
+      const bg = /class=["'][^"']*bg-brand-100[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(card);
+      const badge = bg ? strip(bg[1]) : '';
+      let x = String(t || '');
+      if (badge && x.startsWith(badge)) x = x.slice(badge.length).trim();
+      return x || badge;
+    }
   },
   ia: {
     code: 'ia', name: 'Islamic Authors', host: 'islamicauthors.com', kind: 'listing',
-    item: /\/article\/[^/?#]+$/,
+    item: /\/article\/[^/?#]+$/, next: /[?&]page=\d+/,
     pages: page => 'https://islamicauthors.com/article' + (page > 1 ? '?page=' + page : ''),
     /* কার্ডে বিভাগ · শিরোনাম · লেখক · পাঠের সময় একসাথে থাকে; শিরোনাম আলাদা করা হয় */
     card(t, html, raw) {
@@ -169,7 +193,7 @@ async function magazinePages(site, col) {
 async function listingPages(site, col) {
   const info = { pages: 0, errors: [], last: '' };
   let url = site.pages(1), seen = new Set();
-  while (url && info.pages < 600) {
+  while (url && info.pages < 2000) {
     if (Date.now() > DEADLINE) { info.errors.push('সময় শেষ — পাতা ' + (info.pages + 1) + '-এ থামা হয়েছে'); break; }
     if (seen.has(url)) break;
     seen.add(url);
@@ -194,8 +218,10 @@ async function listingPages(site, col) {
     info.pages++;
     info.last = url;
     if (col.size === before) { info.errors.push('পাতা ' + info.pages + ': নতুন লেখা নেই — তালিকা শেষ'); break; }
-    /* সাইটের নিজের "পরবর্তী" লিংক */
-    const next = (/<a\b([^>]*\brel=["']next["'][^>]*)>/i.exec(r.html) || [])[1] || '';
+    /* সাইটের নিজের "পরবর্তী" লিংক (rel="next" নয়, pagination-এর শেষ লিংকও হতে পারে) */
+    const tags = [...r.html.matchAll(/<a\b([^>]*)>/gi)].map(m => m[1]);
+    let next = tags.find(a => /\brel=["']next["']/i.test(a)) || '';
+    if (!next && site.next) next = tags.find(a => site.next.test(decodeEnt((/href\s*=\s*["']([^"']+)["']/i.exec(a) || [])[1] || ''))) || '';
     const nx = decodeEnt((/href\s*=\s*["']([^"']+)["']/i.exec(next) || [])[1] || '');
     url = nx ? (() => { try { return new URL(nx, url).href; } catch (e) { return ''; } })() : '';
     await sleep(600);

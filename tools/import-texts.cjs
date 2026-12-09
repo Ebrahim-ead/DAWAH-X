@@ -183,7 +183,7 @@ const textLen=h=>h.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().length;
 /* ---- কোন লেখাগুলো আনতে হবে ---- */
 /* ঠিকানার (key) বদল এড়াতে উৎসের নিজের ঠিকানা/আইডি ধরে খোঁজা:
    ra-এর নতুন ঠিকানা (/bn/posts/409/<slug>) পুরোনো রেকর্ডের (/show/<slug>/409) সাথে একই ধাঁচে আনা হয় */
-const {sourceId,addrOf,haveIds}=require('./source-id.cjs');
+const {sourceId,addrOf,haveIds,haveUrls}=require('./source-id.cjs');
 function builtinRows(){const s=fs.readFileSync(path.join(ROOT,'app.js'),'utf8');const grab=n=>{const i=s.indexOf('const '+n+'=['),j=s.indexOf('].map(',i);return (0,eval)(s.slice(i+7+n.length,j+1))};
  const QB=s.match(/const QB="([^"]+)"/)[1],AI=s.match(/AI="([^"]+)"/)[1];
  return[...grab('QS').map(x=>[x[0],x[1],x[2].startsWith('http')?x[2]:encodeURI(QB+x[2])]),...grab('FT').map(x=>[x[0],x[1],String(x[2]).startsWith('http')?x[2]:AI+x[2]])]}
@@ -323,7 +323,7 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
  migrate(); /* তালিকা তৈরির আগে, যাতে মুছে দেওয়া রেকর্ড এই রানেই আবার আনা হয় */
  const want=new Set(REQ.hosts||Object.keys(SOURCES)),seen=new Set(),queue={};
  /* আগে-আনা লেখার আইডি (প্রতি উৎস) — ঠিকানা বদলালেও একই লেখা আবার আনা হয় না */
- const HAD=haveIds(OUT),seenIds={};
+ const HAD=haveIds(OUT),HADURL=haveUrls(OUT),seenIds={};
  const found=REQ.set==='discovered'||REQ.discovered?discoveredRows():[];
  const rows=REQ.set==='all'?[...builtinRows(),...catalogRows(),...found]:REQ.set==='builtin'?builtinRows():found;
  for(const r of[...builtinRows(),...catalogRows(),...found]){const s=sourceOf(r[2]);if(s)(WANT[s]=WANT[s]||new Set()).add(keyOfUrl(r[2]))}
@@ -332,6 +332,8 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
   const canon=addrOf(r[2]);if(canon!==r[2])r=[r[0],r[1],canon];
   const k=keyOfUrl(r[2]);if(seen.has(k))continue;seen.add(k);
   if(loadBucket(bucketOf(k)).data[k]){report.skipped++;continue}
+  /* একই ঠিকানা (একটু অন্যভাবে লেখা) বা একই লেখা অন্য ঠিকানায় — দ্বিতীয়বার আনা হয় না */
+  if((HADURL.get(s)||new Set).has(addrOf(r[2]))){report.skipped++;continue}
   /* একই লেখা অন্য ঠিকানায় ইতিমধ্যে আছে (উৎসের আইডি এক) */
   const id=sourceId(r[2]);
   if(id){if((HAD.get(s)||new Set).has(id)){(report.sameId=report.sameId||[]).push(r[2]);report.skipped++;continue}

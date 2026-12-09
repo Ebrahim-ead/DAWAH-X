@@ -31,6 +31,23 @@ function sourceId(u) {
 }
 
 /* texts/ থেকে আগে-আনা সব লেখার আইডি (প্রতি উৎস ধরে) */
+/* প্রতি উৎসের লেখার ঠিকানা — লেখাটি আগে আনা হয়েছে কি না দেখার সহজ তালিকা */
+function haveUrls(textsDir) {
+  const dir = textsDir || path.join(__dirname, '..', 'texts');
+  const out = new Map();
+  for (const f of fs.readdirSync(dir)) {
+    if (!/^[0-9a-f]{3}\.json$/.test(f)) continue;
+    const o = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    for (const k in o) {
+      const r = o[k];
+      if (!r || !r.u) continue;
+      if (!out.has(r.s)) out.set(r.s, new Set());
+      out.get(r.s).add(addrOf(r.u));
+    }
+  }
+  return out;
+}
+
 function haveIds(textsDir) {
   const dir = textsDir || path.join(__dirname, '..', 'texts');
   const out = new Map(); /* site → Set(id) */
@@ -49,4 +66,4 @@ function haveIds(textsDir) {
   return out;
 }
 
-module.exports = { sourceId, addrOf, haveIds };
+module.exports = { sourceId, addrOf, haveIds, haveUrls };
