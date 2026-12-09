@@ -1,29 +1,23 @@
 {
- "at": "2026-12-09T05:14:47.446Z",
+ "at": "2026-12-09T05:23:21.807Z",
  "request": {
   "set": "none",
   "hosts": [],
-  "run": 44,
+  "run": 45,
   "probeTries": 1,
   "probeDepth": 1,
-  "probeKids": 3,
-  "probeText": 8,
-  "probeLen": 3000,
+  "probeKids": 4,
+  "probeText": 10,
+  "probeLen": 1500,
   "probe": [
-   "https://al-itisam.com/category_archive/1?page=2",
-   "https://al-itisam.com/monthly_archive/1",
-   "https://al-itisam.com/monthly_archive?page=2",
-   "https://at-tahreek.com/monthly_archive/1",
-   "https://at-tahreek.com/category_archive/45",
-   "https://ikhlasbd.com/category_archive/8?page=2"
+   "https://www.response-to-anti-islam.com/bn/posts/421/x"
   ],
   "sel": [
-   "a[href*=\"article_details\"]",
-   "a[href*=\"monthly_archive\"]",
-   "a[rel=\"next\"]",
-   "[class*=pag] a",
-   "[class*=pager] a",
-   "[class*=pag]"
+   "h1",
+   "h1.post-title",
+   ".entry-content",
+   "time[datetime]",
+   "h2"
   ]
  },
  "done": 0,
@@ -32,598 +26,87 @@
  "bySource": {},
  "probe": [
   {
-   "u": "https://al-itisam.com/category_archive/1?page=2",
+   "u": "https://www.response-to-anti-islam.com/bn/posts/421/x",
    "status": 200,
-   "final": "https://al-itisam.com/category_archive/1?page=2",
-   "len": 58999,
-   "title": "সম্পাদকীয়  - মাসিক আল-ইতিছাম",
-   "h1": [],
-   "best": "body",
-   "tree": [
-    {
-     "s": "section.header-section",
-     "n": 69,
-     "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা"
-    },
-    {
-     "s": "section.navigation-menu-section",
-     "n": 529,
-     "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ",
-     "c": [
-      {
-       "s": "div.container",
-       "n": 529,
-       "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ"
-      }
-     ]
-    },
-    {
-     "s": "div.mobile-footer.mobile",
-     "n": 586,
-     "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম",
-     "c": [
-      {
-       "s": "ul.ctrlbtn",
-       "n": 0,
-       "t": ""
-      },
-      {
-       "s": "div#mobile-navigation.mobile-nav",
-       "n": 586,
-       "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম"
-      }
-     ]
-    }
-   ],
-   "time": [],
-   "meta": [
-    "og:title=সম্পাদকীয়  - মাসিক আল-ইতিছাম",
-    "article:published_time=",
-    "author=মাসিক আল-ইতিছাম",
-    "og:site_name=মাসিক আল-ইতিছাম"
-   ],
-   "vids": {
-    "ids": [],
-    "at": [
-     "a. {\"href\":\"https://www.youtube.com/@AlItisamTV\"} < li < ul < div.social-links < div.footer-widget.text-center < div.col-12"
-    ]
-   },
-   "sel": [
-    [
-     "a[href*=\"article_details\"]",
-     32,
-     "a > img :: ",
-     "a >  :: দুটি নির্বাচন, একটি যুদ্ধ: কোন পথে বিশ্ব?"
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     2,
-     "a >  :: সকল সংখ্যা",
-     "a >  :: সকল সংখ্যা"
-    ],
-    [
-     "a[rel=\"next\"]",
-     1,
-     "a >  :: >"
-    ],
-    [
-     "[class*=pag] a",
-     4,
-     "a >  :: 2",
-     "a >  :: 3"
-    ],
-    [
-     "[class*=pager] a",
-     0
-    ],
-    [
-     "[class*=pag]",
-     1,
-     "div.custom-pagination > strong , a , a , a , a :: 123>Last ›"
-    ]
-   ]
-  },
-  {
-   "u": "https://al-itisam.com/monthly_archive/1",
-   "status": 200,
-   "final": "https://al-itisam.com/monthly_archive/1",
-   "len": 83352,
-   "title": "সেপ্টেম্বর ২০২২ - মাসিক আল-ইতিছাম",
+   "final": "https://www.response-to-anti-islam.com/bn/posts/421/%E0%A6%A8%E0%A6%AC%E0%A7%80%28%EF%B7%BA%29-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A7%83%E0%A6%95-%E0%A6%86%E0%A6%B8%E0%A6%AE%E0%A6%BE%28%E0%A6%B0%E0%A6%BE.%29%E0%A6%95%E0%A7%87-%E0%A6%A8%E0%A6%BF%E0%A6%9C-%E0%A6%89%E0%A6%9F%E0%A7%87%E0%A6%B0-%E0%A6%AA%E0%A6%BF%E0%A6%A0%E0%A7%87-%E0%A6%AC%E0%A6%B8%E0%A6%A4%E0%A7%87-%E0%A6%AC%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%A6%E0%A7%8D%E0%A6%AC%E0%A6%BE%E0%A6%B0%E0%A6%BE-%E0%A6%95%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%A6%E0%A6%BE%E0%A6%B0-%E0%A6%AC%E0%A6%BF%E0%A6%A7%E0%A6%BE%E0%A6%A8-%E0%A6%B2%E0%A6%99%E0%A7%8D%E0%A6%98%E0%A6%A8-%E0%A6%B9%E0%A7%9F%E0%A7%87%E0%A6%9B%E0%A6%BF%E0%A6%B2--",
+   "len": 198947,
+   "title": "নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হ",
    "h1": [
     {
-     "t": "সেপ্টেম্বর ২০২২",
+     "t": "নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার ",
      "path": [
-      "div.book-name",
-      "div.col-7",
-      "div.row",
-      "div.container",
-      "div.bredcumb-section",
-      "body"
+      "div.p-4.md:p-8",
+      "article.bg-white.md:rounded-lg.shadow-lg.overflow-hidden",
+      "div.lg:col-span-3",
+      "div.grid.grid-cols-1.lg:grid-cols-4.gap-8",
+      "div.max-w-screen-2xl.mx-auto.px-0.sm:px-6",
+      "main.flex-1"
      ]
     }
    ],
-   "best": "body",
+   "best": "div.p-4.md:p-8",
    "tree": [
     {
-     "s": "section.header-section",
-     "n": 69,
-     "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা"
+     "s": "div.flex.items-center.mb-4",
+     "n": 39,
+     "t": "রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিযোগের জবাব"
     },
     {
-     "s": "section.navigation-menu-section",
-     "n": 529,
-     "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ",
-     "c": [
-      {
-       "s": "div.container",
-       "n": 529,
-       "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ"
-      }
-     ]
+     "s": "h1.post-title.text-3xl.md:text-4xl.font-bold",
+     "n": 86,
+     "t": "নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে "
     },
     {
-     "s": "div.mobile-footer.mobile",
-     "n": 586,
-     "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম",
-     "c": [
-      {
-       "s": "ul.ctrlbtn",
-       "n": 0,
-       "t": ""
-      },
-      {
-       "s": "div#mobile-navigation.mobile-nav",
-       "n": 586,
-       "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম"
-      }
-     ]
+     "s": "div.flex.flex-wrap.items-center.justify-between",
+     "n": 62,
+     "t": "Dec 07, 2026 48 বার দেখা হয়েছে মুহাম্মা"
+    },
+    {
+     "s": "div.flex.flex-wrap.items-center.justify-between",
+     "n": 59,
+     "t": "শেয়ার করুন: শর্ট লিংক www.response-to-a"
     }
    ],
-   "time": [],
+   "time": [
+    "time Dec 07, 2026 2026-12-07 19:15:43",
+    "time Jan 20, 2018 2018-01-20 12:22:49",
+    "time Jan 21, 2018 2018-01-21 18:26:30"
+   ],
    "meta": [
-    "og:title=সেপ্টেম্বর ২০২২ - মাসিক আল-ইতিছাম",
+    "og:title=নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার ",
     "article:published_time=",
-    "author=মাসিক আল-ইতিছাম",
-    "og:site_name=মাসিক আল-ইতিছাম"
+    "author=",
+    "og:site_name=response-to-anti-islam"
    ],
    "vids": {
     "ids": [],
-    "at": [
-     "a. {\"href\":\"https://www.youtube.com/@AlItisamTV\"} < li < ul < div.social-links < div.footer-widget.text-center < div.col-12"
-    ]
+    "at": []
    },
    "sel": [
     [
-     "a[href*=\"article_details\"]",
-     76,
-     "a > i.fa.fa-edit , span.postTitle :: ভয়াবহ বিদ্যুৎ সংকটে দেশ - Al-itisam",
-     "a > i.fa.fa-edit , span.postTitle :: রাসূল ছাল্লাল্লাহু আলাইহি ওয়াসাল্লাম-এর প্রতি ভালোবাসার গুরুত্ব - মুহাম্মদ মুস্তফা কামাল"
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     2,
-     "a >  :: সকল সংখ্যা",
-     "a >  :: সকল সংখ্যা"
-    ],
-    [
-     "a[rel=\"next\"]",
-     0
-    ],
-    [
-     "[class*=pag] a",
-     0
-    ],
-    [
-     "[class*=pager] a",
-     0
-    ],
-    [
-     "[class*=pag]",
-     0
-    ]
-   ]
-  },
-  {
-   "u": "https://al-itisam.com/monthly_archive?page=2",
-   "status": 200,
-   "final": "https://al-itisam.com/monthly_archive?page=2",
-   "len": 42149,
-   "title": "মাসিক আল-ইতিছাম - সকল সংখ্যা",
-   "h1": [],
-   "best": "body",
-   "tree": [
-    {
-     "s": "section.header-section",
-     "n": 69,
-     "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা"
-    },
-    {
-     "s": "section.navigation-menu-section",
-     "n": 529,
-     "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ",
-     "c": [
-      {
-       "s": "div.container",
-       "n": 529,
-       "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ"
-      }
-     ]
-    },
-    {
-     "s": "div.mobile-footer.mobile",
-     "n": 586,
-     "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম",
-     "c": [
-      {
-       "s": "ul.ctrlbtn",
-       "n": 0,
-       "t": ""
-      },
-      {
-       "s": "div#mobile-navigation.mobile-nav",
-       "n": 586,
-       "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম"
-      }
-     ]
-    }
-   ],
-   "time": [],
-   "meta": [
-    "og:title=মাসিক আল-ইতিছাম - সকল সংখ্যা",
-    "article:published_time=",
-    "author=মাসিক আল-ইতিছাম",
-    "og:site_name=মাসিক আল-ইতিছাম"
-   ],
-   "vids": {
-    "ids": [],
-    "at": [
-     "a. {\"href\":\"https://www.youtube.com/@AlItisamTV\"} < li < ul < div.social-links < div.footer-widget.text-center < div.col-12"
-    ]
-   },
-   "sel": [
-    [
-     "a[href*=\"article_details\"]",
-     0
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     26,
-     "a >  :: সকল সংখ্যা",
-     "a >  :: সকল সংখ্যা"
-    ],
-    [
-     "a[rel=\"next\"]",
-     0
-    ],
-    [
-     "[class*=pag] a",
-     0
-    ],
-    [
-     "[class*=pager] a",
-     0
-    ],
-    [
-     "[class*=pag]",
-     0
-    ]
-   ]
-  },
-  {
-   "u": "https://at-tahreek.com/monthly_archive/1",
-   "status": 200,
-   "final": "https://at-tahreek.com/monthly_archive/1",
-   "len": 95977,
-   "title": "ফেব্রুয়ারী ২০১৬ - মাসিক আত-তাহরীক",
-   "h1": [
-    {
-     "t": "ফেব্রুয়ারী ২০১৬",
-     "path": [
-      "div.col-md-12",
-      "div.row",
-      "div.container",
-      "section.breadcumb-section",
-      "body",
-      "html"
-     ]
-    }
-   ],
-   "best": "body",
-   "tree": [
-    {
-     "s": "div.mobile-footer-wrapper",
-     "n": 332,
-     "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
-     "c": [
-      {
-       "s": "div#mobileSideNav.mobileSideNav",
-       "n": 306,
-       "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম"
-      },
-      {
-       "s": "div.mobile-footer",
-       "n": 25,
-       "t": "হোম ডাউনলোড কল প্রশ্ন আরও"
-      }
-     ]
-    },
-    {
-     "s": "div.header-top-area",
-     "n": 46,
-     "t": "[email protected] | 01558-340390, 01770-"
-    },
-    {
-     "s": "header.hedar-baner-section",
-     "n": 294,
-     "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
-     "c": [
-      {
-       "s": "div.header-baner",
-       "n": 294,
-       "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র"
-      },
-      {
-       "s": "div.container",
-       "n": 0,
-       "t": ""
-      }
-     ]
-    }
-   ],
-   "time": [],
-   "meta": [
-    "og:title=ফেব্রুয়ারী ২০১৬ - মাসিক আত-তাহরীক ",
-    "article:published_time=",
-    "author=Monthly At-tahreek",
-    "og:site_name= মাসিক আত-তাহরীক । ধর্ম, সমাজ ও সাহিত্য বিষয়ক গবেষ"
-   ],
-   "vids": {
-    "ids": [],
-    "at": [
-     "a. {\"href\":\"https://www.youtube.com/c/AtTahreekTV/playlists\"} < li < ul < div.socials-link < div.col-md-6.col-xs-3.text-right < div.row"
-    ]
-   },
-   "sel": [
-    [
-     "a[href*=\"article_details\"]",
-     101,
-     "a > i.fa.fa-edit , span.postTitle :: পর্ণোগ্রাফী নিষিদ্ধ করুন! - প্রফেসর ড. মুহাম্মাদ আসাদুল্লাহ আল-গালিব",
-     "a > i.fa.fa-edit , span.postTitle :: শারঈ ইমারত - ড. নূরুল ইসলাম"
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     11,
-     "a >  :: সকল সংখ্যা",
-     "a >  :: সকল সংখ্যা"
-    ],
-    [
-     "a[rel=\"next\"]",
-     0
-    ],
-    [
-     "[class*=pag] a",
-     0
-    ],
-    [
-     "[class*=pager] a",
-     0
-    ],
-    [
-     "[class*=pag]",
-     0
-    ]
-   ]
-  },
-  {
-   "u": "https://at-tahreek.com/category_archive/45",
-   "status": 200,
-   "final": "https://at-tahreek.com/category_archive/45",
-   "len": 65212,
-   "title": "স্বাস্থ্যকথা - মাসিক আত-তাহরীক",
-   "h1": [
-    {
-     "t": "স্বাস্থ্যকথা",
-     "path": [
-      "div.col-md-12",
-      "div.row",
-      "div.container",
-      "section.breadcumb-section",
-      "body",
-      "html"
-     ]
-    }
-   ],
-   "best": "body",
-   "tree": [
-    {
-     "s": "div.mobile-footer-wrapper",
-     "n": 332,
-     "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
-     "c": [
-      {
-       "s": "div#mobileSideNav.mobileSideNav",
-       "n": 306,
-       "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম"
-      },
-      {
-       "s": "div.mobile-footer",
-       "n": 25,
-       "t": "হোম ডাউনলোড কল প্রশ্ন আরও"
-      }
-     ]
-    },
-    {
-     "s": "div.header-top-area",
-     "n": 46,
-     "t": "[email protected] | 01558-340390, 01770-"
-    },
-    {
-     "s": "header.hedar-baner-section",
-     "n": 294,
-     "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
-     "c": [
-      {
-       "s": "div.header-baner",
-       "n": 294,
-       "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র"
-      },
-      {
-       "s": "div.container",
-       "n": 0,
-       "t": ""
-      }
-     ]
-    }
-   ],
-   "time": [],
-   "meta": [
-    "og:title=স্বাস্থ্যকথা - মাসিক আত-তাহরীক ",
-    "article:published_time=",
-    "author=Monthly At-tahreek",
-    "og:site_name= মাসিক আত-তাহরীক । ধর্ম, সমাজ ও সাহিত্য বিষয়ক গবেষ"
-   ],
-   "vids": {
-    "ids": [],
-    "at": [
-     "a. {\"href\":\"https://www.youtube.com/c/AtTahreekTV/playlists\"} < li < ul < div.socials-link < div.col-md-6.col-xs-3.text-right < div.row"
-    ]
-   },
-   "sel": [
-    [
-     "a[href*=\"article_details\"]",
-     72,
-     "a >  :: টুথব্রাশ ব্যবহারে অসাবধানতায় হ’তে পারে হৃদরোগ ও ডায়াবেটিস",
-     "a.read-more >  :: Read More"
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     11,
-     "a >  :: সকল সংখ্যা",
-     "a >  :: সকল সংখ্যা"
-    ],
-    [
-     "a[rel=\"next\"]",
-     0
-    ],
-    [
-     "[class*=pag] a",
-     52,
-     "a >  :: টুথব্রাশ ব্যবহারে অসাবধানতায় হ’তে পারে হৃদরোগ ও ডায়াবেটিস",
-     "a.read-more >  :: Read More"
-    ],
-    [
-     "[class*=pager] a",
-     0
-    ],
-    [
-     "[class*=pag]",
+     "h1",
      1,
-     "div.col-md-9.archive-page > div.category_article_list , div.category_article_list , div.category_article_list , div.category_article_list , div.category_article_list , div.category_article_list :: টুথব্রাশ ব্যবহারে অসাবধানতায় হ’তে পারে হৃদরোগ ও ডায়াবেটিস অনেকেই পুরনো টুথব্রাশ মাসের পর মাস ব্যবহার করেন। আবা"
-    ]
-   ]
-  },
-  {
-   "u": "https://ikhlasbd.com/category_archive/8?page=2",
-   "status": 200,
-   "final": "https://ikhlasbd.com/category_archive/8?page=2",
-   "len": 1904699,
-   "title": "জিজ্ঞাসা ও জওয়াব - মাসিক আল-ইখলাছ",
-   "h1": [
-    {
-     "t": "জিজ্ঞাসা ও জওয়াব",
-     "path": [
-      "div.bread-title.col-lg-9",
-      "div.col-lg-12",
-      "div.row",
-      "div.container-fluid",
-      "section.styled_breadcumb",
-      "body"
-     ]
-    }
-   ],
-   "best": "body",
-   "tree": [
-    {
-     "s": "div.mobile-footer-wrapper",
-     "n": 331,
-     "t": "নেভিগেশান × মূলপাতা সম্পাদনা পরিষদ প্রশ্",
-     "c": [
-      {
-       "s": "div#mobileSideNav.mobileSideNav",
-       "n": 313,
-       "t": "নেভিগেশান × মূলপাতা সম্পাদনা পরিষদ প্রশ্"
-      },
-      {
-       "s": "div.mobile-footer",
-       "n": 17,
-       "t": "হোম কল প্রশ্ন আরও"
-      }
-     ]
-    },
-    {
-     "s": "header.header-section",
-     "n": 68,
-     "t": "বুধবার, ০৯ ডিসেম্বর ২০২৬, ১১:১৪ পূর্বাহ্"
-    },
-    {
-     "s": "section.main-menu-section",
-     "n": 301,
-     "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ",
-     "c": [
-      {
-       "s": "div.container-fluid",
-       "n": 301,
-       "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ"
-      }
-     ]
-    }
-   ],
-   "time": [],
-   "meta": [
-    "og:title=জিজ্ঞাসা ও জওয়াব - মাসিক আল-ইখলাছ",
-    "article:published_time=",
-    "author=Monthly At-tahreek",
-    "og:site_name=মাসিক আল-ইখলাছ - কুরআন, সুন্নাহ ও সালাফী মানহাজ ভি"
-   ],
-   "vids": {
-    "ids": [
-     "youtu.be/TaU6EIr5diA"
-    ],
-    "at": [
-     "iframe. {\"src\":\"https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fmonthlyalikhlas%2F&t\"} < div.widget-cont < div.base-box.wow.fadeInUp < div.col-lg-3.order-lg-2.order-md-2 < div.row < div.container-fluid"
-    ]
-   },
-   "sel": [
-    [
-     "a[href*=\"article_details\"]",
-     6006,
-     "a >  :: প্রশ্ন (৪৩) : খারেজী, শী‘আ ও কাদিয়ানীরা কি কালেমা পড়া মুসলিম?",
-     "a.read-more >  :: আরো পড়ুন"
+     "h1.post-title.text-3xl.md:text-4xl.font-bold >  :: নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হয়েছিল?"
     ],
     [
-     "a[href*=\"monthly_archive\"]",
-     11,
-     "a >  :: সকল সংখ্যা",
-     "a >  :: সকল সংখ্যা"
-    ],
-    [
-     "a[rel=\"next\"]",
-     0
-    ],
-    [
-     "[class*=pag] a",
-     5986,
-     "a >  :: প্রশ্ন (৪৩) : খারেজী, শী‘আ ও কাদিয়ানীরা কি কালেমা পড়া মুসলিম?",
-     "a.read-more >  :: আরো পড়ুন"
-    ],
-    [
-     "[class*=pager] a",
-     0
-    ],
-    [
-     "[class*=pag]",
+     "h1.post-title",
      1,
-     "div.col-md-9.archive-page > div.category_article_list_wrapper :: প্রশ্ন (৪৩) : খারেজী, শী‘আ ও কাদিয়ানীরা কি কালেমা পড়া মুসলিম? উত্তর : উক্ত তিনটি ফের্কার অনুসারীরা মুসলিম বলে "
+     "h1.post-title.text-3xl.md:text-4xl.font-bold >  :: নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হয়েছিল?"
+    ],
+    [
+     ".entry-content",
+     1,
+     "div.entry-content.text-justify > p.MsoNormal , p.MsoNormal , p.MsoNormal , p.MsoNormal , p.MsoNormal , p.MsoNormal :: অভিযোগঃ একটি হাদিসে দেখা যায় আসমা বিনত আবু বকর(রা.) যখন ভারী বোঝা বহন করছিলেন, নবী(ﷺ) তাঁকে নিজ উটের পিঠে বসতে"
+    ],
+    [
+     "time[datetime]",
+     20,
+     "time >  :: Dec 07, 2026",
+     "time >  :: Jan 20, 2018"
+    ],
+    [
+     "h2",
+     0
     ]
    ]
   }
