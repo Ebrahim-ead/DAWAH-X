@@ -109,8 +109,9 @@ jobs:
           done
 
   # ---- পাওয়া তালিকা থেকে লেখা নামানো (import-texts.cjs, set:"discovered") ----
-  # প্রথমে mode=discover (কিছুই লেখা হয় না, mock/fixture ছাড়া শুধু খালি নয় —
-  # set:"none" দিয়ে চালানো হয়, ফাঁকা ফল আসে) → রিপোর্ট দেখে তবে mode=real।
+  # mode=discover: শুধু তালিকা দেখা (কিছুই নামে না, কিছুই কমিট হয় না)।
+  # mode=real    : tools/discovered.json-এর প্রতিটি লেখা নামিয়ে সাইটের ডেটা নতুন করে বানানো হয়।
+  # dispatch-এ ইনপুট না দিলে tools/discover-request.json থেকে mode/limit/hosts পড়া হয়।
   import:
     needs: discover
     if: always() && needs.discover.result != 'cancelled'
@@ -130,22 +131,30 @@ jobs:
           IN_MODE: ${{ inputs.mode }}
           IN_LIMIT: ${{ inputs.limit }}
           IN_HOSTS: ${{ inputs.hosts }}
+          IN_MIN_HOURS: 
         run: |
           # dispatch-এ ইনপুট না থাকলে tools/discover-request.json থেকে mode/limit/hosts
           if [ -z "$IN_MODE" ]; then
             IN_MODE=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write(r.mode||"discover")}catch(e){process.stdout.write("discover")}')
             IN_LIMIT=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write(String(r.limit||1200))}catch(e){process.stdout.write("1200")}')
             IN_HOSTS=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write((r.hosts||[]).join(","))}catch(e){process.stdout.write("")}')
-            echo "IN_MODE=$IN_MODE" >> "$GITHUB_ENV"
-            echo "IN_LIMIT=$IN_LIMIT" >> "$GITHUB_ENV"
-            echo "IN_HOSTS=$IN_HOSTS" >> "$GITHUB_ENV"
           fi
+          # পরের ধাপগুলো এই একই মান পড়ে (dispatch ইনপুট না থাকলে tools/discover-request.json)
+          echo "IK_MODE_EFF=$IN_MODE" >> "$GITHUB_ENV"
+          echo "IN_LIMIT=$IN_LIMIT" >> "$GITHUB_ENV"
+          echo "IN_HOSTS=$IN_HOSTS" >> "$GITHUB_ENV"
+          if [ -z "$IN_MIN_HOURS" ]; then
+            IN_MIN_HOURS=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write(String(r.minHours||6))}catch(e){process.stdout.write("6")}' 2>/dev/null || echo 6)
+          fi
+          echo "IN_MIN_HOURS=$IN_MIN_HOURS" >> "$GITHUB_ENV"
           node -e '
             const fs=require("fs");
             const mode=process.env.IN_MODE||"real";
             const hosts=(process.env.IN_HOSTS||"at,ai,ik,ra,ia").split(/[ ,]+/).filter(Boolean);
             const limit=+(process.env.IN_LIMIT||1200);
-            const req={set:mode==="real"?"discovered":"none",hosts:mode==="real"?hosts:[],minutes:mode==="real"?320:0,limit,run:Date.now()};
+            /* পরীক্ষার রান ছোট রাখা হয়: minutes = minHours (ডিফল্ট ৩৬০ মিনিট) */
+            const minH=+(process.env.IN_MIN_HOURS||360);
+            const req={set:mode==="real"?"discovered":"none",hosts:mode==="real"?hosts:[],minutes:mode==="real"?Math.round(minH*60):0,limit,run:Date.now()};
             fs.writeFileSync("tools/import-request.json",JSON.stringify(req));
             console.log("mode="+mode+" · set="+req.set+" · limit="+limit+" · hosts="+hosts.join(","));
           '
@@ -155,20 +164,20 @@ jobs:
             echo "dry run — কিছুই নামানো হয়নি; tালিকা ও রিপোর্ট দেখুন" | tee tools/import-discovered-report.txt
           fi
       - name: Rebuild search index, related lists and share pages
-        if: inputs.mode == 'real'
+        if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
         run: node --max-old-space-size=4096 tools/build-site-data.cjs
       - name: Refresh series, discovery, faq and sitemaps
-        if: inputs.mode == 'real'
+        if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
         run: |
           node tools/build-series.cjs
           node tools/build-discovery.cjs
           node tools/build-faq.cjs
           node tools/build-sitemaps.cjs
       - name: Refresh site totals
-        if: inputs.mode == 'real'
+        if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
         run: node tools/build-stats.cjs
       - name: Commit
-        if: inputs.mode == 'real'
+        if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
