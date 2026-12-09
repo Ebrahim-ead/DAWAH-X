@@ -75,7 +75,12 @@ for (const heavy of ['quran.html', 'hadith.html']) {
 }
 assert(!files.some((name) => /^scripture-quran-data\.js$|^scripture-hadith-index\.js$/.test(name)),
   'the Quran text and the hadith index do not ride along with every visit');
-assert(files.includes('admin.html'), 'the owner console is still offline-first');
+/* The console used to be installed with the shell. Measured: 13 files, 622 KB raw
+   / 161 KB gzipped — 15% of the first-visit payload for a page only the owner can
+   open. It is cached on its own first open now, so it is offline from visit two,
+   and the shell it no longer occupies is only reachable by the owner. */
+assert(!files.includes('admin.html'), 'the owner console is cached on its own first open, not on spec');
+assert(files.includes('admin.webmanifest'), 'but its manifest rides along, so it can be installed offline');
 assert(files.includes('style.css') && files.includes('app.js') && files.includes('index.html'),
   'the shell still holds the page, its styles and its scripts');
 /* A cached page is instant, but only inside the hour the pages' Cache-Control

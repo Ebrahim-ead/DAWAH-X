@@ -121,7 +121,14 @@ const waits = [];
   assert(/admin-queue\.js/.test(html), 'admin.html loads the lane');
   assert(html.indexOf('admin-queue.js') > html.indexOf('admin-session.js'), 'after the session, before the halves');
   assert(html.indexOf('admin-queue.js') < html.indexOf('admin-cms.js'), 'and before either half uses it');
-  assert(/admin-queue\.js/.test(read('sw.js')), 'the service worker caches it');
+  /* The console is no longer installed with the shell (622 KB that only the owner
+     ever opens); sw.js must still be able to serve the lane offline, which it does
+     by caching every same-origin page and asset at run time. So the assertion now
+     pins the lane to the runtime strategy instead of the install list. */
+  const swSource = read('sw.js');
+  const precache = (swSource.match(/const PRECACHE=\[([\s\S]*?)\];/) || [])[1] || '';
+  assert(!/'admin-queue\.js'/.test(precache), 'the lane is not forced on every first visit');
+  assert(/caches\.open\(PAGES\)|store\(name,request/.test(swSource), 'the service worker caches it at run time');
 
   console.log('console failures: one summary call, a lane that waits out a limit, and words that name the cause pass');
 })().catch((error) => { console.error(error); process.exit(1); });

@@ -10,7 +10,7 @@
    শুধু নিজের সাইটের ফাইল ও Google Fonts জমানো হয়।
    কোনো ফাইলের তালিকা বদলালে VERSION বাড়ান — পুরোনো জমা মুছে যায়। */
 'use strict';
-const VERSION='v185';
+const VERSION='v187';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
@@ -26,8 +26,7 @@ const PRECACHE=[
  'assistant.css','assistant-logo.webp','tawk-chat.js','features.js','prayer-times.js','quote-card.js','series.js','read-outline.js','discovery.js',
  'effects.js','live.js','youtube-gallery.js','logo.webp','logo-dark.webp','logo-icon.webp','favicon.svg','hero.webp','hero-sm.webp',
  'hero.jpg','founder.webp','founder-sm.webp','fonts-arabic.css','manifest.webmanifest','stats.json','cross-links.json','islamic-books-catalog.js','content-index.json',
- 'content-history.json','texts/index.json','admin.html','admin.js','admin-studio.js','admin-cms.js','admin-queue.js','admin-find.js','admin-draft.js',
- 'admin-gate-fx.js','admin-diagnostics.js','admin-health.js','admin-session.js','console-theme.js','admin.webmanifest'];
+ 'content-history.json','texts/index.json','admin.webmanifest'];
 // These files form the minimum offline homepage; optional assets may fail.
 /* Any file the reader needs to see a page and its top navigation. The console
    page (admin.html) is deliberately not critical: they are noindex

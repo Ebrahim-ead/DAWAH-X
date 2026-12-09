@@ -628,12 +628,18 @@
     return list;
   }
   function surahCard(x) {
-    return '<button type="button" class="surah-card" data-action="open-surah" data-s="' + x.n + '" aria-label="সূরা ' + esc(x.bn) + '">' +
+    /* The card shows the number, the Arabic name, the Bangla name, the English
+       name and the verse count — so its accessible name has to contain that same
+       text. A short «সূরা আল-ফাতিহা» label failed WCAG 2.5.3 (label-in-name):
+       voice-control users say what they read, and the button answered to
+       something else. Built from the same variables, so it can never drift. */
+    var ayah = bn(Q.counts[x.n - 1]);
+    return '<button type="button" class="surah-card" data-action="open-surah" data-s="' + x.n + '" aria-label="সূরা ' + bn(x.n) + ' ' + esc(x.ar) + ' — ' + esc(x.bn) + ' (' + esc(x.en) + '), ' + ayah + ' আয়াত">' +
       '<span class="card-octagon">' + bn(x.n) + '</span>' +
       '<span class="card-ar" lang="ar" dir="rtl">' + esc(x.ar) + '</span>' +
       '<span class="card-bn">' + esc(x.bn) + '</span>' +
       '<span class="card-en">' + esc(x.en) + '</span>' +
-      '<span class="card-meta">' + bn(Q.counts[x.n - 1]) + ' আয়াত <span class="card-arrow">↗</span></span>' +
+      '<span class="card-meta">' + ayah + ' আয়াত <span class="card-arrow">↗</span></span>' +
     '</button>';
   }
   // The hero says how much hadith there is, and the number is the index's own.

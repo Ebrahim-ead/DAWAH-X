@@ -190,6 +190,12 @@ assert(admin.lastIndexOf('<script src="admin-gate-fx.js"') > admin.lastIndexOf('
 // --- 4. the service worker reaches returning readers ------------------------
 const sw = read('sw.js');
 assert(/const VERSION='v\d+'/.test(sw));
-assert(sw.includes("'admin-cms.js'") && sw.includes("'admin-gate-fx.js'"), 'the console scripts and the motion layer are precached');
+// The console left the install-time shell (622 KB that only the owner opens, 15%
+// of the first-visit payload). sw.js must still reach the console's scripts for a
+// returning reader — the run-time cache covers every same-origin asset.
+const precache = (sw.match(/const PRECACHE=\[([\s\S]*?)\];/) || [])[1] || '';
+assert(!precache.includes("'admin-cms.js'") && !precache.includes("'admin-gate-fx.js'"),
+  'the console scripts and the motion layer are not forced on every first visit');
+assert(/store\(name,request/.test(sw), 'the service worker still caches them at run time');
 
 console.log('owner console: compact comment form, a laid-out review page (head + desk + brief), and a sign-in card that plays the reference motion in the site gold — every animation declared, reduced motion wins');

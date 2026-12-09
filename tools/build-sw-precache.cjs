@@ -44,13 +44,19 @@ const SHELL_ASSETS = [
   'fonts-arabic.css', 'manifest.webmanifest', 'stats.json', 'cross-links.json',
 ];
 const SHELL_DATA = ['islamic-books-catalog.js', 'content-index.json', 'content-history.json', 'texts/index.json'];
-/* The owner's console is precached on purpose: it is offline-first by design, and
-   the reader never pays for it until they open it — a page in the cache costs
-   nothing on the first visit. Its HTML is the only large page kept. */
+/* The owner's console is deliberately NOT precached.
+   It used to be, on the reasoning that "a page in the cache costs nothing on the
+   first visit". That is not how PRECACHE works: install fetches every entry, so
+   the 13 console files were 622 KB raw / 161 KB gzipped — 15% of the whole
+   first-visit payload — downloaded by every reader for a panel almost none of
+   them can open. sw.js caches the console at run time instead, so it still works
+   offline from the second visit; only the first one is cheaper. */
 const CONSOLE = [
-  'admin.html', 'admin.js', 'admin-studio.js', 'admin-cms.js', 'admin-queue.js', 'admin-find.js',
-  'admin-draft.js', 'admin-gate-fx.js', 'admin-diagnostics.js', 'admin-health.js',
-  'admin-session.js', 'console-theme.js', 'admin.webmanifest',
+  /* Only the manifest. Browsers fetch a manifest to decide whether the app is
+     installable, and that check must work offline; the 1.7 KB is the whole cost.
+     Everything else the console needs is fetched the first time the owner opens
+     it and cached at run time by sw.js. */
+  'admin.webmanifest',
 ];
 /* Deliberately NOT precached: quran.html, hadith.html and the scripture-* bundle
    (3 MB with the Quran text and the hadith index) and the images that are not
