@@ -18,6 +18,8 @@ const SOURCES={
    /* লেখার ঠিকানা দুই ধাঁচের: পুরোনো /show/<slug>/409 এবং নতুন /bn/posts/409/<slug> */
    urlOf:u=>{const m=/(\d{1,8})\/?$/.exec(String(u))||/\/bn\/posts\/(\d+)/.exec(String(u));const id=m?m[1]:'';
     const h=((/\/bn\/posts\/[^/]+\/([^/?#]+)\/?$/.exec(String(u))||[])[1]||'');return id?('https://www.response-to-anti-islam.com/show/'+(h?decodeURIComponent(h):'')+'/'+id):u},
+   /* পুরোনো /show/<slug>/<id> ঠিকানা নতুন সাইটে আর চলে না — নতুন ঠিকানা বানানো হয় */
+   liveOf:u=>{const m=/\/show\/(?:[^/]*)\/(\d+)\/?$/.exec(String(u));return m?('https://www.response-to-anti-islam.com/bn/posts/'+m[1]):''},
    /* নতুন ঠিকানায় লেখা div.entry-content-এ; পুরোনোতে .entry-content (একই শ্রেণি) */
    extract($){const head=$('h1.post-title').first().parent();
    let body=$('.entry-content').first();
@@ -324,6 +326,10 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
  const want=new Set(REQ.hosts||Object.keys(SOURCES)),seen=new Set(),queue={};
  /* আগে-আনা লেখার আইডি (প্রতি উৎস) — ঠিকানা বদলালেও একই লেখা আবার আনা হয় না */
  const HAD=haveIds(OUT),HADURL=haveUrls(OUT),seenIds={};
+ /* যে উৎসে একই লেখা দুই ঠিকানায় থাকে: শুধু সংখ্যাটি মিললেই একই লেখা ধরা হয় */
+ const CROSS_ID=new Set(['ai','ra']),HADID=new Map();
+ for(const s of CROSS_ID){const ids=new Set();for(const f of fs.readdirSync(OUT)){if(!/^[0-9a-f]{3}\.json$/.test(f))continue;const o=JSON.parse(fs.readFileSync(path.join(OUT,f),'utf8'));
+  for(const k in o){const r=o[k];if(r&&r.s===s&&r.u){const m=/(\d+)\/?$/.exec(String(r.u).replace(/[?#].*$/,''));if(m)ids.add(m[1])}}}HADID.set(s,ids)}
  const found=REQ.set==='discovered'||REQ.discovered?discoveredRows():[];
  const rows=REQ.set==='all'?[...builtinRows(),...catalogRows(),...found]:REQ.set==='builtin'?builtinRows():found;
  for(const r of[...builtinRows(),...catalogRows(),...found]){const s=sourceOf(r[2]);if(s)(WANT[s]=WANT[s]||new Set()).add(keyOfUrl(r[2]))}
@@ -339,6 +345,9 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
   if(id){if((HAD.get(s)||new Set).has(id)){(report.sameId=report.sameId||[]).push(r[2]);report.skipped++;continue}
    /* একই রানে একই লেখা দুই ঠিকানায় (পুরোনো ও নতুন ধাঁচের) — একবারই */
    if((seenIds[s]=seenIds[s]||new Set()).has(id)){(report.sameId=report.sameId||[]).push(r[2]);report.skipped++;continue}seenIds[s].add(id)}
+  /* একই সংখ্যায় লেখাটি অন্য ঠিকানায় আগেই আছে (al-itisam: /view_question_answer/N ↔
+     /article_details/N; ra: /show/<slug>/N ↔ /bn/posts/N/<slug>) — দ্বিতীয়বার নয় */
+  if(CROSS_ID.has(s)&&id&&(HADID.get(s)||new Set()).has(id)){(report.sameId=report.sameId||[]).push(r[2]);report.skipped++;continue}
   (queue[s]=queue[s]||[]).push({k,s,c:r[0],t:r[1],u:r[2]})}
  const WB={};
  for(const s of Object.keys(SOURCES))if(SOURCES[s].wayback&&(queue[s]||REQ.wayback)){const cf=path.join(OUT,'_wayback-'+s+'.json');
@@ -402,7 +411,10 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
    for(let n=0;n<list.length;n++){const it=list[n];if(Date.now()>deadline||streak>=25){again.push(...list.slice(n));stop=true;break}
     tick();
     let r,fail='';
-    if(src.wayback){const w=!/\?/.test(it.u)&&WB[s].get(wbNorm(it.u));const busyWait=x=>sleep(Math.max(src.delay,1000*Math.min(x.ra||0,180)));const SAVE=REQ.save===true||(Array.isArray(REQ.save)&&REQ.save.includes(s));
+    /* উৎসের পুরোনো ঠিকানা আর চলে না — নতুন ঠিকানায় অনুরোধ (রেকর্ডের u অপরিবর্তিত) */
+    const goneBefore=/\/show\/[^/]*\/\d+\/?$/.test(it.u)&&src.liveOf;
+    if(goneBefore){const live=src.liveOf(it.u);r=await get(live);if(r.status===200)r.final=live;it=Object.assign({},it,{_live:live})}
+    else if(src.wayback){const w=!/\?/.test(it.u)&&WB[s].get(wbNorm(it.u));const busyWait=x=>sleep(Math.max(src.delay,1000*Math.min(x.ra||0,180)));const SAVE=REQ.save===true||(Array.isArray(REQ.save)&&REQ.save.includes(s));
      /* save: যে পাতার কপি নেই (বা কপিটি অকেজো), তার সর্বশেষ কপি চাওয়া হয়; না থাকলে Internet Archive-কে পাতাটি সংরক্ষণ করতে বলা হয় ("Save Page Now") এবং পরের পাকে সেই নতুন কপি পড়া হয় */
      if(SAVE&&!/\?/.test(it.u)&&(!w||it.fresh)){
       const L=await getOnce('https://web.archive.org/web/20301231235959id_/'+it.u,90000),m=/\/web\/(\d{14})id_\//.exec(L.final||'');

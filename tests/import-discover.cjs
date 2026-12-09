@@ -137,7 +137,7 @@ const fixtures = {
   const { addrOf } = require(path.join(root, 'tools', 'source-id.cjs'));
   assert.strictEqual(
     addrOf('https://www.response-to-anti-islam.com/bn/posts/409/%E0%A6%B9%E0%A6%A6%E0%A6%BF%E0%A6%B8--/?utm=x'),
-    'https://www.response-to-anti-islam.com/show/%E0%A6%B9%E0%A6%A6%E0%A6%BF%E0%A6%B8--/409');
+    'https://www.response-to-anti-islam.com/show/হদিস--/409');
   assert.strictEqual(addrOf('https://at-tahreek.com/article_details/922193?x=1'), 'https://at-tahreek.com/article_details/922193');
 
   /* ---- ৬) import-texts.cjs সেই তালিকা পড়তে পারে ---- */

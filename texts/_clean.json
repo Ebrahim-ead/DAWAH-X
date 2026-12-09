@@ -1,0 +1,3008 @@
+{
+ "at": "2026-12-09T09:25:19.187Z",
+ "before": 30413,
+ "after": 26472,
+ "removed": 3941,
+ "dropped": [
+  {
+   "u": "https://al-itisam.com/article_details/6392",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6392",
+   "title": "প্রশ্ন (১০) : কোম্পানী চালু করার সময় সরকার যে ভ্যাট বা ট্যাক্স নেয় সেট"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4547",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4547",
+   "title": "প্রশ্ন (৩৩) : বিয়ের পরে মহিলারা নাকফুল না পরলে কোনো পাপ হবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5370",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5370",
+   "title": "প্রশ্ন (২২) : চল্লিশ দিন তাকবীরে উলার সাথে ছালাত আদায়ের কোন ফযীলত আছে "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6480",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6480",
+   "title": "প্রশ্ন (১৯) : একটি মাসিক পত্রিকার প্রশ্নোত্তর বিভাগে আব্দুল্লাহ ইবনু ও"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2055",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2055",
+   "title": "প্রশ্ন (১৫) : হানাফী ইমাম ক্বিরাআতে ভুল করে ভুল ত্বরীকায় সাহু সিজদা দে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2288",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2288",
+   "title": "প্রশ্ন (৪১): বর্তমানে অনেকেই ব্যাংক থেকে লোননিয়ে বাড়ি তৈরি করে সেই বাড়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5472",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5472",
+   "title": "প্রশ্ন (৪৮) : পানির ব্যবস্থা থাকা সত্ত্বেও যদি কেউ অসুখ বৃদ্ধির আশঙ্কা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5358",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5358",
+   "title": "প্রশ্ন (১০) : আছর ও এশার ছালাতের পূর্বে সুন্নাত আদায় করা যাবে কি? যদি "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3544",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3544",
+   "title": "প্রশ্ন (৪৩): ইসলাম ত্যাগ করলে কি তাকে হত্যা করার কথা ইসলামে বলা হয়েছে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3284",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3284",
+   "title": "প্রশ্ন (১৫) : কুরবানীর পশুর প্রত্যেক পশমের বিনিময়ে একটি করে নেকী রয়েছে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2892",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2892",
+   "title": "প্রশ্ন (৩৫): আমরা কবরে যখন মাটি দেই, এটি কি শুধু ডান হাত দিয়ে দিতে হবে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1593",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1593",
+   "title": "প্রশ্ন (২২) : অনেকেই বলেন, হজ্জের সময় আরাফার রাতে মুজদালিফায় যদি কেউ ব"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5844",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5844",
+   "title": "প্রশ্ন (১৭): ইচ্ছাকৃতভাবে কোনো ব্যক্তি ছিয়াম ভাঙলে তার বিধান কী? তার ক"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5299",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5299",
+   "title": "প্রশ্ন (২০): কুরআন মাজীদ পড়ার সময় আমরা যেখানে সিজদা পাই, সেখানে কীভা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1728",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1728",
+   "title": "প্রশ্ন (৪) : ছহীহ বুখারীতে বর্ণিত হাদীছের কোনো রাবীকে কাযযাব বা মিথ্যু"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7054",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7054",
+   "title": "প্রশ্ন (২১): আমাদের বাজারে সব নাপিত হিন্দু। এখন তাদের কাছে মাথার চুল ক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/731",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/731",
+   "title": "প্রশ্ন (১২) : মাসজিদে মুছল্লীদের সামনের দিকে কী ঘড়ি বা দোআর চার্ট ইত্য"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7373",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7373",
+   "title": "প্রশ্ন (৩): ইমাম ছালাতে ভুল করেছে। এখন মুক্তাদী জানা সত্ত্বেও ভুল সম্প"
+  },
+  {
+   "u": "https://www.response-to-anti-islam.com/show/%E0%A6%B9%E0%A6%9C%E0%A7%87%E0%A6%B0-%E0%A6%B8%E0%A6%AE%E0%A6%AF%E0%A6%BC%E0%A7%87-%E0%A6%95%E0%A6%BF-%E0%A6%B6%E0%A6%AF%E0%A6%BC%E0%A6%A4%E0%A6%BE%E0%A6%A8%E0%A7%87%E0%A6%B0-%E0%A6%AE%E0%A7%82%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A6%BF%E0%A6%A4%E0%A7%87-%E0%A6%AA%E0%A6%BE%E0%A6%A5%E0%A6%B0-%E0%A6%A8%E0%A6%BF%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A7%87%E0%A6%AA-%E0%A6%95%E0%A6%B0%E0%A6%BE-%E0%A6%B9%E0%A6%AF%E0%A6%BC--/330",
+   "s": "ra",
+   "kept": "https://www.response-to-anti-islam.com/show/হজের-সময়ে-কি-শয়তানের-মূর্তিতে-পাথর-নিক্ষেপ-করা-হয়--/330",
+   "title": "হজের সময়ে কি শয়তানের মূর্তিতে পাথর নিক্ষেপ করা হয়?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6568",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6568",
+   "title": "প্রশ্ন (২৪): অনেকে যমযমের পানি দেশে এনে বেশি মূল্যে বিক্রি করে। এভাবে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6851",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6851",
+   "title": "প্রশ্ন (৩): দাজ্জাল এখন কোথায় আছে? যদি পৃথিবীতে থাকে, তাহলে বর্তমান প্"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1067",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1067",
+   "title": "প্রশ্ন (১২) : আমার প্রশ্ন হলো মহিলারা মাসিক অবস্থায় কীভাবে ছালাত আদায"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7179",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7179",
+   "title": "প্রশ্ন (১৮) : কবরের চারপাশে বাঁশ দিয়ে ঘেরা, তার উপরে খেজুরের ডাল পুঁতে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5319",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5319",
+   "title": "প্রশ্ন (৪০): পালক বাবা–মা কি তাদের পালক সন্তানের নামে তাদের সম্পত্তি ল"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5074",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5074",
+   "title": "প্রশ্ন (৩৩) : কোর্টের মাধ্যমে বিবাহ বৈধ হবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2548",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2548",
+   "title": "প্রশ্ন (৪৫) : যমযমের পানি দাঁড়িয়ে পান করতে হবে, না-কি বসে পান করতে হবে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6869",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6869",
+   "title": "প্রশ্ন (২১): কোনো এক সম্মানিত ব্যক্তির সাথে ১/২ ঘণ্টা পর পর কয়েকবার সা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5235",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5235",
+   "title": "প্রশ্ন (৪৩) : সমাজের সবার বিভিন্ন প্রয়োজনে (যেমন বিবাহের অনুষ্ঠানে, ইফ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3102",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3102",
+   "title": "প্রশ্ন (২১): আমার পরিবার অসচ্ছল। আমার পরিবারের জানা ছিল না যে, আকীকা ক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6718",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6718",
+   "title": "প্রশ্ন (২৫) : ইমাম ছাহেব প্রথম জনকে ফাঁকি দিয়ে একই জমি দ্বিতীয় বার পুন"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2062",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2062",
+   "title": "প্রশ্ন (২২) : জামাআতে শরীক হয়ে ইমামের সাথে সালাম ফিরিয়েছি। হঠাৎ মনে হল"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1500",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1500",
+   "title": "প্রশ্ন (১) : মানুষের মতামতকে উপেক্ষা করে কুরআন ও হাদীছের অনুসরণ করাই হ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3466",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3466",
+   "title": "প্রশ্ন (৪০) : তালাক প্রাপ্তা স্ত্রীর সাথে মোবাইলে বা সরাসরি কথা বলা যা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6932",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6932",
+   "title": "প্রশ্ন (৬) : হিন্দু ব্যক্তিকে সালাম দেওয়া যাবে কি? হিন্দু শিক্ষককে কীভ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6483",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6483",
+   "title": "প্রশ্ন (২২) : আমার আশপাশে সব মাযহাবী মসজিদ। সেখানে আছরের আযান দেরীতে হ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7062",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7062",
+   "title": "প্রশ্ন (২৯): কাউকে ‘হুজুর’ বলে সম্বোধন করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3675",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3675",
+   "title": "প্রশ্ন (১৬): রামাযান মাসের শুক্রবারে মারা যাওয়ার আলাদা কোনো ফযীলত আছে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/425",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/425",
+   "title": "প্রশ্ন (৩৪) : পুরোনো কবরস্থানে মাটি ভরাট করে পুনরায় সেখানে লাশ দাফন কর"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5530",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5530",
+   "title": "প্রশ্ন (৩০) : অনেক সময় অসুস্থ ব্যক্তিরা পেশাব-পায়খানার কষ্টের কারণে সে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5367",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5367",
+   "title": "প্রশ্ন (১৯) : স্মামী-স্ত্রীর মাঝে ঝগড়া চলার এক পর্যায়ে স্ত্রী রাগের মা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5540",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5540",
+   "title": "প্রশ্ন (৪০) : বাবা হালাল-হারাম মিশ্রিত অর্থ দিয়ে বাড়ি নির্মাণ করলে সন্"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2348",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2348",
+   "title": "প্রশ্ন (২২): বরই পাতা দিয়ে মৃত ব্যক্তিকে গোসল করানোর পক্ষে শারঈ কোনো "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/418",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/418",
+   "title": "প্রশ্ন (২৭) : বিয়ে পড়ানোর পর স্বামী-স্ত্রীর দেখা সাক্ষাৎ হওয়ার আগেই "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6189",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6189",
+   "title": "প্রশ্ন (৪৯) : কবর যিয়ারতের দু‘আ বার বার পড়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3527",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3527",
+   "title": "প্রশ্ন (২৮): আমি ইনকাম করি না। আমার স্বামীও আমার কাছে কোনো টাকা রাখে ন"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7402",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7402",
+   "title": "প্রশ্ন (৩১): স্বামীর অবিবাহিত বড় বোনের তার সমবয়সী ছোট ভাইয়ের কাছে কী ক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3511",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3511",
+   "title": "প্রশ্ন (১১): ছালাতে তাওয়াররুক করা কি শুধু তিন ও চার রাকাআত বিশিষ্ট ছা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5015",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5015",
+   "title": "(৫০) মহিলারা ই‘তিকাফ করতে পারবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6864",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6864",
+   "title": "প্রশ্ন (১৬): যেকোনো পণ্য মজুদ করার বিধান কী এবং এর শাস্তি কী? যেমন- বর"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3007",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3007",
+   "title": "প্রশ্ন (২): যারা ছালাত আদায় করে না, আক্বীদা ঠিক নেই; তাদের গীবত করলে গ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6388",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6388",
+   "title": "প্রশ্ন (৬) : সূদী অর্থে পরিচালিত প্রতিষ্ঠানে বেতন নিয়ে চাকুরী করা যাবে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5463",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5463",
+   "title": "প্রশ্ন (৩৯) : আহলে বায়তের নামের শেষে ‘e’ বলা যাবে কি? কেউ কেউ এর পক্ষে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2736",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2736",
+   "title": "প্রশ্ন (৩৭): কুরবানী দেওয়া সুন্নাত নাকি ফরয? সামর্থ্য থাকার পরেও কেউ "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1670",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1670",
+   "title": "প্রশ্ন (১৯) : আমরা জানি, প্রত্যেক ফরয ছালাতের পর ‘আয়াতুল কুরসী’ পড়তে হ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7400",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7400",
+   "title": "প্রশ্ন (২৯): সূরা আল-হুজুরাতের ১১ নম্বর আয়াত এবং তাফসীর পড়ে আমার মনে "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4972",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4972",
+   "title": "প্রশ্ন (৭) : একাকী তারাবীহর ছালাত আদায় করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3243",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3243",
+   "title": "প্রশ্ন: (৪৭) ধর্ষণের হাত থেকে রক্ষা পাওয়ার জন্য কোন নারী কি জীবন দিতে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4604",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4604",
+   "title": "প্রশ্ন (১১): যারা ওযূর সময় ঘাড় মাসাহ করে (যা বিদআত), তাদের ওযূ কি বা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2801",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2801",
+   "title": "প্রশ্ন (২৫): কোনো বিয়েতে বাবার উপস্থিতিতে বাবা রাজী অবস্থায় মামা বিয"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4532",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4532",
+   "title": "প্রশ্ন (১৮) : আমি একজন নার্স। হাসপাতালে ডিউটিরত অবস্থায় ছালাতের সময় হয়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5395",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5395",
+   "title": "প্রশ্ন (৪৬) : অনুষ্ঠান-আনুষ্ঠানিকতায় বা খেলাধুলার জয়-পরাজয়ে হাত তালি দ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2499",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2499",
+   "title": "প্রশ্ন (১৮): যাকাতের টাকা শুধু এক শ্রেণির যেমন গরীব নিকটাত্মীয়দের দেওয়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3916",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3916",
+   "title": "প্রশ্ন (২৩) : আমি একজন ব্যবসায়ী। আমারগরু ও ছাগলের খামার আছে। মাঝে মাঝে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4775",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4775",
+   "title": "প্রশ্ন (৩৪) : খারেজী বলতে কাদেরকে বুঝানো হয়?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2433",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2433",
+   "title": "প্রশ্ন (৩০) : রামাযানের দিনের বেলায় কোন আমলটি উত্তম- কুরআন তেলাওয়াত; ন"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6438",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6438",
+   "title": "যিলহজ্জ মাসের ফযীলত ও আমল"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3589",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3589",
+   "title": "প্রশ্ন (১০) : যাকাত কি পারিবারিক হিসাব, না-কি ব্যক্তিগত হিসাব?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1742",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1742",
+   "title": "প্রশ্ন (১৮) : কাউকে মসজিদ কমিটির সদস্য করার জন্য কী কী যোগ্যতা লাগবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7133",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7133",
+   "title": "প্রশ্ন (২২): বাসে জার্নির সময় দেখা যায় অনেকে কাউন্টার থেকে সামনে গিয়ে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6865",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6865",
+   "title": "প্রশ্ন (১৭): আমাদের এদিকে অধিকাংশ বিয়ের বাড়িতে চেয়ার-টেবিল বসিয়ে টাকা "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/861",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/861",
+   "title": "প্রশ্ন (৩৭) : আমার জন্মগতভাবে ডান হাতে সমস্যা থাকায় আমি সকল কাজে বাম হ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2441",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2441",
+   "title": "প্রশ্ন (৩৮): আমি একজন ব্যবসায়ীর ম্যানেজার হিসেবে কাজ করি। আমিতার ব্যবস"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3113",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3113",
+   "title": "প্রশ্ন (৩২): ঋণগ্রস্ত ব্যক্তি যদি বেশ কয়েক বছর দেরি করে টাকা পরিশোধ কর"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6798",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6798",
+   "title": "প্রশ্ন (৩১) : মেয়েদের চুল দিয়ে শিশুদের খেলনা ক্রয় করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3665",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3665",
+   "title": "প্রশ্ন (৬): সুস্থ শরীরে একটি ছিয়াম ভাঙলে কয়টি ছিয়াম রাখতে হবে? ছিয়াম অ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/674",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/674",
+   "title": "প্রশ্ন (৩২) : ইউটিউব থেকে যে ইনকাম হয় তা কিবৈধ?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5998",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5998",
+   "title": "প্রশ্ন (৩৭): কোনো এমন জিনিস যা হারাম কাজ করার সহযোগী হিসেবে ব্যবহার কর"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3870",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3870",
+   "title": "প্রশ্ন (২১): আমাদের মসজিদে মুন্তাখাব হাদীছ ও ফাযায়েলে আমল বই এশার ছালা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6644",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6644",
+   "title": "প্রশ্ন (২৪) : কেউ কারো জন্য দু‘আ করলে ফেরেশতাগণ ঐ দু‘আকারীর জন্য দু‘আ "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2086",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2086",
+   "title": "প্রশ্ন (৪৬) : ‘নাফস’ ও ‘ক্বলব’-এর মধ্যে পার্থক্য কী?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2015",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2015",
+   "title": "প্রশ্ন (৪০) : গর্ভের সন্তান নষ্ট করার জন্য ঔষধ বিক্রি করা কি জায়েয হবে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1669",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1669",
+   "title": "প্রশ্ন (১৮) : সিজদায় আগে হাত রাখবে, নাকি হাঁটু রাখবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5232",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5232",
+   "title": "প্রশ্ন (৪০) : মাইয়্যেত হজ্জের অছিয়ত করলে তার পক্ষ হতে ওয়ারিশগণ হজ্জ কর"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3359",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3359",
+   "title": "প্রশ্ন (৩৭): আমরা জানি যে যোগ-ব্যায়াম হিন্দুদের থেকে এসেছে। এই যোগ-ব্"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4562",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4562",
+   "title": "প্রশ্ন (৪৮) : একজনের কর্মের জন্য অন্য কেউ ইস্তেখারা করতে পারবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4862",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4862",
+   "title": "প্রশ্ন (৪৫): আমার মা বলে, ভাত শুয়ে শুয়ে খাওয়া যাবে না, এটা কতটা সত্য? "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4319",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4319",
+   "title": "প্রশ্ন (২৬): কোনো অনুষ্ঠানে হাততালি দেওয়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6070",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6070",
+   "title": "প্রশ্ন (১৬) : গর্ভস্থ সন্তান ভাল হওয়ার জন্য পঠিতব্য কোন দু‘আ আছে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3344",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3344",
+   "title": "প্রশ্ন (২২): লিজের টাকা বাদ দিয়ে নাকি লিজের টাকাসহ সম্পূর্ণ উৎপাদিত ফস"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3362",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3362",
+   "title": "প্রশ্ন (৪০): মানতকৃত পশুর গোশত, যার সুস্থতা অথবা বিপদমুক্তির জন্য মানত"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5340",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5340",
+   "title": "রেকর্ড রেমিট্যান্স করোনায় : ফাইনাল রিজার্ভ ৩৬.১৪ বিলিয়ন ডলার"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1056",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1056",
+   "title": "প্রশ্ন (১) : ঘুমের সময় কি শরীর থেকে রূহ বের হয়ে যায়?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3787",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3787",
+   "title": "কুরআন তেলাওয়াত : সার্বিক কল্যাণ লাভের সর্বোত্তম উপায়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2345",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2345",
+   "title": "প্রশ্ন (১৯): কুরআন পড়তে পড়তে আযান শুরু হলে কুরআন পড়া বাদ দিয়ে কি আযানে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6222",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6222",
+   "title": "প্রশ্ন (১) : শা‘বান মাসে কয়টি ছিয়াম রাখতে হবে? এর ফযীলত কী?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4136",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4136",
+   "title": "প্রশ্ন (৮): ওযূর শুরুতে ও শেষে পঠিতব্য দু‘আসমূহ জানিয়ে বাধিত করবেন। এগ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3609",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3609",
+   "title": "প্রশ্ন (৩০) : আমার মা এনজিও-তে চাকরি করেন। তাকে চাকরি ছেড়ে দেওয়ার কথা "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2749",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2749",
+   "title": "প্রশ্ন (৪৯): অনেকেই কুরবানীর পশু যবেহ করার সময় পশুর গলাতে ছুরি দিয়ে অহ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4693",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4693",
+   "title": "প্রশ্ন (১৯): আমি টেইলারের কাজ করি। অনেক সময় ব্লাউজ বা থ্রি-পিস এমনভাব"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/644",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/644",
+   "title": "প্রশ্ন (২) : ‌لَا ‌تُدْرِكُهُ الْأَبْصَارُ وَهُوَ يُدْرِكُ الْأَبْصَار"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3761",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3761",
+   "title": "প্রশ্ন (২৬) : বিনা ওযূতে যিকির-আযকার করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5684",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5684",
+   "title": "প্রশ্ন (২৭) : কত ভরি স্বর্ণ থাকলে যাকাত দিতে হবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5774",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5774",
+   "title": "প্রশ্ন (৪৩) : পাঁচ ওয়াক্ত ছালাত কখন ফরয হয়? তা ফরয হওয়ার পূর্বে কোন নি"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6235",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6235",
+   "title": "প্রশ্ন (১৪) : ঈদের ছালাত আদায় করার জন্য কি ঈদগাহের জমি ওয়াক্বফ হতে হবে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5738",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5738",
+   "title": "প্রশ্ন (২১): ছিয়াম অবস্থায় মিসওয়াক বা ব্রাশ করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3178",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3178",
+   "title": "প্রশ্ন (২২): তাসবীহ দানায় তাসবীহ গননা করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1501",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1501",
+   "title": "প্রশ্ন (২) : দেহবাদী আক্বীদা কী? আহলেহাদীছ কি দেহবাদী আক্বীদায় বিশ্বাস"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4067",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4067",
+   "title": "প্রশ্ন (১৮) : বিবাহের ক্ষেত্রে যে কোন এক পক্ষের দু’জন সাক্ষী হলে বিবাহ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6393",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6393",
+   "title": "প্রশ্ন (১১) : মিশকাতে বর্ণিত ১৩৯৫ নং হাদীছের ব্যাখ্যা কী?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1534",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1534",
+   "title": "প্রশ্ন (৩৫): একই জিনিস নগদে ৫০ টাকায় এবং ধারে ৬০ টাকায় বিক্রি করা বৈ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3542",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3542",
+   "title": "প্রশ্ন (৪১): ‘অপরিচিত অবস্থায় ইসলামের সূচনা হয়েছে এবং যে অবস্থায় তা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2747",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2747",
+   "title": "প্রশ্ন (৪৭): কুরবানীর পশু ক্রয়ের পর যদি তা গর্ভবতী প্রমাণিত হয় তাহলে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3114",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3114",
+   "title": "প্রশ্ন (৩৩): ক্রিপ্টোকারেন্সি কি হালাল এবং এর মাধ্যমে ট্রেডিং এর হুকুম"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7120",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7120",
+   "title": "প্রশ্ন (৯): ঈদের খুৎবা শোনা কি ওয়াজিব? নাকি ছালাত শেষে কেউ চাইলে চলে "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6173",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6173",
+   "title": "প্রশ্ন (৩৩) : এক বৈঠকে তিন তালাক্ব দিলে তা তিন তালাক্ব হিসাবে গণ্য হবে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6006",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6006",
+   "title": "প্রশ্ন (৪৫): এক বক্তা বলেছেন, কেউ যদি ইচ্ছাকৃতভাবে এক ওয়াক্ত ছালাত ছেড়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4833",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4833",
+   "title": "প্রশ্ন (১৭): আমার বয়স ২৬। আমার অনেক বছরের ছিয়াম কাযা হয়ে গেছে। এখন আমা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7376",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7376",
+   "title": "প্রশ্ন (৬): আমি একটি গ্যাস পাম্পে রাতে ডিউটি করি। আমাকে রাত একটা থেকে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3449",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3449",
+   "title": "প্রশ্ন (২২) : একজন মহিলার মাঝে কী কী গুণ থাকলে জান্নাতে যেতে পারবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6721",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6721",
+   "title": "প্রশ্ন (২৮) : কুরআন মাজীদ হাতে নিয়ে কোন কসম করা যাবে কি? আর কোন কারণে "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3896",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3896",
+   "title": "প্রশ্ন (৪৭): মা-বাবার দিকে করুণার দৃষ্টিতে তাকালে কবুল হজ্জের নেকী পাও"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4824",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4824",
+   "title": "প্রশ্ন (৮): ওযূ করার পর লজ্জাস্থানে চোখ পড়লে কি ওযূ ভেঙে যাবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5311",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5311",
+   "title": "প্রশ্ন (৩২): আমি একটি ব্যাংকের অনুমোদিত এজেন্ট আউটলেট পরিচালনা করি। ব্"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3375",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3375",
+   "title": "সূরা আল-ফাতিহার তাফসীর (শেষ পর্ব)"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1822",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1822",
+   "title": "প্রশ্ন (৩১) : যে ব্যক্তি সূদ ঘুষ খায়, তার খাবার বা উপহার গ্রহণ করা যাব"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6697",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6697",
+   "title": "প্রশ্ন (৪) : জনৈক আলেম বলেন, যখন কোন ব্যক্তির বয়স ৬০-৭০ বছর হয় তখন তার"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1087",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1087",
+   "title": "প্রশ্ন (৩২) : জালসার পোস্টার, ব্যানার, হালখাতার কার্ড ইত্যাদি যেগুলো ম"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4536",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4536",
+   "title": "প্রশ্ন (২২) : স্বামী ও দশ বছরের একটি মেয়ে থাকা সত্ত্বেও জনৈক মহিলা ফেস"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6868",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6868",
+   "title": "প্রশ্ন (২০): কারো নামে সম্পদ দখলের মিথ্যা অপবাদ দিলে এবং মামলা করলে ইস"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7070",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7070",
+   "title": "প্রশ্ন (৩৭): স্ত্রী সন্তান নিতে না চাইলে চাপ দেওয়া যাবে কি বা এক্ষেত্র"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4817",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4817",
+   "title": "প্রশ্ন (১): কাদিয়ানীদের আক্বীদা সম্পর্কে জানতে চাই।"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7246",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7246",
+   "title": "প্রশ্ন (৮): রবিবার আমার হায়েয শুরু হয়। এরপর সোমবার ও মঙ্গলবার কোনো রক্"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3473",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3473",
+   "title": "প্রশ্ন (৪৭) : আমি ইন্টারনেট থেকে একটি বইয়ের পিডিএফ সংগ্রহ করে পড়েছি। ক"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6482",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6482",
+   "title": "প্রশ্ন (২১) : প্রচণ্ড রোদের কারণে ঈদের মাঠে শামিয়ানা টাঙ্গানো ও সাজানো"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2279",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2279",
+   "title": "প্রশ্ন (৩২): সন্ধ্যার পরে বাহিরে কাপড় থাকলে কোনো ক্ষতি হয় কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4329",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4329",
+   "title": "প্রশ্ন (৩৬): আমাদের বিবাহ হয়েছে ২০০৬ সালে। বিবাহের পরে দুই-তিন বছর আম"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7203",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7203",
+   "title": "প্রশ্ন (৪২) : মহিলাদের আঁচড়ানো চুল বিক্রয় করা বা তা দিয়ে কোন কিছু ক্রয়"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3537",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3537",
+   "title": "প্রশ্ন (৩৬): স্বামী কত টাকা বেতন পায় তা স্ত্রীর কাছে মিথ্যা বলে গোপন ক"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2409",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2409",
+   "title": "প্রশ্ন (৬) : অনেকের কাছে শোনা যায়, ‘আয়াতুল কুরছি’ লিখে ঘরে বা ব্যবসা প"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3946",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3946",
+   "title": "‘সুন্নী’ খপ্পর থেকে সাবধান!"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4459",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4459",
+   "title": "প্রশ্ন (১৬): আমি আমাদের এক মসজিদে হানাফী ইমামের পিছনে ছালাতআদায় করি। উ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6085",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6085",
+   "title": "প্রশ্ন (৩১) : রুকূ‘ থেকে উঠে হাতকে উঠানো অবস্থায় দু‘আ পড়তে হবে? না-কি "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/858",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/858",
+   "title": "প্রশ্ন (৩৪) : সালাবা রযিয়াল্লাহু আনহু-এর সম্পর্কে একটা কাহিনি শুনি যে,"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7378",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7378",
+   "title": "প্রশ্ন (৮): চা পাতা ও মেহেদি দিয়ে পাকা চুল রং করা যাবে কি? করলে কি ছাল"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5870",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5870",
+   "title": "প্রশ্ন (৪৩): যারা ফিতরা গ্রহণ করে, তাদেরকেও কি ফিতরা আদায় হবে? দেওয়ার "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6325",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6325",
+   "title": "প্রশ্ন (২৪) : ফরয ছালাতের ক্বাযা আদায়ের সময় সংশিস্নষ্ট সুন্নাত পড়তে হব"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2738",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2738",
+   "title": "প্রশ্ন (৩৯): ভাগে কুরবানী দেওয়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5889",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5889",
+   "title": "প্রশ্ন (১) : খত্বীব ছাহেব বসে খুৎবা দিতে পারবেন কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5727",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5727",
+   "title": "প্রশ্ন (১০): রামাযান মাসে যদি কারো কোনো পরীক্ষা থাকে। একারণে সেদিন ছিয়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5758",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5758",
+   "title": "প্রশ্ন (৪২): আমি একজন ধর্মপ্রাণ ব্যাক্তি। এক্ষেত্রে কি আমি অন্য ধর্মের"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6316",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6316",
+   "title": "প্রশ্ন (১৫) : প্রাণীর ছবিযুক্ত পোশাক পরিধান করে ছালাত আদায় করা যাবে কি"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3361",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3361",
+   "title": "প্রশ্ন (৩৯): Foreign Exchange বা সংক্ষেপে Forex Trading কি হালাল নাকি "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4827",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4827",
+   "title": "প্রশ্ন (১১): জামাআতে ফরয ছালাতের শেষ বৈঠকে সময় পেলে তাশাহহুদ, দরূদে ইব"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7403",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7403",
+   "title": "প্রশ্ন (৩২): যদি কোনো কারণবশত স্বামী-স্ত্রীর তালাক হয়ে যায়। তাহলে তাদে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2329",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2329",
+   "title": "প্রশ্ন (৩): মুনাফিকরা কখনো জান্নাতে যেতে পারবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6320",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6320",
+   "title": "প্রশ্ন (১৯) : ওযূর পরে কি দাঁড়িয়ে পানি পান করা যায়?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6573",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6573",
+   "title": "প্রশ্ন (২৯): কি পরিমাণ সম্পদ থাকলে কুরবানী ওয়াজিব হয়? পরিবারের সবার সম"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3513",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3513",
+   "title": "প্রশ্ন (১৩): ছালাতের শুরুতে ইমাম জোরে তাকবীর দিলে মুক্তাদী আস্তে তাকবী"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6509",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6509",
+   "title": "প্রশ্ন (৪৭) : অমুসলিমদের বাড়ীতে ছালাত আদায় করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6934",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6934",
+   "title": "প্রশ্ন (৮) : মৃত্যুর পূর্বে কোন কোন দু‘আ বেশী উপকারে আসে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6975",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6975",
+   "title": "প্রশ্ন (৪৯) : পবিত্র কুরআনের কোন কোন সূরা বা আয়াত পড়ে পানিতে ফুঁক দিলে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5360",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5360",
+   "title": "প্রশ্ন (১২) : ঘুমের দু‘আ পড়ে ঘুমানোর পর যদি কেউ কোনো কারণবশত জেগে উঠে "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5606",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5606",
+   "title": "প্রশ্ন (৩১) : বলা হয়ে থাকে যে, প্রতি হাজারে ৯৯৯ জন জাহান্নামে যাবে। প্"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2535",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2535",
+   "title": "প্রশ্ন (৩২) : মেয়ে নেই এমন এক ভদ্র লোক ও তার স্ত্রী আমাদের বিবাহের পূর"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5593",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5593",
+   "title": "প্রশ্ন (১৮) : মৃত্যুশয্যায় কোন কালেমা পড়লে ঈমানের সাথে মৃত্যু হয়?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7211",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7211",
+   "title": "প্রশ্ন (৫০) : ছালাতের সময় জামার হাতা গুটিয়ে রাখার শারঈ কোন বাধা আছে কি"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/803",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/803",
+   "title": "উপেক্ষিত ধর্ম, নির্বাসিত মূল্যবোধ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2712",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2712",
+   "title": "প্রশ্ন (১৩): হজ্জের প্রকারগুলোর মধ্যে কোন প্রকার হজ্জ বেশি উত্তম?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7196",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7196",
+   "title": "প্রশ্ন (৩৫) : জনৈক বক্তা বলেছেন, ‘রাসূল (ছাঃ) মি‘রাজে গিয়ে নিজের পক্ষ "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1683",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1683",
+   "title": "প্রশ্ন (৩২) : স্ত্রীর উর্পাজিত অর্থদিয়ে স্বামীর সংসার চালানো কি বৈধ হ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1749",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1749",
+   "title": "প্রশ্ন (২৫) : কিছু গেঞ্জি/শার্ট/পাঞ্জাবি এমন যে, কিছু অংশ গলা পর্যন্ত "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5287",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5287",
+   "title": "প্রশ্ন (৮): একজন ব্যক্তি আমাদের ‘জিন আছে কি-না’ তা পরীক্ষা করে বলেছেন "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5916",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5916",
+   "title": "প্রশ্ন (২৯) : কেউ মৃত ব্যক্তিকে গোসল দিলে তার জন্য কি গোসল করা যরূরী?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6175",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6175",
+   "title": "প্রশ্ন (৩৫) : জুম‘আর দিন মুছল্লী মসজিদে ঢুকে দেখছে মুয়াযযিন আযান দিচ্ছ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5144",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5144",
+   "title": "প্রশ্ন (৩১) : টাকা ধার নিয়ে কুরবানী দেওয়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7127",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7127",
+   "title": "প্রশ্ন (১৬): আমি একজন এমপিওভুক্ত গণিত শিক্ষক, মাসে গড়ে প্রায় ৪০,০০০ টা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1795",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1795",
+   "title": "প্রশ্ন (৪) : মসজিদে নকশাযুক্ত টাইলস লাগানোর বিধান কী?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5285",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5285",
+   "title": "প্রশ্ন (৬): শুধু কুরআন ও ছহীহ হাদীছের বাণী প্রচারের জন্য বিদআতীদের সাথ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/844",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/844",
+   "title": "প্রশ্ন (২১) : ছালাতের সময় সামনে কোন স্বচ্ছ কাঁচ থাকলে তাতে যদি ছায়া দে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4900",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4900",
+   "title": "প্রশ্ন (৭) : ছালাতের মধ্যে কোন কোন ক্ষেত্রে ভুল হলে সাহু সিজদা দেওয়া য"
+  },
+  {
+   "u": "https://www.response-to-anti-islam.com/show/%E0%A6%95%E0%A7%81%E0%A6%B0%E0%A6%86%E0%A6%A8%E0%A7%87-%E0%A6%95%E0%A6%BF-%E0%A6%89%E0%A6%B2%E0%A7%8D%E0%A6%95%E0%A6%BE-%E0%A6%93-%E0%A6%A8%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A4%E0%A7%8D%E0%A6%B0%E0%A6%95%E0%A7%87-%E0%A6%AE%E0%A6%BF%E0%A6%B2%E0%A6%BF%E0%A6%AF%E0%A6%BC%E0%A7%87-%E0%A6%AB%E0%A7%87%E0%A6%B2%E0%A6%BE-%E0%A6%B9%E0%A6%AF%E0%A6%BC%E0%A7%87%E0%A6%9B%E0%A7%87-%E0%A6%B6%E0%A6%AF%E0%A6%BC%E0%A6%A4%E0%A6%BE%E0%A6%A8%E0%A6%95%E0%A7%87-%E0%A6%A4%E0%A6%BE%E0%A6%A1%E0%A6%BC%E0%A6%BE%E0%A6%A8%E0%A7%8B%E0%A6%B0-%E0%A6%9C%E0%A6%A8%E0%A7%8D%E0%A6%AF-%E0%A6%95%E0%A6%BF-%E0%A6%A8%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%A4%E0%A7%8D%E0%A6%B0-%E0%A6%9B%E0%A7%81%E0%A6%81%E0%A6%A1%E0%A6%BC%E0%A7%87-%E0%A6%AE%E0%A6%BE%E0%A6%B0%E0%A6%BE-%E0%A6%B9%E0%A6%AF%E0%A6%BC--/394",
+   "s": "ra",
+   "kept": "https://www.response-to-anti-islam.com/show/কুরআনে-কি-উল্কা-ও-নক্ষত্রকে-মিলিয়ে-ফেলা-হয়েছে-শয়তানকে-তাড়ানোর-জন্য-কি-নক্ষত্র-ছুঁড়ে-মারা-হয়--/394",
+   "title": "কুরআনে কি উল্কা ও নক্ষত্রকে মিলিয়ে ফেলা হয়েছে? শয়তানকে তাড়ানোর জন্য কি"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2662",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2662",
+   "title": "প্রশ্ন (৮) : নিফাস চলাকালীন স্ত্রী মিলন ঘটলে তার হুকুম কী?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5133",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5133",
+   "title": "প্রশ্ন (২০) : পরিবারের পক্ষ থেকে একটি ছাগল কুরবানী দিয়ে গোশত খাওয়ার আশ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3181",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3181",
+   "title": "প্রশ্ন (২৫): আকীকা কী? ভাগে আকীকা দেওয়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6244",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6244",
+   "title": "প্রশ্ন (২৩) : বিড়ি বা সিগারেট খেলে ছিয়াম নষ্ট হবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5078",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5078",
+   "title": "প্রশ্ন (৩৭) : জমি বিক্রি করে কিংবা ব্যাংক থেকে লোন নিয়ে সেই টাকা দিয়ে "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1986",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1986",
+   "title": "প্রশ্ন (১১) : আমরা অনেকে পাঁচ ওয়াক্ত ছালাতের ফরয ছালাত শেষে আয়াতুল ক"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4864",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4864",
+   "title": "প্রশ্ন (৪৭): তালক্বীন কখন করতে হয় এবং এর সঠিক নিয়ম কী?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2280",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2280",
+   "title": "প্রশ্ন (৩৩) : নির্জনে থাকাবস্থায়ও কি লজ্জাস্থান ঢেকে রাখা আবশ্যক?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3303",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3303",
+   "title": "প্রশ্ন (৩৪) : ঈদুল আযহার দিন ছালাত আদায়ের পূর্ব পর্যন্ত ছওম থাকা ও কুর"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4533",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4533",
+   "title": "প্রশ্ন (১৯) : ছালাতে ইমাম ‘সামি‘আল্লাহু লিমান হামিদাহ’ বললে মুক্তাদীও "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3878",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3878",
+   "title": "প্রশ্ন (২৯): জমিদাতা তার মৃত বাবার নামে মসজিদের নামকরণ করেছেন। মসজিদের"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5599",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5599",
+   "title": "প্রশ্ন (২৪) : আমাদের মুদির দোকানে টিভি চালু রাখার পাশাপাশি গুল, তামাক,"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6414",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6414",
+   "title": "প্রশ্ন (৩২) : কী কী আমল করলে পিতা-মাতাকে সন্তুষ্ট করা যায়?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3864",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3864",
+   "title": "প্রশ্ন (১৫): লাশের খাঁটিয়া বহনের সময় কোন দু‘আ পড়তে হবে? লাশ কবরে নামান"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5396",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5396",
+   "title": "প্রশ্ন (৪৭) : একজন ডায়াবেটিসের রুগী গোসলের শুরুতে ওযূ করে গায়ে পানি ঢা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5685",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5685",
+   "title": "প্রশ্ন (২৮) : স্বামী-স্ত্রীর মাঝে ঝগড়ার কারণে স্ত্রী স্বামীকে রেখে অন্"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5283",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5283",
+   "title": "প্রশ্ন (৪): হাদীছ অস্বীকারকারীদের বিধান কী এবং তাদের পরিণতি কী হবে?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6508",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6508",
+   "title": "প্রশ্ন (৪৬) : কোন মুছল্লী জামা‘আত চলাকালীন এসে যদি কাতার পূর্ণ দেখে তখ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3590",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3590",
+   "title": "প্রশ্ন (১১) : যাকাত ও আধুনিক কর ব্যবস্থার মধ্যে পার্থক্য কী? বর্তমান র"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6336",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6336",
+   "title": "প্রশ্ন (৩৫) : নারীতে নারীতে সমকামিতা বা যেনার শাস্তি কী?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4256",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4256",
+   "title": "প্রশ্ন (৪৪): আমার জন্মের সাত দিনে আকীকা করা হয়নি। তাই পরিবার থেকে বলছে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2530",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2530",
+   "title": "প্রশ্ন (৪৯): শোয়ার সময় যে দু‘আগুলো পড়তে হয়, ঐ দু‘আগুলো কি শোয়ার আগে পড়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4311",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4311",
+   "title": "প্রশ্ন (১৮): মহিলাদের লাশ কি মাহরামকেই কবরে নামাতে হবে নাকি অন্য কেউ ন"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5521",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5521",
+   "title": "প্রশ্ন (২১) : খুত্ববার সময় বাঁশ বা কাঠের পরিবর্তে লোহা, এ্যালুমিনিয়াম "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7130",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7130",
+   "title": "প্রশ্ন (১৯): আমার সামনের দুটি দাঁতের মাঝখানে কিছুটা ফাঁকা আছে। এই ফাঁক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7391",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7391",
+   "title": "প্রশ্ন (২১): আমি বিয়ে করতে চাই, কিন্তু স্ত্রীকে পর্দায় রাখার মতো উপয"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5666",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5666",
+   "title": "প্রশ্ন (৯) : চার বোনের মধ্যে একজন প্রতিবন্ধী হওয়ার কারণে পিতা-মাতা কি "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2143",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2143",
+   "title": "প্রশ্ন (২৭) : রামাযান মাসে আট রাকআত তারাবীহ ও এক রাকআত বিতর পড়া যাবে ক"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5584",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5584",
+   "title": "প্রশ্ন (৯) : কেউ জুমআর জামাআত না পেলে কি যোহর আদায় করবে?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4863",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4863",
+   "title": "প্রশ্ন (৪৬): কিয়ামতের পূর্বে সঊদী আরবে দুজন রাজপুত্র একে অপরের সাথে স"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4624",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4624",
+   "title": "প্রশ্ন (৩১): নতুন ২০ টাকার নোটে ষাট গম্বুজ মসজিদের পরিবর্তে কান্তজির ম"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6962",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6962",
+   "title": "প্রশ্ন (৩৬) : মেয়েরা প্লাজু পরিধান করতে পারে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/431",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/431",
+   "title": "প্রশ্ন (৪০) : আমরা জানি যে, এশার ছালাত আদায়ের পরপরই ঘুমানোর কথা হাদীছে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4132",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4132",
+   "title": "প্রশ্ন (৪): শিশুর কপালে টিপ দেওয়া যাবে কি? এটা কি শিরক?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4551",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4551",
+   "title": "প্রশ্ন (৩৭) : মাসিক আল-ইতিছাম ৩য় বর্ষ ৮ম সংখ্যার ৩৭ নং প্রশ্নের জবাবে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4767",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4767",
+   "title": "প্রশ্ন (২৬) : মহিলাদের ব্যবহৃত কোনো পোশাক পরিধান করে পুরুষেরা ছালাত আদ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3098",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3098",
+   "title": "প্রশ্ন (১৭): কোনো ব্যক্তি এক মহিলার সাথে ব্যভিচার করার পর তওবা করেছে। "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1886",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1886",
+   "title": "প্রশ্ন (৩) : জনৈক আলেম তার কোনো এক বক্তব্যে বলেছেন, যে ব্যক্তি কুরআন প"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3275",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3275",
+   "title": "প্রশ্ন (৬) : কখন থেকে কুরবানীর প্রচলন শুরু হয়?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4687",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4687",
+   "title": "প্রশ্ন (১৩): আমি শুধু বৃহস্পতিবার সাপ্তাহিক ছিয়াম পালন করি। সমস্যার কা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3044",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3044",
+   "title": "প্রশ্ন (৩৯): ১০০০ টাকার কেনাকাটায় ৪০০ টাকা ক্যাশব্যাক। ২৫ টাকা রিচার্জ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7210",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7210",
+   "title": "প্রশ্ন (৪৯) : নিজ সন্তানকে আদর করে মা কিংবা বাবা বলা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5897",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5897",
+   "title": "প্রশ্ন (১০) : বগলের লোম কাটতে হবে নাকি তুলে ফেলতে হবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2824",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2824",
+   "title": "প্রশ্ন (৪৮): কেউ যদি কোনো বিষয়ে মানত করে যে, এই ইচ্ছাটি পূরণ হলে আমি গ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7381",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7381",
+   "title": "প্রশ্ন (১১): যে ব্যক্তির উপর হজ্জ ফরয হয়নি তার দ্বারা বদলি হজ্জ করানো "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1665",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1665",
+   "title": "প্রশ্ন (১৪) : আমাদের মসজিদের ইমাম সাহেব জুমআর খুৎবায় তেলাওয়াতের সময় রা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6095",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6095",
+   "title": "প্রশ্ন (৪১) : সূর্য ওঠার পরে কি ফজর ছালাতের ওয়াক্ত থাকে?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3441",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3441",
+   "title": "প্রশ্ন (১৪) : মসজিদের ভেতরেখত্বীবের বাম পাশে দাঁড়িয়ে আযান দেওয়া ঠিক হব"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2121",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2121",
+   "title": "প্রশ্ন (৬) : ছিয়াম অবস্থায় স্বপ্নদোষ হলে ছিয়াম ভঙ্গ হবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1820",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1820",
+   "title": "প্রশ্ন (২৯) : বিয়ের ওয়ালীমাতে কি প্রতিবেশী হিন্দুদের খাওয়ানো যাবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6178",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6178",
+   "title": "প্রশ্ন (৩৮) : প্রায় ৩৬ বছর আগে একটি খাছ জমি মসজিদের নামে বরাদ্দ করা না"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1660",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1660",
+   "title": "প্রশ্ন (৯): কার সাথে কার বিয়ে হবে সেটিও কি ভাগ্যে লেখা থাকে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1616",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1616",
+   "title": "প্রশ্ন (৪৪) : শরীরের কোনো স্থানে কেটে গেলে সেই ক্ষত স্থানের রক্ত কি খা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6486",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6486",
+   "title": "প্রশ্ন (২৫) : বাবা ও ভাই না থাকলে বিয়ের পর মেয়ের তার মায়ের প্রতি কতটুক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6001",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6001",
+   "title": "প্রশ্ন (৪০): বিভিন্ন Online Media তথা WhatsApp, Imo, Messenger ইত্যাদি"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2058",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2058",
+   "title": "প্রশ্ন (১৮) : কোনোঘরে যদি গরু, ছাগল, হাঁস, মুরগিইত্যাদির মল-মূত্র থাকে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/767",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/767",
+   "title": "প্রশ্ন (৪৮) : স্কুল থেকে জন্মতারিখ কমিয়ে দেওয়ার কারণে সরকারি চাকুরিতে "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5912",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5912",
+   "title": "প্রশ্ন (২৫) : দৈনিক ১২ রাক‘আত সুন্নাত ছালাত যথাযথভাবে আদায় করার ফযীলত "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5460",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5460",
+   "title": "প্রশ্ন (৩৬) : আমি আমেরিকায় থাকাকালীন আমার স্বামীর সাথে সম্পর্ক গড়ে ওঠে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2861",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2861",
+   "title": "প্রশ্ন (৪): আমি আয়নায় তাকালে অনেক সময় নিজের দিকে তাকিয়ে থাকতে ভালো লাগ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5965",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5965",
+   "title": "প্রশ্ন (৪): ফিক্বহী মাসআলায় মতভেদের কারণে কাউকে বিদআতী বা পথভ্রষ্ট বলা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3514",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3514",
+   "title": "প্রশ্ন (১৪): যারা ফ্লাইটে ১০/১২ ঘণ্টার সফর করে, তারা ছালাত আদায় করবে ক"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2962",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2962",
+   "title": "প্রশ্ন (৩১): সরকারি চাকরিজীবী বা হারাম উপার্জনকারী আত্মীয়ের সাথে আত্মী"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5091",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5091",
+   "title": "প্রশ্ন (৫০) : বিতর ছালাতে কি প্রতিদিন হাত তুলে দু‘আ কুনূত পড়তে হবে। না"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3215",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3215",
+   "title": "প্রশ্ন (১৯) : ছালাতের মধ্যে হাঁচি আসলে করণীয় কী?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5658",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5658",
+   "title": "প্রশ্ন (২) : আমার পিতার জানাযার ছালাত পড়ানোর সময় ১ম তাকবীর দিয়ে ছানা, "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6409",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6409",
+   "title": "প্রশ্ন (২৭) : কোন ব্যক্তি মারা যাওয়ার পূর্বে তার পক্ষ থেকে কুরবানী করা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7421",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7421",
+   "title": "প্রশ্ন (৪৮): বর্তমানে এই ঘটনা অনেক ঘটছে যে, স্ত্রী স্বামীর গোপনাঙ্গ কর"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6246",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6246",
+   "title": "প্রশ্ন (২৫) : কেউ প্রথম রাতে তারাবীহ পড়ে শেষ রাতে আবার তাহাজ্জুদ পড়তে "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6794",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6794",
+   "title": "প্রশ্ন (২৭) : কারো মনে আঘাতদানকারী ক্ষমা চাওয়ার পরেও যদি আঘাতপ্রাপ্ত ব"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3293",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3293",
+   "title": "প্রশ্ন (২৪) : কুরবানী করার সময় কোন দু‘আ পড়তে হবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2816",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2816",
+   "title": "প্রশ্ন (৪০): নারীরা যদি পর্দা করে ইউটিউবে রান্নার বা সেলাই এর ভিডিও আপ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1891",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1891",
+   "title": "প্রশ্ন (৮) : অযূর সময় বিসমিল্লাহ বলার হুকুম কী? কেউ যদি অযূর সময় বিসমি"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6061",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6061",
+   "title": "প্রশ্ন (৭) : কুরআন তেলাওয়াতের মত হাদীছ এবং দু‘আসমূহ পড়ার সময়ও কি মাদ্দ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5872",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5872",
+   "title": "প্রশ্ন (৪৫): ঈদের ছালাত আদায়ের সঠিক পদ্ধতি জানতে চাই।"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2448",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2448",
+   "title": "প্রশ্ন (৪৫): আমার মুখে কোথাও দাড়ি ছোট, কোথাও বড়। এক্ষেত্রে আমি দাড়ি"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6717",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6717",
+   "title": "প্রশ্ন (২৪) : সামনের কাতার পূর্ণ হয়ে গেলে পিছনের কাতারে একাকী দাঁড়ানো "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6092",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6092",
+   "title": "প্রশ্ন (৩৮) : দাঁড়িয়ে পেশাব করার শাস্তি কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/720",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/720",
+   "title": "প্রশ্ন (১) : মাতুরিদের আক্বীদা সম্পর্কে জানত চাই।"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3987",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3987",
+   "title": "প্রশ্ন (১৩) : ইমাম সামনে উঁচু জায়গায় দাঁড়িয়ে এবং মুছল্লীরা পিছনে নিচু "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6642",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6642",
+   "title": "প্রশ্ন (২২) : চিকিৎসার জন্য যাদুকরের কাছে যাওয়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/682",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/682",
+   "title": "প্রশ্ন (৪১) : রিযিকের মধ্যে প্রশস্ততা লাভের উপায় জানতে চাই।"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/862",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/862",
+   "title": "প্রশ্ন (৩৮) : টেলিভিশন ঠিক করে যে টাকা নেয় সেটা কি হালাল নাকি হারাম। ক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5964",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5964",
+   "title": "প্রশ্ন (৩): প্রচলিত কোনো আহলেহাদীছ বা ইসলামী সংগঠনে যোগ দেওয়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5160",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5160",
+   "title": "প্রশ্ন (৪৭) : ছহীহ মুসলিমে বর্ণিত হাদীছে বলা হয়েছে, ‘তোমরা তোমাদের বাড়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4755",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4755",
+   "title": "প্রশ্ন (১৪) : ব্যাংকে চাকুরী করে এমন ব্যক্তির টাকা থেকে সাহায্য বা ঋণ "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2022",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2022",
+   "title": "প্রশ্ন (৪৭) :আমি একটা ব্যবসা শুরু করতে চাই। আমার হাতে কিছু টাকা আছে, স"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3620",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3620",
+   "title": "প্রশ্ন (৪১) : অনলাইনে ফ্রীলান্সিং-এর কাজ করে টাকা উপার্জন করা বৈধ হবে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5115",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5115",
+   "title": "প্রশ্ন (২) : কুরবানীদাতা ছাড়া পরিবারের অন্যান্য সদস্যরা কি নখ, চুল ইত্"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2443",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2443",
+   "title": "প্রশ্ন (৪০): আমি ৫ লাখ টাকা যৌতুক নিয়েছি এবং ফ্রী ফায়ার গেমের মাধ্যমে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/657",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/657",
+   "title": "প্রশ্ন (১৫) : ‌একাকী ছালাত পড়ার সময় মাগরিব-এশার প্রথম দুই রাকআতে ক্বির"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3202",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3202",
+   "title": "প্রশ্ন (৪৬): রাসূল ছাল্লাল্লাহু আলাইহি ওয়াসাল্লাম বলেন, ‘যে ব্যক্তি দ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4983",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4983",
+   "title": "প্রশ্ন (১৮) : প্রচলিত আছে যে, সমাজের কেউ ই‘তিকাফ না করলে উক্ত সমাজের স"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7395",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7395",
+   "title": "প্রশ্ন (২৫): বিউটি পার্লারে গিয়ে বিবাহ বা কোনো উপলক্ষ্য ছাড়াই সাজগোজ "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1672",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1672",
+   "title": "প্রশ্ন (২১) : স্বেচ্ছায় কেউ জামাআতে ছালাত আদায় না করলে তার হুকুম কী?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2075",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2075",
+   "title": "প্রশ্ন (৩৫) : জনৈক ব্যক্তি বিয়ের পর যৌতুক হিসাবে কিছু টাকা নিয়েছিল। কি"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6008",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6008",
+   "title": "প্রশ্ন (৪৭): বিসমিল্লাহ পাঠের ফযীলতের ব্যাপারে কোনো ছহীহ হাদীছ আছে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4334",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4334",
+   "title": "প্রশ্ন (৪১): রোগ-বালাই থেকে রক্ষার জন্য কুরআন-সুন্নাহ অনুযায়ী আরবী কোন"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1726",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1726",
+   "title": "প্রশ্ন (২) : কুরআন মুখস্থ করার পর ভুলে গেলে পাপ হবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7068",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7068",
+   "title": "প্রশ্ন (৩৫): অনেকে ভিডিওতে কুরআনের কসম দিয়ে বলে, এই ভিডিওটা শেয়ার না"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1839",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1839",
+   "title": "প্রশ্ন (৪৮) : অনেকেই দাবী করে যে, মসজিদের ইমাম নাকি মসজিদের আশেপাশের চ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4617",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4617",
+   "title": "প্রশ্ন (২৪): অনলাইন একটা কোর্স/পিডিএফ একজন কিনে কয়েকজন মিলে পড়া কি জায়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3584",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3584",
+   "title": "প্রশ্ন (৫) : ক্বিরাআত ও তেলাওয়াতে যথেষ্ট ভুল করেন এমন একজন প্রভাবশালী "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/407",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/407",
+   "title": "প্রশ্ন (১৬) : ছোট শিশু যদি মারা যায়, তাহলে তাকে কি গোসল করাতে হবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2541",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2541",
+   "title": "প্রশ্ন (৩৮) : আমার বিয়ের মোহরানা এক লক্ষ টাকা নির্ধারণ করা হয়, যা আমি "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3086",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3086",
+   "title": "প্রশ্ন (৬): ছালাতের ইকামত যখন দেওয়া হয়, তখন কি কোনো জবাব দিতে হবে? যখন"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3885",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3885",
+   "title": "প্রশ্ন (৩৬): হিল্লা বিয়ে হারাম ও বাতিল। এর ফলে সংগঠিত সম্পর্ক যেনা হিস"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1980",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1980",
+   "title": "প্রশ্ন (৫) : নওমুসলিমের জন্য খাতনা করা কি জরুরী?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3512",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3512",
+   "title": "প্রশ্ন (১২): ছালাতে আবেগবশত (নিচু শব্দে) কান্না চলে আসলে কান্না করা যা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2979",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2979",
+   "title": "প্রশ্ন (৪৮): টাকা দিয়ে রেজিস্ট্রেশন করে প্রতিযোগিতায় অংশগ্রহণ করা কি জ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5353",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5353",
+   "title": "প্রশ্ন (৫) : মসজিদের মেহরাবের সামনে পৃথক দেয়াল দিয়ে টয়লেট বা প্রসাবখান"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3867",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3867",
+   "title": "প্রশ্ন (১৮): দান করার জন্য নতুন টাকা কিছু মূল্য বেশি দিয়ে ক্রয় করার ব"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5805",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5805",
+   "title": "ঈদের মাসায়েল"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5539",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5539",
+   "title": "প্রশ্ন (৩৯) : আমার পিতা সোনালী ব্যাংকে চাকরি করেন। তিনি বাড়ি করার জন্য"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7343",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7343",
+   "title": "প্রশ্ন (২৯) : সন্দেহপূর্ণ কাজ করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2903",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2903",
+   "title": "প্রশ্ন (৪৬): শিশুর কানে আযান দেওয়ার হাদীছ কি যঈফ? তাহকীক পেশ করলে উপকৃ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3683",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3683",
+   "title": "প্রশ্ন (২৩): আমাদের এলাকার মসজিদে ইফতার হয়। সেখানে সম্মিলিত মুনাজাত হয়"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2041",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2041",
+   "title": "প্রশ্ন (২) : সূরা আন-নূর এর ২৬ নং আয়াত (الْخَبِيثَاتُ لِلْخَبِيثِينَ و"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6304",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6304",
+   "title": "প্রশ্ন (৩) : মাসবূকের ছালাতের নিয়ামাবলী দলীল সহকারে জানিয়ে বাধিত করবেন"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5366",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5366",
+   "title": "প্রশ্ন (১৮) : আমাদের জানা মতে পাঁচ ওয়াক্ত ছালাত ফরয হয়েছে মি‘রাজ রজনীত"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5917",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5917",
+   "title": "প্রশ্ন (৩০) : কেউ হজব্রত অবস্থায় মারা গেলে তার জন্য কি কোন বিশেষ ফযীলত"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3599",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3599",
+   "title": "প্রশ্ন (২০) : ‘সুবহানাল্লাহ’, ‘আল-হামদুলিল্লিাহ’, ‘আল্লাহু আকবার’ এগুল"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3220",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3220",
+   "title": "প্রশ্ন (২৪) : এক মসজিদের আযানের জবাব দেয়ার পর যদি আরেক মসজিদের আযান শু"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3081",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3081",
+   "title": "প্রশ্ন (১): আমাদের এখানে কিছু যুবক বলছে, ঈসা আলাইহিস সালাম এবং ইমাম মা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6898",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6898",
+   "title": "প্রশ্ন (৫০): একজন ব্যক্তি সরকারি চাকরিকালীন অডিট করতে গিয়ে কিছু টাকা ঘ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6093",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6093",
+   "title": "প্রশ্ন (৩৯) : একাধিক ব্যক্তি জুম‘আর ছালাতে শরীক হতে পারেনি। তারা বাড়ীত"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4386",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4386",
+   "title": "প্রশ্ন (১৮): যোহরের পূর্বের চার রাকআত সুন্নাত ছালাত কীভাবে পড়তে হয়? "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6669",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6669",
+   "title": "প্রশ্ন (৪৯) : মসজিদের দেয়ালের পাশে কয়েকটি পুরাতন কবর আছে। বর্তমানে মসজ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2896",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2896",
+   "title": "প্রশ্ন (৩৯): মেয়ের বাবা যদি বিদেশ থাকে এবং কোনো বড় ভাই না থাকে, সেক্ষে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3221",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3221",
+   "title": "প্রশ্ন (২৫) : জুম‘আর ছালাত শেষে কেউ যদি তার সুস্থতার জন্য দু‘আ চায় তাহ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1817",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1817",
+   "title": "প্রশ্ন (২৬) : বিধবাবা তালাক প্রাপ্তা মহিলা কিতার বাবার অনুমতি ছাড়া নিজ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4997",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4997",
+   "title": "প্রশ্ন (৩২) : সামার্থ্য থাকা সত্ত্বেও যদি কোনো ব্যক্তি তার পরিবার-পরিজ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2551",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2551",
+   "title": "প্রশ্ন (৪৮) : জাহান্নামের সাপ ও বিচ্ছুর আকার আকৃতি কেমন হবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5280",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5280",
+   "title": "প্রশ্ন (১): হেযবুত তওহীদ এর আক্বীদা জানতে চাই।"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1575",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1575",
+   "title": "প্রশ্ন (৬) : প্রথম সিজদা থেকে উঠার পর শুধু ‘রাব্বিগফিরলী’ দু‘আ পড়া যাব"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7121",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7121",
+   "title": "প্রশ্ন (১০): আমাদের মসজিদের সামনে দেয়াল থেকে ১/২ হাত দূরে কবর আছে। মস"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6462",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6462",
+   "title": "প্রশ্ন (১) : ঈদের ছালাতের পূর্বে কিংবা ছালাত চলাকালীন সময়ে কুরবানী করা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/651",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/651",
+   "title": "প্রশ্ন (৯) : তাহাজ্জুদ বা যে কোনো নফল ছালাতে কুরআন দেখে দেখে পড়া যাবে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7282",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7282",
+   "title": "প্রশ্ন (৪৫): সোশ্যাল মিডিয়ায় ইবনু তায়মিয়্যাহ রাহিমাহুল্লাহ-এর নামে প্র"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4011",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4011",
+   "title": "প্রশ্ন (৩৭) : আমার প্রশ্ন- ধরা যাক, মায়ের সম্পত্তি ৪০ শতাংশ। স্বামী, ৩"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5669",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5669",
+   "title": "প্রশ্ন (১২) : জুম‘আ এবং ওয়াক্তিয়া মসজিদের মধ্যে পার্থক্য কী?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3975",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3975",
+   "title": "প্রশ্ন (২) : আক্বীদা বিশুদ্ধ না হলে সব আমল বাতিল। কিন্ত কারো যদি মাতুর"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5587",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5587",
+   "title": "প্রশ্ন (১২) : আমার সাড়ে সাত ভরির চেয়ে কিছু কম স্বর্ণ আছে সেটাকে রুপার "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5541",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5541",
+   "title": "প্রশ্ন (৪১) : বিবাহের ক্ষেত্রে পাত্র পক্ষের নিকট কোনো মেয়ের দোষ-ত্রুটি"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4911",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4911",
+   "title": "প্রশ্ন (১৮) : প্রচ- সর্দির কারণে রুকূ-সিজদায় গেলে নাক দিয়ে খুব ঘনঘন পা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6141",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6141",
+   "title": "প্রশ্ন (১) : কালেমার সংখ্যা কয়টি ও কী কী?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5354",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5354",
+   "title": "প্রশ্ন (৬) : আল্লাহর আরশ প্রথমে পানির উপরে ছিল। একথা কি ঠিক? যদি তাই হ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5137",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5137",
+   "title": "প্রশ্ন (২৪) : কুরবানীর গোশত সমানভাবে তিন ভাগে ভাগ করা কি যরূরী? কুরআন-"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7044",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7044",
+   "title": "প্রশ্ন (১১): একই ইমাম একই ব্যক্তির জানাযার ছালাতে দুইবার ইমামতি করতে প"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3235",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3235",
+   "title": "প্রশ্ন (৩৯) : বিবাহ করতে চাচ্ছি কিন্তু বাবা-মা রাজি হচ্ছে না। আমি কি ত"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6183",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6183",
+   "title": "প্রশ্ন (৪৩) : ছালাত আদায় করে না তার যবেহকৃত প্রাণীর গোশত খাওয়া বৈধ হবে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6937",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6937",
+   "title": "প্রশ্ন (১১) : রোগ থেকে মুক্তির জন্য কড়ি, বালা বা অন্য কোন রিং পরা যাবে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7173",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7173",
+   "title": "প্রশ্ন (১২) : মৃত ব্যক্তির বাড়ীতে খাওয়ার আয়োজন করলে তা খাওয়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5157",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5157",
+   "title": "প্রশ্ন (৪৪) : সিজদার আয়াত তেলাওয়াত করলে তখনই সিজদা দিতে হবে, নাকি পরে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4828",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4828",
+   "title": "প্রশ্ন (১২): ফরয ছালাতে প্রথম দুই রাকআতে সূরা ফাতিহার পর একই সূরা একাধ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5470",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5470",
+   "title": "প্রশ্ন (৪৬) : আমি নিজে কুরআন-হাদীছ সম্পর্কে অভিজ্ঞ নই। কিন্তু যদি নির্"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4595",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4595",
+   "title": "প্রশ্ন (২): একটি মুসলিম দেশ যদি অন্য দেশের শাসকের বিরুদ্ধে বিদ্রোহকারী"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6960",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6960",
+   "title": "প্রশ্ন (৩৪) : ‘মানুষের জন্ম যেদিন মৃত্যুও সেদিন’ এমন কথার শারঈ কোনো ভি"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7081",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7081",
+   "title": "প্রশ্ন (৪৮): একটি পোশাক কিনেছি। বাসায় আসার পর দেখি ভেতরে ছেঁড়া রয়েছে। "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4742",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4742",
+   "title": "প্রশ্ন (১) : শারীরিকভাবে সক্ষম ব্যক্তি কাজ না করে সাহায্য চেয়ে বেড়ালে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6488",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6488",
+   "title": "প্রশ্ন (২৭) : বিয়ের রাতে স্বামী-স্ত্রী মিলে যে ছালাত পড়া হয় তাতে কি স্"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3660",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3660",
+   "title": "প্রশ্ন (১): ছিয়াম এবং ঈদ কত হিজরী থেকে শুরু হয়েছে? কেন দেওয়া হয়েছে এ ব"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3230",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3230",
+   "title": "প্রশ্ন (৩৪) : আমি এটিএম কার্ড ব্যবহার করি। এখানে মাসে মাসে টাকা সূদ দে"
+  },
+  {
+   "u": "https://www.response-to-anti-islam.com/show/মক্কা-মদীনায়-কি-মহামারী-হতে-পারে--/264",
+   "s": "ra",
+   "kept": "https://www.response-to-anti-islam.com/show/%E0%A6%AE%E0%A6%95%E0%A7%8D%E0%A6%95%E0%A6%BE-%E0%A6%AE%E0%A6%A6%E0%A7%80%E0%A6%A8%E0%A6%BE%E0%A6%AF%E0%A6%BC-%E0%A6%95%E0%A6%BF-%E0%A6%AE%E0%A6%B9%E0%A6%BE%E0%A6%AE%E0%A6%BE%E0%A6%B0%E0%A7%80-%E0%A6%B9%E0%A6%A4%E0%A7%87-%E0%A6%AA%E0%A6%BE%E0%A6%B0%E0%A7%87--/264",
+   "title": "মক্কা-মদীনায় কি মহামারী হতে পারে?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1924",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1924",
+   "title": "প্রশ্ন (৪১) : কোনো ব্যক্তি যদি তার কোনো ওয়ারিছকে কোনো সম্পদ দেওয়ার জন্"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4937",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4937",
+   "title": "প্রশ্ন (৪৪) : টাকা-পয়সা ছাড়া স্বর্ণ বা অন্য কোন সম্পদ দ্বারা মোহরানা আ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2745",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2745",
+   "title": "প্রশ্ন (৪৫): একজন ব্যক্তি সর্বোচ্চ কতটি পশু কুরবানী করতে পারে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3669",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3669",
+   "title": "প্রশ্ন (১০): কেউ যদি পুরো রামাযান মাস সফরে থাকে, তাহলে সে কীভাবে ছিয়া"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6963",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6963",
+   "title": "প্রশ্ন (৩৭) : ফরয গোসল না করে মোবাইলে কুরআন পড়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7185",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7185",
+   "title": "প্রশ্ন (২৪) : বর্তমানে দাজ্জাল কোথায়? তিনি কখন আবির্ভূত হবেন?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2206",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2206",
+   "title": "প্রশ্ন (১৬) : জামাআতে ছালাত আদায়ের সময় সামনের কাতার থেকে কাউকে পিছনের "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5241",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5241",
+   "title": "প্রশ্ন (৪৯) : জানাযার ছালাতে মহিলারা অংশগ্রহণ করতে পারবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7155",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7155",
+   "title": "প্রশ্ন (৪৪): স্বামী-স্ত্রী উভয়েই চাকরিজীবী। স্বামী-স্ত্রী উভয়ের টাকা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6547",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6547",
+   "title": "প্রশ্ন (৩): আড়াই বছরের বাচ্চার হজ্জ হবে কি? হজ্জের বিভিন্ন কাজ সে করতে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2045",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2045",
+   "title": "প্রশ্ন (৬) : রূহ মানব দেহের কোন স্থানে অবস্থান করে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6972",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6972",
+   "title": "প্রশ্ন (৪৬) : বিড়ালে স্পর্শ করা পানি দিয়ে কি ওযূ করা যাবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7319",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7319",
+   "title": "প্রশ্ন (৫) : সূরা তওবার ১১৩ নং আয়াতের ব্যাখ্যা কী?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5505",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5505",
+   "title": "প্রশ্ন (৫) : রামাযান মাসে ৩০ দিনে ৩০ পারা কুরআন খতম করার নির্দিষ্ট কোন"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7043",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7043",
+   "title": "প্রশ্ন (১০): ছালাত যদি তিন‌ বা চার রাকআত বিশিষ্ট হয় এবং মাসবূক এসে যদ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6577",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6577",
+   "title": "প্রশ্ন (৩৩): কুরবানীর পশু যদি ঈদের আগে অসুস্থ হয়ে পড়ে, তাহলে তা দিয়ে ক"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3316",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3316",
+   "title": "প্রশ্ন (৪৯) : হজ্জ ও উমরা পালন করলে পাপ মোচন হওয়ার পাশাপাশি অভাবও দূর "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/395",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/395",
+   "title": "প্রশ্ন (৬) : আমাদের সমাজে অনেকেই রাশিচক্রের প্রভাব নিয়ে কথা বলে। তারা "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2631",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2631",
+   "title": "প্রশ্ন (২২): আধুনিক প্রযুক্তির মাধ্যমে যদি কোনো মসজিদের কিবলা ভুল প্রম"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4701",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4701",
+   "title": "প্রশ্ন (২৭): আমি অনলাইন ট্রাভেল এজেন্সিতে টিকিট বুকিংয়ের কাজ করি। আগে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3040",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3040",
+   "title": "প্রশ্ন (৩৫): ফাসেক সরকারের যুলম ও হত্যার প্রতিবাদে ৩০ জুলাই ১ দিনের জন"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3214",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3214",
+   "title": "প্রশ্ন (১৮) : সুন্নাত ছালাত আদায় না করলে কি পাপ হবে?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1522",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1522",
+   "title": "প্রশ্ন (২৩) : শখ করে ছবি উঠিয়ে মোবাইলে রাখলে ও সামাজিক যোগাযোগ মাধ্যমে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3668",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3668",
+   "title": "প্রশ্ন (৯): রামাযানের এক দিন আগেও আমরা ফজরের ছালাত পড়েছি ৫:২০-৫:২৫ মিন"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2140",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2140",
+   "title": "প্রশ্ন (২৪) : স্বামী অসুস্থতার কারণে রামাযান মাসে ছিয়াম রাখতে পারেনি। "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3285",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3285",
+   "title": "প্রশ্ন (১৬) : কুরবানীর চামড়ার টাকা মসজিদ ও মাদরাসায় দেওয়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6174",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6174",
+   "title": "প্রশ্ন (৩৪) : জুম‘আর দিন যে প্রথম সময়ে মসজিদে গেল, সে উট কুরবানীর ছওয়া"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7382",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7382",
+   "title": "প্রশ্ন (১২): কোনো ব্যক্তির উপর হজ্জ ফরয হওয়ার পরে কি নফল উমরা করা যাবে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4221",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4221",
+   "title": "প্রশ্ন (১০): হজ্জে বানানো কোনো দু‘আ পড়া যাবে কি? হজ্জের দিন তাওয়াফ করে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2961",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2961",
+   "title": "প্রশ্ন (৩০): হাফ প্যান্ট পরে ফুটবল খেলা কি জায়েয?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/758",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/758",
+   "title": "প্রশ্ন (৩৯) : কুরবানীর পশু যবেহ করার জন্য ইমামকে যে গোশত বা অর্থ দেওয়া"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3673",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3673",
+   "title": "প্রশ্ন (১৪): রামাযানে কি বিকট আওয়াজ হবে? এই ১৫ রামাযানেই কি মহাকাশে বি"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2629",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2629",
+   "title": "প্রশ্ন (২০): আমার দাঁড়াতে কষ্ট হলেও আমি দাঁড়িয়ে ছালাত আদায় করতে পারব। "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4450",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4450",
+   "title": "প্রশ্ন (৭): ওযূর পর أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ ل"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7407",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7407",
+   "title": "প্রশ্ন (৩৬): মেয়েদের বিয়ে হওয়ার পরও কি তারা নিজেদের পড়াশোনা (হতে প"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5291",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5291",
+   "title": "প্রশ্ন (১২): সফরের সময় গাড়ির ভিতরে ফরয ছালাত আদায়ের বিধান কী? আর সুন্"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4163",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4163",
+   "title": "প্রশ্ন (৩৫): যে কোনো ব্যবসায়িক প্রতিষ্ঠান থেকে যে কোনো পণ্য ক্রয় করার "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1674",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1674",
+   "title": "প্রশ্ন (২৩) : জানাযার ছালাতে রাফঊল ইয়াদাইন করা কি রাসূল ছাল্লাল্লাহু "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7151",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7151",
+   "title": "প্রশ্ন (৪০): আমার বাবা-মা কয়েক বছর আগে ডিভোর্স করেছেন। বর্তমানে আমি ম"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5618",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5618",
+   "title": "প্রশ্ন (৪৪) : আমার দাদা মারা যাওয়ার আগেই আমার ফুফু তার একমাত্র কন্যাক"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7183",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7183",
+   "title": "প্রশ্ন (২২) : কোন ব্যক্তি যদি ইচ্ছাকৃতভাবে এক ওয়াক্ত ছালাত ছেড়ে দেয়, ত"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3087",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3087",
+   "title": "প্রশ্ন (৭): কোনো আমলে সামান্য বিদআত থাকলে কি সম্পূর্ণ আমল বাতিল হবে? য"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2148",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2148",
+   "title": "প্রশ্ন (৩২) : নির্ধারিতভাবে ২৭শে রামাযানের রাত্রিতে লায়লাতুল ক্বদর উদয"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7342",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7342",
+   "title": "প্রশ্ন (২৮) : জানাযার ছালাত সরবে পড়তে হবে না-কি নীরবে? এ ছালাতে ছানা প"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3605",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3605",
+   "title": "প্রশ্ন (২৬) : নতুন মসজিদ উদ্ধোধন করার ব্যাপারে শারঈ কোনো দিকনির্দেশনা "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6238",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6238",
+   "title": "প্রশ্ন (১৭) : ঈদের ছালাত শুরু হওয়ার কিছুক্ষণ পর প্রচণ্ড বৃষ্টি আরম্ভ হ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6150",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6150",
+   "title": "প্রশ্ন (১০) : যমযম কূপের পানির পৃথক কোন গুণাগুণ বা ঔষধী গুণ আছে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6854",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6854",
+   "title": "প্রশ্ন (৬): মানুষ হিজড়া কেন হয়? তাদের ব্যাপারে কুরআন ও হাদীছে কী বলা আ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5840",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5840",
+   "title": "প্রশ্ন (১৩): রামাযান মাসে ছিয়াম রেখে খাবারের স্বাদ পরীক্ষা করার জন্য খ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3912",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3912",
+   "title": "প্রশ্ন (১৯) : মসজিদের বাউন্ডারির ভিতরে অথবা, সামনে-পিছনে কিংবা ডানে-বা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5662",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5662",
+   "title": "প্রশ্ন (৬) : চেয়ারে বসে ছালাত আদায় করার দলীল কী?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5968",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5968",
+   "title": "প্রশ্ন (৭): জনৈক ইমাম ছাহেব বলেছেন, তাবীয জায়েয; কিন্তু তামীমা জায়েয ন"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6927",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6927",
+   "title": "প্রশ্ন (১) : ছালাতে প্রতি সূরার শুরুতে ‘বিসমিল্লাহ’ বলা কি যরূরী?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4843",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4843",
+   "title": "প্রশ্ন (২৬): দেশের বর্তমান রাজনৈতিক পরিস্থিতিতে একজন মুসলিম হিসেবে আমা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4455",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4455",
+   "title": "প্রশ্ন (১২): ফরয ছালাতের পর পড়ার তাসবীহগুলো কি সুন্নাত বা নফলের পরে পড়"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6954",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6954",
+   "title": "প্রশ্ন (২৮) : সালাম ফিরানোর পরে মনে হল ছালাতে কম-বেশী হয়েছে। এমতাবস্থা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2616",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2616",
+   "title": "প্রশ্ন (৬): একজন কুরআনের হাফেযের পরকালীন প্রতিদান সম্পর্কে জানতে চাই।"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1541",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1541",
+   "title": "প্রশ্ন (৪২) : আমি একবার আল্লাহর নামে কসম করি তারপর ভুলবশত তা ভেঙে ফেলি"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3598",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3598",
+   "title": "প্রশ্ন (১৯) : বাবা-মায়ের জন্য পঠিতব্য দু‘আ হলো, ‘রাব্বির হামহুমা কামা "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2291",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2291",
+   "title": "প্রশ্ন (৪৪) : এখন অনেক দোকানে শিশুদের অনেক খেলনা বিক্রি করতে দেখা যায়,"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3594",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3594",
+   "title": "প্রশ্ন (১৫) : কাউকে কোনোকিছু ছাদাক্বা করা ও হাদিয়া দেওয়ার নেকী কি সমান"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5210",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5210",
+   "title": "প্রশ্ন (১৮) : আমি একজন সিমেন্ট ব্যবসায়ীকে কিছু টাকা দিয়ে তার ব্যবসায় শ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6073",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6073",
+   "title": "প্রশ্ন (১৯) : সবধরনের খরগোশ খাওয়া কি বৈধ?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3678",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3678",
+   "title": "প্রশ্ন (১৯): শাওয়ালের ছিয়াম কি একটানা ৬টি থাকতে হবে, নাকি মাঝে মাঝে থা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3043",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3043",
+   "title": "প্রশ্ন (৩৮):আমার জন্মের পর চাচিরা বলত, আমার দাঁত ফুফুর মতো উঁচু হবে। ত"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2207",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2207",
+   "title": "প্রশ্ন (১৭) : সফরে থাকা অবস্থায় মুক্বীমদের জামাআত পেলে তাদের সাথে ফরয"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5057",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5057",
+   "title": "প্রশ্ন (১৭) : পশ্চিম দিকে পা রেখে ঘুমানো যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5838",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5838",
+   "title": "প্রশ্ন (১১): কোনো ব্যক্তি যদি রাতে কাজ করে, দিনের বেশিরভাগ সময় ঘুমায় এ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1102",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1102",
+   "title": "প্রশ্ন (৪৭) : যেই ব্যক্তি মহিলাদের পোশাক পরিধান করে, ইসলামে তার বিধান"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6484",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6484",
+   "title": "প্রশ্ন (২৩) : ‘প্রত্যেক মুসলিমের জন্য জ্ঞান অর্জন করা ফরয’। তাহলে কোন "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6957",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6957",
+   "title": "প্রশ্ন (৩১) : জামা‘আতে শামিল হওয়ার জন্য দ্রুত পায়ে হেঁটে যাওয়ার বিধান "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5688",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5688",
+   "title": "প্রশ্ন (৩১) : যে দ্বীপ বা এলাকার লোকদের নিকটে এখনও ইসলামের দাওয়াত পৌঁছ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3697",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3697",
+   "title": "প্রশ্ন (৩৭): রামাযানকে সঠিকভাবে কাজে লাগানোর জন্য পুরো রামাযান ই‘তিকাফ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2286",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2286",
+   "title": "প্রশ্ন (৩৯) : বর্তমানে বিশ্বব্যাপী সূদের ব্যাপক বিস্তার। ইসলামী শরীআতে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4402",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4402",
+   "title": "প্রশ্ন (৩৪): সন্দেহপূর্ণ কাজ করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6727",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6727",
+   "title": "প্রশ্ন (৩৪) : ‘সূরা কাফিরূন কুরআন মাজীদের এক চতুর্থাংশ’-এ মর্মে প্রচলি"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5352",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5352",
+   "title": "প্রশ্ন (৪) : মৃত ব্যক্তির কবর খননকারীদের জন্য চল্লিশা ব্যতীত ভিন্ন কোন"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/860",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/860",
+   "title": "প্রশ্ন (৩৬) : কোনো মুসলিম ভাইকে সাহায্য করার জন্য কোথাও যাওয়া আমার কাছ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/825",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/825",
+   "title": "প্রশ্ন (১) : মানুষদের মধ্যে সৎকর্মশীল ব্যক্তিগণ উত্তম নাকি ফেরেশতাগণ উ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5766",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5766",
+   "title": "প্রশ্ন (৫০): ইসলামে মেকআপ করার বিধান কী? বা এগুলোর ব্যবসা করার বিধান ক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6334",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6334",
+   "title": "প্রশ্ন (৩৩) : উটের গোশত খেলে ওযূ করতে হয় কেন?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4692",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4692",
+   "title": "প্রশ্ন (১৮): মসজিদ, মাদরাসা বা বিভিন্ন জালসার টাকা তোলার জন্য রাস্তায়"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4970",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4970",
+   "title": "প্রশ্ন (৫) : ঈদগাহের মাঠ পাকা করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6232",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6232",
+   "title": "প্রশ্ন (১১) : ঈদের দিনের সকালের সুন্নাতী আমলসমূহ কী কী?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1834",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1834",
+   "title": "প্রশ্ন (৪৩) : আমার কথার দ্বারা অনেক মানুষের হক্ব নষ্ট হয়েছে, এমনকি তার"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2328",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2328",
+   "title": "প্রশ্ন (২): কোনো ব্যক্তি যদি প্রতিদিন একটি নির্দিষ্ট সময়ে আল্লাহর গুণব"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2893",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2893",
+   "title": "প্রশ্ন (৩৬) : সহবাসের নিয়ম কী? স্বামী যদি জোর করে পায়ুপথে সহবাস করতে চ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/649",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/649",
+   "title": "প্রশ্ন (৭) : আমার স্ত্রী ঋতু থেকে পবিত্র হওয়ার সময় দ্বিধাদ্বন্দ্বে প"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3670",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3670",
+   "title": "প্রশ্ন (১১): রামাযান মাসে কুরআন খতম দেওয়ার ফযীলত কী? ছোটবেলা থেকে শুনে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2209",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2209",
+   "title": "প্রশ্ন (১৯) : ছিয়াম অবস্থায় ‘কোভিড-১৯’ ভ্যাকসিননেওয়াযাবেকি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3272",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3272",
+   "title": "প্রশ্ন (৩) : যিলহজ্জের চাঁদ উঠার পর কুরবানীদাতার জন্য নখ, চুল, গোঁফ ই"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3431",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3431",
+   "title": "প্রশ্ন (৪) : হুসাইনের হত্যার ব্যাপারে দায়ী কে? ইয়াযীদ, না-কি সীমার? "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1525",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1525",
+   "title": "প্রশ্ন (২৬) : যুক্তি শেখার জন্য বিভিন্ন যুক্তিবিদ্যার বই পড়া কি জায়েয?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6876",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6876",
+   "title": "প্রশ্ন (২৮): কেউ যদি আমাকে কোনো কাজে সাহায্য করে। যেমন- চাকরি পেতে সহ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3173",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3173",
+   "title": "প্রশ্ন (১৭): বিবাহ পড়ানোর পর ইমামকে যে হাদিয়া দেওয়া হয় তা নেওয়া য"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2364",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2364",
+   "title": "প্রশ্ন (৩৮): আমি পনেরো বছরের চুক্তিতে কিছু জমি লিজ নিয়ে আমের বাগান তৈর"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1074",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1074",
+   "title": "প্রশ্ন (১৯) : আমি কাঠের কাজ করি। দুই চারজন শ্রমিক নিয়ে মাসিক গড়ে দশ হা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4251",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4251",
+   "title": "প্রশ্ন (৪০): ক্রয়ের সময় গর্ভবতী পশু জানা ছিল না। জানার পর কি তা দিয়ে ক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/424",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/424",
+   "title": "প্রশ্ন (৩৩) : আমার চাকরি করার যোগ্যতা আছে, কিন্তু সার্টিফিকেট নেই। নকল"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4550",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4550",
+   "title": "প্রশ্ন (৩৬) : ‘আক্বীক্বার গোশত সন্তানের পিতা-মাতা খেতে পারে না’-মর্মে "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4910",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4910",
+   "title": "প্রশ্ন (১৭) : বিহাই ও বেহান পরস্পরে দেখা-সাক্ষাত করতে পারবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5085",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5085",
+   "title": "প্রশ্ন (৪৪) : যারা সূদ, ঘুষ, চাঁদাবাজি ইত্যাদি হারাম উপায়ে অর্থ উপার্জ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/751",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/751",
+   "title": "প্রশ্ন (৩২) : কুরবানী করার সময় কয়দিন?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7416",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7416",
+   "title": "প্রশ্ন (৪৫): যেকোনো সময় যেকোনো প্রয়োজনে যেকোনো স্থানে দুই হাত তুলে দ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4395",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4395",
+   "title": "প্রশ্ন (২৭): আমাদের এদিকে বিয়ের অনুষ্ঠানে খাবার খাওয়ানোর জন্য পুরুষ "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3012",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3012",
+   "title": "প্রশ্ন (৭): বিতরের কুনূতে নিজ মাতৃভাষার দু‘আ করা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1089",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1089",
+   "title": "প্রশ্ন (৩৪) : নবজাতকের জন্মের সময় কানে আযান দেয়ার গুরুত্ব ও ফযীলত কী"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5779",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5779",
+   "title": "প্রশ্ন (৪৮) : এক বৈঠকে তিন তালাক দিলে তা তিন তালাক হিসাবে গণ্য হবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4305",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4305",
+   "title": "প্রশ্ন (১২): ছালাতের মাঝে হাই আসলে করণীয় কী?"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1653",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1653",
+   "title": "প্রশ্ন (২) : কোনো অমুসলিম ব্যক্তি দেশের জন্য যুদ্ধ করে মারা গেলে তাকে "
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6583",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6583",
+   "title": "প্রশ্ন (৩৯): আমি এবছর কুরবানী দেওয়ার নিয়্যত করেছি। ইতঃপূর্বে কুরবানী দ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6623",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6623",
+   "title": "প্রশ্ন (৩) : বিতর ছালাত ওয়াজিব না-কি সুন্নাত?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1990",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1990",
+   "title": "প্রশ্ন (১৫) : ছালাতে সিজদা একটি হয়েছে নাকি দুটি হয়েছে, এরূপ সন্দেহ হ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7285",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7285",
+   "title": "প্রশ্ন (৪৮): জাদুর প্রভাবে কোনো ব্যক্তি কি পাপ কাজে লিপ্ত হতে পারে? যদ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1909",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1909",
+   "title": "প্রশ্ন (২৬) : মোহর পরিশোধের পূর্বে স্ত্রী মারা গেলে তার মোহরানার অর্থ "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4999",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4999",
+   "title": "প্রশ্ন (৩৪) : মসজিদের ভিতরে জুতা রাখার ব্যাপারে কোনো হাদীছ বা প্রমান আ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/757",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/757",
+   "title": "প্রশ্ন (৩৮) : পশুর এক চোখ কানা ও এক চোখ ভাল হলে সে পশু দ্বারা কুরবানী "
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4929",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4929",
+   "title": "প্রশ্ন (৩৬) : অনেকেই বলে, ‘ক্বিয়ামতের মাঠ হবে মক্কা-মদীনাতে’। এটা কি ঠ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5755",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5755",
+   "title": "প্রশ্ন (৩৯): যারা প্রবাসে ইউরোপে থাকেন। এদের মাঝে যারা ভাতা পায় তাদেরক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/2373",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/2373",
+   "title": "প্রশ্ন (৪৭): আমি গাছপালা, ফুল, পোকামাকড়, জীবজন্তুর ছবি তুলি এবং অনলাইন"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5743",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5743",
+   "title": "প্রশ্ন (২৬): রামাযান মাসে জাহান্নামের শাস্তি বন্ধ থাকে-একথা কি ঠিক?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/1692",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/1692",
+   "title": "প্রশ্ন (৪১) : কুরআন বা ছহীহ হাদীছের কোথাও কি বায়তুল্লাহকে কা‘বা বলে ডা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6171",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6171",
+   "title": "প্রশ্ন (৩১) : মোহর বাকী থাকলে তা স্ত্রীর কাছ থেকে মাফ নেওয়া যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4613",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4613",
+   "title": "প্রশ্ন (২০): অনেক মুছল্লী ফরয ছালাত দাঁড়িয়ে আদায় করলেও সুন্নাত ছালাত ব"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3199",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3199",
+   "title": "প্রশ্ন (৪৩): ১ম বার ২০১৯ সালে তালাক দিয়েছিলাম। কিন্তু আমার স্ত্রী আমার"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1741",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1741",
+   "title": "প্রশ্ন (১৭) : মাঠের একপাশে মসজিদ এবং অপর পাশে মাদরাসা। জুমআর দিনে কি ম"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/7194",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/7194",
+   "title": "প্রশ্ন (৩৩) : দু’জন ছালাত আদায়কালে মুক্তাদী কি ইমামের সাথে পা মিলিয়ে দ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6724",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6724",
+   "title": "প্রশ্ন (৩১) : ‘বৃষ্টির পানি স্পর্শ করা সুন্নাত’-এ মর্মে কোন শারঈ প্রমা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6734",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6734",
+   "title": "প্রশ্ন (৪১) : কেউ কোনো বিষয়ে অসন্তুষ্ট থাকলে অন্য কারো তাতে ‘আল-হামদুল"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/4850",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/4850",
+   "title": "প্রশ্ন (৩৩): অমুসলিম সম্প্রদায়ের সাথে চলাফেরার সুবাদে তাদেরকে ভাই অথবা"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1694",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1694",
+   "title": "প্রশ্ন (৪৩) : আমার নানী জীবিত আছেন, তার চার ছেলে ও তিন মেয়ে। তিনি সমু"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5430",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5430",
+   "title": "প্রশ্ন (৬) : ইমাম সাহেবের ক্বিরাআতে যথেষ্ট ভুল হয়। বিষয়টি সংশোধনের জন্"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3546",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3546",
+   "title": "প্রশ্ন (৪৫): দু‘আ করার সময় দু‘আরত ব্যক্তির কোন সুরতে বসা সুন্নাহসম্মত?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5081",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5081",
+   "title": "প্রশ্ন (৪০) : সা‘দ ইবনু মু‘আয (রাঃ)-এর মৃত্যুতে রহমান আল্লাহ তা‘আলার আ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5776",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5776",
+   "title": "প্রশ্ন (৪৫) : কোন এক যুদ্ধে রাসূল ছাল্লাল্লাহু আলাইহি ওয়াসাল্লাম-এর এ"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3116",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3116",
+   "title": "প্রশ্ন (৩৫): ইসলামে কুমিরের মাংস খাওয়া কি হালাল?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/683",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/683",
+   "title": "প্রশ্ন (৪২) : ঋণগ্রহীতা যদি ঋণ দাতাকে খুঁজে না পায় তাহলে কিভাবে ঋণ আদ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3430",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3430",
+   "title": "প্রশ্ন (৩) : আশূরা উপলক্ষ্যে মুসলিম উম্মাহর করণীয় কী? মুহাররমের ছিয়াম "
+  },
+  {
+   "u": "https://www.response-to-anti-islam.com/show/আল্লাহ-কি-মানুষের-সাথে-কোন-মাধ্যম-ছাড়া-সরাসরি-কথা-বলেন--/95",
+   "s": "ra",
+   "kept": "https://www.response-to-anti-islam.com/show/%E0%A6%86%E0%A6%B2%E0%A7%8D%E0%A6%B2%E0%A6%BE%E0%A6%B9-%E0%A6%95%E0%A6%BF-%E0%A6%AE%E0%A6%BE%E0%A6%A8%E0%A7%81%E0%A6%B7%E0%A7%87%E0%A6%B0-%E0%A6%B8%E0%A6%BE%E0%A6%A5%E0%A7%87-%E0%A6%95%E0%A7%8B%E0%A6%A8-%E0%A6%AE%E0%A6%BE%E0%A6%A7%E0%A7%8D%E0%A6%AF%E0%A6%AE-%E0%A6%9B%E0%A6%BE%E0%A6%A1%E0%A6%BC%E0%A6%BE-%E0%A6%B8%E0%A6%B0%E0%A6%BE%E0%A6%B8%E0%A6%B0%E0%A6%BF-%E0%A6%95%E0%A6%A5%E0%A6%BE-%E0%A6%AC%E0%A6%B2%E0%A7%87%E0%A6%A8--/95",
+   "title": "আল্লাহ কি মানুষের সাথে কোন মাধ্যম ছাড়া সরাসরি কথা বলেন?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2435",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2435",
+   "title": "প্রশ্ন (৩২) : ইফতার খাওয়ানোর জন্য মানুষকে মাইকে ডাকা যাবে কি?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/3216",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/3216",
+   "title": "প্রশ্ন (২০) : আমার উম্মাত ততদিন সুন্নাতের উপর থাকবে যতদিন তারা ইফতার ক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5770",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5770",
+   "title": "প্রশ্ন (৩৯) : কুরআন মাজীদের উপরে বই বা অন্য কোন জিনিস রাখা জায়েয হবে ক"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/2415",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/2415",
+   "title": "প্রশ্ন (১২): এক বিঘা জমিতে ৬ মণ ধান দেওয়ার শর্তে আমাদের ফসলি জমি কৃষকক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7259",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7259",
+   "title": "প্রশ্ন (২২): মা‘ছূমা নাম রাখা যাবে কি? জায়েয না হলে এবং নাম রেখে ফেললে"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/4622",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/4622",
+   "title": "প্রশ্ন (২৯): ঘরে ছবির অ্যালবামে বা বাক্সে মৃত ও জীবিত মানুষের ছবি সংরক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/5856",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/5856",
+   "title": "প্রশ্ন (২৯): আমাদের মসজিদে ২০ রাকআত তারাবীহহয় এবং খুব তাড়াহুড়া করে তেল"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/6082",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/6082",
+   "title": "প্রশ্ন (২৮) : সূদ ঘুষ এবং আত্মসাতের সাথে জড়িত থেকে অনেক সম্পদ করেছিলাম"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/1995",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/1995",
+   "title": "প্রশ্ন (২০) : কেউ যদি বিতর ছালাত পড়তে না পারে, তাহলে কি সেই ব্যক্তি সে"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5982",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5982",
+   "title": "প্রশ্ন (২১): ইসলামে কোন ধরনের খেলাধুলা শর্তহীনভাবে জায়েয?"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5542",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5542",
+   "title": "প্রশ্ন (৪২) : স্ত্রী যদি বলে আমি মোহর নিব না এবং আমার মোহরের কোনো দাবী"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/3506",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/3506",
+   "title": "প্রশ্ন (৬): শীতের সময় স্ত্রী সহবাস করে গোসল ব্যতীত ফজরের ছালাত আদায় ক"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7126",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7126",
+   "title": "প্রশ্ন (১৫): ইচ্ছাকৃতভাবে নফল ছিয়াম, যেমন- আশূরার ছিয়াম ভঙ্গ করলে কি গ"
+  },
+  {
+   "u": "https://al-itisam.com/view_question_answer/7053",
+   "s": "ai",
+   "kept": "https://al-itisam.com/article_details/7053",
+   "title": "প্রশ্ন (২০): আমি সরকারি চাকরি করি। মেধায় চাকরি নিয়েছি কোনো রকম ঘুষ ছাড়"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/5718",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/5718",
+   "title": "প্রশ্ন (১): কাফেরদের সম্পর্কে আমাদের আক্বীদা কী হবে? তারা কি চিরকাল জা"
+  },
+  {
+   "u": "https://al-itisam.com/article_details/6570",
+   "s": "ai",
+   "kept": "https://al-itisam.com/view_question_answer/6570",
+   "title": "প্রশ্ন (২৬): অনেকে চায়, মক্কা-মদীনায় গিয়ে যেন তার মৃত্যু হয়। এরকম আকাঙ"
+  }
+ ]
+}

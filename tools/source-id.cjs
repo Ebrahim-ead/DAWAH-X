@@ -2,7 +2,9 @@
 /* লেখার পাতার ঠিকানা নিজেই; উৎস যেখানে সংখ্যা দেয় সেখানে সেটিই (ra বাদে —
    তার নতুন ও পুরোনো ঠিকানা একই লেখা, তাই /show/<slug>/<id> ধাঁচে ফেরানো হয়)। */
 function addrOf(u) {
-  const s = String(u || '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  /* শতাংশ-এনকোডিং-এর পার্থক্য যেন তুলনায় বাধা না দেয়: দুই দিকই একই রূপে আনা হয় */
+  let s = String(u || '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  try { s = decodeURI(s); } catch (e) {}
   const m = /\/bn\/posts\/(\d+)\/([^/?#]+)$/.exec(s);
   if (m) { try { return 'https://www.response-to-anti-islam.com/show/' + m[2] + '/' + m[1]; } catch (e) { return s; } }
   return s;
