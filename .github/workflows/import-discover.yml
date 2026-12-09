@@ -1,0 +1,235 @@
+name: Discover new library texts
+# উৎস সাইটগুলোর নিজের আর্কাইভ-তালিকা হেঁটে দেখা (tools/import-discover.cjs) —
+# কোন লেখা এখনো আনা হয়নি তার পূর্ণ তালিকা tools/discovered.json-এ জমা হয়।
+# নিয়ন্ত্রণ: tools/discover-request.json  {"hosts":["at","ai","ik","ra","ia"],"minutes":45}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'discover = শুধু তালিকা দেখো · real = তালিকা থেকে লেখা নামাও'
+        required: false
+        default: 'discover'
+      hosts:
+        description: 'শুধু এই সাইটগুলো (ফাঁকা = সব; যেমন at,ai,ik,ra,ia)'
+        required: false
+        default: ''
+      minutes:
+        description: 'তালিকা পড়ার সময়সীমা (মিনিট)'
+        required: false
+        default: '45'
+      limit:
+        description: 'real-এ এক রানে সর্বোচ্চ কতটি লেখা'
+        required: false
+        default: '1200'
+  push:
+    branches: ['arena/**']
+    paths: ['tools/import-discover.cjs', '.github/workflows/import-discover.yml', 'tools/discover-request.json']
+permissions:
+  contents: write
+concurrency:
+  group: import-discover
+  cancel-in-progress: false
+jobs:
+  discover:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip-data-jobs]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Walk the source archives
+        env:
+          DISCOVER_HOSTS: ${{ inputs.hosts }}
+          DISCOVER_MINUTES: ${{ inputs.minutes }}
+        run: |
+          H="$DISCOVER_HOSTS"
+          M="$DISCOVER_MINUTES"
+          if [ -z "$M" ]; then
+            M=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write(String(r.minutes||45))}catch(e){process.stdout.write("45")}')
+          fi
+          if [ -z "$H" ]; then
+            node -e '
+              const fs=require("fs");let r={};try{r=JSON.parse(fs.readFileSync("tools/discover-request.json","utf8"))}catch(e){}
+              const hosts=(r.hosts&&r.hosts.length)?r.hosts:["at","ai","ik","ra","ia"];
+              fs.appendFileSync(process.env.GITHUB_ENV,"DISCOVER_ARGS="+hosts.join(" ")+"\n");
+            '
+          else
+            echo "DISCOVER_ARGS=$H" >> "$GITHUB_ENV"
+          fi
+          echo "DISCOVER_MINUTES=$M" >> "$GITHUB_ENV"
+          echo "hosts=$DISCOVER_ARGS · minutes=$M · mode=${{ inputs.mode }}"
+      - name: Discover
+        run: DISCOVER_MINUTES="$DISCOVER_MINUTES" node tools/import-discover.cjs $DISCOVER_ARGS 2>&1 | tee tools/discover-report.txt
+      - name: Summarise what is new
+        run: |
+          node -e '
+            const fs=require("fs"),path=require("path");
+            const d=JSON.parse(fs.readFileSync("tools/discovered.json","utf8"));
+            const key=u=>{try{u=decodeURI(u)}catch(e){}let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<u.length;i++){const c=u.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+              h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+              return (4294967296*(2097151&h2)+(h1>>>0)).toString(16).padStart(14,"0")};
+            const have={};
+            for(const f of fs.readdirSync("texts")){if(!/^[0-9a-f]{3}\.json$/.test(f))continue;const o=JSON.parse(fs.readFileSync(path.join("texts",f),"utf8"));for(const k in o){(have[o[k].s]=have[o[k].s]||new Set()).add(k)}}
+            const out={updated:d.updated,sites:{}};
+            for(const s in d.sites){const it=d.sites[s].items||[];const h=have[s]||new Set();
+              const missing=it.filter(x=>!h.has(key(x.u)));
+              const named=missing.filter(x=>x.t).length;
+              out.sites[s]={listed:it.length,imported:h.size,missing:missing.length,missingNamed:named,
+                sample:missing.filter(x=>x.t).slice(0,5).map(x=>x.t.slice(0,60)),errors:(d.sites[s].errors||[]).slice(0,8),counts:d.sites[s].counts||{}};
+              console.log("["+s+"] তালিকায় "+it.length+" · সাইটে আছে "+h.size+" · এখনো আনা হয়নি "+missing.length+" (শিরোনামসহ "+named+")");}
+            fs.writeFileSync("tools/discover-report.json",JSON.stringify(out,null,1));
+          ' 2>&1 | tee -a tools/discover-report.txt
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: discover-report
+          path: |
+            tools/discover-report.txt
+            tools/discover-report.json
+            tools/discovered.json
+          if-no-files-found: ignore
+          retention-days: 60
+      - name: Commit the discovered list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- tools/discovered.json
+          git diff --cached --quiet && { echo "কোনো পরিবর্তন নেই"; exit 0; }
+          git commit -q -m "Discover new library texts (automated) [skip-data-jobs]"
+          for i in 1 2 3 4; do
+            git fetch -q origin "${GITHUB_REF_NAME}"
+            git rebase -X theirs "origin/${GITHUB_REF_NAME}" >/dev/null 2>&1 || git rebase --abort >/dev/null 2>&1 || true
+            if git push -q origin "HEAD:${GITHUB_REF_NAME}"; then echo "pushed (try $i)"; break; fi
+            sleep 20
+          done
+
+  # ---- পাওয়া তালিকা থেকে লেখা নামানো (import-texts.cjs, set:"discovered") ----
+  # mode=discover: শুধু তালিকা দেখা (কিছুই নামে না, কিছুই কমিট হয় না)।
+  # mode=real    : tools/discovered.json-এর প্রতিটি লেখা নামিয়ে সাইটের ডেটা নতুন করে বানানো হয়।
+  # dispatch-এ ইনপুট না দিলে tools/discover-request.json থেকে mode/limit/hosts পড়া হয়।
+  import:
+    needs: discover
+    if: always() && needs.discover.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --prefix /tmp/imp cheerio@1.0.0
+      - name: Import the discovered texts
+        env:
+          NODE_PATH: /tmp/imp/node_modules
+          IN_MODE: ${{ inputs.mode }}
+          IN_LIMIT: ${{ inputs.limit }}
+          IN_HOSTS: ${{ inputs.hosts }}
+          IN_MIN_HOURS: 
+        run: |
+          # dispatch-এ ইনপুট না থাকলে tools/discover-request.json থেকে mode/limit/hosts
+          if [ -z "$IN_MODE" ]; then
+            IN_MODE=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write(r.mode||"discover")}catch(e){process.stdout.write("discover")}')
+            IN_LIMIT=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write(String(r.limit||1200))}catch(e){process.stdout.write("1200")}')
+            IN_HOSTS=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write((r.hosts||[]).join(","))}catch(e){process.stdout.write("")}')
+          fi
+          # পরের ধাপগুলো এই একই মান পড়ে (dispatch ইনপুট না থাকলে tools/discover-request.json)
+          echo "IK_MODE_EFF=$IN_MODE" >> "$GITHUB_ENV"
+          echo "IN_LIMIT=$IN_LIMIT" >> "$GITHUB_ENV"
+          echo "IN_HOSTS=$IN_HOSTS" >> "$GITHUB_ENV"
+          if [ -z "$IN_MIN_HOURS" ]; then
+            IN_MIN_HOURS=$(node -e 'try{const r=require("./tools/discover-request.json");process.stdout.write(String(r.minHours||6))}catch(e){process.stdout.write("6")}' 2>/dev/null || echo 6)
+          fi
+          echo "IN_MIN_HOURS=$IN_MIN_HOURS" >> "$GITHUB_ENV"
+          node -e '
+            const fs=require("fs");
+            const mode=process.env.IN_MODE||"real";
+            const hosts=(process.env.IN_HOSTS||"at,ai,ik,ra,ia").split(/[ ,]+/).filter(Boolean);
+            const limit=+(process.env.IN_LIMIT||1200);
+            /* পরীক্ষার রান ছোট রাখা হয়: minutes = minHours (ডিফল্ট ৩৬০ মিনিট) */
+            const minH=+(process.env.IN_MIN_HOURS||360);
+            const req={set:mode==="real"?"discovered":"none",hosts:mode==="real"?hosts:[],minutes:mode==="real"?Math.round(minH*60):0,limit,run:Date.now()};
+            fs.writeFileSync("tools/import-request.json",JSON.stringify(req));
+            console.log("mode="+mode+" · set="+req.set+" · limit="+limit+" · hosts="+hosts.join(","));
+          '
+          if [ "$IN_MODE" != "real" ]; then
+            echo "dry run — কিছুই নামানো হয়নি; তালিকা ও রিপোর্ট দেখুন" | tee tools/import-discovered-report.txt
+            exit 0
+          fi
+          # সাইটগুলো ধীরে উত্তর দেয়; এক পাকে সব শেষ না হলে পরের পাকে বাকিটা নামে (আগে-আনা লেখা নিজেই বাদ পড়ে)।
+          : > tools/import-discovered-report.txt
+          for pass in 1 2 3; do
+            echo "--- pass $pass ---" | tee -a tools/import-discovered-report.txt
+            node tools/import-texts.cjs 2>&1 | tee -a tools/import-discovered-report.txt || echo "pass $pass ব্যর্থ — যা এসেছে তা রাখা হয়" | tee -a tools/import-discovered-report.txt
+            LEFT=$(node -e '
+              const fs=require("fs"),path=require("path");
+              const {addrOf}=require("./tools/source-id.cjs");
+              let d={};try{d=JSON.parse(fs.readFileSync("tools/discovered.json","utf8"))}catch(e){}
+              const have={};
+              for(const f of fs.readdirSync("texts")){if(!/^[0-9a-f]{3}\.json$/.test(f))continue;const o=JSON.parse(fs.readFileSync(path.join("texts",f),"utf8"));for(const k in o){const u=addrOf(o[k].u||"");(have[o[k].s]=have[o[k].s]||new Set()).add(u)}}
+              let left=0;
+              for(const s in d.sites||{})for(const it of (d.sites[s].items||[])){if(!it.t)continue;if(!(have[s]&&have[s].has(addrOf(it.u))))left++;}
+              process.stdout.write(String(left));
+            ')
+            echo "বাকি আছে: $LEFT" | tee -a tools/import-discovered-report.txt
+            # যা এসেছে এখনই জমা রাখা হয় — রান মাঝপথে থামলেও ফল হারায় না
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A -- texts 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Import discovered library texts (partial $pass)"
+              for i in 1 2 3; do
+                git fetch -q origin "${GITHUB_REF_NAME}"
+                git rebase -X theirs "origin/${GITHUB_REF_NAME}" >/dev/null 2>&1 || git rebase --abort >/dev/null 2>&1 || true
+                git push -q origin "HEAD:${GITHUB_REF_NAME}" && break
+                sleep 15
+              done
+            fi
+            [ "$LEFT" = "0" ] && break
+          done
+      - name: Remove duplicate copies (same text, two addresses)
+        if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
+        run: node tools/clean-import.cjs | tee -a tools/import-discovered-report.txt
+      - name: Rebuild search index, related lists and share pages
+        if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
+        run: node --max-old-space-size=4096 tools/build-site-data.cjs
+      - name: Refresh series, discovery, faq and sitemaps
+        if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
+        run: |
+          node tools/build-series.cjs
+          node tools/build-discovery.cjs
+          node tools/build-faq.cjs
+          node tools/build-sitemaps.cjs
+      - name: Refresh site totals
+        if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
+        run: node tools/build-stats.cjs
+      - name: Commit
+        if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- texts search rel s stats.json series.json series.html 'series-*.html' index.html 'sitemap-*.xml' sitemap.xml robots.txt source-data.json source-index.json 'source-??-*.json' recent-data.json sources.html recent.html faq.html
+          git diff --cached --quiet && { echo "নতুন কিছু নেই"; exit 0; }
+          git commit -q -m "Import discovered library texts (automated) [skip-data-jobs]"
+          for i in 1 2 3 4; do
+            git fetch -q origin "${GITHUB_REF_NAME}"
+            git rebase -X theirs "origin/${GITHUB_REF_NAME}" >/dev/null 2>&1 || git rebase --abort >/dev/null 2>&1 || true
+            if git push -q origin "HEAD:${GITHUB_REF_NAME}"; then echo "pushed (try $i)"; break; fi
+            sleep 20
+          done
+      - name: Upload import report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovered-import-report
+          path: |
+            tools/import-discovered-report.txt
+            texts/_report.json
+          if-no-files-found: ignore
+          retention-days: 60

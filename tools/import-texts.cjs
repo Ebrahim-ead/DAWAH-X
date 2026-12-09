@@ -14,13 +14,32 @@ const keyOfUrl=u=>{try{u=decodeURI(u)}catch(e){}let h1=0xdeadbeef,h2=0x41c6ce57;
 const SOURCES={
  ai:{host:'al-itisam.com',delay:350,extract($){const meta=$('.post-footer-meta-info').first().text();
    return{title:$('.section-title h1').first().text(),body:$('.post-cont-wrapper').first(),date:(meta.match(/[\u0980-\u09ff]+\s+[০-৯0-9]{1,2},\s*[০-৯0-9]{4}/)||[''])[0],author:''}}},
- ra:{host:'www.response-to-anti-islam.com',delay:500,extract($){const head=$('h1.post-title').first().parent();
-   return{title:$('h1.post-title').first().text(),body:$('.entry-content').first(),date:(head.text().match(/[A-Z][a-z]{2} \d{1,2}, \d{4}/)||[''])[0],author:head.find('a[href*="author_id"]').first().text()}}},
+ ra:{host:'www.response-to-anti-islam.com',delay:500,
+   /* লেখার ঠিকানা দুই ধাঁচের: পুরোনো /show/<slug>/409 এবং নতুন /bn/posts/409/<slug> */
+   urlOf:u=>{const m=/(\d{1,8})\/?$/.exec(String(u))||/\/bn\/posts\/(\d+)/.exec(String(u));const id=m?m[1]:'';
+    const h=((/\/bn\/posts\/[^/]+\/([^/?#]+)\/?$/.exec(String(u))||[])[1]||'');return id?('https://www.response-to-anti-islam.com/show/'+(h?decodeURIComponent(h):'')+'/'+id):u},
+   /* পুরোনো /show/<slug>/<id> ঠিকানা নতুন সাইটে আর চলে না — নতুন ঠিকানা বানানো হয় */
+   liveOf:u=>{const m=/\/show\/(?:[^/]*)\/(\d+)\/?$/.exec(String(u));return m?('https://www.response-to-anti-islam.com/bn/posts/'+m[1]):''},
+   /* নতুন ঠিকানায় লেখা div.entry-content-এ; পুরোনোতে .entry-content (একই শ্রেণি) */
+   extract($){const head=$('h1.post-title').first().parent();
+   let body=$('.entry-content').first();
+   /* নতুন ঠিকানার পাতা: লেখা div.entry-content.text-justify-এ; পাতায় একাধিক h1 থাকলে প্রথমটি */
+   const title=$('h1.post-title').first().text()||$('h1').first().text();
+   let date=(head.text().match(/[A-Z][a-z]{2} \d{1,2}, \d{4}/)||[''])[0];
+   if(!date){const tm=$('time[datetime]').first().attr('datetime')||'';if(tm)date=tm.slice(0,10)}
+   return{title,body,date,author:head.find('a[href*="author_id"]').first().text()}}},
  /* cardTitle: কিছু পাতার শিরোনামে ভাঙা HTML থাকায় h1 ফাঁকা আসে; তখন তালিকার শিরোনামই নেওয়া হয় */
  at:{host:'at-tahreek.com',delay:350,cardTitle:true,extract($){const body=$('.main_content_area .article-details').first();body.find('.subjects,.fb-comments,#fb-root,.related-articles').remove();
    const crumbs=$('.styled_breadcumb a').toArray().map(a=>$(a).text().replace(/\s+/g,' ').trim()).filter(Boolean);
    return{title:$('.bread-title h1').first().text(),body,date:crumbs.find(t=>/[০-৯0-9]{4}/.test(t))||'',author:''}}},
- ia:{host:'islamicauthors.com',delay:600,extract($){const art=$('article.article-body').first();
+ ia:{host:'islamicauthors.com',delay:600,
+   /* তালিকা-কার্ডের লেখা "বিভাগ শিরোনাম লেখক N মিনিট" — শিরোনাম আলাদা করা (শুধু তালিকা থেকে আসা নামে) */
+   tidyTitle:t=>{const s=String(t||'').replace(/\s+/g,' ').trim();
+    const m=/\s(?:\d+|[০-৯]+)\s*মিনিট\s*$/.exec(s);let x=m?s.slice(0,m.index):s;
+    /* "বিভাগ" শব্দগুলো এক-দুই শব্দের, তারপর শিরোনাম — কমপক্ষে ৩ শব্দ থাকলে শেষ ২ শব্দ বাদ */
+    const w=x.split(' ');if(w.length>=6)x=w.slice(2).join(' ').replace(/\s+[^\s]{2,40}$/,'').trim();
+    return x||s},
+   extract($){const art=$('article.article-body').first();
    return{title:art.find('.article-header h1').first().text(),body:art.find('.article-content').first(),date:'',
     /* লেখক-কার্ডের লেখা: "<ছবির আদ্যক্ষর> <নাম> <সংখ্যা> আর্টিকেল …" */
     author:(t=>{const m=t.match(/^\S{1,2}\s+(.{2,140}?)\s+[0-9০-৯]+\s*আর্টিকেল/);return m?m[1]:''})(art.find('.author-card').first().text().replace(/\s+/g,' ').trim())}}}
@@ -164,11 +183,22 @@ function clean($,root,base){
 const textLen=h=>h.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().length;
 
 /* ---- কোন লেখাগুলো আনতে হবে ---- */
+/* ঠিকানার (key) বদল এড়াতে উৎসের নিজের ঠিকানা/আইডি ধরে খোঁজা:
+   ra-এর নতুন ঠিকানা (/bn/posts/409/<slug>) পুরোনো রেকর্ডের (/show/<slug>/409) সাথে একই ধাঁচে আনা হয় */
+const {sourceId,addrOf,haveIds,haveUrls}=require('./source-id.cjs');
 function builtinRows(){const s=fs.readFileSync(path.join(ROOT,'app.js'),'utf8');const grab=n=>{const i=s.indexOf('const '+n+'=['),j=s.indexOf('].map(',i);return (0,eval)(s.slice(i+7+n.length,j+1))};
  const QB=s.match(/const QB="([^"]+)"/)[1],AI=s.match(/AI="([^"]+)"/)[1];
  return[...grab('QS').map(x=>[x[0],x[1],x[2].startsWith('http')?x[2]:encodeURI(QB+x[2])]),...grab('FT').map(x=>[x[0],x[1],String(x[2]).startsWith('http')?x[2]:AI+x[2]])]}
 function catalogRows(){const w={};const rows=[];for(const f of fs.readdirSync(ROOT).filter(f=>/-catalog-part-\d+\.js$/.test(f)).sort()){new Function('window',fs.readFileSync(path.join(ROOT,f),'utf8'))(w)}
  for(const k of['DAWAH_QUESTIONS_PARTS','DAWAH_FATWAS_PARTS'])for(const c in(w[k]||{}))for(const r of w[k][c])rows.push(r);return rows}
+/* উৎস সাইটের নিজের আর্কাইভ-তালিকা (tools/import-discover.cjs → tools/discovered.json)।
+   ক্যাটালগ শুধু আগে-আনা লেখার তালিকা, তাই নতুন সংখ্যা/বিভাগের লেখা ও আগে বাদ পড়া লেখা
+   এই তালিকা থেকেই পাওয়া যায়; ইতিমধ্যে থাকা key বাদ দেওয়া হয় নিচের সাধারণ নিয়মেই। */
+function discoveredRows(){try{const d=JSON.parse(fs.readFileSync(path.join(__dirname,'discovered.json'),'utf8')),rows=[];
+ /* সাইটে আর নেই (ফরম, বিজ্ঞাপন, মুছে ফেলা) — tools/discovered-skip.json-এর ঠিকানা আর আনা হয় না */
+ const sk=u=>{try{let p=new URL(u).pathname;try{p=decodeURIComponent(p)}catch(e){}return p.replace(/\/+$/,'').normalize('NFC')}catch(e){return String(u)}};
+ let skip=new Set();try{const j=JSON.parse(fs.readFileSync(path.join(__dirname,'discovered-skip.json'),'utf8'));skip=new Set((Array.isArray(j)?j:j.urls||[]).map(sk))}catch(e){}
+ for(const s in(d.sites||{}))for(const it of(d.sites[s].items||[]))if(it&&it.u&&!skip.has(sk(it.u)))rows.push([it.c||(d.sites[s]&&d.sites[s].name)||s,it.t||'',it.u]);return rows}catch(e){return[]}}
 
 /* ---- সংরক্ষণ ---- */
 const buckets=new Map();
@@ -297,10 +327,31 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
   report.probe.push(o)}
  migrate(); /* তালিকা তৈরির আগে, যাতে মুছে দেওয়া রেকর্ড এই রানেই আবার আনা হয় */
  const want=new Set(REQ.hosts||Object.keys(SOURCES)),seen=new Set(),queue={};
- const rows=REQ.set==='all'?[...builtinRows(),...catalogRows()]:REQ.set==='builtin'?builtinRows():[];
- for(const r of[...builtinRows(),...catalogRows()]){const s=sourceOf(r[2]);if(s)(WANT[s]=WANT[s]||new Set()).add(keyOfUrl(r[2]))}
- for(const r of rows){const s=sourceOf(r[2]);if(!s||!want.has(s)||SOURCES[s].manual)continue;const k=keyOfUrl(r[2]);if(seen.has(k))continue;seen.add(k);
-  if(loadBucket(bucketOf(k)).data[k]){report.skipped++;continue}(queue[s]=queue[s]||[]).push({k,s,c:r[0],t:r[1],u:r[2]})}
+ /* আগে-আনা লেখার আইডি (প্রতি উৎস) — ঠিকানা বদলালেও একই লেখা আবার আনা হয় না */
+ const HAD=haveIds(OUT),HADURL=haveUrls(OUT),seenIds={};
+ /* যে উৎসে একই লেখা দুই ঠিকানায় থাকে: শুধু সংখ্যাটি মিললেই একই লেখা ধরা হয় */
+ const CROSS_ID=new Set(['ai','ra']),HADID=new Map();
+ for(const s of CROSS_ID){const ids=new Set();for(const f of fs.readdirSync(OUT)){if(!/^[0-9a-f]{3}\.json$/.test(f))continue;const o=JSON.parse(fs.readFileSync(path.join(OUT,f),'utf8'));
+  for(const k in o){const r=o[k];if(r&&r.s===s&&r.u){const m=/(\d+)\/?$/.exec(String(r.u).replace(/[?#].*$/,''));if(m)ids.add(m[1])}}}HADID.set(s,ids)}
+ const found=REQ.set==='discovered'||REQ.discovered?discoveredRows():[];
+ const rows=REQ.set==='all'?[...builtinRows(),...catalogRows(),...found]:REQ.set==='builtin'?builtinRows():found;
+ for(const r of[...builtinRows(),...catalogRows(),...found]){const s=sourceOf(r[2]);if(s)(WANT[s]=WANT[s]||new Set()).add(keyOfUrl(r[2]))}
+ for(let r of rows){const s=sourceOf(r[2]);if(!s||!want.has(s)||SOURCES[s].manual)continue;
+  /* ক্যাটালগ/তালিকার ঠিকানা ছোট করা (utm ইত্যাদি বাদ) — audio-র পুরোনো ঠিকানা অপরিবর্তিত থাকে */
+  const canon=addrOf(r[2]);if(canon!==r[2])r=[r[0],r[1],canon];
+  const k=keyOfUrl(r[2]);if(seen.has(k))continue;seen.add(k);
+  if(loadBucket(bucketOf(k)).data[k]){report.skipped++;continue}
+  /* একই ঠিকানা (একটু অন্যভাবে লেখা) বা একই লেখা অন্য ঠিকানায় — দ্বিতীয়বার আনা হয় না */
+  if((HADURL.get(s)||new Set).has(addrOf(r[2]))){report.skipped++;continue}
+  /* একই লেখা অন্য ঠিকানায় ইতিমধ্যে আছে (উৎসের আইডি এক) */
+  const id=sourceId(r[2]);
+  if(id){if((HAD.get(s)||new Set).has(id)){(report.sameId=report.sameId||[]).push(r[2]);report.skipped++;continue}
+   /* একই রানে একই লেখা দুই ঠিকানায় (পুরোনো ও নতুন ধাঁচের) — একবারই */
+   if((seenIds[s]=seenIds[s]||new Set()).has(id)){(report.sameId=report.sameId||[]).push(r[2]);report.skipped++;continue}seenIds[s].add(id)}
+  /* একই সংখ্যায় লেখাটি অন্য ঠিকানায় আগেই আছে (al-itisam: /view_question_answer/N ↔
+     /article_details/N; ra: /show/<slug>/N ↔ /bn/posts/N/<slug>) — দ্বিতীয়বার নয় */
+  if(CROSS_ID.has(s)&&id&&(HADID.get(s)||new Set()).has(id)){(report.sameId=report.sameId||[]).push(r[2]);report.skipped++;continue}
+  (queue[s]=queue[s]||[]).push({k,s,c:r[0],t:r[1],u:r[2]})}
  const WB={};
  for(const s of Object.keys(SOURCES))if(SOURCES[s].wayback&&(queue[s]||REQ.wayback)){const cf=path.join(OUT,'_wayback-'+s+'.json');
   if(fs.existsSync(cf)&&!REQ.wayback){WB[s]=new Map(Object.entries(JSON.parse(fs.readFileSync(cf,'utf8'))).map(([k,v])=>[k.normalize('NFC'),{ts:v[0],orig:v[1]}]));(report.wayback=report.wayback||{})[s]={cached:WB[s].size};continue}
@@ -363,7 +414,10 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
    for(let n=0;n<list.length;n++){const it=list[n];if(Date.now()>deadline||streak>=25){again.push(...list.slice(n));stop=true;break}
     tick();
     let r,fail='';
-    if(src.wayback){const w=!/\?/.test(it.u)&&WB[s].get(wbNorm(it.u));const busyWait=x=>sleep(Math.max(src.delay,1000*Math.min(x.ra||0,180)));const SAVE=REQ.save===true||(Array.isArray(REQ.save)&&REQ.save.includes(s));
+    /* উৎসের পুরোনো ঠিকানা আর চলে না — নতুন ঠিকানায় অনুরোধ (রেকর্ডের u অপরিবর্তিত) */
+    const goneBefore=/\/show\/[^/]*\/\d+\/?$/.test(it.u)&&src.liveOf;
+    if(goneBefore){const live=src.liveOf(it.u);r=await get(live);if(r.status===200)r.final=live;it=Object.assign({},it,{_live:live})}
+    else if(src.wayback){const w=!/\?/.test(it.u)&&WB[s].get(wbNorm(it.u));const busyWait=x=>sleep(Math.max(src.delay,1000*Math.min(x.ra||0,180)));const SAVE=REQ.save===true||(Array.isArray(REQ.save)&&REQ.save.includes(s));
      /* save: যে পাতার কপি নেই (বা কপিটি অকেজো), তার সর্বশেষ কপি চাওয়া হয়; না থাকলে Internet Archive-কে পাতাটি সংরক্ষণ করতে বলা হয় ("Save Page Now") এবং পরের পাকে সেই নতুন কপি পড়া হয় */
      if(SAVE&&!/\?/.test(it.u)&&(!w||it.fresh)){
       const L=await getOnce('https://web.archive.org/web/20301231235959id_/'+it.u,90000),m=/\/web\/(\d{14})id_\//.exec(L.final||'');
@@ -394,4 +448,9 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
   if(streak>=25)st.stopped='25 failures in a row'}));
  delete report.partial;report.total=flush();fs.writeFileSync(path.join(OUT,'_report.json'),JSON.stringify(report,null,1));
  if(fs.existsSync(path.join(OUT,'_probe.json')))fs.unlinkSync(path.join(OUT,'_probe.json'));
- console.log(JSON.stringify({done:report.done,failed:report.failed.length,total:report.total,bySource:report.bySource}))})();
+ console.log(JSON.stringify({done:report.done,failed:report.failed.length,total:report.total,bySource:report.bySource}))
+})().catch(e=>{ /* ক্র্যাশ হলেও কারণটা ফাইলে থাকে — আর্টিফ্যাক্ট বা কমিট থেকে পড়া যায় */
+ try{flush()}catch(_){}
+ try{const f=path.join(OUT,'_report.json');let r={};try{r=JSON.parse(fs.readFileSync(f,'utf8'))}catch(_){}
+  r.fatal=String(e&&e.stack||e).slice(0,2000);r.fatalAt=new Date().toISOString();fs.writeFileSync(f,JSON.stringify(r,null,1))}catch(_){}
+ console.error('FATAL',e);process.exit(1)})
