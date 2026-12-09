@@ -140,6 +140,23 @@ html[data-theme="light"] .tags{color:#4e5f6b}
    3.06:1 on it. The dark theme keeps the dark ink on bright gold; light gets
    the cream ink instead (5.83:1). */
 html[data-theme="light"] .sub button{color:#fffdf8}
+/* The same defect, six more places. In this theme --gold and --gold2 both become
+   the dark #8a5a00 (that is what makes gold readable as *text* on cream), but
+   every rule that PAINTS gold kept the dark ink meant for the bright gold of the
+   dark theme. Measured on #8a5a00: #1a1300 = 3.12:1, #241a03 = 2.89:1, #08131a =
+   3.17:1 — all under the 4.5 floor, all on a label the reader has to read.
+   Cream ink clears it across the whole gradient (5.83 at the lightest stop,
+   6.78 at the darkest). Dark theme is untouched: its gold is bright, so its dark
+   ink still wins there. */
+html[data-theme="light"] .joinbtn,
+html[data-theme="light"] .qmore:hover,
+html[data-theme="light"] .comments-form button[type="submit"],
+html[data-theme="light"] .submit-actions button,
+html[data-theme="light"] .sug-send button,
+html[data-theme="light"] .site-closed-mark{color:#fffdf8}
+/* The «নতুন» badge sits on its own bright gold (#f6c453→#ffd56a) rather than on
+   --gold, so it does not change with the theme — its dark ink is correct in both
+   and is deliberately left alone. */
 #subm{font-size:13px;color:var(--gold2);margin-top:8px;min-height:20px}
 .copy{text-align:right;color:var(--muted);font-size:12px;margin-top:16px}
 .btns{gap:16px}
