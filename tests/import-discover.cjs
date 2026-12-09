@@ -121,6 +121,16 @@ const fixtures = {
   assert(out4.ra && out4.ra.items && out4.ra.items.length === 1, 'পড়া না-হওয়া সাইটের তালিকা মুছে গেছে');
   assert(out4.ia && out4.ia.items.length === 2, 'পড়া সাইটের নতুন তালিকা লেখা হয়নি');
 
+  /* ---- ৪খ) সাইট উত্তর দিল না — আগের তালিকা হারায় না (একবার এভাবেই ৭ হাজার ঠিকানা মুছে গিয়েছিল) ---- */
+  const many = Array.from({ length: 10 }, (_, i) => ({ u: 'https://al-itisam.com/article_details/' + (900 + i), t: 'পুরোনো লেখা ' + i }));
+  const seed2 = { v: 1, sites: { ai: { name: 'মাসিক আল-ইতিছাম', items: many } } };
+  const r4b = await run({}, ['ai'], seed2); /* কোনো পাতা নেই → সব অনুরোধ ব্যর্থ */
+  await pending.at(-1);
+  const out4b = read(r4b.dir).sites.ai;
+  assert.strictEqual(out4b.items.length, 10, 'ব্যর্থ রানে আগের তালিকা মুছে গেছে: ' + out4b.items.length);
+  assert(out4b.stale === true, 'এই রানে তালিকা অসম্পূর্ণ — তা চিহ্নিত হয়নি');
+  assert(out4b.errors.some(e => /আগের তালিকা/.test(e)), 'আগের তালিকা রাখার কারণ লেখা হয়নি: ' + out4b.errors.join(' · '));
+
   /* ---- ৫) উৎসের নিজের আইডি: ঠিকানা বদলালেও একই লেখা দুইবার নয় ---- */
   const { sourceId } = require(path.join(root, 'tools', 'source-id.cjs'));
   assert.strictEqual(sourceId('https://at-tahreek.com/article_details/922193'), 'a922193');
