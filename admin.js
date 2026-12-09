@@ -1463,6 +1463,12 @@
   const ownSourceInput = document.getElementById('own-source');
   const ownPublishInput = document.getElementById('own-publish-at');
   const ownBody = document.getElementById('own-body');
+  const ownKindCustom = document.getElementById('own-kind-custom');
+  // অংশ-সম্পাদক: লেখার জায়গাটি বড় টেক্সটএরিয়া নয়, ছোট ছোট অংশের সারি।
+  const ownSectionsEl = document.querySelector('[data-own-sections]');
+  const ownSectionsEmpty = document.querySelector('[data-own-sections-empty]');
+  const PARTS = window.DawahxSections || null;
+  let ownSections = PARTS ? PARTS.fromText('') : [];
   const ownCountEl = document.querySelector('[data-own-count]');
   const ownTotalEl = document.querySelector('[data-own-total]');
   const ownSaveBtn = document.getElementById('own-save-draft');
@@ -1551,7 +1557,11 @@
   function ownFields() {
     return {
       title: ownTitleInput ? ownTitleInput.value.trim() : '',
-      kind: ownKindInput ? ownKindInput.value.trim() : '',
+      kind: ownKindInput
+        ? (ownKindInput.value === 'অন্যান্য'
+          ? (ownKindCustom ? ownKindCustom.value.trim() : '') || 'অন্যান্য'
+          : ownKindInput.value.trim())
+        : '',
       excerpt: ownExcerptInput ? ownExcerptInput.value.trim() : '',
       source: ownSourceInput ? ownSourceInput.value.trim() : '',
       publishAt: ownPublishInput ? ownPublishInput.value : '',
@@ -1593,12 +1603,186 @@
       body: String(article?.body || ''),
     };
     if (ownTitleInput) ownTitleInput.value = own.snapshot.title;
-    if (ownKindInput) ownKindInput.value = own.snapshot.kind;
+    if (ownKindInput) {
+      // A saved division that is in the list is selected; anything else is kept
+      // verbatim in the free box, so nothing the owner wrote is ever lost.
+      const saved = String(own.snapshot.kind || '').trim();
+      const known = [...ownKindInput.options].some((option) => option.value === saved);
+      ownKindInput.value = known ? saved : 'অন্যান্য';
+      if (ownKindCustom) {
+        ownKindCustom.value = known ? '' : saved;
+        ownKindCustom.hidden = known;
+      }
+    }
     if (ownExcerptInput) ownExcerptInput.value = own.snapshot.excerpt;
     if (ownSourceInput) ownSourceInput.value = own.snapshot.source;
     if (ownPublishInput) ownPublishInput.value = own.snapshot.publishAt;
     if (ownBody) ownBody.value = own.snapshot.body;
+    // পুরোনো লেখা খোলার সময়ও লেখাটি আবার অংশে ভাগ হয়, যাতে সম্পাদনাও একই
+    // রকম সহজ থাকে। খালি লেখা হলে একটি খালি অনুচ্ছেদ দিয়েই শুরু।
+    bodyToSections();
+    paintSections();
+  }
+
+  // --- অংশ-সম্পাদক -----------------------------------------------------------
+  // প্রতিটি অংশ একটি ছোট বাক্স: ধরন-চিহ্ন, লেখার ঘর, আর উপরে-নিচে সরানো ও
+  // মুছে ফেলার বোতাম। কোনও চিহ্ন টাইপ করতে হয় না — শিরোনাম, তালিকা ও উদ্ধৃতি
+  // নিজের জায়গায় বসে, আর ফাঁক সাইট নিজেই ঠিক করে।
+  const PART_WORDS = { para: 'অনুচ্ছেদ', heading: 'উপশিরোনাম', list: 'তালিকা', quote: 'উদ্ধৃতি' };
+
+  // বাক্সের লেখা থেকে আবার সাধারণ লেখা তৈরি করে textarea-তে রাখা — এখানেই
+  // সংরক্ষণ, খসড়া ও প্রিভিউ একই পথে চলে।
+  function sectionsToBody() {
+    if (!PARTS || !ownBody) return;
+    const text = PARTS.serialize(ownSections);
+    if (ownBody.value === text) return;
+    ownBody.value = text;
+    ownBody.dispatchEvent(new Event('input', { bubbles: false }));
+  }
+
+  function bodyToSections() {
+    if (!PARTS || !ownBody) return;
+    ownSections = PARTS.fromText(ownBody.value);
+  }
+
+  function ownSectionField(section, at) {
+    const box = document.createElement('div');
+    box.className = 'ad-section';
+    box.dataset.type = section.type;
+    box.dataset.at = String(at);
+
+    const head = document.createElement('div');
+    head.className = 'ad-section-head';
+    const tag = document.createElement('span');
+    tag.className = 'ad-section-tag';
+    tag.textContent = PART_WORDS[section.type] || PART_WORDS.para;
+    head.appendChild(tag);
+
+    const moves = document.createElement('div');
+    moves.className = 'ad-section-move';
+    const makeMove = (label, text, delta, className) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className || '';
+      button.textContent = text;
+      button.setAttribute('aria-label', label);
+      button.addEventListener('click', (event) => {
+        event.preventDefault();
+        // ✕ is the delete button; ▲▼ are the moves. Delete is decided by the
+        // label, not by a delta of zero — a section at the top must still be
+        // removable.
+        if (className === 'ad-section-del') PARTS.remove(ownSections, at);
+        else if (!PARTS.move(ownSections, at, delta)) return;
+        sectionsToBody();
+        paintSections();
+        refreshOwnPreview();
+      });
+      return button;
+    };
+    const up = makeMove('অংশটি উপরে সরান', '▲', -1);
+    up.disabled = at === 0;
+    const down = makeMove('অংশটি নিচে সরান', '▼', 1);
+    down.disabled = at === ownSections.length - 1;
+    moves.append(up, down, makeMove('অংশটি মুছুন', '✕', 0, 'ad-section-del'));
+    head.appendChild(moves);
+    box.appendChild(head);
+
+    if (section.type === 'list') {
+      const list = document.createElement('div');
+      list.className = 'ad-section-items';
+      (section.items || ['']).forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'ad-section-row';
+        const dot = document.createElement('span');
+        dot.className = 'ad-section-dot';
+        dot.textContent = section.ordered ? String(index + 1) + '.' : '•';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'ad-section-title';
+        input.value = item;
+        input.placeholder = 'তালিকার একটি পয়েন্ট';
+        input.setAttribute('aria-label', 'তালিকার পয়েন্ট ' + ownDigits(index + 1));
+        input.addEventListener('input', () => {
+          section.items[index] = input.value;
+          sectionsToBody();
+        });
+        // Enter চাপলে পরের পয়েন্ট, খালি পয়েন্টে Enter চাপলে সেটি মুছে যায়।
+        input.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          if (!input.value.trim() && (section.items || []).length > 1) {
+            section.items.splice(index, 1);
+          } else {
+            section.items.splice(index + 1, 0, '');
+          }
+          sectionsToBody();
+          paintSections();
+          const next = ownSectionsEl?.querySelectorAll('.ad-section')[at]?.querySelectorAll('.ad-section-title')[Math.min(index + 1, section.items.length - 1)];
+          next?.focus();
+        });
+        row.append(dot, input);
+        list.appendChild(row);
+      });
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'ad-section-add-item';
+      add.textContent = '＋ পয়েন্ট';
+      add.addEventListener('click', () => {
+        section.items.push('');
+        sectionsToBody();
+        paintSections();
+        const rows = ownSectionsEl?.querySelectorAll('.ad-section')[at]?.querySelectorAll('.ad-section-title');
+        rows?.[rows.length - 1]?.focus();
+      });
+      list.appendChild(add);
+      box.appendChild(list);
+    } else if (section.type === 'heading') {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'ad-section-title';
+      input.value = section.text || '';
+      input.placeholder = 'এই অংশের শিরোনাম';
+      input.setAttribute('aria-label', 'উপশিরোনাম');
+      input.addEventListener('input', () => { section.text = input.value; sectionsToBody(); });
+      box.appendChild(input);
+    } else {
+      const area = document.createElement('textarea');
+      area.rows = section.type === 'quote' ? 2 : 3;
+      area.value = section.text || '';
+      area.placeholder = section.type === 'quote' ? 'যে বাক্যটি উদ্ধৃত করতে চান' : 'এখানে লিখুন…';
+      area.setAttribute('aria-label', PART_WORDS[section.type] || 'অনুচ্ছেদ');
+      area.addEventListener('input', () => {
+        section.text = area.value;
+        // লেখার সাথে সাথে বাক্সটি লম্বা হয়, যাতে ছোট লেখার নিচে ফাঁকা জায়গা না থাকে।
+        area.style.height = 'auto';
+        area.style.height = Math.max(64, area.scrollHeight) + 'px';
+        sectionsToBody();
+      });
+      box.appendChild(area);
+      // প্রথম আঁকার সময়েই উচ্চতা মিলিয়ে নেওয়া হয়
+      window.setTimeout(() => { area.style.height = 'auto'; area.style.height = Math.max(64, area.scrollHeight) + 'px'; }, 0);
+    }
+    return box;
+  }
+
+  function paintSections() {
+    if (!ownSectionsEl || !PARTS) return;
+    ownSectionsEl.replaceChildren(...ownSections.map((section, at) => ownSectionField(section, at)));
+    if (ownSectionsEmpty) ownSectionsEmpty.hidden = ownSections.length > 0;
+  }
+
+  // একটি নতুন অংশ যোগ হয় ঠিক যেখানে লেখা শেষ হচ্ছে—শেষের পরে।
+  function addSection(type) {
+    if (!PARTS) return;
+    const section = PARTS.blank(type);
+    ownSections.push(section);
+    sectionsToBody();
+    paintSections();
     refreshOwnPreview();
+    const boxes = ownSectionsEl?.querySelectorAll('.ad-section');
+    const last = boxes?.[boxes.length - 1];
+    last?.querySelector('input,textarea')?.focus();
+    last?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   function refreshOwnPreview() {
@@ -1734,6 +1918,7 @@
           loadOwnIntoEditor(article);
           if (ownTitleInput) ownTitleInput.value = version.title || '';
           if (ownBody) ownBody.value = version.body || '';
+          bodyToSections(); paintSections();
           refreshOwnPreview();
           ownTitleInput?.focus();
           sayOwn('আগের সংস্করণটি এডিটরে আছে — «প্রকাশ করুন» বা «খসড়া সংরক্ষণ» চাপলে তবেই কিছু বদলাবে।', 'ok');
@@ -2014,31 +2199,25 @@
     }
   }
 
-  // Writing tools: insert the marker around the selection (or at the caret) and
-  // keep the caret where the owner was typing.
-  function insertMarker(marker) {
-    if (!ownBody) return;
-    const start = ownBody.selectionStart ?? ownBody.value.length;
-    const end = ownBody.selectionEnd ?? start;
-    const value = ownBody.value;
-    const before = value.slice(0, start);
-    const chosen = value.slice(start, end);
-    const after = value.slice(end);
-    let text;
-    let caret;
-    if (marker === '## ' || marker === '- ' || marker === '> ') {
-      const lineStart = before.lastIndexOf('\n') + 1;
-      const atLineStart = lineStart === start;
-      text = value.slice(0, atLineStart ? lineStart : start) + marker + value.slice(atLineStart ? lineStart : start);
-      caret = (atLineStart ? lineStart : start) + marker.length + (atLineStart ? 0 : chosen.length);
-    } else {
-      text = before + marker + chosen + marker + after;
-      caret = start + marker.length + chosen.length + (chosen ? marker.length : 0);
-    }
-    ownBody.value = text;
-    ownBody.focus();
-    ownBody.setSelectionRange(caret, caret);
-    refreshOwnPreview();
+  // Writing tools: bold and italic act on the selection inside whichever box the
+  // owner is typing in, and leave the caret where it was. Markers are a nicety,
+  // never required — the boxes themselves are what make a heading or a list.
+  function wrapSelection(marker) {
+    const area = document.activeElement;
+    if (!area) return;
+    const isArea = area.tagName === 'TEXTAREA';
+    // A list point is an input that can hold a wrapped phrase; a heading box is
+    // an input that cannot — bolding it would only put asterisks in a title.
+    const isListPoint = area.tagName === 'INPUT' && area.closest && area.closest('.ad-section-row');
+    if (!isArea && !isListPoint) return;
+    const start = area.selectionStart ?? area.value.length;
+    const end = area.selectionEnd ?? start;
+    const chosen = area.value.slice(start, end);
+    area.value = area.value.slice(0, start) + marker + chosen + marker + area.value.slice(end);
+    const caret = start + marker.length + chosen.length;
+    area.focus();
+    area.setSelectionRange(caret, caret);
+    area.dispatchEvent(new Event('input', { bubbles: false }));
   }
 
   // --- the draft in this tab -------------------------------------------------
@@ -2084,6 +2263,7 @@
     take.addEventListener('click', () => {
       if (ownTitleInput) ownTitleInput.value = draft.title;
       if (ownBody) ownBody.value = draft.body;
+      bodyToSections(); paintSections();
       refreshOwnPreview();
       box.hidden = true;
       sayOwn('খসড়াটি ফিরিয়ে আনা হয়েছে — «প্রকাশ করুন» চাপলে সাইটে যাবে।', 'info');
@@ -2099,7 +2279,49 @@
     box.append(text, take, drop);
   }
 
-  // The editor keeps its own article list; the search box should see it too.
+  // পুরো লেখা একসাথে পেস্ট করলে সেটি একটি বাক্সে গাদা হয়ে থাকে না — অংশে
+  // ভাগ হয়ে যায়। লেখক চাইলে এখনও এক বাক্সে লিখতে পারেন; এটি শুধু সুবিধা।
+  ownSectionsEl?.addEventListener('paste', (event) => {
+    const text = String((event.clipboardData || {}).getData ? event.clipboardData.getData('text/plain') : '');
+    if (!text || !text.includes('\n')) return; // a normal single-line paste stays put
+    const area = event.target;
+    if (!area || (area.tagName !== 'TEXTAREA' && area.tagName !== 'INPUT')) return;
+    event.preventDefault();
+    const box = area.closest('.ad-section');
+    const at = box ? Number(box.dataset.at) : ownSections.length - 1;
+    const incoming = PARTS.parse(text);
+    if (!incoming.length) return;
+    // Replace the empty box being pasted into; otherwise keep what is there.
+    const current = ownSections[at];
+    const currentEmpty = !current || (!String(current.text || '').trim() && !(current.items || []).join('').trim());
+    ownSections.splice(currentEmpty ? at : at + 1, currentEmpty ? 1 : 0, ...incoming);
+    if (!ownSections.length) ownSections.push(PARTS.blank('para'));
+    sectionsToBody();
+    paintSections();
+    refreshOwnPreview();
+    sayOwn('লেখাটি ' + ownDigits(incoming.length) + ' অংশে ভাগ করা হয়েছে।', 'info');
+  });
+
+  // --- the section buttons ---------------------------------------------------
+  // «＋ অনুচ্ছেদ / উপশিরোনাম / তালিকা / উদ্ধৃতি» — each press adds one box at the
+  // end. Nothing has to be typed to make a heading or a list: the box's kind is
+  // what it is, and the spaces around it are the site's own.
+  for (const button of document.querySelectorAll('[data-add-section]')) {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      addSection(button.getAttribute('data-add-section'));
+    });
+  }
+  // The division list shows the free box only when «অন্যান্য» is chosen.
+  function syncKindCustom(focus) {
+    if (!ownKindInput || !ownKindCustom) return;
+    const other = ownKindInput.value === 'অন্যান্য';
+    ownKindCustom.hidden = !other;
+    if (other && focus) ownKindCustom.focus();
+  }
+  ownKindInput?.addEventListener('change', () => syncKindCustom(true));
+  syncKindCustom(false);
+
   ownBody?.addEventListener('input', keepDraft);
   ownTitleInput?.addEventListener('input', keepDraft);
   // A real save makes the tab's draft redundant: the text is in the Worker now.
@@ -2112,7 +2334,7 @@
   for (const button of document.querySelectorAll('[data-insert]')) {
     button.addEventListener('click', (event) => {
       event.preventDefault();
-      insertMarker(button.dataset.insert);
+      wrapSelection(button.getAttribute('data-insert'));
     });
   }
   ownNewBtn?.addEventListener('click', () => {
