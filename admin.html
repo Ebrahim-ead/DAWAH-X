@@ -2285,6 +2285,20 @@ html,body{max-width:100%;overflow-x:hidden}
  .cm-row-actions button,.cm-row-actions a,.cm-sync-actions a,.cm-sync-actions button,
  .ad-editor-tools button,.ad-own-actions button,.ad-add-chapter{min-height:42px}
  .ad-chapter-del,.ad-add-ref,.ad-ref-del,.ad-preview-open{min-height:42px}
+ /* The two disclosures and the «লিংক যাচাই করুন» line are controls too: on a
+    phone the summary rows were 39px and the underline link only as tall as its
+    text, both under the 40px a thumb needs. */
+ .ad-summary>summary,.ad-preview summary{min-height:44px}
+ .ad-link-btn{min-height:40px;display:inline-flex;align-items:center}
+ /* Every field in the studio is a control: one line of text plus 11px padding
+    lands at ~40px, which is the edge of the phone floor, so the height is stated
+    rather than left to the font. The chapter and source boxes lose the 280px
+    article height they inherited and get their own. */
+ .ad-editor .ad-step input,.ad-editor .ad-step select,.ad-editor .ad-step textarea{min-height:44px}
+ .ad-editor .ad-step textarea{min-height:112px}
+ .ad-editor .ad-intro{min-height:132px}
+ .ad-editor .ad-outro{min-height:104px}
+ .ad-editor .ad-chapter textarea{min-height:132px}
  .admin-tabs button{min-height:42px}
  .ad-top{min-height:52px;padding:0 10px}
  .ad-burger{width:42px;height:42px;border-radius:12px}
