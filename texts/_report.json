@@ -1,483 +1,33 @@
 {
- "at": "2026-12-09T04:12:56.269Z",
+ "at": "2026-12-09T04:20:34.593Z",
  "request": {
   "set": "none",
   "hosts": [],
-  "run": 35,
+  "run": 36,
   "probeTries": 3,
-  "probeDepth": 2,
-  "probeKids": 8,
-  "ping": [
-   "https://at-tahreek.com/sitemap.xml",
-   "https://al-itisam.com/sitemap.xml",
-   "https://www.response-to-anti-islam.com/sitemap.xml",
-   "https://islamicauthors.com/sitemap.xml",
-   "https://ikhlasbd.com/sitemap.xml"
-  ],
+  "probeDepth": 3,
+  "probeKids": 10,
   "probe": [
-   "https://at-tahreek.com/monthly_archive",
-   "https://al-itisam.com/monthly_archive",
    "https://www.response-to-anti-islam.com/bn/posts",
-   "https://islamicauthors.com/article",
-   "https://ikhlasbd.com/category-list"
+   "https://at-tahreek.com/monthly_archive/364",
+   "https://islamicauthors.com/article?page=2"
   ],
   "sel": [
+   "a[href*=\"/show/\"]",
    "a[href*=\"article_details\"]",
-   "a[href*=\"view_question_answer\"]",
-   "a[href*=\"monthly_archive\"]",
-   "a[href*=\"category_archive\"]",
-   "a[href*=\"category-list\"]",
-   "a[href*=\"/bn/posts\"]",
    "a[href*=\"/article/\"]",
-   "a[rel=\"next\"]",
-   ".pagination a",
-   "a[href*=\"page=\"]"
-  ]
+   "time",
+   "[class*=\"card\"]",
+   "h2",
+   "h3"
+  ],
+  "probeHtml": "main"
  },
  "done": 0,
  "skipped": 0,
  "failed": [],
  "bySource": {},
- "ping": [
-  {
-   "u": "https://at-tahreek.com/sitemap.xml",
-   "status": 200,
-   "len": 75218,
-   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:sch",
-   "locs": [
-    "<loc>https://at-tahreek.com/",
-    "<loc>https://at-tahreek.com/page/contact",
-    "<loc>https://at-tahreek.com/page/editor",
-    "<loc>https://at-tahreek.com/category_archive/1",
-    "<loc>https://at-tahreek.com/category_archive/28",
-    "<loc>https://at-tahreek.com/category_archive/13"
-   ]
-  },
-  {
-   "u": "https://al-itisam.com/sitemap.xml",
-   "status": 200,
-   "len": 2168,
-   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:sch",
-   "locs": [
-    "<loc>https://al-itisam.com/",
-    "<loc>https://al-itisam.com/page/communication",
-    "<loc>https://al-itisam.com/page/editor",
-    "<loc>https://al-itisam.com/category-list",
-    "<loc>https://al-itisam.com/subject-list",
-    "<loc>https://al-itisam.com/writer-list"
-   ]
-  },
-  {
-   "u": "https://www.response-to-anti-islam.com/sitemap.xml",
-   "status": 200,
-   "len": 432,
-   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"> <sitemap> <loc>https://www.response-to-anti-islam.com/",
-   "locs": [
-    "<loc>https://www.response-to-anti-islam.com/sitemap-bn.xml",
-    "<loc>https://www.response-to-anti-islam.com/sitemap-en.xml"
-   ]
-  },
-  {
-   "u": "https://islamicauthors.com/sitemap.xml",
-   "status": 404,
-   "len": 9032,
-   "head": "<!DOCTYPE html> <html lang=\"bn\" dir=\"ltr\"> <head> <meta charset=\"utf-8\" /> <link rel=\"icon\" href=\"./favicon.png\" /> <meta name=\"viewport\" content=\"width=device-",
-   "locs": []
-  },
-  {
-   "u": "https://ikhlasbd.com/sitemap.xml",
-   "status": 200,
-   "len": 1950,
-   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:sch",
-   "locs": [
-    "<loc>https://ikhlasbd.com/",
-    "<loc>https://ikhlasbd.com/page/editor",
-    "<loc>https://ikhlasbd.com/category_archive/8",
-    "<loc>https://ikhlasbd.com/category-list",
-    "<loc>https://ikhlasbd.com/subject-list",
-    "<loc>https://ikhlasbd.com/monthly_archive"
-   ]
-  }
- ],
  "probe": [
-  {
-   "u": "https://at-tahreek.com/monthly_archive",
-   "status": 200,
-   "final": "https://at-tahreek.com/monthly_archive",
-   "len": 44795,
-   "title": "মাসিক আত-তাহরীক  - সকল সংখ্যা",
-   "h1": [
-    {
-     "t": "২০২৬ সকল সংখ্যা",
-     "path": [
-      "div.col-md-12",
-      "div.row",
-      "div.container",
-      "section.breadcumb-section",
-      "body",
-      "html"
-     ]
-    }
-   ],
-   "best": "body",
-   "tree": [
-    {
-     "s": "div.mobile-footer-wrapper",
-     "n": 332,
-     "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
-     "c": [
-      {
-       "s": "div#mobileSideNav.mobileSideNav",
-       "n": 306,
-       "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
-       "c": [
-        {
-         "s": "div.navigation-header",
-         "n": 11,
-         "t": "নেভিগেশান ×"
-        },
-        {
-         "s": "ul",
-         "n": 294,
-         "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র"
-        }
-       ]
-      },
-      {
-       "s": "div.mobile-footer",
-       "n": 25,
-       "t": "হোম ডাউনলোড কল প্রশ্ন আরও"
-      }
-     ]
-    },
-    {
-     "s": "div.header-top-area",
-     "n": 46,
-     "t": "[email protected] | 01558-340390, 01770-"
-    },
-    {
-     "s": "header.hedar-baner-section",
-     "n": 294,
-     "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
-     "c": [
-      {
-       "s": "div.header-baner",
-       "n": 294,
-       "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
-       "c": [
-        {
-         "s": "div.container",
-         "n": 294,
-         "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র"
-        }
-       ]
-      },
-      {
-       "s": "div.container",
-       "n": 0,
-       "t": ""
-      }
-     ]
-    },
-    {
-     "s": "section.breadcumb-section",
-     "n": 15,
-     "t": "২০২৬ সকল সংখ্যা"
-    },
-    {
-     "s": "div.main_content_area",
-     "n": 493,
-     "t": "১৯৯৭-২০১৫ পর্যন্ত সকল সংখ্যার PDF লিংক ২",
-     "c": [
-      {
-       "s": "div.container",
-       "n": 493,
-       "t": "১৯৯৭-২০১৫ পর্যন্ত সকল সংখ্যার PDF লিংক ২",
-       "c": [
-        {
-         "s": "div.row",
-         "n": 493,
-         "t": "১৯৯৭-২০১৫ পর্যন্ত সকল সংখ্যার PDF লিংক ২"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "s": "div.scroll-top",
-     "n": 0,
-     "t": ""
-    },
-    {
-     "s": "div.footer_area",
-     "n": 250,
-     "t": "Monthly At-Tahreek, Which is running fro",
-     "c": [
-      {
-       "s": "div.container",
-       "n": 250,
-       "t": "Monthly At-Tahreek, Which is running fro",
-       "c": [
-        {
-         "s": "div.row",
-         "n": 250,
-         "t": "Monthly At-Tahreek, Which is running fro"
-        }
-       ]
-      }
-     ]
-    }
-   ],
-   "time": [],
-   "meta": [
-    "og:title=মাসিক আত-তাহরীক  - সকল সংখ্যা",
-    "article:published_time=",
-    "author=Monthly At-tahreek",
-    "og:site_name= মাসিক আত-তাহরীক । ধর্ম, সমাজ ও সাহিত্য বিষয়ক গবেষ"
-   ],
-   "vids": {
-    "ids": [],
-    "at": [
-     "a. {\"href\":\"https://www.youtube.com/c/AtTahreekTV/playlists\"} < li < ul < div.socials-link < div.col-md-6.col-xs-3.text-right < div.row"
-    ]
-   },
-   "sel": [
-    [
-     "a[href*=\"article_details\"]",
-     0
-    ],
-    [
-     "a[href*=\"view_question_answer\"]",
-     0
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     56,
-     "a >  :: সকল সংখ্যা",
-     "a >  :: সকল সংখ্যা"
-    ],
-    [
-     "a[href*=\"category_archive\"]",
-     16,
-     "a >  :: সম্পাদকীয়",
-     "a >  :: গ্রন্থ পর্যালোচনা"
-    ],
-    [
-     "a[href*=\"category-list\"]",
-     2,
-     "a >  :: আরও",
-     "a >  :: আরও"
-    ],
-    [
-     "a[href*=\"/bn/posts\"]",
-     0
-    ],
-    [
-     "a[href*=\"/article/\"]",
-     0
-    ],
-    [
-     "a[rel=\"next\"]",
-     0
-    ],
-    [
-     ".pagination a",
-     0
-    ],
-    [
-     "a[href*=\"page=\"]",
-     0
-    ]
-   ]
-  },
-  {
-   "u": "https://al-itisam.com/monthly_archive",
-   "status": 200,
-   "final": "https://al-itisam.com/monthly_archive",
-   "len": 42149,
-   "title": "মাসিক আল-ইতিছাম - সকল সংখ্যা",
-   "h1": [],
-   "best": "body",
-   "tree": [
-    {
-     "s": "section.header-section",
-     "n": 69,
-     "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা"
-    },
-    {
-     "s": "section.navigation-menu-section",
-     "n": 529,
-     "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ",
-     "c": [
-      {
-       "s": "div.container",
-       "n": 529,
-       "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ",
-       "c": [
-        {
-         "s": "div.row",
-         "n": 529,
-         "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "s": "div.mobile-footer.mobile",
-     "n": 586,
-     "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম",
-     "c": [
-      {
-       "s": "ul.ctrlbtn",
-       "n": 0,
-       "t": ""
-      },
-      {
-       "s": "div#mobile-navigation.mobile-nav",
-       "n": 586,
-       "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম",
-       "c": [
-        {
-         "s": "span.closebtn",
-         "n": 1,
-         "t": "×"
-        },
-        {
-         "s": "div.mobile-menu-logo",
-         "n": 0,
-         "t": ""
-        },
-        {
-         "s": "ul",
-         "n": 584,
-         "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "s": "section.column-post-section.section-padding",
-     "n": 226,
-     "t": "২০২৬ সকল সংখ্যা ২০২৬ ২০২৫ ২০২৪ ২০২৩ ২০২২",
-     "c": [
-      {
-       "s": "div.container",
-       "n": 226,
-       "t": "২০২৬ সকল সংখ্যা ২০২৬ ২০২৫ ২০২৪ ২০২৩ ২০২২",
-       "c": [
-        {
-         "s": "div.row",
-         "n": 226,
-         "t": "২০২৬ সকল সংখ্যা ২০২৬ ২০২৫ ২০২৪ ২০২৩ ২০২২"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "s": "section.magazine-section.section-padding.wow.slideInUp",
-     "n": 0,
-     "t": ""
-    },
-    {
-     "s": "section.addvertisement-banner.text-center",
-     "n": 0,
-     "t": ""
-    },
-    {
-     "s": "footer",
-     "n": 293,
-     "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা",
-     "c": [
-      {
-       "s": "section.footer-top-section.section-padding",
-       "n": 222,
-       "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা",
-       "c": [
-        {
-         "s": "div.container",
-         "n": 222,
-         "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা"
-        }
-       ]
-      },
-      {
-       "s": "section.footer-bottom",
-       "n": 70,
-       "t": "মাসিক আল ইতিছাম © ২০২৩ সকল স্বত্ব সংরক্ষ"
-      }
-     ]
-    },
-    {
-     "s": "div.back_to_top",
-     "n": 0,
-     "t": ""
-    }
-   ],
-   "time": [],
-   "meta": [
-    "og:title=মাসিক আল-ইতিছাম - সকল সংখ্যা",
-    "article:published_time=",
-    "author=মাসিক আল-ইতিছাম",
-    "og:site_name=মাসিক আল-ইতিছাম"
-   ],
-   "vids": {
-    "ids": [],
-    "at": [
-     "a. {\"href\":\"https://www.youtube.com/@AlItisamTV\"} < li < ul < div.social-links < div.footer-widget.text-center < div.col-12"
-    ]
-   },
-   "sel": [
-    [
-     "a[href*=\"article_details\"]",
-     0
-    ],
-    [
-     "a[href*=\"view_question_answer\"]",
-     0
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     26,
-     "a >  :: সকল সংখ্যা",
-     "a >  :: সকল সংখ্যা"
-    ],
-    [
-     "a[href*=\"category_archive\"]",
-     16,
-     "a >  :: সম্পাদকীয়",
-     "a >  :: কুরআনের গভীরে"
-    ],
-    [
-     "a[href*=\"category-list\"]",
-     4,
-     "a >  :: বিভাগসমূহ",
-     "a >  :: আরও"
-    ],
-    [
-     "a[href*=\"/bn/posts\"]",
-     0
-    ],
-    [
-     "a[href*=\"/article/\"]",
-     0
-    ],
-    [
-     "a[rel=\"next\"]",
-     0
-    ],
-    [
-     ".pagination a",
-     0
-    ],
-    [
-     "a[href*=\"page=\"]",
-     0
-    ]
-   ]
-  },
   {
    "u": "https://www.response-to-anti-islam.com/bn/posts",
    "status": 200,
@@ -517,12 +67,31 @@
         {
          "s": "div.lg:col-span-3",
          "n": 4334,
-         "t": "পোস্টসমূহ রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিয"
+         "t": "পোস্টসমূহ রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিয",
+         "c": [
+          {
+           "s": "div.mb-8.sm:mb-10.lg:mb-12",
+           "n": 3756,
+           "t": "পোস্টসমূহ রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিয"
+          },
+          {
+           "s": "div.mb-8.sm:mb-10.lg:mb-12",
+           "n": 577,
+           "t": "সর্বশেষ পোস্টসমূহ নবী(ﷺ) কর্তৃক আসমা(রা."
+          }
+         ]
         },
         {
          "s": "div.lg:col-span-1",
          "n": 2762,
-         "t": "সোশ্যাল লিঙ্ক ও অ্যাপ সর্বাধিক পঠিত ইসলা"
+         "t": "সোশ্যাল লিঙ্ক ও অ্যাপ সর্বাধিক পঠিত ইসলা",
+         "c": [
+          {
+           "s": "div.space-y-6.sm:space-y-8",
+           "n": 2762,
+           "t": "সোশ্যাল লিঙ্ক ও অ্যাপ সর্বাধিক পঠিত ইসলা"
+          }
+         ]
         }
        ]
       }
@@ -546,57 +115,294 @@
    },
    "sel": [
     [
+     "a[href*=\"/show/\"]",
+     0
+    ],
+    [
      "a[href*=\"article_details\"]",
      0
-    ],
-    [
-     "a[href*=\"view_question_answer\"]",
-     0
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     0
-    ],
-    [
-     "a[href*=\"category_archive\"]",
-     0
-    ],
-    [
-     "a[href*=\"category-list\"]",
-     0
-    ],
-    [
-     "a[href*=\"/bn/posts\"]",
-     172,
-     "a.block.py-2.text-gray-700.hover:text-brand-600 >  :: সকল পোস্ট",
-     "a.text-gray-700.hover:text-brand-600.font-medium.transition-colors >  :: সকল পোস্ট"
     ],
     [
      "a[href*=\"/article/\"]",
      0
     ],
     [
-     "a[rel=\"next\"]",
-     1,
-     "a.relative.inline-flex.items-center.px-2 >  :: "
+     "time",
+     52,
+     "time >  :: Dec 07, 2026",
+     "time >  :: Nov 20, 2026"
     ],
     [
-     ".pagination a",
+     "[class*=\"card\"]",
      0
     ],
     [
-     "a[href*=\"page=\"]",
-     12,
-     "a.relative.inline-flex.items-center.px-4 >  :: পরবর্তী »",
-     "a.relative.inline-flex.items-center.px-4 >  :: 2"
+     "h2",
+     2,
+     "h2.text-xl.sm:text-2xl.font-bold.text-gray-900 >  :: পোস্টসমূহ",
+     "h2.text-xl.sm:text-2xl.font-bold.text-gray-900 >  :: সর্বশেষ পোস্টসমূহ"
+    ],
+    [
+     "h3",
+     42,
+     "h3.font-semibold.mb-2.line-clamp-2.font-bengali > a , a.text-gray-900.hover:text-brand-600.transition-colors :: নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হয়েছিল?",
+     "h3.font-semibold.mb-2.line-clamp-2.font-bengali > a , a.text-gray-900.hover:text-brand-600.transition-colors :: বদনজর কি সত্য? হাদিসে কি লিঙ্গ ধোয়া পানি দিয়ে বদনজরের চিকিৎসা করতে বলা হয়েছে?"
     ]
-   ]
+   ],
+   "html": "<main class=\"flex-1 \"><section class=\"bg-gradient-to-r from-brand-600 to-brand-800 text-white py-8 sm:py-10 lg:py-12\"><div class=\"max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8\"><div class=\"text-center\"><h1 class=\"text-2xl sm:text-3xl lg:text-4xl font-bold mb-3 sm:mb-4 font-bengali\">সকল পোস্ট</h1><p class=\"text-sm sm:text-base lg:text-lg font-bengali\">ইসলামবিরোধীদের জবাব - সক…(31)</p></div></div></section><div class=\"max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-12\"><div class=\"grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8\"><div class=\"lg:col-span-3\"><div class=\"mb-8 sm:mb-10 lg:mb-12\"><h2 class=\"text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-6 font-bengali\">পোস্টসমূহ</h2><div class=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6\"><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">রাসুলুল্লাহ (ﷺ) সম্পর্কি…(39)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">নবী(ﷺ) কর্তৃক আসমা(রা.)ক…(86)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-12-07 19:15:43\">Dec 07, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>45</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">বৈজ্ঞানিক অসামাঞ্জস্য বি…(41)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">বদনজর কি সত্য? হাদিসে কি…(77)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-11-20 15:51:05\">Nov 20, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>290</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">নারী</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">হাদিসে কি নারীদেরকে পুরু…(70)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-10-08 13:34:37\">Oct 08, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1633</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">নারী</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ইসলামী আইনে নারীরা কি আস…(66)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-09-08 13:08:54\">Sep 08, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>917</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">নৈতিকতা বিষয়ক</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ইসলাম কি অন্য মুসলিমের দ…(63)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-09-06 13:48:31\">Sep 06, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1326</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">নৈতিকতা বিষয়ক</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">হুনায়নের দিনে আওতাসের যু…(76)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-08-04 20:51:22\">Aug 04, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1846</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">বিবিধ</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ইসলামে কি ৩-৪টি বাদে সকল…(47)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-07-24 22:11:31\">Jul 24, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2300</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">নারী</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">হাওয়া(আ.) এর জন্যই কি না…(81)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-07-22 16:53:41\">Jul 22, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1198</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">বৈজ্ঞানিক অসামাঞ্জস্য বি…(41)</span><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">ইহুদি ধর্ম / ফিলিস্তিন-ই…(41)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">বনী ইস্রাঈলের পাপের পর থ…(63)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-06-28 20:35:11\">Jun 28, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1770</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">নাস্তিক্যবাদের অসারতা</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">সৃষ্টিকর্তার অস্তিত্ব নি…(56)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-06-27 16:26:26\">Jun 27, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1276</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">কুরআন সম্পর্কিত অভিযোগের…(29)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ছাগলে খাওয়ার ফলে কুরআনের…(50)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-06-17 17:00:01\">Jun 17, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2568</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">কুরআন সম্পর্কিত অভিযোগের…(29)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">কুরআনের বর্ণনাকারী ইমাম …(63)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-04-16 13:14:17\">Apr 16, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1498</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">কুরআন/হাদিসের (তথাকথিত) …(41)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">কিয়ামতের পূর্বে শেষ যুগে…(57)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-02-08 21:27:05\">Feb 08, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2964</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">বিবিধ</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ঝড়-বন্যা-ভূমিকম্প এসব কি…(44)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-01-20 18:53:34\">Jan 20, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2040</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">বৈজ্ঞানিক অসামাঞ্জস্য বি…(41)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">কোনটি আগে সৃষ্টি করা হয়ে…(45)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-01-19 20:54:28\">Jan 19, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>4345</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">কুরআন/হাদিসের (তথাকথিত) …(41)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">নবী ﷺ কি কিয়ামত অতি দ্রু…(59)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-01-12 21:21:31\">Jan 12, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2657</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">নৈতিকতা বিষয়ক</span><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">কুরআন/হাদিসের (তথাকথিত) …(45)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">মুসলিমদের পাপ কি অন্যায়ভ…(67)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2025-12-29 19:43:38\">Dec 29, 2025</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2463</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">বৈজ্ঞানিক অসামাঞ্জস্য বি…(41)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">কুরআনে কি উল্কা ও নক্ষত্…(93)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2025-12-08 20:21:48\">Dec 08, 2025</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2907</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">কুরআন/হাদিসের (তথাকথিত) …(45)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">মিরাজের রাতে নবী (ﷺ) কোন…(74)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2025-12-06 21:24:19\">Dec 06, 2025</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2399</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">বৈজ্ঞানিক অসামাঞ্জস্য বি…(41)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">সন্তানের লিঙ্গ নির্ধারণ …(72)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2025-12-03 21:12:33\">Dec 03, 2025</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>5490</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">বৈজ্ঞানিক অসামাঞ্জস্য বি…(41)</span><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">কুরআন/হাদিসের (তথাকথিত) …(45)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">আল্লাহ সর্বপ্রথম কী সৃষ্…(34)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2025-12-03 19:30:57\">Dec 03, 2025</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>3989</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">কুরআন/হাদিসের (তথাকথিত) …(45)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">মিরাজের হাদিসসমূহে ৫০ ওয়…(93)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2025-11-20 00:03:09\">Nov 20, 2025</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2434</span></div></div></div></article><article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">কুরআন/হাদিসের (তথাকথিত) …(45)</span></ ⋯⋯ 25</span></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">রাসূল ﷺ ও আয়েশা (রাঃ)-কে…(43)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1\"><i class=\"fas fa-eye mr-1\"></i><span>54284</span></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">সব নারীকেই কি তাদের স্বা…(62)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1\"><i class=\"fas fa-eye mr-1\"></i><span>50927</span></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">\"তোমাদের স্ত্রীগণ তোমাদে…(95)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1\"><i class=\"fas fa-eye mr-1\"></i><span>50803</span></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">কুরআন কি পৃথিবীকে সমতল ব…(28)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1\"><i class=\"fas fa-eye mr-1\"></i><span>50675</span></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ইসলামে ক্রীতদাসি ও যুদ্ধ…(65)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1\"><i class=\"fas fa-eye mr-1\"></i><span>45479</span></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ইসলাম কি ছোঁয়াচে রোগের অ…(45)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1\"><i class=\"fas fa-eye mr-1\"></i><span>43857</span></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ইসলামে দাসপ্রথা</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1\"><i class=\"fas fa-eye mr-1\"></i><span>42509</span></div></div></article></div></div><div class=\"bg-white rounded-lg shadow-md p-6\"><h3 class=\"text-lg font-bold text-gray-900 mb-4 font-bengali\">সর্বশেষ পোস্টসমূহ</h3><div class=\"space-y-4\"><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">নবী(ﷺ) কর্তৃক আসমা(রা.)ক…(86)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-12-07 19:15:43\">Dec 07, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>45</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">বদনজর কি সত্য? হাদিসে কি…(77)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-11-20 15:51:05\">Nov 20, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>290</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">হাদিসে কি নারীদেরকে পুরু…(70)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-10-08 13:34:37\">Oct 08, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1633</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ইসলামী আইনে নারীরা কি আস…(66)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-09-08 13:08:54\">Sep 08, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>917</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ইসলাম কি অন্য মুসলিমের দ…(63)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-09-06 13:48:31\">Sep 06, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1326</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">হুনায়নের দিনে আওতাসের যু…(76)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-08-04 20:51:22\">Aug 04, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1846</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ইসলামে কি ৩-৪টি বাদে সকল…(47)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-07-24 22:11:31\">Jul 24, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2300</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">হাওয়া(আ.) এর জন্যই কি না…(81)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-07-22 16:53:41\">Jul 22, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1198</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">বনী ইস্রাঈলের পাপের পর থ…(63)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-06-28 20:35:11\">Jun 28, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1770</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">সৃষ্টিকর্তার অস্তিত্ব নি…(56)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-06-27 16:26:26\">Jun 27, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1276</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ছাগলে খাওয়ার ফলে কুরআনের…(50)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-06-17 17:00:01\">Jun 17, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2568</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">কুরআনের বর্ণনাকারী ইমাম …(63)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-04-16 13:14:17\">Apr 16, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>1498</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">কিয়ামতের পূর্বে শেষ যুগে…(57)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-02-08 21:27:05\">Feb 08, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2964</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">ঝড়-বন্যা-ভূমিকম্প এসব কি…(44)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-01-20 18:53:34\">Jan 20, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2040</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">কোনটি আগে সৃষ্টি করা হয়ে…(45)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-01-19 20:54:28\">Jan 19, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>4345</span></div></div></div></article><article class=\"flex space-x-3\"><div class=\"flex-shrink-0\"><img class=\"w-16 h-12 object-cover rounded\"></img></div><div class=\"flex-1 min-w-0\"><h4 class=\"text-sm font-semibold line-clamp-2 font-bengali\"><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">নবী ﷺ কি কিয়ামত অতি দ্রু…(59)</a></h4><div class=\"flex items-center text-xs text-gray-500 mt-1 space-x-1\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-01-12 21:21:31\">Jan 12, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>2657</span></div></div></div></article></div></div><div class=\"bg-white rounded-lg shadow-md p-6\"><h3 class=\"text-lg font-bold text-gray-900 mb-4 font-bengali\">ক্যাটাগরি</h3><div class=\"space-y-2\"><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">ইসলামের উৎপত্তি সংক্রান্…(39)</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">কুরআন সম্পর্কিত অভিযোগের…(29)</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">রাসুলুল্লাহ (ﷺ) সম্পর্কি…(39)</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">বৈজ্ঞানিক অসামাঞ্জস্য বি…(41)</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">নৈতিকতা বিষয়ক</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">ইসলামী বিশ্বাস সংক্রান্ত</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">কুরআন/হাদিসের (তথাকথিত) …(41)</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">কুরআন/হাদিসের (তথাকথিত) …(45)</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">খ্রিষ্টান মিশনারীদের জবা…(55)</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">নারী</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">নাস্তিক্যবাদের অসারতা</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">মুহাম্মাদ(ﷺ) এর নবুয়তের …(30)</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">বিবিধ</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">হাদিস অস্বীকারকারীদের জব…(26)</a><a class=\"block text-sm text-gray-700 hover:text-brand-600 transition-colors font-bengali\" href=\"https://www.response-to-anti-islam.com/b\">ইহুদি ধর্ম / ফিলিস্তিন-ই…(41)</a></div></div></div></div></div></div></main>",
+   "htmlLen": 59680
   },
   {
-   "u": "https://islamicauthors.com/article",
+   "u": "https://at-tahreek.com/monthly_archive/364",
    "status": 200,
-   "final": "https://islamicauthors.com/article",
-   "len": 24616,
+   "final": "https://at-tahreek.com/monthly_archive/364",
+   "len": 92758,
+   "title": "নভেম্বর ২০২৬ - মাসিক আত-তাহরীক",
+   "h1": [
+    {
+     "t": "নভেম্বর ২০২৬",
+     "path": [
+      "div.col-md-12",
+      "div.row",
+      "div.container",
+      "section.breadcumb-section",
+      "body",
+      "html"
+     ]
+    }
+   ],
+   "best": "body",
+   "tree": [
+    {
+     "s": "div.mobile-footer-wrapper",
+     "n": 332,
+     "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
+     "c": [
+      {
+       "s": "div#mobileSideNav.mobileSideNav",
+       "n": 306,
+       "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
+       "c": [
+        {
+         "s": "div.navigation-header",
+         "n": 11,
+         "t": "নেভিগেশান ×"
+        },
+        {
+         "s": "ul",
+         "n": 294,
+         "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
+         "c": [
+          {
+           "s": "li",
+           "n": 7,
+           "t": "মূলপাতা"
+          },
+          {
+           "s": "li",
+           "n": 7,
+           "t": "যোগাযোগ"
+          },
+          {
+           "s": "li",
+           "n": 113,
+           "t": "বিভাগসমূহ সম্পাদকীয় গ্রন্থ পর্যালোচনা দ"
+          },
+          {
+           "s": "li",
+           "n": 116,
+           "t": "বিষয়সমূহ জায়েয-নাজায়েয আক্বীদা বা বিশ"
+          },
+          {
+           "s": "li",
+           "n": 10,
+           "t": "সকল সংখ্যা"
+          },
+          {
+           "s": "li",
+           "n": 14,
+           "t": "সম্পাদনা পরিষদ"
+          },
+          {
+           "s": "li",
+           "n": 11,
+           "t": "প্রশ্ন করুন"
+          },
+          {
+           "s": "li",
+           "n": 9,
+           "t": "Converter"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "div.mobile-footer",
+       "n": 25,
+       "t": "হোম ডাউনলোড কল প্রশ্ন আরও"
+      }
+     ]
+    },
+    {
+     "s": "div.header-top-area",
+     "n": 46,
+     "t": "[email protected] | 01558-340390, 01770-"
+    },
+    {
+     "s": "header.hedar-baner-section",
+     "n": 294,
+     "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
+     "c": [
+      {
+       "s": "div.header-baner",
+       "n": 294,
+       "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
+       "c": [
+        {
+         "s": "div.container",
+         "n": 294,
+         "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
+         "c": [
+          {
+           "s": "div.row",
+           "n": 294,
+           "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "s": "div.container",
+       "n": 0,
+       "t": ""
+      }
+     ]
+    },
+    {
+     "s": "section.breadcumb-section",
+     "n": 33,
+     "t": "নভেম্বর ২০২৬ Download as PDF 2699"
+    },
+    {
+     "s": "div.main_content_area",
+     "n": 10245,
+     "t": "সম্পাদকীয় হিংসা-হানাহানি নয়, মানবিক বিশ",
+     "c": [
+      {
+       "s": "div.container",
+       "n": 10245,
+       "t": "সম্পাদকীয় হিংসা-হানাহানি নয়, মানবিক বিশ",
+       "c": [
+        {
+         "s": "div.row",
+         "n": 10245,
+         "t": "সম্পাদকীয় হিংসা-হানাহানি নয়, মানবিক বিশ",
+         "c": [
+          {
+           "s": "div.col-md-9.col-sm-12.default_margin",
+           "n": 9223,
+           "t": "সম্পাদকীয় হিংসা-হানাহানি নয়, মানবিক বিশ"
+          },
+          {
+           "s": "div.col-md-3.col-sm-12.default_margin",
+           "n": 1021,
+           "t": "পুরাতন সংখ্যা ডিসেম্বর ২০২৬ নভেম্বর ২০২৬"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "s": "div.scroll-top",
+     "n": 0,
+     "t": ""
+    },
+    {
+     "s": "div.footer_area",
+     "n": 250,
+     "t": "Monthly At-Tahreek, Which is running fro",
+     "c": [
+      {
+       "s": "div.container",
+       "n": 250,
+       "t": "Monthly At-Tahreek, Which is running fro",
+       "c": [
+        {
+         "s": "div.row",
+         "n": 250,
+         "t": "Monthly At-Tahreek, Which is running fro",
+         "c": [
+          {
+           "s": "div.col-lg-12.col-md-12.col-sm-12",
+           "n": 250,
+           "t": "Monthly At-Tahreek, Which is running fro"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "time": [],
+   "meta": [
+    "og:title=নভেম্বর ২০২৬ - মাসিক আত-তাহরীক ",
+    "article:published_time=",
+    "author=Monthly At-tahreek",
+    "og:site_name= মাসিক আত-তাহরীক । ধর্ম, সমাজ ও সাহিত্য বিষয়ক গবেষ"
+   ],
+   "vids": {
+    "ids": [],
+    "at": [
+     "a. {\"href\":\"https://www.youtube.com/c/AtTahreekTV/playlists\"} < li < ul < div.socials-link < div.col-md-6.col-xs-3.text-right < div.row"
+    ]
+   },
+   "sel": [
+    [
+     "a[href*=\"/show/\"]",
+     0
+    ],
+    [
+     "a[href*=\"article_details\"]",
+     90,
+     "a > i.fa.fa-edit , span.postTitle :: হিংসা-হানাহানি নয়, মানবিক বিশ্ব গড়ার আহবান - প্রফেসর ড. মুহাম্মাদ আসাদুল্লাহ আল-গালিব",
+     "a > i.fa.fa-edit , span.postTitle :: যুদ্ধে মানবাধিকার নীতি - আত-তাহরীক ডেস্ক"
+    ],
+    [
+     "a[href*=\"/article/\"]",
+     0
+    ],
+    [
+     "time",
+     0
+    ],
+    [
+     "[class*=\"card\"]",
+     0
+    ],
+    [
+     "h2",
+     0
+    ],
+    [
+     "h3",
+     18,
+     "h3 >  :: সম্পাদকীয়",
+     "h3 >  :: অহির আলো"
+    ]
+   ],
+   "html": "",
+   "htmlLen": 0
+  },
+  {
+   "u": "https://islamicauthors.com/article?page=2",
+   "status": 200,
+   "final": "https://islamicauthors.com/article?page=2",
+   "len": 24423,
    "title": "সকল আর্টিকেল — IslamicAuthors",
    "h1": [
     {
@@ -625,55 +431,65 @@
     },
     {
      "s": "div.list",
-     "n": 934,
-     "t": "০১ তুলনামূলক ধর্মতত্ব তুলনামূলক ধর্মতত্ত",
+     "n": 860,
+     "t": "১৩ তুলনামূলক ধর্মতত্ব আমি কেন ইসলাম ধর্ম",
      "c": [
       {
        "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 89,
-       "t": "০১ তুলনামূলক ধর্মতত্ব তুলনামূলক ধর্মতত্ত"
+       "n": 97,
+       "t": "১৩ তুলনামূলক ধর্মতত্ব আমি কেন ইসলাম ধর্ম"
       },
       {
        "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 138,
-       "t": "০২ তুলনামূলক ধর্মতত্ব মৃত্যুর পর পরকালে "
+       "n": 50,
+       "t": "১৪ হাদিস সমান অধিকার কাকে বলে? Great Bea"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 75,
+       "t": "১৫ বিবিধ নাস্তিকদের অভিযোগের জবাব বিষয়ক "
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 58,
+       "t": "১৬ বিজ্ঞান হিজাব ও নারীদেহের তাপমাত্রা G"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 68,
+       "t": "১৭ বিজ্ঞান আমরা কি সৃষ্টি, নাকি শুধু রূপ"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 51,
+       "t": "১৮ হাদিস হিজামা বা কাপিং থেরাপি Great Be"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 53,
+       "t": "১৯ বিবিধ মাদ্রাসায় বলাৎকারের জরিপ Great "
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 77,
+       "t": "২০ কুরআন অপরাধ প্রমাণে প্রযুক্তির ব্যবহা"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 58,
+       "t": "২১ হাদিস বানরকে রজমের হাদিসের ব্যাখ্যা G"
       },
       {
        "s": "a.list-row.card-hover.svelte-1j1uvs9",
        "n": 108,
-       "t": "০৩ তুলনামূলক ধর্মতত্ব হিন্দুধর্মে গরুর ম"
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 60,
-       "t": "০৪ কুরআন বাংলায় প্রকাশিত তাফসীরের তালিকা"
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 69,
-       "t": "০৫ ইতিহাস মুহাম্মাদ(সা:) কি ইবরাহীম (আ:)"
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 59,
-       "t": "০৬ বিজ্ঞান ডান কাতে ঘুমানো কি ক্ষতিকর? G"
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 49,
-       "t": "০৭ কুরআন কিভাবে কুরআন লিখবেন? Great Bear"
-      },
-      {
-       "s": "a.list-row.card-hover.svelte-1j1uvs9",
-       "n": 62,
-       "t": "০৮ তুলনামূলক ধর্মতত্ব শ্রী কৃষ্ণ কি ঈশ্ব"
+       "t": "২২ কুরআন নিজের পিতা-মাতা ছাড়াও অন্য শ্রদ"
       }
      ]
     },
     {
      "s": "nav.pagination.font-body.svelte-1j1uvs9",
      "n": 32,
-     "t": "পূর্ববর্তী পৃষ্ঠা ১ / ৪০ পরবর্তী"
+     "t": "পূর্ববর্তী পৃষ্ঠা ২ / ৪০ পরবর্তী"
     }
    ],
    "time": [],
@@ -689,229 +505,40 @@
    },
    "sel": [
     [
+     "a[href*=\"/show/\"]",
+     0
+    ],
+    [
      "a[href*=\"article_details\"]",
-     0
-    ],
-    [
-     "a[href*=\"view_question_answer\"]",
-     0
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     0
-    ],
-    [
-     "a[href*=\"category_archive\"]",
-     0
-    ],
-    [
-     "a[href*=\"category-list\"]",
-     0
-    ],
-    [
-     "a[href*=\"/bn/posts\"]",
      0
     ],
     [
      "a[href*=\"/article/\"]",
      12,
-     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ০১ তুলনামূলক ধর্মতত্ব তুলনামূলক ধর্মতত্ত্ব পড়া শুরু করবেন যেভাবে: Prince Frerase 12 মিনিট",
-     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ০২ তুলনামূলক ধর্মতত্ব মৃত্যুর পর পরকালে গিয়ে যদি দেখি, ইসলাম সত্য নয়; বরং অন্য কোনো ধর্ম সত্য, তাহলে আমাদের কী"
+     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ১৩ তুলনামূলক ধর্মতত্ব আমি কেন ইসলাম ধর্মে বিশ্বাসী এবং ইসলাম ধর্ম পালন করি Prince Frerase 8 মিনিট",
+     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ১৪ হাদিস সমান অধিকার কাকে বলে? Great Beard 4 মিনিট"
     ],
     [
-     "a[rel=\"next\"]",
+     "time",
      0
     ],
     [
-     ".pagination a",
-     1,
-     "a.page-link.svelte-1j1uvs9 >  :: পরবর্তী"
+     "[class*=\"card\"]",
+     12,
+     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ১৩ তুলনামূলক ধর্মতত্ব আমি কেন ইসলাম ধর্মে বিশ্বাসী এবং ইসলাম ধর্ম পালন করি Prince Frerase 8 মিনিট",
+     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ১৪ হাদিস সমান অধিকার কাকে বলে? Great Beard 4 মিনিট"
     ],
     [
-     "a[href*=\"page=\"]",
-     1,
-     "a.page-link.svelte-1j1uvs9 >  :: পরবর্তী"
-    ]
-   ]
-  },
-  {
-   "u": "https://ikhlasbd.com/category-list",
-   "status": 200,
-   "final": "https://ikhlasbd.com/category-list",
-   "len": 37092,
-   "title": "বিভাগসমূহ - মাসিক আল-ইখলাছ",
-   "h1": [
-    {
-     "t": "বিভাগসমূহ",
-     "path": [
-      "div.bread-title.col-lg-9",
-      "div.col-lg-12",
-      "div.row",
-      "div.container-fluid",
-      "section.styled_breadcumb",
-      "body"
-     ]
-    }
-   ],
-   "best": "body",
-   "tree": [
-    {
-     "s": "div.mobile-footer-wrapper",
-     "n": 331,
-     "t": "নেভিগেশান × মূলপাতা সম্পাদনা পরিষদ প্রশ্",
-     "c": [
-      {
-       "s": "div#mobileSideNav.mobileSideNav",
-       "n": 313,
-       "t": "নেভিগেশান × মূলপাতা সম্পাদনা পরিষদ প্রশ্",
-       "c": [
-        {
-         "s": "div.navigation-header",
-         "n": 11,
-         "t": "নেভিগেশান ×"
-        },
-        {
-         "s": "ul",
-         "n": 301,
-         "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ"
-        }
-       ]
-      },
-      {
-       "s": "div.mobile-footer",
-       "n": 17,
-       "t": "হোম কল প্রশ্ন আরও"
-      }
-     ]
-    },
-    {
-     "s": "header.header-section",
-     "n": 68,
-     "t": "বুধবার, ০৯ ডিসেম্বর ২০২৬, ১০:১৩ পূর্বাহ্"
-    },
-    {
-     "s": "section.main-menu-section",
-     "n": 301,
-     "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ",
-     "c": [
-      {
-       "s": "div.container-fluid",
-       "n": 301,
-       "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ",
-       "c": [
-        {
-         "s": "div.row",
-         "n": 301,
-         "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "s": "section.styled_breadcumb",
-     "n": 9,
-     "t": "বিভাগসমূহ"
-    },
-    {
-     "s": "section.main-content-wrapper",
-     "n": 595,
-     "t": "সম্পাদকীয় দরসে কুরআন দরসে হাদীছ প্রবন্ধ",
-     "c": [
-      {
-       "s": "div.container-fluid",
-       "n": 595,
-       "t": "সম্পাদকীয় দরসে কুরআন দরসে হাদীছ প্রবন্ধ",
-       "c": [
-        {
-         "s": "div.row",
-         "n": 595,
-         "t": "সম্পাদকীয় দরসে কুরআন দরসে হাদীছ প্রবন্ধ"
-        },
-        {
-         "s": "div.row",
-         "n": 0,
-         "t": ""
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "s": "div.bottom-banner-widget",
-     "n": 0,
-     "t": ""
-    },
-    {
-     "s": "footer.footer-section",
-     "n": 120,
-     "t": "Copyright ©2019-2026 Monthly Al-Ikhlas, "
-    },
-    {
-     "s": "div.back_to_top",
-     "n": 0,
-     "t": ""
-    }
-   ],
-   "time": [],
-   "meta": [
-    "og:title=বিভাগসমূহ - মাসিক আল-ইখলাছ",
-    "article:published_time=",
-    "author=Monthly At-tahreek",
-    "og:site_name=মাসিক আল-ইখলাছ - কুরআন, সুন্নাহ ও সালাফী মানহাজ ভি"
-   ],
-   "vids": {
-    "ids": [],
-    "at": []
-   },
-   "sel": [
-    [
-     "a[href*=\"article_details\"]",
+     "h2",
      0
     ],
     [
-     "a[href*=\"view_question_answer\"]",
-     0
-    ],
-    [
-     "a[href*=\"monthly_archive\"]",
-     2,
-     "a >  :: সকল সংখ্যা",
-     "a >  :: সকল সংখ্যা"
-    ],
-    [
-     "a[href*=\"category_archive\"]",
-     62,
-     "a >  :: প্রশ্নোত্তর",
-     "a >  :: সম্পাদকীয়"
-    ],
-    [
-     "a[href*=\"category-list\"]",
-     2,
-     "a >  :: আরও",
-     "a >  :: আরও"
-    ],
-    [
-     "a[href*=\"/bn/posts\"]",
-     0
-    ],
-    [
-     "a[href*=\"/article/\"]",
-     0
-    ],
-    [
-     "a[rel=\"next\"]",
-     0
-    ],
-    [
-     ".pagination a",
-     0
-    ],
-    [
-     "a[href*=\"page=\"]",
+     "h3",
      0
     ]
-   ]
+   ],
+   "html": "<main class=\"main svelte-12qhfyh\"><div class=\"page ia-page-container\"><header class=\"header\"><p class=\"eyebrow font-mono svelte-1j1uvs9\">সব</p><h1 class=\"title font-display svelte-1j1uvs9\">সকল আর্টিকেল</h1><p class=\"count font-body svelte-1j1uvs9\">৪৭২ আর্টিকেল</p></header><div class=\"controls font-body svelte-1j1uvs9\"><form class=\"control-form svelte-1j1uvs9\"><input></input><label class=\"control-label font-mono svelte-1j1uvs9\">সাজান</label><select id=\"article-sort\" class=\"control-select svelte-1j1uvs9\"><option>নতুন</option><option>পুরনো</option><option>সম্প্রতি আপডেট</option><option>জনপ্রিয়</option></select></form><div class=\"control-form svelte-1j1uvs9\"><label class=\"control-label font-mono svelte-1j1uvs9\">ক্যাটেগরি</label><select id=\"article-category\" class=\"control-select svelte-1j1uvs9\"><option>সকল ক্যাটেগরি</option><option>কুরআন</option><option>হাদিস</option><option>বিজ্ঞান</option><option>দর্শন</option><option>তুলনামূলক ধর্মতত্ব</option><option>বিবিধ</option><option>ইতিহাস</option></select></div><div class=\"control-form svelte-1j1uvs9\"><label class=\"control-label font-mono svelte-1j1uvs9\">রচনাশৈলী</label><select id=\"article-style\" class=\"control-select svelte-1j1uvs9\"><option>সকল রচনাশৈলী</option></select></div></div><div class=\"list\"><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/462\"><span class=\"rank font-mono svelte-1j1uvs9\">১৩</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">তুলনামূলক ধর্মতত্ব</div><div class=\"font-display list-title svelte-1j1uvs9\">আমি কেন ইসলাম ধর্মে বিশ্…(52)</div><div class=\"font-body list-author svelte-1j1uvs9\">Prince Frerase</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">8 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/461\"><span class=\"rank font-mono svelte-1j1uvs9\">১৪</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">হাদিস</div><div class=\"font-display list-title svelte-1j1uvs9\">সমান অধিকার কাকে বলে?</div><div class=\"font-body list-author svelte-1j1uvs9\">Great Beard</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">4 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/460\"><span class=\"rank font-mono svelte-1j1uvs9\">১৫</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">বিবিধ</div><div class=\"font-display list-title svelte-1j1uvs9\">নাস্তিকদের অভিযোগের জবাব…(43)</div><div class=\"font-body list-author svelte-1j1uvs9\">Prince Frerase</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">4 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/459\"><span class=\"rank font-mono svelte-1j1uvs9\">১৬</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">বিজ্ঞান</div><div class=\"font-display list-title svelte-1j1uvs9\">হিজাব ও নারীদেহের তাপমাত…(27)</div><div class=\"font-body list-author svelte-1j1uvs9\">Great Beard</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">2 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/457\"><span class=\"rank font-mono svelte-1j1uvs9\">১৭</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">বিজ্ঞান</div><div class=\"font-display list-title svelte-1j1uvs9\">আমরা কি সৃষ্টি, নাকি শুধ…(35)</div><div class=\"font-body list-author svelte-1j1uvs9\">Musa Abdullah</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">8 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/456\"><span class=\"rank font-mono svelte-1j1uvs9\">১৮</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">হাদিস</div><div class=\"font-display list-title svelte-1j1uvs9\">হিজামা বা কাপিং থেরাপি</div><div class=\"font-body list-author svelte-1j1uvs9\">Great Beard</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">3 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/455\"><span class=\"rank font-mono svelte-1j1uvs9\">১৯</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">বিবিধ</div><div class=\"font-display list-title svelte-1j1uvs9\">মাদ্রাসায় বলাৎকারের জরিপ</div><div class=\"font-body list-author svelte-1j1uvs9\">Great Beard</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">2 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/454\"><span class=\"rank font-mono svelte-1j1uvs9\">২০</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">কুরআন</div><div class=\"font-display list-title svelte-1j1uvs9\">অপরাধ প্রমাণে প্রযুক্তির…(46)</div><div class=\"font-body list-author svelte-1j1uvs9\">Musa Abdullah</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">5 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/452\"><span class=\"rank font-mono svelte-1j1uvs9\">২১</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">হাদিস</div><div class=\"font-display list-title svelte-1j1uvs9\">বানরকে রজমের হাদিসের ব্য…(29)</div><div class=\"font-body list-author svelte-1j1uvs9\">Great Beard</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">4 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/451\"><span class=\"rank font-mono svelte-1j1uvs9\">২২</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">কুরআন</div><div class=\"font-display list-title svelte-1j1uvs9\">নিজের পিতা-মাতা ছাড়াও অন…(76)</div><div class=\"font-body list-author svelte-1j1uvs9\">Prince Frerase</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">4 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/450\"><span class=\"rank font-mono svelte-1j1uvs9\">২৩</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">কুরআন</div><div class=\"font-display list-title svelte-1j1uvs9\">শরিয়া কি স্ববিরোধী? ইসলা…(61)</div><div class=\"font-body list-author svelte-1j1uvs9\">নিঃশংসয়</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">15 মিনিট</div></a><a class=\"list-row card-hover svelte-1j1uvs9\" href=\"/article/449\"><span class=\"rank font-mono svelte-1j1uvs9\">২৪</span><div class=\"list-body svelte-1j1uvs9\"><div class=\"font-mono list-cat svelte-1j1uvs9\">বিবিধ</div><div class=\"font-display list-title svelte-1j1uvs9\">ইসলাম, জন্মনিয়ন্ত্রণ আর…(42)</div><div class=\"font-body list-author svelte-1j1uvs9\">Abdullah Al Asif</div></div><div class=\"font-mono list-meta svelte-1j1uvs9\">24 মিনিট</div></a></div><nav class=\"pagination font-body svelte-1j1uvs9\"><a class=\"page-link svelte-1j1uvs9\" href=\"/article\">পূর্ববর্তী</a><span class=\"page-indicator font-mono svelte-1j1uvs9\">পৃষ্ঠা ২ / ৪০</span><a class=\"page-link svelte-1j1uvs9\" href=\"/article?page=3\">পরবর্তী</a></nav></div></main>",
+   "htmlLen": 6840
   }
  ],
  "total": 24207
