@@ -1,20 +1,19 @@
 {
- "at": "2026-12-09T09:38:52.588Z",
+ "at": "2026-12-09T09:54:23.464Z",
  "request": {
   "set": "discovered",
   "hosts": [
    "at",
    "ai",
-   "ik",
    "ra",
    "ia"
   ],
-  "minutes": 324,
-  "limit": 3000,
-  "run": 1796809088108
+  "minutes": 300,
+  "limit": 800,
+  "run": 51
  },
  "done": 0,
- "skipped": 14465,
+ "skipped": 14159,
  "failed": [
   [
    "https://at-tahreek.com/article_details/11075",
