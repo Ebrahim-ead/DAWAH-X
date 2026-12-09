@@ -113,11 +113,26 @@ function parseFeed(xml){
   }
   return out;
 }
+/* ফিডের গোড়ার <title> চ্যানেলের নিজের নাম (YouTube এটাই পাঠায়) — নতুন চ্যানেলের
+   নাম মানুষকে টাইপ করতে হয় না। */
+function feedTitle(xml){
+  const m=/<feed[\s\S]*?<title[^>]*>([\s\S]*?)<\/title>/.exec(xml);
+  const name=m?decode(m[1]).trim():'';
+  return name&&name.length<=120?name:'';
+}
 async function fetchFeed(channelId){
   const urls=['https://www.youtube.com/feeds/videos.xml?channel_id='+channelId,
               'https://www.youtube.com/feeds/videos.xml?playlist_id=UU'+channelId.slice(2)]; // একই তালিকা, আরেক ঠিকানা
   let last;
-  for(const url of urls){try{return parseFeed(await get(url));}catch(e){last=e;}}
+  for(const url of urls){
+    try{
+      const xml=await get(url);
+      const entries=parseFeed(xml);
+      /* ফিডের নিজের নাম চ্যানেলের নাম — নতুন চ্যানেলের নাম হাতে লিখতে হয় না */
+      entries.feedTitle=feedTitle(xml);
+      return entries;
+    }catch(e){last=e;}
+  }
   throw last;
 }
 
@@ -143,19 +158,22 @@ async function fetchFeed(channelId){
   }
 
   for(const channel of config.channels){
-    if(!channel.title){
-      /* নাম এখনো অজানা (নতুন চ্যানেল): খালি channelTitle নিয়ে সারি ঢোকানোর চেয়ে বাদ দেওয়া ভালো।
-         tools/backfill-videos.cjs একবার চালালেই নাম বসে যায়। */
-      warn((channel.handle||channel.channelId||'?')+': নাম এখনো অজানা — backfill-videos.cjs একবার চালান, ততক্ষণ বাদ।');
-      continue;
-    }
-    console.log('\n'+channel.title);
+    /* নাম এখনো অজানা (নতুন চ্যানেল) — handle থেকে channelId, তারপর ফিডের নিজের নাম।
+       আগে এখানেই থেমে যেত, তাই নতুন চ্যানেল যোগ করতে হাতে নাম লিখতে হতো; এখন
+       tools/video-channels.json-এ শুধু handle রাখলেই প্রথম রান নিজেই বাকিটা ভরে দেয়। */
+    if(channel.handle||channel.channelId)console.log('\n'+(channel.title||channel.handle||channel.channelId));
     try{
       if(!CH_RE.test(channel.channelId||'')){
         channel.channelId=await resolveChannelId(channel,videos);configChanged=true;
         console.log('  channelId: '+channel.channelId);
       }
       const entries=await fetchFeed(channel.channelId);
+      if(!channel.title){
+        const name=entries.feedTitle||'';
+        if(!name)throw new Error('চ্যানেলের নাম পাওয়া যায়নি — backfill-videos.cjs একবার চালান');
+        channel.title=name;configChanged=true;
+      }
+      console.log('  '+channel.title);
       okChannels++;
       let added=0,old=0;
       let newestFeed=0;

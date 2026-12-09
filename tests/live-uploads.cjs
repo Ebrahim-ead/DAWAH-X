@@ -76,7 +76,8 @@ const FEED = `<?xml version="1.0" encoding="UTF-8"?>
   ]) };
   const channels = videoChannels(env);
   assert.equal(channels.length, 3, 'a deployment can name its own channels');
-  assert.equal(videoChannels({}).length, CHANNELS.length, 'without an override the known channels are used');
+  assert.equal(videoChannels({}).length, CHANNELS.filter((c) => /^UC[\w-]{20,24}$/.test(c.id)).length,
+    'without an override every channel with a known id is used, and one still waiting for its id is skipped');
 
   const origin = 'https://ebrahim-ead.github.io';
   const request = new Request('https://worker.test/new-videos', { method: 'GET', headers: { Origin: origin } });
@@ -103,11 +104,22 @@ const FEED = `<?xml version="1.0" encoding="UTF-8"?>
 
   // --- 4. two lists, one truth ----------------------------------------------
   const cron = JSON.parse(read('tools/video-channels.json')).channels;
+  // A channel is added by its handle in one line. Until tools/update-videos.cjs
+  // has run once, it has no channel id: it is listed on both sides, asked for by
+  // neither, and the rest of the strip is unaffected. Once the id exists, the two
+  // lists must agree on it exactly.
+  const pending = (c) => !/^UC[\w-]{20,24}$/.test(c.channelId || c.id);
+  const key = (c) => (pending(c) ? 'handle:' + String(c.handle || '').toLowerCase() : 'id:' + (c.channelId || c.id));
   assert.deepEqual(
-    CHANNELS.map((c) => c.id).sort(),
-    cron.map((c) => c.channelId).sort(),
+    CHANNELS.map(key).sort(),
+    cron.map(key).sort(),
     'the Worker and the cron watch exactly the same channels');
   for (const channel of CHANNELS) {
+    if (pending(channel)) {
+      const match = cron.find((row) => key(row) === key(channel));
+      assert.equal(match.handle, channel.handle, 'a channel waiting for its id is named by its handle on both sides');
+      continue;
+    }
     const match = cron.find((row) => row.channelId === channel.id);
     assert.equal(channel.title, match.title, 'and they name them the same way: ' + channel.id);
   }

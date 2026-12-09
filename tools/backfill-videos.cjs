@@ -473,6 +473,27 @@ if (require.main === module) (async () => {
   });
   compact(videos);
   fs.writeFileSync(LIST, JSON.stringify(videos));
+  /* The per-channel bookkeeping update-videos.cjs keeps (newest stored video and
+     how many) is written here too. It is what tells the pipeline whether a
+     channel has fallen behind; leaving it at an old count after a backfill made
+     every filled channel look stuck, and the next scheduled run reported it as
+     "পাইপলাইন পিছিয়ে আছে" even though nothing was wrong. */
+  const newest = new Map(), counts = new Map();
+  for (const video of videos) {
+    counts.set(video.channelTitle, (counts.get(video.channelTitle) || 0) + 1);
+    const when = Date.parse(video.publishedAt || '') || 0;
+    if (when > (newest.get(video.channelTitle) || 0)) newest.set(video.channelTitle, when);
+  }
+  for (const channel of config.channels || []) {
+    const when = newest.get(channel.title) || 0, count = counts.get(channel.title) || 0;
+    if (!when) continue;
+    const iso = new Date(when).toISOString();
+    if (channel.lastLatest !== iso || channel.lastCount !== count) {
+      channel.lastLatest = iso;
+      channel.lastCount = count;
+      configChanged = true;
+    }
+  }
   if (configChanged) fs.writeFileSync(CONFIG, JSON.stringify(config, null, 2) + '\n');
 
   let stats = null;

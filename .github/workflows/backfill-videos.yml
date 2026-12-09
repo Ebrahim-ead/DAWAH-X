@@ -3,6 +3,8 @@ name: Backfill channel videos
 # update-videos.yml শুধু সর্বশেষ ১৫টি দেখে (RSS); এই ওয়ার্কফ্লো চ্যানেলের সব আপলোড ধরে।
 #   node tools/backfill-videos.cjs --channel @attahreektv --limit 4000
 # রান বারবার চালালে যেখানে থেমেছিল সেখান থেকেই এগোয় (তালিকায় থাকা ভিডিও বাদ যায়)।
+# প্রতি রানে চ্যানেলপ্রতি ৩০ মিনিট সময়, আর এক চ্যানেলের ভিডিও বেশি থাকলে পরে
+# যেটির সবচেয়ে কম ভিডিও আছে সেটি আগে নেওয়া হয় — বড় আর্কাইভ কয়েক রানে ভরে।
 on:
   workflow_dispatch:
     inputs:
@@ -32,7 +34,10 @@ on:
         default: ''
   push:
     branches: ['arena/**']
-    paths: ['tools/backfill-videos.cjs', '.github/workflows/backfill-videos.yml']
+    # A new channel is one line in tools/video-channels.json. Its older uploads
+    # are not in the RSS window, so without this the collection would only ever
+    # hold the last fifteen — the backfill has to wake up when the list changes.
+    paths: ['tools/backfill-videos.cjs', '.github/workflows/backfill-videos.yml', 'tools/video-channels.json']
 permissions:
   contents: write
   pages: write
