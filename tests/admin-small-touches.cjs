@@ -76,7 +76,7 @@ assert(/page-break-inside:avoid/.test(printBlock), 'and a card is not split acro
 
 // --- 4. side by side when there is room -------------------------------------
 assert(/class="ad-ed-grid"/.test(html), 'the steps and the live summary are one grid');
-const pairCss = html.slice(html.indexOf('.ad-ed-grid{'), html.indexOf('.ad-ed-grid{') + 420);
+const pairCss = html.slice(html.indexOf('.ad-ed-grid{'), html.indexOf('.ad-ed-grid{') + 900);
 assert(/@media\(min-width:1080px\)/.test(pairCss), 'two columns only from 1080px up');
 assert(/grid-template-columns:minmax\(0,1fr\) minmax\(300px,360px\)/.test(pairCss));
 assert(/position:sticky/.test(pairCss), 'the live summary stays in view while the article grows');

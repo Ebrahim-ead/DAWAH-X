@@ -1085,7 +1085,11 @@ html[data-theme="light"] .ad-quick-list .ad-shortcut:not([data-tone]){background
  appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ad-muted) 50%),linear-gradient(135deg,var(--ad-muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-inline-end:34px;
  border-radius:11px;background:rgba(0,0,0,.28);color:var(--ad-text);font:inherit;font-size:13.5px;
  transition:border-color .18s ease,box-shadow .18s ease}
-.ad-editor textarea{min-height:280px;line-height:1.85;resize:vertical}
+/* The studio's boxes have their own height. This 280px was for the one big
+   article box the old editor had; left on `textarea` it stretched the excerpt,
+   the introduction, every chapter and the conclusion to 304px each. */
+.ad-editor textarea{line-height:1.85;resize:vertical}
+.ad-editor .ad-body-source{min-height:280px}
 .ad-editor input::placeholder,.ad-editor textarea::placeholder{color:rgba(147,164,184,.62)}
 .ad-editor select option{background:#0d1522;color:var(--ad-text)}
 .ad-editor input:focus,.ad-editor textarea:focus,.ad-editor select:focus{outline:0;border-color:var(--ad-gold);box-shadow:0 0 0 4px rgba(245,184,28,.14)}
@@ -1234,7 +1238,11 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
 .ad-ed-main{display:grid;gap:14px;min-width:0}
 @media(min-width:1080px){
  .ad-ed-grid{grid-template-columns:minmax(0,1fr) minmax(300px,360px)}
- .ad-ed-side{position:sticky;top:14px}
+ /* The summary follows the writer down a long article. It is taller than a
+    laptop screen, so its sticky box is capped at the viewport and the card
+    inside scrolls: the article never pushes the summary out of reach. */
+ .ad-ed-side{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;
+  overscroll-behavior:contain;scrollbar-width:thin}
 }
 .ad-step{border:1px solid var(--ad-line2);border-radius:14px;background:rgba(255,255,255,.022);
  padding:16px 17px 17px;display:grid;gap:12px;min-width:0}
@@ -1244,6 +1252,12 @@ html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{backg
  border:1px solid var(--ad-line2);background:rgba(255,255,255,.03);color:var(--ad-muted);
  font-size:12px;font-weight:800;letter-spacing:.02em}
 .ad-step-hint{margin:0;color:var(--ad-muted);font-size:12px;line-height:1.8}
+.ad-editor .ad-excerpt{min-height:92px}
+.ad-editor .ad-intro{min-height:150px}
+.ad-editor .ad-outro{min-height:110px}
+.ad-editor .ad-chapter-body{min-height:170px}
+.ad-editor .ad-ref input{min-height:44px}
+.ad-field .ad-opt{margin:0;font-size:11px;font-weight:600;color:var(--ad-muted)}
 .ad-req{color:#ff9c8a;font-weight:800}
 .ad-title-input{font-size:17px!important;font-weight:750!important;padding:13px 14px!important}
 .ad-field .ad-counter{justify-self:end;color:var(--ad-muted);font-size:11px;font-weight:650}
@@ -2298,10 +2312,10 @@ html,body{max-width:100%;overflow-x:hidden}
     rather than left to the font. The chapter and source boxes lose the 280px
     article height they inherited and get their own. */
  .ad-editor .ad-step input,.ad-editor .ad-step select,.ad-editor .ad-step textarea{min-height:44px}
- .ad-editor .ad-step textarea{min-height:112px}
- .ad-editor .ad-intro{min-height:132px}
- .ad-editor .ad-outro{min-height:104px}
- .ad-editor .ad-chapter textarea{min-height:132px}
+ .ad-editor .ad-excerpt{min-height:112px}
+ .ad-editor .ad-intro{min-height:150px}
+ .ad-editor .ad-outro{min-height:110px}
+ .ad-editor .ad-chapter-body{min-height:170px}
  .admin-tabs button{min-height:42px}
  .ad-top{min-height:52px;padding:0 10px}
  .ad-burger{width:42px;height:42px;border-radius:12px}
@@ -3274,7 +3288,7 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <div class="ad-field-row">
 <label class="ad-field">
 <span>প্রকাশের সময় (ঐচ্ছিক)</span>
-<input aria-label="প্রকাশের সময়" id="own-publish-at" type="datetime-local"/>
+<input aria-label="প্রকাশের সময়" id="own-publish-at" lang="bn" type="datetime-local"/>
 <small>খালি রাখলে «এখনই প্রকাশ করুন» চাপার সাথে সাথেই সাইটে দেখা যাবে।</small>
 </label>
 <label class="ad-field">
@@ -3300,7 +3314,7 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 
 <label class="ad-field">
 <span>সার্চের সংক্ষিপ্ত পরিচিতি <b class="ad-req" aria-hidden="true">*</b></span>
-<textarea aria-describedby="own-excerpt-count" aria-label="সার্চের সংক্ষিপ্ত পরিচিতি" id="own-excerpt" maxlength="280" placeholder="পাঠক এই লেখা থেকে কী জানতে পারবেন?" rows="3"></textarea>
+<textarea aria-describedby="own-excerpt-count" aria-label="সার্চের সংক্ষিপ্ত পরিচিতি" class="ad-excerpt" id="own-excerpt" maxlength="280" placeholder="পাঠক এই লেখা থেকে কী জানতে পারবেন?" rows="3"></textarea>
 <small class="ad-counter" id="own-excerpt-count" data-own-excerpt-count>০/২৮০</small>
 </label>
 
@@ -3326,8 +3340,7 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <button class="ad-btn ghost ad-add-chapter ad-add-chapter-wide" data-add-chapter type="button">＋ অধ্যায় যোগ</button>
 
 <label class="ad-field">
-<span>উপসংহার</span>
-<small>ঐচ্ছিক</small>
+<span>উপসংহার <small class="ad-opt">ঐচ্ছিক</small></span>
 <textarea aria-label="উপসংহার" class="ad-outro" data-own-outro id="own-outro" placeholder="মূল আলোচনার সংক্ষিপ্ত সার বা সতর্ক উপসংহার" rows="4"></textarea>
 </label>
 

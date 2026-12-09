@@ -1837,7 +1837,14 @@
 
   function refreshOwnPreview() {
     const fields = ownFields();
-    if (ownCountEl) ownCountEl.textContent = ownDigits(fields.body.trim().length) + ' অক্ষর · ' + ownDigits(fields.title.trim().length) + ' শিরোনামে';
+    // «লেখা» row of the summary: how long the piece is, and how it is divided.
+    // It used to read «০ অক্ষর · ১৪ শিরোনামে» — the title's length labelled as
+    // "headings", which told the writer nothing.
+    if (ownCountEl) {
+      const chars = ownDigits(fields.body.trim().length) + ' অক্ষর';
+      const chaps = studio.chapters.length;
+      ownCountEl.textContent = chaps ? chars + ' · ' + ownDigits(chaps) + ' অধ্যায়' : chars;
+    }
     if (!ownPreviewEl || !markdown) return;
     ownPreviewEl.replaceChildren(markdown.renderBody(fields.body, { headingBase: 2 }));
   }
