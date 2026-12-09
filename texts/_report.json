@@ -1,46 +1,13 @@
 {
- "at": "2026-12-09T06:52:21.347Z",
+ "at": "2026-12-09T08:31:12.067Z",
  "request": {
-  "set": "discovered",
-  "hosts": [
-   "at",
-   "ai",
-   "ik",
-   "ra",
-   "ia"
-  ],
-  "minutes": 2160,
-  "limit": 150,
-  "run": 1796799141228
+  "set": "none",
+  "hosts": [],
+  "run": 49
  },
- "done": 323,
- "skipped": 14869,
+ "done": 0,
+ "skipped": 0,
  "failed": [],
- "bySource": {
-  "at": {
-   "queued": 2440,
-   "done": 150,
-   "failed": 0,
-   "passes": 1
-  },
-  "ai": {
-   "queued": 4558,
-   "done": 150,
-   "failed": 0,
-   "passes": 1
-  },
-  "ra": {
-   "queued": 3,
-   "done": 3,
-   "failed": 0,
-   "passes": 1
-  },
-  "ia": {
-   "queued": 20,
-   "done": 20,
-   "failed": 0,
-   "passes": 1
-  }
- },
+ "bySource": {},
  "total": 24530
 }
