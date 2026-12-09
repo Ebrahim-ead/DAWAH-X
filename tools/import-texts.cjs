@@ -169,6 +169,11 @@ function builtinRows(){const s=fs.readFileSync(path.join(ROOT,'app.js'),'utf8');
  return[...grab('QS').map(x=>[x[0],x[1],x[2].startsWith('http')?x[2]:encodeURI(QB+x[2])]),...grab('FT').map(x=>[x[0],x[1],String(x[2]).startsWith('http')?x[2]:AI+x[2]])]}
 function catalogRows(){const w={};const rows=[];for(const f of fs.readdirSync(ROOT).filter(f=>/-catalog-part-\d+\.js$/.test(f)).sort()){new Function('window',fs.readFileSync(path.join(ROOT,f),'utf8'))(w)}
  for(const k of['DAWAH_QUESTIONS_PARTS','DAWAH_FATWAS_PARTS'])for(const c in(w[k]||{}))for(const r of w[k][c])rows.push(r);return rows}
+/* উৎস সাইটের নিজের আর্কাইভ-তালিকা (tools/import-discover.cjs → tools/discovered.json)।
+   ক্যাটালগ শুধু আগে-আনা লেখার তালিকা, তাই নতুন সংখ্যা/বিভাগের লেখা ও আগে বাদ পড়া লেখা
+   এই তালিকা থেকেই পাওয়া যায়; ইতিমধ্যে থাকা key বাদ দেওয়া হয় নিচের সাধারণ নিয়মেই। */
+function discoveredRows(){try{const d=JSON.parse(fs.readFileSync(path.join(__dirname,'discovered.json'),'utf8')),rows=[];
+ for(const s in(d.sites||{}))for(const it of(d.sites[s].items||[]))if(it&&it.u&&it.t)rows.push([it.c||(d.sites[s]&&d.sites[s].name)||s,it.t,it.u]);return rows}catch(e){return[]}}
 
 /* ---- সংরক্ষণ ---- */
 const buckets=new Map();
@@ -297,8 +302,9 @@ async function get(u,ms=30000){let last;for(let a=0;a<3;a++){try{const ac=new Ab
   report.probe.push(o)}
  migrate(); /* তালিকা তৈরির আগে, যাতে মুছে দেওয়া রেকর্ড এই রানেই আবার আনা হয় */
  const want=new Set(REQ.hosts||Object.keys(SOURCES)),seen=new Set(),queue={};
- const rows=REQ.set==='all'?[...builtinRows(),...catalogRows()]:REQ.set==='builtin'?builtinRows():[];
- for(const r of[...builtinRows(),...catalogRows()]){const s=sourceOf(r[2]);if(s)(WANT[s]=WANT[s]||new Set()).add(keyOfUrl(r[2]))}
+ const found=REQ.set==='discovered'||REQ.discovered?discoveredRows():[];
+ const rows=REQ.set==='all'?[...builtinRows(),...catalogRows(),...found]:REQ.set==='builtin'?builtinRows():found;
+ for(const r of[...builtinRows(),...catalogRows(),...found]){const s=sourceOf(r[2]);if(s)(WANT[s]=WANT[s]||new Set()).add(keyOfUrl(r[2]))}
  for(const r of rows){const s=sourceOf(r[2]);if(!s||!want.has(s)||SOURCES[s].manual)continue;const k=keyOfUrl(r[2]);if(seen.has(k))continue;seen.add(k);
   if(loadBucket(bucketOf(k)).data[k]){report.skipped++;continue}(queue[s]=queue[s]||[]).push({k,s,c:r[0],t:r[1],u:r[2]})}
  const WB={};
