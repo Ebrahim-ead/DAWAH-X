@@ -12,8 +12,8 @@
       "title": "Professor Dr. Abubakar Muhammad Zakaria",
       "handle": "@AbuBakarMdZakaria",
       "channelId": "UCsdrsrt-_eB_x3R85GVqwVQ",
-      "lastLatest": "2026-12-09T03:00:20.000Z",
-      "lastCount": 2871
+      "lastLatest": "2026-12-09T14:30:21.000Z",
+      "lastCount": 2872
     },
     {
       "title": "Salafi Manhaj 2 · সালাফী মানহাজ",
@@ -34,16 +34,16 @@
       "handle": "@attahreektv",
       "channelId": "UCc6cxJCSSaLxd4JE_GHxsEA",
       "backfill": true,
-      "lastLatest": "2026-12-09T04:04:24.000Z",
-      "lastCount": 3027
+      "lastLatest": "2026-12-09T14:00:09.000Z",
+      "lastCount": 3028
     },
     {
       "title": "Al-Itisam TV",
       "handle": "",
       "channelId": "UCtip528n2pKDumGCvftZPIg",
       "backfill": true,
-      "lastLatest": "2026-12-09T07:00:17.000Z",
-      "lastCount": 2412
+      "lastLatest": "2026-12-09T15:00:22.000Z",
+      "lastCount": 2413
     },
     {
       "title": "Haramain Bangla TV",
@@ -58,32 +58,40 @@
       "handle": "",
       "channelId": "UCd1RxRQKzgh4tEvZ8K7fnLQ",
       "backfill": true,
-      "lastLatest": "2026-12-09T08:00:25.000Z",
-      "lastCount": 3028
+      "lastLatest": "2026-12-09T12:29:52.000Z",
+      "lastCount": 3029
     },
     {
-      "title": "",
+      "title": "anZum.Tv24",
       "handle": "@anZumTv24",
-      "channelId": "",
-      "backfill": true
+      "channelId": "UCzaQI8nxKs-diZNaWpvfJAQ",
+      "backfill": true,
+      "lastLatest": "2026-12-09T13:38:28.000Z",
+      "lastCount": 15
     },
     {
-      "title": "",
+      "title": "Tafseerul Quran",
       "handle": "@TafseerulQuranTablig",
-      "channelId": "",
-      "backfill": true
+      "channelId": "UC3kG-1vBavgcATRxs0XRFQw",
+      "backfill": true,
+      "lastLatest": "2026-12-09T15:27:54.000Z",
+      "lastCount": 15
     },
     {
-      "title": "",
+      "title": "Shaikh Motiur Rahman Official",
       "handle": "@ShaikhMotiurRahmanOfficial",
-      "channelId": "",
-      "backfill": true
+      "channelId": "UCBXlSMzM_fIWwpvdIpe9FaA",
+      "backfill": true,
+      "lastLatest": "2026-12-08T18:38:34.000Z",
+      "lastCount": 15
     },
     {
-      "title": "",
+      "title": "Sunnah Solution Official",
       "handle": "@SunnahSolutionOfficial",
-      "channelId": "",
-      "backfill": true
+      "channelId": "UCBZPrDQrLKijHCCs8WKxApA",
+      "backfill": true,
+      "lastLatest": "2026-12-09T15:00:22.000Z",
+      "lastCount": 15
     }
   ]
 }
