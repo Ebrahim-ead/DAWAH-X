@@ -61,5 +61,26 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert.match(nodes.askm.children[0].textContent,/অনুমতি \(Activation\) পায়নি/,'the failure names activation, not a vague network error');
  assert.equal(nodes.aq.value,'কোথাও জমা হয়নি?');
  context.fetch=realFetch;
- console.log('question form: quick delivery, uncertain failure, explicit copy and honeypot pass; activation is explained');
+ /* FormSubmit answering 500 (its own outage, not our form): a question that reached the
+  database must say so — the reader must not think the question was lost. */
+ context.fetch=async(url)=>{
+  if(String(url).includes('/questions')){dbCalls++;return {ok:true,json:async()=>({saved:true,pending:true})}}
+  requests++;return {ok:false,status:500,json:async()=>{throw Error('html error page')}}};
+ dbCalls=0;requests=0;nodes.aq.value='ইমেইল সার্ভার ভাঙা?';
+ await submit();
+ assert.equal(dbCalls,1);assert.equal(requests,1);
+ assert.match(nodes.askm.textContent,/জমা হয়েছে/, 'a stored question is never reported as lost');
+ assert.match(nodes.askm.textContent,/৫০০/, 'the provider outage is named');
+ assert.match(nodes.askm.textContent,/অ্যাডমিন প্যানেল/, 'and the console is offered as the way it gets answered');
+ assert.equal(nodes.aq.value,'', 'a stored question clears the box');
+ /* The same outage with nothing stored: the chat paths are the only way left. */
+ context.fetch=async(url)=>{
+  if(String(url).includes('/questions')){dbCalls++;throw Error('offline')}
+  requests++;return {ok:false,status:500,json:async()=>{throw Error('html error page')}}};
+ dbCalls=0;requests=0;nodes.aq.value='কোথাও জমা হয়নি (৫০০)';
+ await submit();
+ assert.match(nodes.askm.children[0].textContent,/৫০০/,'the double failure names the outage');
+ assert.equal(nodes.aq.value,'কোথাও জমা হয়নি (৫০০)','and keeps the question');
+ context.fetch=realFetch;
+ console.log('question form: quick delivery, uncertain failure, explicit copy and honeypot pass; activation and a dead provider are explained');
 })().catch(e=>{console.error(e);process.exitCode=1});
