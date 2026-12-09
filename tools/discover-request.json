@@ -1,1 +1,1 @@
-{"hosts":["at","ai","ik","ra","ia"],"minutes":45,"mode":"discover","limit":3000,"minHours":5.4}
+{"hosts":["ai"],"minutes":30,"mode":"real","limit":250,"minHours":0.5}
