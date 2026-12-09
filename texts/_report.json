@@ -1,13 +1,918 @@
 {
- "at": "2026-11-16T11:25:38.668Z",
+ "at": "2026-12-09T04:12:56.269Z",
  "request": {
   "set": "none",
   "hosts": [],
-  "run": 34
+  "run": 35,
+  "probeTries": 3,
+  "probeDepth": 2,
+  "probeKids": 8,
+  "ping": [
+   "https://at-tahreek.com/sitemap.xml",
+   "https://al-itisam.com/sitemap.xml",
+   "https://www.response-to-anti-islam.com/sitemap.xml",
+   "https://islamicauthors.com/sitemap.xml",
+   "https://ikhlasbd.com/sitemap.xml"
+  ],
+  "probe": [
+   "https://at-tahreek.com/monthly_archive",
+   "https://al-itisam.com/monthly_archive",
+   "https://www.response-to-anti-islam.com/bn/posts",
+   "https://islamicauthors.com/article",
+   "https://ikhlasbd.com/category-list"
+  ],
+  "sel": [
+   "a[href*=\"article_details\"]",
+   "a[href*=\"view_question_answer\"]",
+   "a[href*=\"monthly_archive\"]",
+   "a[href*=\"category_archive\"]",
+   "a[href*=\"category-list\"]",
+   "a[href*=\"/bn/posts\"]",
+   "a[href*=\"/article/\"]",
+   "a[rel=\"next\"]",
+   ".pagination a",
+   "a[href*=\"page=\"]"
+  ]
  },
- "done": 16,
+ "done": 0,
  "skipped": 0,
  "failed": [],
  "bySource": {},
- "total": 20005
+ "ping": [
+  {
+   "u": "https://at-tahreek.com/sitemap.xml",
+   "status": 200,
+   "len": 75218,
+   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:sch",
+   "locs": [
+    "<loc>https://at-tahreek.com/",
+    "<loc>https://at-tahreek.com/page/contact",
+    "<loc>https://at-tahreek.com/page/editor",
+    "<loc>https://at-tahreek.com/category_archive/1",
+    "<loc>https://at-tahreek.com/category_archive/28",
+    "<loc>https://at-tahreek.com/category_archive/13"
+   ]
+  },
+  {
+   "u": "https://al-itisam.com/sitemap.xml",
+   "status": 200,
+   "len": 2168,
+   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:sch",
+   "locs": [
+    "<loc>https://al-itisam.com/",
+    "<loc>https://al-itisam.com/page/communication",
+    "<loc>https://al-itisam.com/page/editor",
+    "<loc>https://al-itisam.com/category-list",
+    "<loc>https://al-itisam.com/subject-list",
+    "<loc>https://al-itisam.com/writer-list"
+   ]
+  },
+  {
+   "u": "https://www.response-to-anti-islam.com/sitemap.xml",
+   "status": 200,
+   "len": 432,
+   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"> <sitemap> <loc>https://www.response-to-anti-islam.com/",
+   "locs": [
+    "<loc>https://www.response-to-anti-islam.com/sitemap-bn.xml",
+    "<loc>https://www.response-to-anti-islam.com/sitemap-en.xml"
+   ]
+  },
+  {
+   "u": "https://islamicauthors.com/sitemap.xml",
+   "status": 404,
+   "len": 9032,
+   "head": "<!DOCTYPE html> <html lang=\"bn\" dir=\"ltr\"> <head> <meta charset=\"utf-8\" /> <link rel=\"icon\" href=\"./favicon.png\" /> <meta name=\"viewport\" content=\"width=device-",
+   "locs": []
+  },
+  {
+   "u": "https://ikhlasbd.com/sitemap.xml",
+   "status": 200,
+   "len": 1950,
+   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:sch",
+   "locs": [
+    "<loc>https://ikhlasbd.com/",
+    "<loc>https://ikhlasbd.com/page/editor",
+    "<loc>https://ikhlasbd.com/category_archive/8",
+    "<loc>https://ikhlasbd.com/category-list",
+    "<loc>https://ikhlasbd.com/subject-list",
+    "<loc>https://ikhlasbd.com/monthly_archive"
+   ]
+  }
+ ],
+ "probe": [
+  {
+   "u": "https://at-tahreek.com/monthly_archive",
+   "status": 200,
+   "final": "https://at-tahreek.com/monthly_archive",
+   "len": 44795,
+   "title": "মাসিক আত-তাহরীক  - সকল সংখ্যা",
+   "h1": [
+    {
+     "t": "২০২৬ সকল সংখ্যা",
+     "path": [
+      "div.col-md-12",
+      "div.row",
+      "div.container",
+      "section.breadcumb-section",
+      "body",
+      "html"
+     ]
+    }
+   ],
+   "best": "body",
+   "tree": [
+    {
+     "s": "div.mobile-footer-wrapper",
+     "n": 332,
+     "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
+     "c": [
+      {
+       "s": "div#mobileSideNav.mobileSideNav",
+       "n": 306,
+       "t": "নেভিগেশান × মূলপাতা যোগাযোগ বিভাগসমূহ সম",
+       "c": [
+        {
+         "s": "div.navigation-header",
+         "n": 11,
+         "t": "নেভিগেশান ×"
+        },
+        {
+         "s": "ul",
+         "n": 294,
+         "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র"
+        }
+       ]
+      },
+      {
+       "s": "div.mobile-footer",
+       "n": 25,
+       "t": "হোম ডাউনলোড কল প্রশ্ন আরও"
+      }
+     ]
+    },
+    {
+     "s": "div.header-top-area",
+     "n": 46,
+     "t": "[email protected] | 01558-340390, 01770-"
+    },
+    {
+     "s": "header.hedar-baner-section",
+     "n": 294,
+     "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
+     "c": [
+      {
+       "s": "div.header-baner",
+       "n": 294,
+       "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র",
+       "c": [
+        {
+         "s": "div.container",
+         "n": 294,
+         "t": "মূলপাতা যোগাযোগ বিভাগসমূহ সম্পাদকীয় গ্র"
+        }
+       ]
+      },
+      {
+       "s": "div.container",
+       "n": 0,
+       "t": ""
+      }
+     ]
+    },
+    {
+     "s": "section.breadcumb-section",
+     "n": 15,
+     "t": "২০২৬ সকল সংখ্যা"
+    },
+    {
+     "s": "div.main_content_area",
+     "n": 493,
+     "t": "১৯৯৭-২০১৫ পর্যন্ত সকল সংখ্যার PDF লিংক ২",
+     "c": [
+      {
+       "s": "div.container",
+       "n": 493,
+       "t": "১৯৯৭-২০১৫ পর্যন্ত সকল সংখ্যার PDF লিংক ২",
+       "c": [
+        {
+         "s": "div.row",
+         "n": 493,
+         "t": "১৯৯৭-২০১৫ পর্যন্ত সকল সংখ্যার PDF লিংক ২"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "s": "div.scroll-top",
+     "n": 0,
+     "t": ""
+    },
+    {
+     "s": "div.footer_area",
+     "n": 250,
+     "t": "Monthly At-Tahreek, Which is running fro",
+     "c": [
+      {
+       "s": "div.container",
+       "n": 250,
+       "t": "Monthly At-Tahreek, Which is running fro",
+       "c": [
+        {
+         "s": "div.row",
+         "n": 250,
+         "t": "Monthly At-Tahreek, Which is running fro"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "time": [],
+   "meta": [
+    "og:title=মাসিক আত-তাহরীক  - সকল সংখ্যা",
+    "article:published_time=",
+    "author=Monthly At-tahreek",
+    "og:site_name= মাসিক আত-তাহরীক । ধর্ম, সমাজ ও সাহিত্য বিষয়ক গবেষ"
+   ],
+   "vids": {
+    "ids": [],
+    "at": [
+     "a. {\"href\":\"https://www.youtube.com/c/AtTahreekTV/playlists\"} < li < ul < div.socials-link < div.col-md-6.col-xs-3.text-right < div.row"
+    ]
+   },
+   "sel": [
+    [
+     "a[href*=\"article_details\"]",
+     0
+    ],
+    [
+     "a[href*=\"view_question_answer\"]",
+     0
+    ],
+    [
+     "a[href*=\"monthly_archive\"]",
+     56,
+     "a >  :: সকল সংখ্যা",
+     "a >  :: সকল সংখ্যা"
+    ],
+    [
+     "a[href*=\"category_archive\"]",
+     16,
+     "a >  :: সম্পাদকীয়",
+     "a >  :: গ্রন্থ পর্যালোচনা"
+    ],
+    [
+     "a[href*=\"category-list\"]",
+     2,
+     "a >  :: আরও",
+     "a >  :: আরও"
+    ],
+    [
+     "a[href*=\"/bn/posts\"]",
+     0
+    ],
+    [
+     "a[href*=\"/article/\"]",
+     0
+    ],
+    [
+     "a[rel=\"next\"]",
+     0
+    ],
+    [
+     ".pagination a",
+     0
+    ],
+    [
+     "a[href*=\"page=\"]",
+     0
+    ]
+   ]
+  },
+  {
+   "u": "https://al-itisam.com/monthly_archive",
+   "status": 200,
+   "final": "https://al-itisam.com/monthly_archive",
+   "len": 42149,
+   "title": "মাসিক আল-ইতিছাম - সকল সংখ্যা",
+   "h1": [],
+   "best": "body",
+   "tree": [
+    {
+     "s": "section.header-section",
+     "n": 69,
+     "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা"
+    },
+    {
+     "s": "section.navigation-menu-section",
+     "n": 529,
+     "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ",
+     "c": [
+      {
+       "s": "div.container",
+       "n": 529,
+       "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ",
+       "c": [
+        {
+         "s": "div.row",
+         "n": 529,
+         "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "s": "div.mobile-footer.mobile",
+     "n": 586,
+     "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম",
+     "c": [
+      {
+       "s": "ul.ctrlbtn",
+       "n": 0,
+       "t": ""
+      },
+      {
+       "s": "div#mobile-navigation.mobile-nav",
+       "n": 586,
+       "t": "× মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসম",
+       "c": [
+        {
+         "s": "span.closebtn",
+         "n": 1,
+         "t": "×"
+        },
+        {
+         "s": "div.mobile-menu-logo",
+         "n": 0,
+         "t": ""
+        },
+        {
+         "s": "ul",
+         "n": 584,
+         "t": "মূলপাতা যোগাযোগ সম্পাদনা পরিষদ বিভাগসমূহ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "s": "section.column-post-section.section-padding",
+     "n": 226,
+     "t": "২০২৬ সকল সংখ্যা ২০২৬ ২০২৫ ২০২৪ ২০২৩ ২০২২",
+     "c": [
+      {
+       "s": "div.container",
+       "n": 226,
+       "t": "২০২৬ সকল সংখ্যা ২০২৬ ২০২৫ ২০২৪ ২০২৩ ২০২২",
+       "c": [
+        {
+         "s": "div.row",
+         "n": 226,
+         "t": "২০২৬ সকল সংখ্যা ২০২৬ ২০২৫ ২০২৪ ২০২৩ ২০২২"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "s": "section.magazine-section.section-padding.wow.slideInUp",
+     "n": 0,
+     "t": ""
+    },
+    {
+     "s": "section.addvertisement-banner.text-center",
+     "n": 0,
+     "t": ""
+    },
+    {
+     "s": "footer",
+     "n": 293,
+     "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা",
+     "c": [
+      {
+       "s": "section.footer-top-section.section-padding",
+       "n": 222,
+       "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা",
+       "c": [
+        {
+         "s": "div.container",
+         "n": 222,
+         "t": "কুরআন ও সুন্নাহকে আঁকড়ে ধরার এক অনন্য বা"
+        }
+       ]
+      },
+      {
+       "s": "section.footer-bottom",
+       "n": 70,
+       "t": "মাসিক আল ইতিছাম © ২০২৩ সকল স্বত্ব সংরক্ষ"
+      }
+     ]
+    },
+    {
+     "s": "div.back_to_top",
+     "n": 0,
+     "t": ""
+    }
+   ],
+   "time": [],
+   "meta": [
+    "og:title=মাসিক আল-ইতিছাম - সকল সংখ্যা",
+    "article:published_time=",
+    "author=মাসিক আল-ইতিছাম",
+    "og:site_name=মাসিক আল-ইতিছাম"
+   ],
+   "vids": {
+    "ids": [],
+    "at": [
+     "a. {\"href\":\"https://www.youtube.com/@AlItisamTV\"} < li < ul < div.social-links < div.footer-widget.text-center < div.col-12"
+    ]
+   },
+   "sel": [
+    [
+     "a[href*=\"article_details\"]",
+     0
+    ],
+    [
+     "a[href*=\"view_question_answer\"]",
+     0
+    ],
+    [
+     "a[href*=\"monthly_archive\"]",
+     26,
+     "a >  :: সকল সংখ্যা",
+     "a >  :: সকল সংখ্যা"
+    ],
+    [
+     "a[href*=\"category_archive\"]",
+     16,
+     "a >  :: সম্পাদকীয়",
+     "a >  :: কুরআনের গভীরে"
+    ],
+    [
+     "a[href*=\"category-list\"]",
+     4,
+     "a >  :: বিভাগসমূহ",
+     "a >  :: আরও"
+    ],
+    [
+     "a[href*=\"/bn/posts\"]",
+     0
+    ],
+    [
+     "a[href*=\"/article/\"]",
+     0
+    ],
+    [
+     "a[rel=\"next\"]",
+     0
+    ],
+    [
+     ".pagination a",
+     0
+    ],
+    [
+     "a[href*=\"page=\"]",
+     0
+    ]
+   ]
+  },
+  {
+   "u": "https://www.response-to-anti-islam.com/bn/posts",
+   "status": 200,
+   "final": "https://www.response-to-anti-islam.com/bn/posts",
+   "len": 261000,
+   "title": "ইসলামবিরোধীদের জবাব - ইসলামবিরোধীদের জবাব",
+   "h1": [
+    {
+     "t": "সকল পোস্ট",
+     "path": [
+      "div.text-center",
+      "div.max-w-screen-2xl.mx-auto.px-4.sm:px-6",
+      "section.bg-gradient-to-r.from-brand-600.to-brand-800.text-white",
+      "main.flex-1",
+      "div#page.min-h-screen.flex.flex-col",
+      "body.bg-gray-50.font-bengali.text-gray-900.antialiased"
+     ]
+    }
+   ],
+   "best": "main.flex-1",
+   "tree": [
+    {
+     "s": "section.bg-gradient-to-r.from-brand-600.to-brand-800.text-white",
+     "n": 41,
+     "t": "সকল পোস্ট ইসলামবিরোধীদের জবাব - সকল পোস্"
+    },
+    {
+     "s": "div.max-w-screen-2xl.mx-auto.px-4.sm:px-6",
+     "n": 7097,
+     "t": "পোস্টসমূহ রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিয",
+     "c": [
+      {
+       "s": "div.grid.grid-cols-1.lg:grid-cols-4.gap-6",
+       "n": 7097,
+       "t": "পোস্টসমূহ রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিয",
+       "c": [
+        {
+         "s": "div.lg:col-span-3",
+         "n": 4334,
+         "t": "পোস্টসমূহ রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিয"
+        },
+        {
+         "s": "div.lg:col-span-1",
+         "n": 2762,
+         "t": "সোশ্যাল লিঙ্ক ও অ্যাপ সর্বাধিক পঠিত ইসলা"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "time": [
+    "time Dec 07, 2026 2026-12-07 19:15:43",
+    "time Nov 20, 2026 2026-11-20 15:51:05",
+    "time Oct 08, 2026 2026-10-08 13:34:37"
+   ],
+   "meta": [
+    "og:title=ইসলামবিরোধীদের জবাব",
+    "article:published_time=",
+    "author=",
+    "og:site_name=response-to-anti-islam"
+   ],
+   "vids": {
+    "ids": [],
+    "at": []
+   },
+   "sel": [
+    [
+     "a[href*=\"article_details\"]",
+     0
+    ],
+    [
+     "a[href*=\"view_question_answer\"]",
+     0
+    ],
+    [
+     "a[href*=\"monthly_archive\"]",
+     0
+    ],
+    [
+     "a[href*=\"category_archive\"]",
+     0
+    ],
+    [
+     "a[href*=\"category-list\"]",
+     0
+    ],
+    [
+     "a[href*=\"/bn/posts\"]",
+     172,
+     "a.block.py-2.text-gray-700.hover:text-brand-600 >  :: সকল পোস্ট",
+     "a.text-gray-700.hover:text-brand-600.font-medium.transition-colors >  :: সকল পোস্ট"
+    ],
+    [
+     "a[href*=\"/article/\"]",
+     0
+    ],
+    [
+     "a[rel=\"next\"]",
+     1,
+     "a.relative.inline-flex.items-center.px-2 >  :: "
+    ],
+    [
+     ".pagination a",
+     0
+    ],
+    [
+     "a[href*=\"page=\"]",
+     12,
+     "a.relative.inline-flex.items-center.px-4 >  :: পরবর্তী »",
+     "a.relative.inline-flex.items-center.px-4 >  :: 2"
+    ]
+   ]
+  },
+  {
+   "u": "https://islamicauthors.com/article",
+   "status": 200,
+   "final": "https://islamicauthors.com/article",
+   "len": 24616,
+   "title": "সকল আর্টিকেল — IslamicAuthors",
+   "h1": [
+    {
+     "t": "সকল আর্টিকেল",
+     "path": [
+      "header.header",
+      "div.page.ia-page-container",
+      "main.main.svelte-12qhfyh",
+      "div.ia-root.lang-bn.svelte-12qhfyh",
+      "div",
+      "body"
+     ]
+    }
+   ],
+   "best": "div.page.ia-page-container",
+   "tree": [
+    {
+     "s": "header.header",
+     "n": 28,
+     "t": "সব সকল আর্টিকেল ৪৭২ আর্টিকেল"
+    },
+    {
+     "s": "div.controls.font-body.svelte-1j1uvs9",
+     "n": 134,
+     "t": "সাজান নতুনপুরনোসম্প্রতি আপডেটজনপ্রিয় ক্"
+    },
+    {
+     "s": "div.list",
+     "n": 934,
+     "t": "০১ তুলনামূলক ধর্মতত্ব তুলনামূলক ধর্মতত্ত",
+     "c": [
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 89,
+       "t": "০১ তুলনামূলক ধর্মতত্ব তুলনামূলক ধর্মতত্ত"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 138,
+       "t": "০২ তুলনামূলক ধর্মতত্ব মৃত্যুর পর পরকালে "
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 108,
+       "t": "০৩ তুলনামূলক ধর্মতত্ব হিন্দুধর্মে গরুর ম"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 60,
+       "t": "০৪ কুরআন বাংলায় প্রকাশিত তাফসীরের তালিকা"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 69,
+       "t": "০৫ ইতিহাস মুহাম্মাদ(সা:) কি ইবরাহীম (আ:)"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 59,
+       "t": "০৬ বিজ্ঞান ডান কাতে ঘুমানো কি ক্ষতিকর? G"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 49,
+       "t": "০৭ কুরআন কিভাবে কুরআন লিখবেন? Great Bear"
+      },
+      {
+       "s": "a.list-row.card-hover.svelte-1j1uvs9",
+       "n": 62,
+       "t": "০৮ তুলনামূলক ধর্মতত্ব শ্রী কৃষ্ণ কি ঈশ্ব"
+      }
+     ]
+    },
+    {
+     "s": "nav.pagination.font-body.svelte-1j1uvs9",
+     "n": 32,
+     "t": "পূর্ববর্তী পৃষ্ঠা ১ / ৪০ পরবর্তী"
+    }
+   ],
+   "time": [],
+   "meta": [
+    "og:title=",
+    "article:published_time=",
+    "author=",
+    "og:site_name="
+   ],
+   "vids": {
+    "ids": [],
+    "at": []
+   },
+   "sel": [
+    [
+     "a[href*=\"article_details\"]",
+     0
+    ],
+    [
+     "a[href*=\"view_question_answer\"]",
+     0
+    ],
+    [
+     "a[href*=\"monthly_archive\"]",
+     0
+    ],
+    [
+     "a[href*=\"category_archive\"]",
+     0
+    ],
+    [
+     "a[href*=\"category-list\"]",
+     0
+    ],
+    [
+     "a[href*=\"/bn/posts\"]",
+     0
+    ],
+    [
+     "a[href*=\"/article/\"]",
+     12,
+     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ০১ তুলনামূলক ধর্মতত্ব তুলনামূলক ধর্মতত্ত্ব পড়া শুরু করবেন যেভাবে: Prince Frerase 12 মিনিট",
+     "a.list-row.card-hover.svelte-1j1uvs9 > span.rank.font-mono.svelte-1j1uvs9 , div.list-body.svelte-1j1uvs9 , div.font-mono.list-meta.svelte-1j1uvs9 :: ০২ তুলনামূলক ধর্মতত্ব মৃত্যুর পর পরকালে গিয়ে যদি দেখি, ইসলাম সত্য নয়; বরং অন্য কোনো ধর্ম সত্য, তাহলে আমাদের কী"
+    ],
+    [
+     "a[rel=\"next\"]",
+     0
+    ],
+    [
+     ".pagination a",
+     1,
+     "a.page-link.svelte-1j1uvs9 >  :: পরবর্তী"
+    ],
+    [
+     "a[href*=\"page=\"]",
+     1,
+     "a.page-link.svelte-1j1uvs9 >  :: পরবর্তী"
+    ]
+   ]
+  },
+  {
+   "u": "https://ikhlasbd.com/category-list",
+   "status": 200,
+   "final": "https://ikhlasbd.com/category-list",
+   "len": 37092,
+   "title": "বিভাগসমূহ - মাসিক আল-ইখলাছ",
+   "h1": [
+    {
+     "t": "বিভাগসমূহ",
+     "path": [
+      "div.bread-title.col-lg-9",
+      "div.col-lg-12",
+      "div.row",
+      "div.container-fluid",
+      "section.styled_breadcumb",
+      "body"
+     ]
+    }
+   ],
+   "best": "body",
+   "tree": [
+    {
+     "s": "div.mobile-footer-wrapper",
+     "n": 331,
+     "t": "নেভিগেশান × মূলপাতা সম্পাদনা পরিষদ প্রশ্",
+     "c": [
+      {
+       "s": "div#mobileSideNav.mobileSideNav",
+       "n": 313,
+       "t": "নেভিগেশান × মূলপাতা সম্পাদনা পরিষদ প্রশ্",
+       "c": [
+        {
+         "s": "div.navigation-header",
+         "n": 11,
+         "t": "নেভিগেশান ×"
+        },
+        {
+         "s": "ul",
+         "n": 301,
+         "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ"
+        }
+       ]
+      },
+      {
+       "s": "div.mobile-footer",
+       "n": 17,
+       "t": "হোম কল প্রশ্ন আরও"
+      }
+     ]
+    },
+    {
+     "s": "header.header-section",
+     "n": 68,
+     "t": "বুধবার, ০৯ ডিসেম্বর ২০২৬, ১০:১৩ পূর্বাহ্"
+    },
+    {
+     "s": "section.main-menu-section",
+     "n": 301,
+     "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ",
+     "c": [
+      {
+       "s": "div.container-fluid",
+       "n": 301,
+       "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ",
+       "c": [
+        {
+         "s": "div.row",
+         "n": 301,
+         "t": "মূলপাতা সম্পাদনা পরিষদ প্রশ্নোত্তর বিভাগ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "s": "section.styled_breadcumb",
+     "n": 9,
+     "t": "বিভাগসমূহ"
+    },
+    {
+     "s": "section.main-content-wrapper",
+     "n": 595,
+     "t": "সম্পাদকীয় দরসে কুরআন দরসে হাদীছ প্রবন্ধ",
+     "c": [
+      {
+       "s": "div.container-fluid",
+       "n": 595,
+       "t": "সম্পাদকীয় দরসে কুরআন দরসে হাদীছ প্রবন্ধ",
+       "c": [
+        {
+         "s": "div.row",
+         "n": 595,
+         "t": "সম্পাদকীয় দরসে কুরআন দরসে হাদীছ প্রবন্ধ"
+        },
+        {
+         "s": "div.row",
+         "n": 0,
+         "t": ""
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "s": "div.bottom-banner-widget",
+     "n": 0,
+     "t": ""
+    },
+    {
+     "s": "footer.footer-section",
+     "n": 120,
+     "t": "Copyright ©2019-2026 Monthly Al-Ikhlas, "
+    },
+    {
+     "s": "div.back_to_top",
+     "n": 0,
+     "t": ""
+    }
+   ],
+   "time": [],
+   "meta": [
+    "og:title=বিভাগসমূহ - মাসিক আল-ইখলাছ",
+    "article:published_time=",
+    "author=Monthly At-tahreek",
+    "og:site_name=মাসিক আল-ইখলাছ - কুরআন, সুন্নাহ ও সালাফী মানহাজ ভি"
+   ],
+   "vids": {
+    "ids": [],
+    "at": []
+   },
+   "sel": [
+    [
+     "a[href*=\"article_details\"]",
+     0
+    ],
+    [
+     "a[href*=\"view_question_answer\"]",
+     0
+    ],
+    [
+     "a[href*=\"monthly_archive\"]",
+     2,
+     "a >  :: সকল সংখ্যা",
+     "a >  :: সকল সংখ্যা"
+    ],
+    [
+     "a[href*=\"category_archive\"]",
+     62,
+     "a >  :: প্রশ্নোত্তর",
+     "a >  :: সম্পাদকীয়"
+    ],
+    [
+     "a[href*=\"category-list\"]",
+     2,
+     "a >  :: আরও",
+     "a >  :: আরও"
+    ],
+    [
+     "a[href*=\"/bn/posts\"]",
+     0
+    ],
+    [
+     "a[href*=\"/article/\"]",
+     0
+    ],
+    [
+     "a[rel=\"next\"]",
+     0
+    ],
+    [
+     ".pagination a",
+     0
+    ],
+    [
+     "a[href*=\"page=\"]",
+     0
+    ]
+   ]
+  }
+ ],
+ "total": 24207
 }
