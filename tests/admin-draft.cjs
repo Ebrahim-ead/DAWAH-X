@@ -68,6 +68,10 @@ assert.equal(read.title, 'তাওবার দশটি দরজা');
 assert.equal(read.body, 'প্রথম অনুচ্ছেদ');
 assert.equal(read.id, 5, 'the article it belongs to travels with it');
 assert(Draft.pending, 'the module can say whether a draft is waiting');
+// The subtitle has no column of its own in the Worker, so the draft is the only
+// thing that can carry it across a closed tab — it must not be dropped on read.
+Draft.write({ title: 'শিরোনাম', body: 'লেখা', subtitle: 'উপশিরোনাম', id: 5 });
+assert.equal(Draft.read().subtitle, 'উপশিরোনাম', 'a subtitle typed in the studio comes back with the draft');
 
 // --- 2. it is in this tab only ----------------------------------------------
 assert.equal(store.map.size, 1, 'exactly one key in the tab');

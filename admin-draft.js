@@ -90,7 +90,11 @@
       const text = String(value.body || '');
       const title = String(value.title || '');
       if (!text.trim() && !title.trim()) return null;
-      return { title, body: text, at: Number(value.at) || 0, id: Number(value.id) || 0 };
+      return {
+        title, body: text,
+        subtitle: String(value.subtitle || ''),
+        at: Number(value.at) || 0, id: Number(value.id) || 0,
+      };
     } catch (_) {
       return null;
     }
@@ -102,6 +106,9 @@
       const value = {
         title: String((fields && fields.title) || ''),
         body: String((fields && fields.body) || ''),
+        // উপশিরোনাম লেখার অংশ, তবে Worker-এ এর আলাদা কলাম নেই — তাই খসড়ায়
+        // এটি রাখা হয়, নইলে ট্যাব বন্ধ হলে লেখক যা লিখেছিলেন তা হারিয়ে যেত।
+        subtitle: String((fields && fields.subtitle) || ''),
         id: Number(fields && fields.id) || 0,
         at: Date.now(),
       };

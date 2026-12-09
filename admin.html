@@ -1127,20 +1127,249 @@ html[data-theme="light"] .ad-quick-list .ad-shortcut:not([data-tone]){background
  color:var(--ad-text);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
 .ad-own-actions button:hover{background:rgba(255,255,255,.05)}
 .ad-own-actions .danger{color:#ffb3a3;border-color:rgba(255,156,138,.3)}
+.ad-own-empty{margin:0;padding:18px;border:1px dashed var(--ad-line);border-radius:11px;color:var(--ad-muted);
+ font-size:12.5px;text-align:center}
+/* আগের সংস্করণ — what the article said before the last save. Closed by default
+   (a <details> per version), because twenty old bodies open at once is noise. */
+.ad-own-versions-panel{grid-column:1/-1;margin-top:8px;padding:10px 12px;border:1px solid var(--ad-line);
+ border-radius:11px;background:rgba(255,255,255,.03);font-size:12.5px;color:var(--ad-muted)}
+.ad-versions-head{margin:0 0 6px;font-weight:700;color:var(--ad-text)}
+.ad-version{margin:6px 0;border-top:1px solid var(--ad-line);padding-top:6px}
+.ad-version summary{cursor:pointer;min-height:32px;color:var(--ad-text);font-weight:600}
+.ad-version-body{margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.18);
+ white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;line-height:1.7}
+.ad-version button{min-height:36px;padding:6px 12px;border:1px solid var(--ad-line);border-radius:8px;
+ background:transparent;color:var(--ad-text);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.ad-version button:hover{background:rgba(255,255,255,.06)}
+html[data-theme="light"] .ad-own-versions-panel{background:rgba(12,40,56,.03)}
+html[data-theme="light"] .ad-version-body{background:#fff}
+html[data-theme="light"] .ad-editor input,html[data-theme="light"] .ad-editor textarea,html[data-theme="light"] .ad-editor select{background:#fff}
+html[data-theme="light"] .ad-editor select option{background:#fff;color:#10202f}
+html[data-theme="light"] .ad-editor-bar,html[data-theme="light"] .ad-preview,html[data-theme="light"] .ad-own-item{background:rgba(12,40,56,.025)}
+html[data-theme="light"] .ad-preview-body code{background:rgba(12,40,56,.08)}
+@media(max-width:820px){
+ .ad-field-row{grid-template-columns:minmax(0,1fr)}
+ /* the checkbox keeps its own column on a phone too; the words and the buttons
+    stack under it rather than squeezing the tick out of reach */
+ .ad-own-item{grid-template-columns:auto minmax(0,1fr)}
+ .ad-own-item .ad-own-actions{grid-column:2;justify-content:flex-start}
+ .ad-editor-actions{margin-left:0;width:100%}
+ .ad-editor-actions .ad-btn{flex:1 1 auto}
+ .ad-editor textarea{min-height:220px}
+}
+
+/* --- light theme ---------------------------------------------------------- */
+html[data-theme="light"] .ad-page{--ad-bg:#f4f6f4;--ad-rail:#fffdf8;--ad-rail2:#fffdf8;--ad-panel:#fffdf8;--ad-panel2:#f7f4ea;
+ --ad-line:rgba(12,40,56,.16);--ad-line2:rgba(12,40,56,.09);--ad-text:#122530;--ad-muted:#5b6b77;--ad-ink:#08131a}
+html[data-theme="light"] .admin-head{background:linear-gradient(115deg,#eef4f1,#f7f3e6)}
+html[data-theme="light"] .ad-top{background:rgba(255,253,248,.92);border-bottom-color:var(--ad-line)}
+html[data-theme="light"] .ad-top-brand b,html[data-theme="light"] .ad-brand b{color:#8a5a00}
+html[data-theme="light"] .ad-top-pill{background:rgba(18,184,134,.14);color:#0b6b4c;border-color:rgba(18,184,134,.3)}
+html[data-theme="light"] .ad-kicker,html[data-theme="light"] .admin-kicker{color:#0f7f70}
+html[data-theme="light"] .admin-quote p{color:#1b3140}
+html[data-theme="light"] .admin-gate:not(.is-error){background:linear-gradient(168deg,#fffdf8,#f6f2e6);border-color:rgba(162,112,10,.28);box-shadow:0 24px 50px -38px rgba(20,40,52,.45)}
+html[data-theme="light"] .ad-gate-grid{background-image:linear-gradient(rgba(15,127,112,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(15,127,112,.09) 1px,transparent 1px)}
+html[data-theme="light"] .ad-gate-field{background:#fff;border-color:rgba(162,112,10,.22)}
+html[data-theme="light"] .admin-gate input::-webkit-input-placeholder,
+html[data-theme="light"] .admin-gate input::placeholder{color:#8595a1}
+html[data-theme="light"] .admin-gate input,html[data-theme="light"] .admin-answer-field{background:#fff}
+html[data-theme="light"] .admin-card,html[data-theme="light"] .ad-shortcut{background:rgba(12,40,56,.025)}
+
+@media(max-width:1080px){
+ .ad-grid{grid-template-columns:minmax(0,1fr)}
+ .admin-head{grid-template-columns:minmax(0,1fr)}
+ .admin-quote{padding-left:0;border-left:0;border-top:1px solid var(--ad-line);padding-top:12px}
+}
+@media(max-width:900px){
+ .ad-shell,html[data-admin-auth="in"] .ad-shell{grid-template-columns:minmax(0,1fr)}
+ /* The drawer is off-canvas by translateX alone. Nothing in this breakpoint may
+    set the rail's transform to none except `.ad-rail-open`, or the whole rail
+    lands on top of the panel (that was the phone bug). */
+ .ad-rail{position:fixed;top:0;left:0;bottom:0;width:min(296px,80vw);height:100dvh;
+  transform:translateX(-104%);transition:transform .28s cubic-bezier(.22,.8,.26,1);
+  box-shadow:0 0 60px rgba(0,0,0,.6);overscroll-behavior:contain}
+ body.ad-rail-open .ad-rail{transform:none}
+ .ad-burger{display:grid}
+ .ad-scrim{position:fixed;inset:0;z-index:25;background:rgba(2,8,12,.55);backdrop-filter:blur(2px)}
+}
+@media(max-width:820px){
+ .admin-desk{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:620px){
+ .ad-wrap{padding:14px 13px 36px;gap:13px}
+ .admin-head{padding:18px 16px}
+ .ad-top{padding:0 12px;min-height:56px;gap:8px}
+ .ad-top-brand b{font-size:13.5px}
+ .ad-top-pill,.ad-online,.ad-user,.ad-top-right>a{display:none}
+ .ad-burger{width:36px;height:36px}
+ .ad-panel-head,.ad-panel-body{padding-left:13px;padding-right:13px}
+ .admin-card{padding:13px}
+ .admin-diag{padding:0 12px 10px}
+ .admin-diag-label{min-width:104px}
+ .ad-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .ad-stat{grid-template-columns:minmax(0,1fr);gap:7px;padding:11px 12px;align-items:start}
+ .ad-stat-ic{width:30px;height:30px;border-radius:9px}
+ .ad-stat-ic svg{width:16px;height:16px}
+ .ad-stat-label{font-size:11px}
+ .ad-stat-value{font-size:22px}
+ .ad-stat-note{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .admin-gate,.admin-gate-wrap::after,body.admin-unlocked .ad-rail,body.admin-unlocked .ad-unlocked,
+ body.admin-unlocked #admin-panel,
+ .ad-gate-scan,.ad-gate-dot,.ad-gate-grid,
+ .admin-head,.admin-desk,.admin-head h1::after,#admin-panel,.admin-card,.admin-card.is-fresh,.admin-empty,
+ .admin-status.is-fresh,.admin-gate.is-error,.admin-gate button[data-busy]::after{animation:none!important}
+ .admin-gate,.admin-gate input,.admin-gate button[type="submit"],.admin-tabs button,#admin-filters button,
+ .admin-card,.admin-actions button,.admin-answer-bar button,.admin-status,.ad-link,.ad-shortcut,.ad-rail{transition:none!important}
+ .admin-gate:hover,.admin-card:hover,.ad-link:hover,.ad-shortcut:hover{transform:none!important}
+}
+
+/* --- কনটেন্ট স্টুডিও ---------------------------------------------------------
+   লেখার জায়গাটি এখন নম্বর দেওয়া চারটি ধাপের কার্ড (01 ধরন · 02 পরিচিতি ·
+   03 মূল লেখা · 04 তথ্যসূত্র), আর ডান পাশে sticky «লাইভ সারাংশ» ও «প্রকাশের
+   আগে» তালিকা — EAD-এর কনটেন্ট স্টুডিও যেমন। লেখা জমা হয় আগের মতোই একই
+   #own-body-তে, তাই Worker, খসড়া, প্রিভিউ ও পুরোনো লেখা কিছুই বদলায় না। */
+.ad-ed-grid{display:grid;gap:14px;align-items:start}
+.ad-ed-main{display:grid;gap:14px;min-width:0}
+@media(min-width:1080px){
+ .ad-ed-grid{grid-template-columns:minmax(0,1fr) minmax(300px,360px)}
+ .ad-ed-side{position:sticky;top:14px}
+}
+.ad-step{border:1px solid var(--ad-line2);border-radius:14px;background:rgba(255,255,255,.022);
+ padding:16px 17px 17px;display:grid;gap:12px;min-width:0}
+.ad-step:focus-within{border-color:rgba(245,184,28,.34)}
+.ad-step-head{display:flex;align-items:center;gap:10px;margin:0;font:inherit;font-size:16px;font-weight:800;color:var(--ad-text)}
+.ad-step-no{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:999px;
+ border:1px solid var(--ad-line2);background:rgba(255,255,255,.03);color:var(--ad-muted);
+ font-size:12px;font-weight:800;letter-spacing:.02em}
+.ad-step-hint{margin:0;color:var(--ad-muted);font-size:12px;line-height:1.8}
+.ad-req{color:#ff9c8a;font-weight:800}
+.ad-title-input{font-size:17px!important;font-weight:750!important;padding:13px 14px!important}
+.ad-field .ad-counter{justify-self:end;color:var(--ad-muted);font-size:11px;font-weight:650}
+/* ০১ — content type cards */
+.ad-kind-row{display:grid;gap:9px}
+@media(min-width:560px){.ad-kind-row{grid-template-columns:1fr 1fr}}
+.ad-kind-card{position:relative;display:flex;align-items:flex-start;gap:9px;padding:12px 13px;
+ border:1px solid var(--ad-line2);border-radius:11px;background:rgba(255,255,255,.02);cursor:pointer}
+.ad-kind-card input{position:absolute;opacity:0;pointer-events:none}
+.ad-kind-card>span{display:grid;gap:3px;min-width:0}
+.ad-kind-card b{font-size:13.5px;color:var(--ad-text)}
+.ad-kind-card small{font-size:11.5px;color:var(--ad-muted);line-height:1.6}
+.ad-kind-card::before{content:'';flex:none;width:17px;height:17px;margin-top:2px;border-radius:999px;
+ border:1px solid var(--ad-line);background:rgba(0,0,0,.25);transition:border-color .15s,box-shadow .15s}
+.ad-kind-card:has(input:checked){border-color:rgba(40,209,124,.55);background:rgba(40,209,124,.08)}
+.ad-kind-card:has(input:checked)::before{border-color:#28d17c;background:#28d17c;
+ box-shadow:inset 0 0 0 3px rgba(11,18,32,.9)}
+.ad-kind-card:has(input:focus-visible){outline:2px solid var(--ad-gold);outline-offset:2px}
+/* ০৩ — chapters */
+.ad-chapters-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+ padding-top:4px;border-top:1px solid var(--ad-line2)}
+.ad-chapters-head>div{display:grid;gap:2px;padding-top:8px}
+.ad-chapters-head b{font-size:13px;color:var(--ad-text)}
+.ad-chapters-head small{font-size:11.5px;color:var(--ad-muted)}
+.ad-add-chapter{padding-top:8px}
+.ad-add-chapter-wide{justify-self:start}
+.ad-chapters{display:grid;gap:11px}
+.ad-chapter{border:1px solid var(--ad-line2);border-radius:12px;background:rgba(255,255,255,.028);
+ padding:12px 13px;display:grid;gap:10px;min-width:0}
+.ad-chapter:focus-within{border-color:rgba(245,184,28,.3)}
+.ad-chapter-head{display:flex;align-items:center;gap:8px}
+.ad-chapter-label{flex:1 1 auto;font-size:11px;font-weight:800;letter-spacing:.04em;
+ text-transform:uppercase;color:var(--ad-muted)}
+.ad-chapter-del{flex:none;width:30px;height:30px;min-height:30px;padding:0;border:1px solid var(--ad-line2);
+ border-radius:8px;background:transparent;color:var(--ad-muted);font:inherit;font-size:13px;line-height:1;cursor:pointer}
+.ad-chapter-del:hover{color:#ffb3a3;border-color:rgba(255,156,138,.45);background:rgba(255,156,138,.08)}
+/* ০৪ — sources */
+.ad-refs{display:grid;gap:10px}
+.ad-ref{border:1px solid var(--ad-line2);border-radius:12px;padding:12px 13px;background:rgba(255,255,255,.028);
+ display:grid;gap:9px;min-width:0}
+.ad-ref-head{display:flex;align-items:center;gap:8px}
+.ad-ref-label{flex:1 1 auto;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--ad-muted)}
+.ad-ref-del{flex:none;width:30px;height:30px;min-height:30px;padding:0;border:1px solid var(--ad-line2);
+ border-radius:8px;background:transparent;color:var(--ad-muted);font:inherit;font-size:13px;line-height:1;cursor:pointer}
+.ad-ref-del:hover{color:#ffb3a3;border-color:rgba(255,156,138,.45);background:rgba(255,156,138,.08)}
+.ad-add-ref{justify-self:start}
+/* publishing row */
+.ad-publish-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+ padding-top:12px;border-top:1px solid var(--ad-line2)}
+.ad-publish-links{display:grid;gap:5px;min-width:0}
+.ad-link-btn{justify-self:start;padding:0;border:0;background:none;color:var(--ad-gold2);
+ font:inherit;font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ad-link-btn:hover{color:var(--ad-gold)}
+.ad-autosave-note{margin:0;padding:9px 12px;border:1px dashed var(--ad-line2);border-radius:9px;
+ color:var(--ad-muted);font-size:11.5px;line-height:1.7}
+/* --- ডান পাশের কার্ড ------------------------------------------------------- */
+.ad-ed-side{display:grid;gap:12px;min-width:0}
+.ad-summary{margin:0;border:1px solid var(--ad-line2);border-radius:13px;background:rgba(255,255,255,.024);overflow:hidden}
+.ad-summary>summary{display:flex;align-items:center;gap:8px;padding:11px 13px;cursor:pointer;list-style:none;
+ font-size:12.5px;font-weight:750;color:var(--ad-text);border-bottom:1px solid transparent}
+.ad-summary[open]>summary{border-bottom-color:var(--ad-line2)}
+.ad-summary>summary::-webkit-details-marker{display:none}
+.ad-summary-badge{margin-left:auto;padding:2px 8px;border-radius:999px;background:rgba(40,209,124,.16);
+ color:#7fe0a2;font-size:10px;font-weight:800}
+.ad-preview-open{margin:10px 13px 0;justify-self:stretch}
+.ad-summary-body{padding:11px 13px 13px;display:grid;gap:7px}
+.ad-summary-kicker{margin:0;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ad-muted)}
+.ad-summary-title{margin:0;font-size:19px;line-height:1.45;font-weight:800;color:var(--ad-text);
+ overflow-wrap:anywhere}
+.ad-summary-sub{margin:0;font-size:12px;line-height:1.75;color:var(--ad-muted);overflow-wrap:anywhere}
+.ad-summary-rule{margin:2px 0;border:0;border-top:1px solid var(--ad-line2)}
+.ad-summary-excerpt{margin:0;font-size:12px;line-height:1.85;color:var(--ad-text);opacity:.82;overflow-wrap:anywhere}
+.ad-summary-meta{display:flex;justify-content:space-between;gap:8px;margin:4px 0 0;padding-top:8px;
+ border-top:1px solid var(--ad-line2);font-size:10px;font-weight:700;letter-spacing:.05em;
+ text-transform:uppercase;color:var(--ad-muted)}
+.ad-summary-note{margin:0;padding-top:8px;border-top:1px solid var(--ad-line2);font-size:10.5px;
+ line-height:1.7;color:var(--ad-muted)}
+.ad-checklist{border:1px solid var(--ad-line2);border-radius:13px;background:rgba(255,255,255,.024);padding:13px}
+.ad-checklist h3{margin:0 0 8px;font-size:12.5px;font-weight:750;color:var(--ad-text)}
+.ad-checklist-items{margin:0;padding-left:17px;display:grid;gap:6px;color:var(--ad-muted);font-size:11.5px;line-height:1.75}
+.ad-checklist-items li::marker{color:var(--ad-gold2)}
+/* empty states read as an invitation, never as a broken grid */
+.ad-chapters:empty::after{content:'এখনো কোনো অধ্যায় নেই — «＋ অধ্যায় যোগ» চাপলে প্রথম অংশটি তৈরি হবে।';
+ display:block;padding:13px;border:1px dashed var(--ad-line2);border-radius:11px;
+ color:var(--ad-muted);font-size:11.5px;line-height:1.75;text-align:center}
+.ad-refs:empty::after{content:'তথ্যসূত্র ছাড়াও প্রকাশ করা যায় — তবে উৎস দিলে পাঠক যাচাই করতে পারে।';
+ display:block;color:var(--ad-muted);font-size:11.5px;line-height:1.75}
+.ad-preview{margin:2px 0 0;border:1px solid var(--ad-line2);border-radius:12px;background:rgba(255,255,255,.02)}
+.ad-preview summary{display:flex;align-items:center;gap:8px;padding:11px 14px;font-size:12.5px;font-weight:650;
+ color:var(--ad-text);cursor:pointer;list-style:none}
+.ad-preview summary::-webkit-details-marker{display:none}
+.ad-preview summary::before{content:"▸";color:var(--ad-muted);font-size:11px;transition:transform .18s ease}
+.ad-preview[open] summary::before{transform:rotate(90deg)}
+.ad-preview-body{max-width:72ch;padding:0 16px 16px;font-size:14px;line-height:1.9;color:var(--ad-text)}
+.ad-preview-body:empty::before{content:"লেখা শুরু করলে এখানে প্রকাশিত রূপ দেখা যাবে।";color:var(--ad-muted);font-size:12.5px}
+.ad-preview-body h2,.ad-preview-body h3,.ad-preview-body h4{margin:1.3em 0 .5em;line-height:1.5}
+.ad-preview-body p{margin:.8em 0}
+.ad-preview-body ul,.ad-preview-body ol{margin:.8em 0;padding-inline-start:1.6em}
+.ad-preview-body blockquote{margin:1em 0;padding:10px 14px;border-inline-start:3px solid var(--ad-gold);background:rgba(245,184,28,.07);border-radius:0 8px 8px 0}
+.ad-preview-body a{color:var(--ad-gold2)}
+.ad-preview-body hr{margin:1.6em 0;border:0;border-top:1px solid var(--ad-line)}
+.ad-preview-body code{padding:.1em .35em;border-radius:5px;background:rgba(255,255,255,.08);font-size:.94em}
+.ad-editor-list-title{margin:18px 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ad-muted)}
+.ad-editor-list-title span{color:var(--ad-gold2)}
+.ad-own-list{display:grid;gap:8px}
+.ad-own-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 13px;
+ border:1px solid var(--ad-line2);border-radius:11px;background:rgba(255,255,255,.022)}
+.ad-own-item.is-current{border-color:rgba(245,184,28,.45);background:rgba(245,184,28,.07)}
+.ad-own-main{min-width:0;display:grid;gap:2px}
+.ad-own-name{margin:0;font-size:13.5px;font-weight:650;color:var(--ad-text);overflow-wrap:anywhere}
+.ad-own-meta{margin:0;font-size:11.5px;color:var(--ad-muted)}
+.ad-own-pill{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font-size:10.5px;font-weight:800;vertical-align:1px}
+.ad-own-pill[data-status="published"]{background:rgba(18,184,134,.18);color:#7ff0c4}
+.ad-own-pill[data-status="draft"]{background:rgba(147,164,184,.16);color:#cbd8e6}
+.ad-own-pill[data-status="archived"]{background:rgba(255,156,138,.14);color:#ffb3a3}
+.ad-own-actions{display:flex;flex-wrap:wrap;gap:6px}
+.ad-own-actions button{min-height:30px;padding:5px 11px;border:1px solid var(--ad-line);border-radius:8px;background:transparent;
+ color:var(--ad-text);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.ad-own-actions button:hover{background:rgba(255,255,255,.05)}
+.ad-own-actions .danger{color:#ffb3a3;border-color:rgba(255,156,138,.3)}
 /* লেখা আর তার প্রকাশ — পাশাপাশি, যখন স্ক্রিনে জায়গা আছে।
    On a wide screen the writing field and its preview are one thing: what is being
    written is checked against how it will read, without scrolling the preview out
    of sight. The preview is sticky so the right column does not run away as the
    article grows, and below ~1100px the pair stacks again, because two narrow
    columns are worse than one wide one. */
-.ad-write-pair{display:grid;gap:12px;align-items:start}
-.ad-write-pair>.ad-field{min-width:0}
-@media (min-width:1100px){
- .ad-write-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
- .ad-write-pair .ad-preview{position:sticky;top:12px;margin:0;max-height:calc(100vh - 90px);overflow:auto}
- .ad-write-pair .ad-preview-body{max-width:none}
- .ad-write-pair .ad-preview summary{position:sticky;top:0;background:inherit;z-index:1}
-}
 .ad-own-empty{margin:0;padding:18px;border:1px dashed var(--ad-line);border-radius:11px;color:var(--ad-muted);
  font-size:12.5px;text-align:center}
 /* আগের সংস্করণ — what the article said before the last save. Closed by default
@@ -2034,49 +2263,6 @@ html,body{max-width:100%;overflow-x:hidden}
    কোথায় কী লিখতে হবে — আর শিরোনাম/তালিকা/উদ্ধৃতির ফাঁক সাইট নিজেই ঠিক করে।
    আসল লেখা এই বাক্সগুলোর নিচের একটি লুকানো textarea-তেই থাকে, তাই সংরক্ষণ,
    খসড়া ও প্রিভিউ আগের মতোই একই পথে চলে। */
-.ad-steps{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.ad-steps li{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border-radius:999px;
- border:1px solid var(--ad-line2);background:rgba(255,255,255,.02);font-size:11.5px;color:var(--ad-muted)}
-.ad-steps b{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:999px;
- background:rgba(245,184,28,.16);color:var(--ad-gold2);font-size:10.5px;font-weight:800}
-.ad-write-stack{display:grid;gap:8px}
-.ad-write-guide{margin:0;color:var(--ad-muted);font-size:11.5px;line-height:1.8}
-.ad-insert-bar{position:sticky;top:0;z-index:2;padding:6px 0;background:linear-gradient(180deg,var(--ad-bg,#0b1220) 70%,transparent)}
-.ad-insert-bar button{border-color:rgba(245,184,28,.32);color:var(--ad-gold2);background:rgba(245,184,28,.07)}
-.ad-insert-bar [data-insert]{flex:none;min-width:32px;padding-inline:7px;border-color:var(--ad-line2);color:var(--ad-muted);background:transparent}
-.ad-insert-bar [data-insert]:hover{color:var(--ad-text);background:rgba(255,255,255,.06)}
-.ad-insert-bar button:hover{background:rgba(245,184,28,.14);color:var(--ad-gold2);border-color:rgba(245,184,28,.5)}
-.ad-sections{display:grid;gap:9px}
-.ad-section{border:1px solid var(--ad-line2);border-radius:11px;background:rgba(255,255,255,.022);
- padding:8px 9px 9px;display:grid;gap:6px;transition:border-color .15s ease}
-.ad-section:focus-within{border-color:rgba(245,184,28,.42);background:rgba(245,184,28,.04)}
-.ad-section-head{display:flex;align-items:center;gap:6px}
-.ad-section-tag{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;
- font-size:10.5px;font-weight:800;letter-spacing:.02em;background:rgba(147,164,184,.14);color:#cbd8e6}
-.ad-section[data-type="heading"] .ad-section-tag{background:rgba(245,184,28,.16);color:var(--ad-gold2)}
-.ad-section[data-type="list"] .ad-section-tag{background:rgba(40,209,124,.14);color:#7fe0a2}
-.ad-section[data-type="quote"] .ad-section-tag{background:rgba(120,170,255,.15);color:#a9c8ff}
-.ad-section-move{margin-left:auto;display:flex;gap:4px}
-.ad-section-move button{width:28px;height:28px;min-height:28px;padding:0;border:1px solid var(--ad-line2);
- border-radius:7px;background:transparent;color:var(--ad-muted);font:inherit;font-size:12px;line-height:1;cursor:pointer}
-.ad-section-move button:hover:not(:disabled){color:var(--ad-text);border-color:var(--ad-line);background:rgba(255,255,255,.05)}
-.ad-section-move button:disabled{opacity:.35;cursor:default}
-.ad-section-move .ad-section-del:hover{color:#ffb3a3;border-color:rgba(255,156,138,.4)}
-.ad-section input.ad-section-title,.ad-section textarea{width:100%;padding:9px 11px;border:1px solid var(--ad-line);
- border-radius:9px;background:rgba(0,0,0,.26);color:var(--ad-text);font:inherit;font-size:13.5px}
-.ad-section input.ad-section-title{font-size:15px;font-weight:750;line-height:1.5}
-.ad-section textarea{min-height:82px;line-height:1.8;resize:vertical}
-.ad-section[data-type="heading"] input.ad-section-title{font-size:16px;font-weight:800}
-.ad-section-items{display:grid;gap:5px}
-.ad-section-row{display:flex;align-items:center;gap:7px}
-.ad-section-dot{flex:none;min-width:18px;text-align:end;font-size:12px;font-weight:800;color:var(--ad-gold2)}
-.ad-section-row input.ad-section-title{flex:1 1 auto;font-size:13.5px;font-weight:400}
-.ad-section-add-item{justify-self:start;min-height:30px;padding:4px 11px;border:1px dashed var(--ad-line2);
- border-radius:8px;background:transparent;color:var(--ad-muted);font:inherit;font-size:11.5px;font-weight:650;cursor:pointer}
-.ad-section-add-item:hover{color:var(--ad-gold2);border-color:rgba(245,184,28,.4);background:rgba(245,184,28,.06)}
-.ad-section[data-type="quote"] textarea{border-inline-start:3px solid rgba(120,170,255,.6);border-start-start-radius:0;border-end-start-radius:0}
-.ad-sections-empty{margin:2px 0 0;padding:14px;border:1px dashed var(--ad-line2);border-radius:11px;
- color:var(--ad-muted);font-size:12.5px;text-align:center;line-height:1.8}
 /* The textarea is the value that is saved; the boxes are how it is written. */
 .ad-body-source{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;opacity:0;
  pointer-events:none;overflow:hidden;clip-path:inset(50%)}
@@ -2085,9 +2271,6 @@ html,body{max-width:100%;overflow-x:hidden}
    as a small palette instead of a squeezed strip; the ব/ই buttons stay their
    own size at the end of the row. */
 @media(max-width:640px){
- .ad-insert-bar button{flex:1 1 auto;min-width:calc(50% - 6px)}
- .ad-insert-bar [data-insert]{flex:0 0 auto;min-width:32px}
- .ad-section-row{gap:9px}
 }
 /* --- the console on a phone ------------------------------------------------
    The owner works from a phone. Every control below is at least 44px tall,
@@ -2100,8 +2283,8 @@ html,body{max-width:100%;overflow-x:hidden}
  .cm-view button,.cm-view .ad-btn,.cm-view a.ad-btn,.ad-top .ad-bell,.ad-top .ad-theme,
  .admin-tabs button,#admin-filters button,.admin-actions button,.admin-answer-bar button,
  .cm-row-actions button,.cm-row-actions a,.cm-sync-actions a,.cm-sync-actions button,
- .ad-editor-tools button,.ad-own-actions button,.ad-section-move button,.ad-section-add-item{min-height:42px}
- .ad-section-move button{width:42px;height:42px}
+ .ad-editor-tools button,.ad-own-actions button,.ad-add-chapter{min-height:42px}
+ .ad-chapter-del,.ad-add-ref,.ad-ref-del,.ad-preview-open{min-height:42px}
  .admin-tabs button{min-height:42px}
  .ad-top{min-height:52px;padding:0 10px}
  .ad-burger{width:42px;height:42px;border-radius:12px}
@@ -2161,8 +2344,10 @@ html,body{max-width:100%;overflow-x:hidden}
  .ad-rail-toggle,.ad-sign-out,[data-admin-backup],[data-admin-csv],[data-admin-more]{display:none!important}
  .ad-shell,.ad-main,.ad-body,.cm-view{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
  .ad-panel{border:0!important;background:none!important;box-shadow:none!important}
- .ad-write-pair{display:block!important}
- .ad-write-pair>.ad-field{display:none!important}
+ /* Printing the console prints the piece: the editing steps and the margin
+    summary are hidden, and the reader-view preview reaches the paper. */
+ .ad-ed-grid{display:block!important}
+ .ad-ed-main,.ad-ed-side{display:none!important}
  .ad-preview{display:block!important;border:0!important}
  .ad-preview summary{display:none!important}
  .ad-preview-body,.admin-text,.ad-own-item,.admin-card{color:#111!important;max-width:none!important;
@@ -3042,22 +3227,41 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <div class="ad-panel-body">
 <div class="ad-editor-bar">
 <p class="ad-editor-state" data-own-state role="status" aria-live="polite">নতুন লেখা</p>
-<div class="ad-editor-actions">
-<button class="ad-btn ghost" id="own-new" type="button">নতুন লেখা</button>
-<button class="ad-btn" id="own-save-draft" type="button">খসড়া সংরক্ষণ</button>
-<button class="ad-btn primary" id="own-publish" type="button">প্রকাশ করুন</button>
-</div>
 </div>
 
 <form class="ad-editor" id="own-form" novalidate>
+<!-- নম্বর দেওয়া চারটি ধাপ, EAD-এর কনটেন্ট স্টুডিওর মতো: ধরন → পরিচিতি → লেখা →
+     তথ্যসূত্র। প্রতিটি ধাপ নিজের কার্ড, নিজের নির্দেশনা নিয়ে; তাই অনেক ঘর
+     একসাথে দেখেও কোথায় কী লিখতে হবে তা নিয়ে প্রশ্ন জাগে না। -->
+<div class="ad-ed-grid">
+<div class="ad-ed-main">
+
+<section class="ad-step" data-step="1">
+<h2 class="ad-step-head"><span class="ad-step-no">01</span><span>কনটেন্টের ধরন</span></h2>
+<p class="ad-step-hint">প্রথমে ঠিক করুন এটি একটি প্রবন্ধ, নাকি সাইটের সাধারণ পাতা।</p>
+<div class="ad-kind-row" role="group" aria-label="কনটেন্টের ধরন">
+<label class="ad-kind-card"><input checked name="own-content-type" type="radio" value="প্রবন্ধ"/><span><b>প্রবন্ধ</b><small>নিজস্ব লেখা · পাঠক নিজের লেখায় দেখবে</small></span></label>
+<label class="ad-kind-card"><input name="own-content-type" type="radio" value="সাধারণ পৃষ্ঠা"/><span><b>সাধারণ পৃষ্ঠা</b><small>যেমন পরিচিতি বা তথ্য-পাতা</small></span></label>
+</div>
+</section>
+
+<section class="ad-step" data-step="2">
+<h2 class="ad-step-head"><span class="ad-step-no">02</span><span>পরিচিতি ও সার্চ</span></h2>
+<p class="ad-step-hint">শিরোনাম, বিভাগ ও সংক্ষিপ্ত পরিচিতি লিখুন।</p>
+
 <label class="ad-field">
-<span>শিরোনাম</span>
-<input aria-label="শিরোনাম" id="own-title-input" maxlength="200" placeholder="লেখার শিরোনাম" required type="text">
+<span>প্রবন্ধ/পাতার শিরোনাম <b class="ad-req" aria-hidden="true">*</b></span>
+<input aria-label="শিরোনাম" class="ad-title-input" id="own-title-input" maxlength="200" placeholder="যেমন: একটি নতুন বিষয়ের পরিচিতি" required type="text"/>
 </label>
+
 <div class="ad-field-row">
 <label class="ad-field">
-<span>বিভাগ</span>
-<!-- লেখা শুরু করার আগে সবচেয়ে সাধারণ বিভাগগুলো এক চাপে; নিজের মতো লিখতেও পারবেন। -->
+<span>প্রকাশের সময় (ঐচ্ছিক)</span>
+<input aria-label="প্রকাশের সময়" id="own-publish-at" type="datetime-local"/>
+<small>খালি রাখলে «এখনই প্রকাশ করুন» চাপার সাথে সাথেই সাইটে দেখা যাবে।</small>
+</label>
+<label class="ad-field">
+<span>বিভাগ <b class="ad-req" aria-hidden="true">*</b></span>
 <select aria-label="বিভাগ" id="own-kind">
 <option value="নিজস্ব প্রবন্ধ">নিজস্ব প্রবন্ধ</option>
 <option value="আকীদা">আকীদা ও তাওহীদ</option>
@@ -3068,69 +3272,110 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <option value="আখলাক">আখলাক ও আত্মশুদ্ধি</option>
 <option value="অন্যান্য">অন্যান্য</option>
 </select>
-<input aria-label="নিজের বিভাগ" id="own-kind-custom" maxlength="80" placeholder="অথবা নিজের বিভাগ লিখুন" type="text">
-</label>
-<label class="ad-field">
-<span>প্রকাশের সময় (ঐচ্ছিক)</span>
-<input aria-label="প্রকাশের সময়" id="own-publish-at" type="datetime-local">
-<small>খালি রাখলে «প্রকাশ করুন» চাপার সাথে সাথেই সাইটে দেখা যাবে।</small>
+<input aria-label="নিজের বিভাগ" id="own-kind-custom" maxlength="80" placeholder="অথবা নিজের বিভাগ লিখুন" type="text"/>
 </label>
 </div>
+
 <label class="ad-field">
-<span>সংক্ষিপ্ত পরিচিতি (ঐচ্ছিক)</span>
-<input aria-label="সংক্ষিপ্ত পরিচিতি" id="own-excerpt" maxlength="400" placeholder="তালিকায় যে এক-দুই লাইন দেখা যাবে; খালি রাখলে লেখার শুরু থেকে নেওয়া হবে" type="text">
+<span>উপশিরোনাম</span>
+<input aria-label="উপশিরোনাম" id="own-subtitle" maxlength="200" placeholder="শিরোনামের নিচে ঐচ্ছিক সংক্ষিপ্ত লাইন" type="text"/>
 </label>
+
+<label class="ad-field">
+<span>সার্চের সংক্ষিপ্ত পরিচিতি <b class="ad-req" aria-hidden="true">*</b></span>
+<textarea aria-describedby="own-excerpt-count" aria-label="সার্চের সংক্ষিপ্ত পরিচিতি" id="own-excerpt" maxlength="280" placeholder="পাঠক এই লেখা থেকে কী জানতে পারবেন?" rows="3"></textarea>
+<small class="ad-counter" id="own-excerpt-count" data-own-excerpt-count>০/২৮০</small>
+</label>
+
+</section>
+
+<section class="ad-step" data-step="3">
+<h2 class="ad-step-head"><span class="ad-step-no">03</span><span>মূল লেখা</span></h2>
+<p class="ad-step-hint">প্রতিটি নতুন অনুচ্ছেদের মাঝে একটি খালি লাইন দিন — সাইট নিজেই সুন্দর করে সাজাবে।</p>
+
+<label class="ad-field">
+<span>ভূমিকা <b class="ad-req" aria-hidden="true">*</b></span>
+<textarea aria-label="ভূমিকা" class="ad-intro" data-own-intro id="own-intro" placeholder="প্রথম অনুচ্ছেদ বা দুটি — পাঠককে ভেতরে নিয়ে যাওয়ার কথা" rows="5"></textarea>
+</label>
+
+<div class="ad-chapters-head">
+<div>
+<b>অধ্যায় ও উপশিরোনাম</b>
+<small>প্রতিটি অধ্যায় আলাদা শিরোনাম ও লেখার অংশ।</small>
+</div>
+<button class="ad-btn ghost ad-add-chapter" data-add-chapter type="button">＋ অধ্যায় যোগ</button>
+</div>
+<div class="ad-chapters" data-own-chapters role="group" aria-label="অধ্যায়সমূহ"></div>
+<button class="ad-btn ghost ad-add-chapter ad-add-chapter-wide" data-add-chapter type="button">＋ অধ্যায় যোগ</button>
+
+<label class="ad-field">
+<span>উপসংহার</span>
+<small>ঐচ্ছিক</small>
+<textarea aria-label="উপসংহার" class="ad-outro" data-own-outro id="own-outro" placeholder="মূল আলোচনার সংক্ষিপ্ত সার বা সতর্ক উপসংহার" rows="4"></textarea>
+</label>
+
+<!-- The one textarea stays in the page and stays the single thing that is saved.
+     The steps above write into it, so the Worker, the tab's draft, the preview
+     and every posted body are exactly what they always were. -->
+<textarea aria-hidden="true" class="ad-body-source" id="own-body" spellcheck="false" tabindex="-1"></textarea>
+</section>
+
+<section class="ad-step" data-step="4">
+<h2 class="ad-step-head"><span class="ad-step-no">04</span><span>তথ্যসূত্র</span></h2>
+<p class="ad-step-hint">প্রকাশিত উৎস দিন; প্রতিটি URL https হতে হবে।</p>
+<div class="ad-refs" data-own-refs role="group" aria-label="তথ্যসূত্র"></div>
+<button class="ad-btn ghost ad-add-ref" data-add-ref type="button">＋ তথ্যসূত্র যোগ</button>
+<p class="ad-field-help">ঢোকানো উৎসের বাইরে উদ্ধৃতি বা তথ্য দিলে ভুল হতে পারে — যাচাই করে নিন।</p>
+<!-- This one is different from the list above: it is where the piece was first
+     published, and the reader page shows it as «মূল উৎস». -->
 <label class="ad-field">
 <span>মূল উৎসের ঠিকানা (ঐচ্ছিক)</span>
-<input aria-label="মূল উৎসের ঠিকানা" id="own-source" maxlength="400" placeholder="https://… — লেখাটি অন্য কোথাও প্রকাশিত হলে" type="text">
+<input aria-label="মূল উৎসের ঠিকানা" id="own-source" maxlength="400" placeholder="https://… — লেখাটি অন্য কোথাও প্রকাশিত হলে" type="text"/>
 </label>
-<!-- তিন ধাপে লেখার পথ, উপরে দেখানো: শিরোনাম, তারপর বিভাগ, তারপর লেখা।
-     এতগুলো ঘর একসাথে দেখালে কোথায় কী লিখতে হবে তা নিয়ে প্রশ্ন জাগে;
-     ছোট পথটি বললে সেই প্রশ্ন থাকে না। -->
-<ol class="ad-steps" aria-label="লেখার ধাপ">
-<li><b>১</b> শিরোনাম ও বিভাগ দিন</li>
-<li><b>২</b> লেখা যোগ করুন</li>
-<li><b>৩</b> দেখে নিয়ে প্রকাশ করুন</li>
-</ol>
-<div class="ad-write-pair">
-<div class="ad-field ad-write-stack">
-<span>লেখা</span>
-<!-- এক নজরে পথনির্দেশ: কোন বাক্স কী কাজে, আর কী টাইপ করতে হবে না। -->
-<p class="ad-write-guide">নিচের বোতাম দিয়ে অংশ যোগ করুন — প্রতিটি অংশ আলাদা বাক্স। শিরোনাম মোটা হবে, তালিকা এমনিই সাজবে; কিছু চিহ্ন টাইপ করতে হবে না।</p>
-<div class="ad-editor-tools ad-insert-bar" role="group" aria-label="নতুন অংশ যোগ করুন">
-<button data-add-section="para" type="button">＋ অনুচ্ছেদ</button>
-<button data-add-section="heading" type="button">＋ উপশিরোনাম</button>
-<button data-add-section="list" type="button">＋ তালিকা</button>
-<button data-add-section="quote" type="button">＋ উদ্ধৃতি</button>
-<button data-insert="**" type="button" aria-label="মোটা অক্ষর"><b>ব</b></button>
-<button data-insert="*" type="button" aria-label="বাঁকা অক্ষর"><i>ব</i></button>
-<span class="ad-editor-count" data-own-count>০ অক্ষর</span>
+</section>
+
+<div class="ad-publish-bar">
+<div class="ad-publish-links">
+<button class="ad-link-btn" data-own-linkcheck type="button">লিংক যাচাই করুন</button>
+<span class="ad-field-help" data-own-linkcheck-state role="status" aria-live="polite">প্রকাশের আগে লেখার সব লিংক একবার দেখা যায়।</span>
 </div>
-<div class="ad-sections" data-own-sections role="group" aria-label="লেখার অংশসমূহ"></div>
-<p class="ad-sections-empty" data-own-sections-empty hidden>খালি — উপরের «＋ অনুচ্ছেদ» চাপ দিয়ে একটি বাক্স যোগ করুন।</p>
-<!-- The one textarea stays in the page and stays the single thing that is saved.
-     The boxes above write into it, so the Worker, the draft that is kept in this
-     tab, the preview and every posted body are all exactly as they were. -->
-<!-- This textarea carries the value that is saved; the boxes above are how it is
-     written, and they are what a screen reader should reach. Keeping it out of the
-     tab order stops the same text being offered twice. -->
-<textarea aria-hidden="true" class="ad-body-source" id="own-body" spellcheck="false" tabindex="-1"></textarea>
-<p class="ad-field-help">নিচের বাক্সে সাধারণ লেখা লিখুন — কোনো চিহ্ন টাইপ করতে হবে না। পুরো লেখা একসাথে পেস্ট করলে সেটি নিজে থেকেই অনুচ্ছেদে ভাগ হয়ে যাবে।</p>
-<!-- «লিংক যাচাই» — publishing writes the piece to the site, so a link that is
-     already dead becomes a dead link on a published page. This presses each
-     https address in the text once, outside this page (no library, no proxy),
-     and says how many answered. It cannot prove a page's content, only that it
-     answers — the wording says so. -->
-<div class="ad-linkcheck">
-<button class="ad-btn ghost" type="button" data-own-linkcheck>লিংক যাচাই করুন</button>
-<p class="ad-field-help" data-own-linkcheck-state role="status" aria-live="polite">প্রকাশের আগে লেখার সব লিংক একবার দেখা যায়।</p>
+<div class="ad-editor-actions">
+<button class="ad-btn ghost" id="own-new" type="button">নতুন লেখা</button>
+<button class="ad-btn" id="own-save-draft" type="button">খসড়া সংরক্ষণ</button>
+<button class="ad-btn primary" id="own-publish" type="button">↗ এখনই প্রকাশ করুন</button>
 </div>
 </div>
-<details class="ad-preview" open>
+<p class="ad-autosave-note">অটো-সেভ এই browser-এ হবে; D1-এ রাখতে «খসড়া সংরক্ষণ» চাপুন।</p>
+</div>
+
+<!-- ডান পাশে sticky: লাইভ সারাংশ আর প্রকাশের আগে করণীয়। -->
+<aside class="ad-ed-side">
+<details class="ad-summary" open>
+<summary><span>লাইভ সারাংশ</span><span class="ad-summary-badge">খসড়া</span></summary>
+<button class="ad-btn ghost ad-preview-open" data-own-preview-open type="button">পূর্ণ preview</button>
+<article class="ad-summary-body">
+<p class="ad-summary-kicker" data-own-summary-kicker>প্রবন্ধ</p>
+<h3 class="ad-summary-title" data-own-summary-title>আপনার শিরোনাম এখানে</h3>
+<p class="ad-summary-sub" data-own-summary-sub>উপশিরোনাম যোগ করলে এখানে দেখা যাবে।</p>
+<hr class="ad-summary-rule"/>
+<p class="ad-summary-excerpt" data-own-summary-excerpt>সংক্ষিপ্ত পরিচিতি যোগ করলে এখানে দেখা যাবে।</p>
+<p class="ad-summary-meta"><span data-own-summary-author>DAWAH X</span><span data-own-summary-count>০ শব্দ</span></p>
+<p class="ad-summary-meta"><span>লেখা</span><span class="ad-editor-count" data-own-count>০ অক্ষর</span></p>
+<p class="ad-summary-note">এটি একটি সারাংশ preview — প্রকাশের আগে লেখা ও ছবিগুলো যাচাই করুন।</p>
+</article>
+</details>
+<div class="ad-checklist">
+<h3>প্রকাশের আগে</h3>
+<ul class="ad-checklist-items" data-own-checklist></ul>
+</div>
+</aside>
+</div>
+
+<!-- পূর্ণ preview: নিচের অংশে পাঠকের পাতা যেমন দেখাবে। -->
+<details class="ad-preview" data-own-preview-box>
 <summary>প্রকাশিত রূপে দেখুন</summary>
 <article class="ad-preview-body" data-own-preview></article>
 </details>
-</div>
 </form>
 
 <h3 class="ad-editor-list-title">সংরক্ষিত লেখা <span data-own-total></span>
@@ -3161,7 +3406,7 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <script src="admin-diagnostics.js" defer></script>
 <script src="admin-health.js" defer></script>
 <script src="writing-markdown.js" defer></script>
-<script src="admin-sections.js" defer></script>
+<script src="admin-studio.js" defer></script>
 <script src="admin.js" defer></script>
 <script src="admin-gate-fx.js" defer></script>
 </body>

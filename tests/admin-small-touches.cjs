@@ -69,16 +69,16 @@ assert(printBlock.length > 200, 'the page has a print stylesheet');
 assert(/@media print\{/.test(printBlock));
 assert(/\.ad-rail,/.test(printBlock), 'the rail is not printed');
 assert(/\[data-admin-csv\]/.test(printBlock), 'nor the download buttons');
-assert(/\.ad-write-pair>\.ad-field\{display:none!important\}/.test(printBlock),
-  'what is printed is the preview — the article as it reads, not the textarea');
+assert(/\.ad-ed-main,\.ad-ed-side\{display:none!important\}/.test(printBlock),
+  'what is printed is the preview — the article as it reads, not the editing steps');
 assert(/color:#111!important/.test(printBlock), 'in ink, on white');
 assert(/page-break-inside:avoid/.test(printBlock), 'and a card is not split across two sheets');
 
 // --- 4. side by side when there is room -------------------------------------
-assert(/class="ad-write-pair"/.test(html), 'the field and its preview are one pair');
-const pairCss = html.slice(html.indexOf('.ad-write-pair{'), html.indexOf('.ad-write-pair{') + 420);
-assert(/@media \(min-width:1100px\)/.test(pairCss), 'two columns only from 1100px up');
-assert(/grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(pairCss));
-assert(/position:sticky/.test(pairCss), 'the preview stays in view while the article grows');
+assert(/class="ad-ed-grid"/.test(html), 'the steps and the live summary are one grid');
+const pairCss = html.slice(html.indexOf('.ad-ed-grid{'), html.indexOf('.ad-ed-grid{') + 420);
+assert(/@media\(min-width:1080px\)/.test(pairCss), 'two columns only from 1080px up');
+assert(/grid-template-columns:minmax\(0,1fr\) minmax\(300px,360px\)/.test(pairCss));
+assert(/position:sticky/.test(pairCss), 'the live summary stays in view while the article grows');
 
-console.log('small touches: search by name ranks it first, ⌘K+Enter jumps to a section, print is paper, and a wide screen shows the editor beside its preview');
+console.log('small touches: search by name ranks it first, ⌘K+Enter jumps to a section, print is paper, and a wide screen shows the editor beside its live summary');
