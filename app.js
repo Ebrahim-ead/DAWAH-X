@@ -320,6 +320,12 @@ const SEARCH_SYNONYMS=[["নামাজ","সালাত"],["রোজা","�
 const searchAlts=t=>{for(const g of SEARCH_SYNONYMS)for(const m of g)if(t.startsWith(m)){const rest=t.slice(m.length);return g.map(x=>x+rest)}return [t]};
 /* ---- লেখার ভেতরে সার্চ: search/meta.json, search/keys.txt, search/<নম্বর>.json (শব্দ → কোন কোন লেখায় আছে) ----
    শব্দের শুরু মিললেই ধরা হয় ("নামাজ" লিখলে "নামাজের"-ও আসে); একাধিক শব্দ দিলে সবগুলো যে লেখায় আছে সেটিই আসে */
+/* DEEP.keys is one long string of 14-character article keys, indexed by position
+   in the search corpus. A key is .slice(n*14, n*14+14) — this helper returns that
+   start, and keeps the old .substr(n*14,14) behaviour for a non-numeric index:
+   substr clamped it to 0 and returned the first key, whereas slice(NaN, NaN) would
+   silently return "". Both were wrong in their own way; this is explicit. */
+const keyAt=n=>{const at=Number(n)*14;return Number.isFinite(at)&&at>=0?at:0};
 const DEEP={meta:null,stop:null,keys:"",shards:new Map(),ready:null,
  init(){return this.ready||(this.ready=Promise.all([fetch("search/meta.json").then(r=>{if(!r.ok)throw 0;return r.json()}),fetch("search/keys.txt").then(r=>{if(!r.ok)throw 0;return r.text()})])
   .then(([m,k])=>{this.meta=m;this.stop=new Set(m.stop);this.keys=k;return true}).catch(()=>{this.ready=null;return false}))},
@@ -333,7 +339,7 @@ const DEEP={meta:null,stop:null,keys:"",shards:new Map(),ready:null,
     for(const a of searchAlts(t)){if(this.stop.has(a))continue;const sh=await this.shard(searchShard(a,this.meta.shards));
      for(const tok in sh)if(tok.startsWith(a))for(const id of this.ids(sh[tok]))set.add(id)}
     acc=acc?new Set([...acc].filter(x=>set.has(x))):set;if(!acc.size)break}
-   const out=new Set();for(const id of acc)out.add(this.keys.substr(id*14,14));return out}catch(e){return null}}};
+   const out=new Set();for(const id of acc)out.add(this.keys.slice(keyAt(id),keyAt(id)+14));return out}catch(e){return null}}};
 /* ===== প্রশ্ন লেখার সময় মিলে-যাওয়া লেখা ও ভিডিও (ask.html) =====
    পাঠক প্রশ্ন লিখতে থাকলে সাইটে আগে থেকে থাকা মিলে-যাওয়া লেখা (প্রশ্নোত্তর + ফতোয়া) ও ভিডিও খুঁজে দেয়।
    তথ্য: search/titles.json + search/tNN.json (শিরোনামের শব্দ), search/NNN.json (লেখার ভেতরের শব্দ), rel/NN.json (শিরোনাম), youtube-videos.json (ভিডিও)।
@@ -489,7 +495,7 @@ const SUGGEST={tm:null,side:null,ready:null,tsh:new Map(),relc:new Map(),bodyc:n
     const candidates=body.slice(0,48),countsBySide=side=>ranked.filter(([id])=>this.side(id)===side).length;
     for(let i=0;i<candidates.length;i+=6){
      if(countsBySide('q')>=3&&countsBySide('f')>=3)break;
-     const batch=candidates.slice(i,i+6),near=await Promise.all(batch.map(([id])=>this.bodyNear(DEEP.keys.substr(id*14,14),G,includeBodyMatches)));
+     const batch=candidates.slice(i,i+6),near=await Promise.all(batch.map(([id])=>this.bodyNear(DEEP.keys.slice(keyAt(id),keyAt(id)+14),G,includeBodyMatches)));
      ranked.push(...batch.filter((_,j)=>near[j]));
     }
    }
@@ -519,9 +525,9 @@ const SUGGEST={tm:null,side:null,ready:null,tsh:new Map(),relc:new Map(),bodyc:n
    }
    const pick={q:[],f:[]};for(const [id] of ranked){const s=this.side(id);if(pick[s].length<6)pick[s].push(id)}
    const bare=v=>v.replace(/^\s*প্রশ্ন\s*[:ঃ]?\s*\([^)]{0,14}\)\s*[:ঃ]?\s*/,"").trim(),texts=[],seenT=new Set(),remaining=[];
-   for(const s of ["q","f"]){const rows=await Promise.all(pick[s].map(id=>{const k=DEEP.keys.substr(id*14,14);return this.rel(k,includeBodyMatches).then(r=>r&&r[0]?{k,side:s,title:bare(r[0])||r[0],cat:r[1]||""}:null)}));
+   for(const s of ["q","f"]){const rows=await Promise.all(pick[s].map(id=>{const k=DEEP.keys.slice(keyAt(id),keyAt(id)+14);return this.rel(k,includeBodyMatches).then(r=>r&&r[0]?{k,side:s,title:bare(r[0])||r[0],cat:r[1]||""}:null)}));
     let n=0;for(const r of rows){if(!r)continue;const ft=foldBn(r.title);if(seenT.has(ft))continue;seenT.add(ft);if(n++<3)texts.push(r);else if(includeBodyMatches)remaining.push(r)}}
-   if(includeBodyMatches){const rank=new Map(ranked.map(([id],i)=>[DEEP.keys.substr(id*14,14),i]));
+   if(includeBodyMatches){const rank=new Map(ranked.map(([id],i)=>[DEEP.keys.slice(keyAt(id),keyAt(id)+14),i]));
     // Use all six evidence slots even when only one category has matches.
     remaining.sort((a,b)=>rank.get(a.k)-rank.get(b.k));texts.push(...remaining.slice(0,Math.max(0,6-texts.length)));
     texts.sort((a,b)=>rank.get(a.k)-rank.get(b.k))}
@@ -1694,7 +1700,7 @@ const DXP={
   const top=pass.slice(0,10),rows=[];
   await Promise.all(top.map(([id],i)=>{
    /* ছোট শিরোনাম আগে: একই মিল থাকলে সংক্ষিপ্ত, বিষয়-নির্দেশক শিরোনাম বেশি কাজে লাগে */
-   const k=DEEP.keys.substr(id*14,14);
+   const k=DEEP.keys.slice(keyAt(id),keyAt(id)+14);
    return SUGGEST.rel(k).then(r=>{if(r&&r[0])rows.push({k,side:SUGGEST.side(id),title:toLatinDigits(r[0]).replace(/^\s*প্রশ্ন\s*[:ঃ]?\s*(\([^)]{0,14}\))?\s*[:ঃ]?\s*/,""),cat:r[1]||"",len:[...r[0]].length,rank:i})}).catch(()=>{})}));
   rows.sort((a,b)=>a.rank-b.rank||a.len-b.len);
   const out=[],seenT=new Set();
