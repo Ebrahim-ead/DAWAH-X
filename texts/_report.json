@@ -1,33 +1,91 @@
 {
- "at": "2026-12-09T04:31:32.764Z",
+ "at": "2026-12-09T04:37:50.750Z",
  "request": {
   "set": "none",
   "hosts": [],
-  "run": 38,
-  "probeTries": 3,
+  "run": 39,
+  "probeTries": 2,
   "probeDepth": 1,
-  "probeKids": 4,
+  "probeKids": 3,
+  "ping": [
+   "https://www.response-to-anti-islam.com/sitemap.xml",
+   "https://at-tahreek.com/sitemap.xml",
+   "https://al-itisam.com/sitemap.xml",
+   "https://ikhlasbd.com/sitemap.xml"
+  ],
   "probe": [
-   "https://www.response-to-anti-islam.com/bn/posts"
+   "https://www.response-to-anti-islam.com/bn/posts?page=2"
   ],
   "probeRaw": [
-   "article",
+   "main",
    0,
-   1800
-  ],
-  "probeHtml": "article",
-  "probeText": 20
+   600
+  ]
  },
  "done": 0,
  "skipped": 0,
  "failed": [],
  "bySource": {},
+ "ping": [
+  {
+   "u": "https://www.response-to-anti-islam.com/sitemap.xml",
+   "status": 200,
+   "len": 432,
+   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"> <sitemap> <loc>https://www.response-to-anti-islam.com/",
+   "locs": [
+    "<loc>https://www.response-to-anti-islam.com/sitemap-bn.xml",
+    "<loc>https://www.response-to-anti-islam.com/sitemap-en.xml"
+   ]
+  },
+  {
+   "u": "https://at-tahreek.com/sitemap.xml",
+   "status": 200,
+   "len": 75218,
+   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:sch",
+   "locs": [
+    "<loc>https://at-tahreek.com/",
+    "<loc>https://at-tahreek.com/page/contact",
+    "<loc>https://at-tahreek.com/page/editor",
+    "<loc>https://at-tahreek.com/category_archive/1",
+    "<loc>https://at-tahreek.com/category_archive/28",
+    "<loc>https://at-tahreek.com/category_archive/13"
+   ]
+  },
+  {
+   "u": "https://al-itisam.com/sitemap.xml",
+   "status": 200,
+   "len": 2168,
+   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:sch",
+   "locs": [
+    "<loc>https://al-itisam.com/",
+    "<loc>https://al-itisam.com/page/communication",
+    "<loc>https://al-itisam.com/page/editor",
+    "<loc>https://al-itisam.com/category-list",
+    "<loc>https://al-itisam.com/subject-list",
+    "<loc>https://al-itisam.com/writer-list"
+   ]
+  },
+  {
+   "u": "https://ikhlasbd.com/sitemap.xml",
+   "status": 200,
+   "len": 1950,
+   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:sch",
+   "locs": [
+    "<loc>https://ikhlasbd.com/",
+    "<loc>https://ikhlasbd.com/page/editor",
+    "<loc>https://ikhlasbd.com/category_archive/8",
+    "<loc>https://ikhlasbd.com/category-list",
+    "<loc>https://ikhlasbd.com/subject-list",
+    "<loc>https://ikhlasbd.com/monthly_archive"
+   ]
+  }
+ ],
  "probe": [
   {
-   "u": "https://www.response-to-anti-islam.com/bn/posts",
+   "u": "https://www.response-to-anti-islam.com/bn/posts?page=2",
    "status": 200,
-   "final": "https://www.response-to-anti-islam.com/bn/posts",
-   "len": 261000,
+   "final": "https://www.response-to-anti-islam.com/bn/posts?page=2",
+   "len": 258008,
    "title": "ইসলামবিরোধীদের জবাব - ইসলামবিরোধীদের জবাব",
    "h1": [
     {
@@ -51,21 +109,21 @@
     },
     {
      "s": "div.max-w-screen-2xl.mx-auto.px-4.sm:px-6",
-     "n": 7097,
-     "t": "পোস্টসমূহ রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিয",
+     "n": 6847,
+     "t": "পোস্টসমূহ বৈজ্ঞানিক অসামাঞ্জস্য বিষয়ক অভ",
      "c": [
       {
        "s": "div.grid.grid-cols-1.lg:grid-cols-4.gap-6",
-       "n": 7097,
-       "t": "পোস্টসমূহ রাসুলুল্লাহ (ﷺ) সম্পর্কিত অভিয"
+       "n": 6847,
+       "t": "পোস্টসমূহ বৈজ্ঞানিক অসামাঞ্জস্য বিষয়ক অভ"
       }
      ]
     }
    ],
    "time": [
-    "time Dec 07, 2026 2026-12-07 19:15:43",
-    "time Nov 20, 2026 2026-11-20 15:51:05",
-    "time Oct 08, 2026 2026-10-08 13:34:37"
+    "time Mar 23, 2025 2025-03-23 11:28:33",
+    "time Feb 27, 2025 2025-02-27 19:42:32",
+    "time Feb 13, 2025 2025-02-13 13:05:31"
    ],
    "meta": [
     "og:title=ইসলামবিরোধীদের জবাব",
@@ -77,10 +135,8 @@
     "ids": [],
     "at": []
    },
-   "html": "<article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-3\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"aspect-w-16 aspect-h-9\"><img class=\"w-full h-48 object-cover\"></img></div></a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/b\"><div class=\"flex items-center mb-2\"><span class=\"inline-block bg-brand-100 text-brand-800 text-xs px-2 py-1 rounded-full mr-2 font-bengali\">রাসুলুল্লাহ (ﷺ) সম্প…(39)</span></div></a><h3 class=\"font-semibold mb-2 line-clamp-2 font-bengali\"><a href=\"https://www.response-to-anti-islam.com/b\"></a><a class=\"text-gray-900 hover:text-brand-600 transition-colors\" href=\"https://www.response-to-anti-islam.com/b\">নবী(ﷺ) কর্তৃক আসমা(র…(86)</a></h3><div class=\"flex justify-between items-center text-xs text-gray-500\"><div><i class=\"fas fa-calendar-alt mr-1\"></i><time datetime=\"2026-12-07 19:15:43\">Dec 07, 2026</time></div><div><i class=\"fas fa-eye mr-1\"></i><span>45</span></div></div></div></article>",
-   "htmlLen": 1012,
-   "rawLen": 5083,
-   "raw": "<article class=\"bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300\">\n                            <a href=\"https://www.response-to-anti-islam.com/bn/posts/421/%E0%A6%A8%E0%A6%AC%E0%A7%80%28%EF%B7%BA%29-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A7%83%E0%A6%95-%E0%A6%86%E0%A6%B8%E0%A6%AE%E0%A6%BE%28%E0%A6%B0%E0%A6%BE.%29%E0%A6%95%E0%A7%87-%E0%A6%A8%E0%A6%BF%E0%A6%9C-%E0%A6%89%E0%A6%9F%E0%A7%87%E0%A6%B0-%E0%A6%AA%E0%A6%BF%E0%A6%A0%E0%A7%87-%E0%A6%AC%E0%A6%B8%E0%A6%A4%E0%A7%87-%E0%A6%AC%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%A6%E0%A7%8D%E0%A6%AC%E0%A6%BE%E0%A6%B0%E0%A6%BE-%E0%A6%95%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%A6%E0%A6%BE%E0%A6%B0-%E0%A6%AC%E0%A6%BF%E0%A6%A7%E0%A6%BE%E0%A6%A8-%E0%A6%B2%E0%A6%99%E0%A7%8D%E0%A6%98%E0%A6%A8-%E0%A6%B9%E0%A7%9F%E0%A7%87%E0%A6%9B%E0%A6%BF%E0%A6%B2--\">\n                            <div class=\"aspect-w-16 aspect-h-9\">\n                                <img src=\"/storage/posts/December2026/ZQ9sJ5mkybMkCFUEi9CC.jpg\" alt=\"নবী(ﷺ) কর্তৃক আসমা(রা.)কে নিজ উটের পিঠে বসতে বলার দ্বারা কি পর্দার বিধান লঙ্ঘন হয়েছিল?\" loading=\"lazy\" width=\"400\" height=\"225\" class=\"w-full h-48 object-cover\">\n                            </div>\n                            </a><div class=\"p-4\"><a href=\"https://www.response-to-anti-islam.com/bn/posts/421/%E0%A6%A8%E0%A6%AC%E0%A7%80%28%EF%B7%BA%29-%E0%A6%95%E0%A6%B0%E0%A7%8D%E0%A6%A4%E0%A7%83%E0%A6%95-%E0%A6%86%E0%A6%B8%E0%A6%AE%E0%A6%BE%28%E0%A6%B0%E0%A6%BE.%29%E0%A6%95%E0%A7%87-%E0%A6%A8%E0%A6%BF%E0%A6%9C-%E0%A6%89%E0%A6%9F%E0%A7%87%E0%A6%B0-%E0%A6%AA%E0%A6%BF%E0%A6%A0%E0%A7%87-%E0%A6%AC%E0%A6%B8%E0%A6%A4%E0%A7%87-%E0%A6%AC%E0%A6%B2%E0%A6%BE%E0%A6%B0-%E0%A6%A6%E0%A7%8D%E0%A6%AC%E0%A6%BE%E0%A6%B0%E0%A6%BE-%E0%A6%95%E0%A6%BF-%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%A6%E0%A6%BE%E0%A6%B0-%E0%A6%AC%",
+   "rawLen": 230990,
+   "raw": "<main class=\"flex-1 \">\n            <!-- Page Header -->\n<section class=\"bg-gradient-to-r from-brand-600 to-brand-800 text-white py-8 sm:py-10 lg:py-12\">\n    <div class=\"max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8\">\n        <div class=\"text-center\">\n                            <h1 class=\"text-2xl sm:text-3xl lg:text-4xl font-bold mb-3 sm:mb-4 font-bengali\">\n                    সকল পোস্ট\n                </h1>\n                <p class=\"text-sm sm:text-base lg:text-lg font-bengali\">ইসলামবিরোধীদের জবাব - সকল পোস্ট</p>\n                    </div>\n    </div>\n</section>\n\n<!-- Main Content with Sideba",
    "css": [],
    "links": [
     "<link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@300;400;500;600;700&display=swap\" rel=\"stylesheet\">",
