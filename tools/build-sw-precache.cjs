@@ -28,7 +28,7 @@ const SHELL_PAGES = [
   'policy.html', 'credits-scripture.html', 'credits-books.html', '404.html',
   'own-writing.html', 'submit-writing.html', 'suggest.html',
   'search-all.html', 'islamic-books.html', 'islamic-book-collection.html',
-  'islamic-book-read.html', 'assistant-share.html',
+  'islamic-book-read.html', 'assistant-share.html', 'activate.html',
 ];
 const SHELL_SCRIPTS = [
   'answers.js', 'own-writing.js', 'submit-writing.js', 'comments.js', 'suggestions.js',

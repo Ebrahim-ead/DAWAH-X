@@ -72,7 +72,7 @@ for (const g in w) for (const c in w[g]) for (const r of w[g][c]) {
   merged.push([prev, r[2]]);
 }
 assert(rows > 20000, 'catalogue rows were lost: ' + rows);
-assert(merged.length <= 60, 'too many rows collapsed into one — identities may be too loose: ' + merged.length);
+assert(merged.length <= 120, 'too many rows collapsed into one — identities may be too loose: ' + merged.length);
 for (const [a, b] of merged) {
   const ida = /(\d+)\/?$/.exec(a), idb = /(\d+)\/?$/.exec(b);
   const hosta = /^https?:\/\/([^/]+)/.exec(a)[1].replace(/^www\./, ''), hostb = /^https?:\/\/([^/]+)/.exec(b)[1].replace(/^www\./, '');

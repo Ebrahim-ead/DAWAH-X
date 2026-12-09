@@ -1339,7 +1339,15 @@ const FATWA_PARTS=[
  {category:"Insight Zone · নতুন লেখা",src:"questions-catalog-part-05.js",count:2},
  {category:"Response to Anti-Islam",src:"questions-catalog-part-00.js",count:327},
  {category:"From Muslims · প্রশ্নোত্তর",src:"questions-catalog-part-01.js",count:227},
- {category:"From Muslims · প্রবন্ধ",src:"questions-catalog-part-02.js",count:357}
+ {category:"From Muslims · প্রবন্ধ",src:"questions-catalog-part-02.js",count:357},
+ {category:"আত-তাহরীক · সূচি 1",src:"fatwa-catalog-part-24.js",count:800},
+ {category:"আত-তাহরীক · সূচি 2",src:"fatwa-catalog-part-25.js",count:800},
+ {category:"আত-তাহরীক · সূচি 3",src:"fatwa-catalog-part-26.js",count:800},
+ {category:"আত-তাহরীক · সূচি 4",src:"fatwa-catalog-part-27.js",count:35},
+ {category:"আল-ইতিছাম · সূচি 1",src:"fatwa-catalog-part-28.js",count:313},
+ {category:"Response to Anti-Islam · সূচি 1",src:"fatwa-catalog-part-29.js",count:3},
+ {category:"Islamic Authors · নতুন লেখা · সূচি 1",src:"fatwa-catalog-part-30.js",count:32},
+ {category:"Insight Zone · নতুন লেখা · সূচি 1",src:"fatwa-catalog-part-31.js",count:18}
 ];
 /* One list of questions now: the 929 rows that used to sit behind questions.html
    are the last six sources in FATWA_PARTS, and this is the only library the site

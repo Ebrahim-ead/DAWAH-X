@@ -29,11 +29,24 @@ assert.strictEqual(srcTotal,texts,'source-index.json-এর উৎস-সংখ�
 
 /* ---- ৩) প্রশ্নোত্তর ও প্রবন্ধ: ক্যাটালগের সারি থেকেই, আর কিছুই শূন্য নয় ---- */
 const ctx={window:{}};vm.createContext(ctx);
-for(const n of fs.readdirSync(root).filter(n=>/^fatwa-catalog-part-\d+\.js$/.test(n)).sort())
+for(const n of fs.readdirSync(root).filter(n=>/^(fatwa|questions)-catalog-part-\d+\.js$/.test(n)).sort())
   vm.runInContext(read(n),ctx);
 const parts=ctx.window.DAWAH_FATWAS_PARTS||{};
+/* একই লেখা দুই ক্যাটালগ-অংশে (আল-ইতিছামের /view_question_answer/N আর /article_details/N)
+   থাকলে একবারই গোনা হয় — stats.json-এর নিয়মও তাই (tools/build-stats.cjs)। */
+const idOfR=u=>{const s=String(u||'');let m;
+ m=/\/article_details\/(\d+)/.exec(s);if(m)return 'a'+m[1];
+ m=/\/view_question_answer\/(\d+)/.exec(s);if(m)return 'a'+m[1];
+ m=/\/article\/(\d+)\/?$/.exec(s);if(m)return 'a'+m[1];
+ m=/\/bn\/posts\/(\d+)/.exec(s);if(m)return 'r'+m[1];
+ m=/\/show\/[^/]+\/(\d+)\/?$/.exec(s);if(m)return 'r'+m[1];
+ return ''};
+const hostOfR=u=>{try{return new URL(String(u)).host.toLowerCase().replace(/^www\./,'')}catch(e){return''}};
+const seenRows=new Set();
 let fatwas=0,articles=0;
 for(const rows of Object.values(parts))for(const r of rows){
+  const id=idOfR(r[2]),key=id?hostOfR(r[2])+'|'+id:String(r[2]);
+  if(seenRows.has(key))continue;seenRows.add(key);
   if(String(r[0]||'').includes('প্রবন্ধ'))articles++;else fatwas++;
 }
 assert.strictEqual(stats.fatwas,fatwas,'stats.json-এর ফতোয়া সংখ্যা ক্যাটালগের সাথে মেলে না');
