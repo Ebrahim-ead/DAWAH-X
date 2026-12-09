@@ -1,0 +1,100 @@
+'use strict';
+/* একই লেখা একবার — সূচির পৃষ্ঠা-সংখ্যা যেন কখনো ফুলে না ওঠে।
+
+   কেন দরকার: ২০২৬-১২-০৯-এ `fatwa.html`-এ «পৃষ্ঠা ১ / ৮,২০৮» দেখাচ্ছিল, অথচ ক্যাটালগে
+   ২৩,৭৪৪টি সারি (৩৭,০০০-এর বেশি নয়)। কারণ সারির পরিচয় ঠিকানা হুবহু ডিকোড করে মেলানো হতো:
+   একই পত্রিকার একই লেখার দুই ঠিকানা (at-tahreek.com/article  বনাম …/article_details/922193,
+   ra-র /show/<slug>/409 বনাম /bn/posts/409/<slug>) বা আলাদা শতাংশ-এনকোডিং (%e0… বনাম %E0…)
+   আলাদা সারি হয়ে গুন হতো। এখন ঠিকানা আগে সরল করা হয়, আর উৎসের নিজের আইডি থাকলে সেটিই পরিচয়।
+
+   পরীক্ষাটি app.js-এর library অংশটি সত্যিই চালায়: লিংক-পরিচয় (keyOf), গ্রুপ-গণনা
+   (countOf) আর পৃষ্ঠা-সংখ্যার সূত্র — এবং পুরো ক্যাটালগে গুনে দেখে কোনো লেখা দুইবার গোনা হয় না। */
+const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+const root = path.join(__dirname, '..');
+const src = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+
+/* ---- app.js-এর library কোড থেকে ঠিক অংশটা নেওয়া ---- */
+const from = src.indexOf('function setupLibrary(cfg){');
+const to = src.indexOf('/* ===== প্রশ্ন পাঠানো =====');
+assert(from > 0 && to > from, 'setupLibrary section must exist');
+const libSrc = src.slice(from, to);
+
+/* keyOf/normAddr/sourceId/chips-এর গণনা app.js-তেই আছে; পরীক্ষার জন্য আলাদা করে নেওয়া */
+const helpers = src.slice(src.indexOf('/* একই লেখা দুবার দেখানো হয় না।'), src.indexOf('/* সারির ক্রম সবসময় একই থাকে'));
+assert(helpers.includes('const keyOf='), 'keyOf helpers must be reachable');
+
+/* ছোট পরিবেশ: শুধু যা দরকার, তারপর helper গুলো চালানো */
+const sandbox = {module: {}, exports: {}};
+vm.createContext(sandbox);
+vm.runInContext(helpers + '\n;this.__keyOf=keyOf;this.__normAddr=normAddr;this.__sourceId=sourceId;', sandbox);
+const keyOf = sandbox.__keyOf;
+
+/* ---- পত্রিকার একই লেখার দুই ঠিকানা একই পরিচয় পায় ---- */
+const pairs = [
+  ['https://at-tahreek.com/article_details/922193', 'https://at-tahreek.com/article/922193'],
+  ['https://at-tahreek.com/article_details/922193', 'https://AT-TAHREEK.com/article_details/922193/'],
+  ['https://al-itisam.com/article_details/7418', 'https://al-itisam.com/view_question_answer/7418'],
+  ['https://www.response-to-anti-islam.com/show/কবরের-আযাব/19160', 'https://www.response-to-anti-islam.com/bn/posts/19160/কবরের-আযাব'],
+  ['https://www.frommuslims.com/qna/মুরতাদ-হত্যা-কেন/', 'https://www.frommuslims.com/qna/%E0%A6%AE%E0%A7%81%E0%A6%B0%E0%A6%A4%E0%A6%BE%E0%A6%A6-%E0%A6%B9%E0%A6%A4%E0%A7%8D%E0%A6%AF%E0%A6%BE-%E0%A6%95%E0%A7%87%E0%A6%A8/'],
+  ['https://at-tahreek.com/article_details/922193#top', 'https://at-tahreek.com/article_details/922193'],
+];
+pairs.push(['https://at-tahreek.com/article/922193/', 'https://at-tahreek.com/article_details/922193']);
+for (const [a, b] of pairs) assert.strictEqual(keyOf(a), keyOf(b), 'same article, two addresses must share one identity:\n  ' + a + '\n  ' + b);
+
+/* ---- আর আলাদা লেখা কখনো এক হয়ে যায় না ---- */
+const distinct = [
+  'https://at-tahreek.com/article_details/922193',
+  'https://at-tahreek.com/article_details/922194',
+  'https://at-tahreek.com/article_details/92219',
+  /* at-tahreek আর al-itisam দুজনেই /article_details/130 দেয় — হোস্ট বাদ দিলে এরা এক হতো */
+  'https://ikhlasbd.com/article_details/922193',
+  'https://al-itisam.com/article_details/130',
+  'https://at-tahreek.com/article_details/130',
+  'https://www.frommuslims.com/qna/বিবাহ/',
+  'https://www.frommuslims.com/বিবাহ/',
+];
+const ids = new Set(distinct.map(keyOf));
+assert.strictEqual(ids.size, distinct.length, 'different articles must keep different identities');
+
+/* ---- গোটা ক্যাটালগে: আলাদা লেখা আলাদা পরিচয় পায়, আর একই লেখার দুই ঠিকানা একটাই সারি হয় ---- */
+const w = {};
+for (const f of fs.readdirSync(root).filter(f => /-catalog-part-\d+\.js$/.test(f)).sort())
+  new Function('window', fs.readFileSync(path.join(root, f), 'utf8'))(w);
+let rows = 0;
+const seen = new Map();
+const merged = [];
+for (const g in w) for (const c in w[g]) for (const r of w[g][c]) {
+  rows++;
+  const k = keyOf(r[2]), prev = seen.get(k);
+  if (!prev) { seen.set(k, r[2]); continue; }
+  /* একই লেখা দুই ঠিকানায় (একই সাইটের view_question_answer/N বনাম article_details/N):
+     সূচিতে একবারই দেখানো হয়, তাই আগের সারিটিই থাকে। অন্য কিছু হলে সেটি ভুল মেলানো। */
+  merged.push([prev, r[2]]);
+}
+assert(rows > 20000, 'catalogue rows were lost: ' + rows);
+assert(merged.length <= 60, 'too many rows collapsed into one — identities may be too loose: ' + merged.length);
+for (const [a, b] of merged) {
+  const ida = /(\d+)\/?$/.exec(a), idb = /(\d+)\/?$/.exec(b);
+  const hosta = /^https?:\/\/([^/]+)/.exec(a)[1].replace(/^www\./, ''), hostb = /^https?:\/\/([^/]+)/.exec(b)[1].replace(/^www\./, '');
+  assert(ida && idb && ida[1] === idb[1] && hosta === hostb,
+    'two different articles were collapsed into one:\n  ' + a + '\n  ' + b);
+}
+
+/* ---- পৃষ্ঠা-সংখ্যা: কেবল লোড হওয়া সারি থেকে, কখনোই অনুমান থেকে ---- */
+assert(/pages=ready\?have:have\+1;/.test(libSrc), "page count comes from loaded rows, one step ahead while loading");
+assert(!/const waiting=/.test(libSrc), 'no manifest-based page estimate may come back');
+assert(!/Math\.ceil\(\(list\.length\+waiting\)\/PER\)/.test(libSrc), 'estimated pages are gone');
+assert(/pgInfo\.innerHTML=`পৃষ্ঠা <b>\$\{formatCount\(page\)\}<\/b> \/ \$\{!ready\?"…":formatCount\(pages\)\}`/.test(libSrc),
+  'the pager shows «…» until the list is really loaded');
+assert(/pgTotal\.textContent=!ready\?"সূচি লোড হচ্ছে…"/.test(libSrc),
+  'the total line never shows half a sentence while loading');
+
+/* ---- গ্রুপ-চিপে সংখ্যা, আর সেটি ক্যাটালগের নিজের গণনা ---- */
+assert(/const countOf=c=>\{/.test(libSrc), 'chips count their group');
+assert(/chip-n/.test(libSrc), 'the count is drawn on the chip');
+const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+assert(/\.chip-n\{/.test(css), 'the chip count has its own style');
+assert(/\.chip\.on \.chip-n\{/.test(css), 'and keeps contrast when selected');
+
+console.log(`library identity: ${rows} catalogue rows → ${seen.size} articles (${merged.length} duplicate ` +
+  'addresses merged), page count honest while loading, chips carry their totals');

@@ -596,8 +596,35 @@ function setupLibrary(cfg){
  /* লেখার ভেতরে সার্চের ফল: deep = যেসব লেখায় শব্দগুলো আছে (চাবির Set), deepFor = কোন খোঁজের জন্য */
  let deep=null,deepFor="",deepSeq=0,deepBusy=false;
  const rowKey=row=>{let k=keyCache.get(row);if(k===undefined){k=localKeyOf(row[2]);if(LOCAL_TEXTS)keyCache.set(row,k)}return k};
- /* একই লিংক দুবার দেখানো হয় না: বাছাইকৃত সারি আগে থাকে, পূর্ণ সূচির একই লিংক সেটির বাড়তি বিভাগ (x[3]) হিসেবে যুক্ত হয় */
- const keyOf=u=>{try{return decodeURI(u)}catch(e){return u}};
+ /* একই লেখা দুবার দেখানো হয় না। তুলনা হুবহু লিংকের নয় — একই পত্রিকা একই লেখার দুটি ঠিকানা
+    দিতে পারে (at-tahreek.com/article_details/922193 বনাম …/article/922193, ra-র পুরোনো
+    /show/<slug>/409 বনাম নতুন /bn/posts/409/<slug>), শতাংশ-এনকোডিং-ও আলাদা হতে পারে
+    (%e0… বনাম %E0…, - বনাম %2D)। তাই ঠিকানাটি আগে সরল করা হয় (decodeURI + ছোট হাতের হোস্ট +
+    শেষের / বাদ + #… ও ?… বাদ), তারপর উৎসের নিজের আইডি থাকলে (sourceId) সেটিই পরিচয়।
+    এটি না থাকলে একই লেখা দুইবার গুনে পৃষ্ঠা-সংখ্যা ফুলে উঠত (৮,২০৮ পৃষ্ঠা দেখাচ্ছিল,
+    অথচ প্রকৃত সংখ্যা ১,১৮৮)। */
+ const normAddr=u=>{let s=String(u||"").trim(),h="",rest="";try{const x=new URL(s);h=x.host.toLowerCase().replace(/^www\./,"");rest=x.pathname}catch(e){try{rest=decodeURI(s)}catch(e2){rest=s}}
+  try{rest=decodeURI(rest)}catch(e){}
+  rest=rest.replace(/\/+$/,"");
+  return (h?h+"|":"")+rest};
+ /* উৎসের নিজের আইডি (tools/source-id.cjs-এর sourceId()-এর সাথে এক) — একই লেখার দুই ঠিকানা চেনার উপায় */
+ const sourceId=u=>{const s=String(u||"");let m;
+  m=/\/article_details\/(\d+)/.exec(s);if(m)return "a"+m[1];                 /* at / ai / ik */
+  m=/\/article\/(\d+)\/?$/.exec(s);if(m)return "a"+m[1];                   /* একই লেখার পুরোনো ঠিকানা */
+  m=/\/bn\/posts\/(\d+)(?:\/|$)/.exec(s);if(m)return "r"+m[1];               /* ra নতুন */
+  m=/\/show\/[^/]+\/(\d+)\/?$/.exec(s);if(m)return "r"+m[1];                /* ra পুরোনো */
+  /* আল-ইতিছামের প্রশ্নোত্তর একই লেখা দুই ঠিকানায় দেয়: /view_question_answer/N আর
+     /article_details/N (২৩টি সংখ্যা দুই ধাঁচেই আছে)। তাই দুটোই এক পরিচয় "a"-তে ধরা হয়। */
+  m=/\/view_question_answer\/(\d+)/.exec(s);if(m)return "a"+m[1];
+  m=/islamicauthors\.com\/article\/([^/?#]+)$/i.exec(s);if(m)return "i"+m[1].toLowerCase();
+  return ""};
+ /* পরিচয়ে হোস্টও থাকে: at-tahreek আর al-itisam দুজনেই /article_details/130 ধাঁচের ঠিকানা দেয়
+    (৫,৩৭২টি সংখ্যা দুই সাইটে একই)। হোস্ট বাদ দিলে ওই লেখাগুলো ভুল করে এক হয়ে যেত। */
+ /* হোস্ট: যেমন "at-tahreek.com"। URL না মিললে ফাঁকা — আর ফাঁকা হোস্টে দুটি আলাদা সাইট
+    কখনো এক পরিচয় পাবে না, তাই ঠিকানা না মিললে হোস্ট নেওয়া হয় ঠিকানার লেখা থেকেই। */
+ const hostOfUrl=u=>{const s=String(u);let h="";try{h=new URL(s).host.toLowerCase()}catch(e){const m=/^[a-z]+:\/\/([^\/?#]+)/i.exec(s);h=m?m[1].toLowerCase():s.toLowerCase().slice(0,40)}
+  return h.replace(/^www\./,"")};
+ const keyOf=u=>{const id=sourceId(u);return id?"id:"+hostOfUrl(u)+":"+id:"u:"+normAddr(u)};
  /* সারির ক্রম সবসময় একই থাকে: আগে বাছাইকৃত সারি, তারপর manifest-এর ক্রমে প্রতিটি অংশ — কোন অংশ আগে লোড হলো তার উপর নির্ভর করে না (নইলে একই পৃষ্ঠা নম্বরে ভিন্ন লেখা আসত) */
  const base=cfg.rows.slice(),added=new Map();
  let rows=base.slice();const index=new Map(rows.map(x=>[keyOf(x[2]),x]));
@@ -609,6 +636,15 @@ function setupLibrary(cfg){
  const known=new Set([...rows.map(x=>x[0]),...manifest.map(x=>x.category)]);
  const cats=[ALL,...CAT_GROUPS.map(g=>g.into).filter(name=>CAT_GROUPS.find(g=>g.into===name).cats.some(c=>known.has(c)))];
  const partsFor=c=>c===ALL?manifest:manifest.filter(x=>CAT_GROUPS.some(g=>g.into===c&&g.cats.includes(x.category)));
+ /* গ্রুপের মোট লেখা: ক্যাটালগের অংশগুলোর গণনা + বাছাইকৃত সারি (base)। একই লিংক দুই অংশে থাকলে
+    কোথাও দুইবার গোনা হয় না — ক্যাটালগ এমনিতেই এক-একটি অনন্য সারি। */
+ const countCache=new Map();
+ const countOf=c=>{
+  if(c===ALL)return base.length+manifest.reduce((n,x)=>n+x.count,0);
+  if(countCache.has(c))return countCache.get(c);
+  const fromBase=base.filter(x=>groupOf(x)===c).length;
+  const fromParts=manifest.filter(x=>(CAT_OF.get(x.category)||x.category)===c).reduce((n,x)=>n+x.count,0);
+  const n=fromBase+fromParts;countCache.set(c,n);return n};
  const isReady=c=>partsFor(c).every(x=>loaded.has(x.category));
  const isLoading=c=>partsFor(c).some(x=>pending.has(x.category));
  /* The category name is part of what a search matches, so a reader who types a
@@ -619,17 +655,22 @@ function setupLibrary(cfg){
 
  function draw(){
   const q=query(),terms=q?q.split(" "):[];
-  chips.innerHTML=cats.map(c=>`<button type="button" class="chip${c===cur?" on":""}" data-c="${escAttr(c)}" aria-pressed="${c===cur}">${escHTML(c)}</button>`).join("");
+  /* চিপের পাশে কয়টি লেখা: ক্যাটালগের নিজের গণনা (manifest) + বাছাইকৃত সারি। সংখ্যা কোনো
+     অনুমান নয়, তাই পাঠক এক নজরেই দেখেন কোন গ্রুপে কত লেখা — নতুন উৎস যোগ হলে সংখ্যাই বলে দেয়। */
+  chips.innerHTML=cats.map(c=>{const n=countOf(c);return `<button type="button" class="chip${c===cur?" on":""}" data-c="${escAttr(c)}" aria-pressed="${c===cur}">${escHTML(c)}${n?`<span class="chip-n">${formatCount(n)}</span>`:""}</button>`}).join("");
   /* শিরোনামে মিল আগে, তারপর যেগুলোর শুধু লেখার ভেতরে মিল */
   const alts=terms.map(searchAlts),inTitle=x=>{const v=rowText(x);return alts.every(g=>g.some(t=>v.includes(t)))},useDeep=Boolean(q&&deep&&deepFor===q);
   let list,titleHits=0;
   if(useDeep){const a=[],b=[];for(const x of rows){if(!inCategory(x,cur))continue;if(inTitle(x))a.push(x);else if(deep.has(rowKey(x)))b.push(x)}list=a.concat(b);titleHits=a.length}
   else{list=rows.filter(x=>inCategory(x,cur)&&inTitle(x));titleHits=list.length}
   const ready=isReady(cur),loading=isLoading(cur),qs=q.length>=2?"&q="+encodeURIComponent(search.value.trim().slice(0,80)):"";
-  /* মোট পৃষ্ঠা: পূর্ণ সূচি লোড না হয়ে থাকলে (এবং খোঁজ না চললে) manifest-এর সংখ্যা ধরে আনুমানিক; লোড হলে সঠিক সংখ্যা বসে */
+  /* পৃষ্ঠা-সংখ্যা কেবল সত্যিই লোড হওয়া সারি থেকে। আগে manifest-এর `count` ধরে আনুমানিক
+     সংখ্যা বসানো হতো; কোনো অংশ লোড না হলে সেই অনুমানই থেকে যেত আর «১ / ৮,২০৮»-এর মতো
+     ভুল দেখাত। এখন সূচি লোড হওয়ার আগে «…» দেখানো হয়, লোড হলে সঠিক সংখ্যা। */
   have=Math.max(1,Math.ceil(list.length/PER));
-  const waiting=!ready&&!q?partsFor(cur).filter(x=>!loaded.has(x.category)).reduce((n,x)=>n+x.count,0):0;
-  pages=Math.max(have,Math.ceil((list.length+waiting)/PER));
+  /* সূচি পুরো লোড না হওয়া পর্যন্ত পৃষ্ঠা-সংখ্যায় এক ধাপ এগোনো যায় — সেই ধাপেই বাকি
+     অংশ লোড হতে থাকে (`go()` → `load(cur)`)। সংখ্যাটি ততক্ষণ «…» হিসেবেই দেখানো হয়, অনুমান নয়। */
+  pages=ready?have:have+1;
   if(!(page>=1))page=1;
   if(ready||(!loading&&!hold))page=Math.min(page,pages);
   if(failed&&!loading&&!hold)page=Math.min(page,have);
@@ -650,10 +691,12 @@ function setupLibrary(cfg){
   }
   /* পৃষ্ঠা বদলের বার: ← আগের · পৃষ্ঠা ক / খ · নম্বর লেখার ঘর · যান · পরের → (এক পৃষ্ঠায় সব ধরে গেলে বারটি লুকানো থাকে) */
   pager.hidden=pages<=1&&!busy;
-  pgInfo.innerHTML=`পৃষ্ঠা <b>${formatCount(page)}</b> / ${busy&&page>pages?"…":formatCount(pages)}`;
+  pgInfo.innerHTML=`পৃষ্ঠা <b>${formatCount(page)}</b> / ${!ready?"…":formatCount(pages)}`;
   if(document.activeElement!==pgInput)pgInput.value=String(page);
   pgPrev.disabled=busy||page<=1;pgNext.disabled=busy||page>=pages;pgGo.disabled=busy;pgInput.disabled=busy;
-  pgTotal.textContent=busy?"সূচি লোড হচ্ছে…":!list.length?"":ready?`মোট ${formatCount(list.length)}টির মধ্যে ${formatCount(first+1)}–${formatCount(Math.min(first+PER,list.length))} দেখানো হচ্ছে`:`${formatCount(first+1)}–${formatCount(Math.min(first+PER,list.length))} দেখানো হচ্ছে`;
+  /* সূচি লোড হওয়ার আগে «মোট» ছাড়া আধা-বাক্য নয়: তখন পৃষ্ঠা-সংখ্যাও অনুমান, তাই
+     সৎভাবে «সূচি লোড হচ্ছে…» দেখানো হয়। লোড হলে এক লাইনেই মোট ও দেখানো-পরিসর। */
+  pgTotal.textContent=!ready?"সূচি লোড হচ্ছে…":!list.length?"":`মোট ${formatCount(list.length)}টির মধ্যে ${formatCount(first+1)}–${formatCount(Math.min(first+PER,list.length))} দেখানো হচ্ছে`;
   if(q&&ready&&!loading&&!failed)setStatus(useDeep?`“${search.value.trim()}” — শিরোনামে ${formatCount(titleHits)}টি${list.length>titleHits?`, লেখার ভেতরে আরও ${formatCount(list.length-titleHits)}টি`:""} পাওয়া গেছে`:deepBusy?"লেখার ভেতরেও খোঁজা হচ্ছে…":`“${search.value.trim()}” — শিরোনামে ${formatCount(titleHits)}টি পাওয়া গেছে`);
  }
  /* লেখার ভেতরে খোঁজা (৩ বা তার বেশি অক্ষর); ফল এলে তালিকা আবার আঁকা হয় */
@@ -724,7 +767,11 @@ function setupLibrary(cfg){
  search.addEventListener("input",()=>onSearch(false));
  search.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();onSearch(true)}});
 
- if(manifest.length)setStatus(`${cfg.label} (প্রায় ${formatCount(base.length+total)}টি) — সার্চ করলে, বিভাগ বাছলে বা পরের পৃষ্ঠাগুলোতে গেলে লোড হবে।`);
+ /* প্রথম অবস্থায় (কিছু না লোড হওয়া পর্যন্ত) সূচির নিজের কথা বলা হয়: কয়টি উৎস, কয়টি লেখা —
+    পাঠক এক নজরে বুঝবেন নতুন উৎসগুলো যোগ হয়েছে কি না। কোনো সংখ্যা অনুমান নয়: manifest-এর
+    গণনাই ক্যাটালগের সারি-সংখ্যা (tools/build-stats.cjs একই সংখ্যা গোনে)। */
+ const sourceNames=new Set(manifest.map(x=>x.category.split(" · ")[0]));
+ if(manifest.length)setStatus(`${cfg.label}: ${formatCount(sourceNames.size)}টি উৎস, ${formatCount(base.length+total)}টি লেখা — সার্চ করলে, বিভাগ বাছলে বা পরের পৃষ্ঠাগুলোতে গেলে লোড হবে।`);
  /* ঠিকানায় রাখা অবস্থা ফেরানো (?c=বিভাগ &s=খোঁজ &p=পৃষ্ঠা) */
  if(own){const P=new URLSearchParams(location.search),c=P.get("c"),s=(P.get("s")||"").trim().slice(0,80),p=parseInt(P.get("p"),10);
   if(c&&cats.includes(c)){cur=c;restored=true}
@@ -1323,7 +1370,7 @@ const askDbSave=async data=>{
  try{
   const ctl=typeof AbortController==="function"?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),12000):0;
   try{
-   const r=await fetch(ASK_DB,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",keepalive:true,
+   const r=await (typeof window!=="undefined"&&window.fetch?window.fetch:fetch)(ASK_DB,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",keepalive:true,
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify({name:data.name,contact:data.contact,topic:data.topic,religion:data.religion,question:data.question,website:""}),
     signal:ctl?ctl.signal:undefined});
@@ -1419,6 +1466,10 @@ const askDbSave=async data=>{
    const {data,text}=m;
    if(!directPossible){chatOptions(text,"");return}
    btn.disabled=true;msg.textContent="পাঠানো হচ্ছে...";
+   /* সাইট প্রথম বার প্রশ্ন পাঠালে FormSubmit ওই ইনবক্সে «Activate Form» লিংক পাঠায়; সেটি
+      ক্লিক না করা পর্যন্ত প্রশ্ন success:"false" নিয়ে ফিরে আসে। সেই একটি অবস্থাতেই নিচে
+      স্পষ্ট বার্তা দেখানো হয় — ফর্ম নষ্ট নয়, শুধু একবারের অনুমতি বাকি। */
+   let needsActivation=false;
    try{
     /* দুই পথ একসাথে: ডেটাবেজ (অ্যাডমিন প্যানেল থেকে উত্তর দেওয়ার জন্য) এবং ইমেইল।
        একটির ব্যর্থতা অন্যটিকে আটকায় না, আর কোনোটিই সফল না হলে পাঠককে স্পষ্ট বলা হয়। */
@@ -1435,8 +1486,10 @@ const askDbSave=async data=>{
         out._subject="DAWAH X — নতুন প্রশ্ন ("+data.topic+")";out._captcha="false";out._template="table";out._honey="";
         if(dbEmail){out.email=dbEmail;out._replyto=dbEmail}
         const ctl=typeof AbortController==="function"?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),20000):0;
-        try{const r=await fetch(ASK_ACTION,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(out),signal:ctl?ctl.signal:undefined});
+        /* window.fetch-ই ব্যবহার করা হয়: টেস্ট ও কোনো embedder চাইলে এটি বদলে দিতে পারে */
+        try{const r=await (typeof window!=="undefined"&&window.fetch?window.fetch:fetch)(ASK_ACTION,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(out),signal:ctl?ctl.signal:undefined});
          let j=null;try{j=await r.json()}catch(e){}
+         if(/formsubmit\.co/i.test(ASK_ACTION)&&j&&/activ/i.test(String(j.message||"")))needsActivation=true;
          return r.ok&&(/formsubmit\.co/i.test(ASK_ACTION)?Boolean(j)&&String(j.success)==="true":!(j&&typeof j==="object"&&"success" in j&&String(j.success)!=="true"))}
         finally{clearTimeout(timer)}}
        const body=new URLSearchParams({"form-name":"question",...data,"bot-field":""});
@@ -1449,11 +1502,17 @@ const askDbSave=async data=>{
     /* ডেটাবেজে জমা হলে প্রশ্নটি অ্যাডমিন প্যানেলে অপেক্ষমাণ থাকে: উত্তর দিয়ে অনুমোদন
        করলেই সেটি ওয়েবসাইটে দেখা যাবে — তাই এটিই পাঠককে জানানো সবচেয়ে দরকারি তথ্য। */
     msg.textContent=stored
-     ?"প্রশ্নটি জমা হয়েছে। উত্তর দিয়ে অনুমোদন করা হলে তা এই পাতার নিচে প্রকাশিত হবে; প্রযোজ্য হলে আপনার দেওয়া ইমেইল বা ফোনে জানানো হবে।"
-     :"প্রশ্নটি জমা হয়েছে। উত্তর দেওয়া হলে আপনার দেওয়া ইমেইল বা ফোনে জানানোর চেষ্টা করা হবে; নির্দিষ্ট সময় বা নিশ্চয়তা নেই।";
+     ?(needsActivation
+       ?"প্রশ্নটি জমা হয়েছে এবং অ্যাডমিন প্যানেলে অপেক্ষমাণ আছে; ইমেইলের সেবাটি এখনো একবারের অনুমতি (Activation) পায়নি, তাই সেটি চালু হলে ইমেইলও পৌঁছাবে। উত্তর দিয়ে অনুমোদন করা হলে তা এই পাতার নিচে প্রকাশিত হবে।"
+       :"প্রশ্নটি জমা হয়েছে। উত্তর দিয়ে অনুমোদন করা হলে তা এই পাতার নিচে প্রকাশিত হবে; প্রযোজ্য হলে আপনার দেওয়া ইমেইল বা ফোনে জানানো হবে।")
+     :(needsActivation
+       ?"প্রশ্নটি ডেটাবেজে জমা হয়নি, আর ইমেইলের সেবাটি এখনো একবারের অনুমতি (Activation) পায়নি — তাই এই মুহূর্তে প্রশ্নটি পৌঁছায়নি। নিচের WhatsApp বা Messenger বোতামে একবার পাঠিয়ে দিন; প্রশ্নটি লেখা অবস্থায় চ্যাট খুলবে, শুধু Send চাপুন।"
+       :"প্রশ্নটি জমা হয়েছে। উত্তর দেওয়া হলে আপনার দেওয়া ইমেইল বা ফোনে জানানোর চেষ্টা করা হবে; নির্দিষ্ট সময় বা নিশ্চয়তা নেই।");
     aq.value="";saveDraft();showSuggestions();
    }catch(e){
-    chatOptions(text,"সরাসরি জমা হয়েছে কি না নিশ্চিত করা যায়নি। আবার পাঠালে একই প্রশ্ন দুবার পৌঁছাতে পারে। ");
+    chatOptions(text,needsActivation
+     ?"ইমেইলের সেবা এখনো একবারের অনুমতি (Activation) পায়নি, আর ডেটাবেজেও জমা হয়নি। নিচের একটি বোতামে প্রশ্নটি পাঠিয়ে দিন — লেখা অবস্থায় চ্যাট খুলবে। "
+     :"সরাসরি জমা হয়েছে কি না নিশ্চিত করা যায়নি। আবার পাঠালে একই প্রশ্ন দুবার পৌঁছাতে পারে। ");
    }
    btn.disabled=false;
   };
