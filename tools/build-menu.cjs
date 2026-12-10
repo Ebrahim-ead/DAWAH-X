@@ -66,13 +66,21 @@ function item(page, entry) {
   // questions page), so those pages light nothing.
   const isEntry = entry.href === page.href;
   const current = isEntry && !page.readHook;
-  const marks = [];
-  if (isEntry) marks.push(['aria-current', 'page']);
-  if (current) marks.push(['class', 'on']);
-  if (entry.read && page.readHook) marks.push(['data-read-nav', '']);
+  /* Classes are collected in one place and written as a single attribute.
+     They used to be pushed as separate ['class', …] marks, so a page that was
+     both current and drawer-only (ask.html) got two class attributes on one
+     tag — `class="on" class="menu-drawer-only"`. HTML keeps the first and drops
+     the second, which is why «প্রশ্ন করুন» stayed in ask.html's desktop bar as a
+     stray link beside the gold button. */
+  const classes = [];
+  if (current) classes.push('on');
   // A drawer-only entry is hidden on a desktop, where the gold button already
   // does the job; below 1100px the same anchor is a normal line in the drawer.
-  if (entry.drawerOnly) marks.push(['class', 'menu-drawer-only']);
+  if (entry.drawerOnly) classes.push('menu-drawer-only');
+  const marks = [];
+  if (isEntry) marks.push(['aria-current', 'page']);
+  if (classes.length) marks.push(['class', classes.join(' ')]);
+  if (entry.read && page.readHook) marks.push(['data-read-nav', '']);
   const attrs = (list) => list.map(([name, value]) => ` ${name}="${value}"`).join('');
   return `<a href="${entry.href}"${attrs(marks)}>${entry.label}</a>`;
 }
