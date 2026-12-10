@@ -27,7 +27,10 @@ function fromQuestions({sectionId,section,title,description,url,pageId,structure
     indexed, and each told search engines its canonical was fatwa.html.
     So the frame's stub-only marks are removed here, and every generated page
     names itself again. */
- html=html.replace(/<meta\b[^>]*\bname="robots"[^>]*>[ \t]*\r?\n?/i,'');
+ /* Remove the tag and the newline it sits on, and nothing more: the frame has a
+    blank line after it, and eating that too changed every generated page's
+    whitespace on the first rebuild. */
+ html=html.replace(/<meta\b[^>]*\bname="robots"[^>]*>[ \t]*\r?\n/i,'');
  html=html.replace(/<title>[^<]*<\/title>/i,'<title>'+esc(title)+'</title>');
  // The generated page is a *section* page (s/*.html), not questions.html itself:
  // it must not light any bar entry. The bar is seven plain links now (the
