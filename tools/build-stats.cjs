@@ -66,3 +66,23 @@ const stats={texts,fatwas,articles,questions,videos,books,bookCollections,update
 const out=path.join(ROOT,'stats.json'),next=JSON.stringify(stats)+'\n';
 let old='';try{old=fs.readFileSync(out,'utf8')}catch(e){}
 if(old===next)console.log('stats.json অপরিবর্তিত');else{fs.writeFileSync(out,next);console.log('stats.json লেখা হয়েছে: '+next.trim())}
+
+/* হোমপেজের পট্টি: app.js stats.json দিয়ে সংখ্যাগুলো বসিয়ে দেয়, কিন্তু HTML-এ
+   যে সংখ্যাগুলো আগে থেকে লেখা থাকে সেগুলোই ফলব্যাক — JS বন্ধ থাকলে বা stats.json
+   না নামলে পাঠক সেটাই দেখেন। সেগুলো হাতে লেখা ছিল (২৪,২০৭ লেখা / ৯,৩৬৫ ভিডিও),
+   আর সূচি ২৬,৪৭২ ও ভিডিও ২৯,৪৬৩ হওয়ার পরও পুরোনো সংখ্যাই দেখাচ্ছিল। এখন এই
+   স্ক্রিপ্টই সেগুলো লেখে, তাই fallback আর কখনো সত্যটির চেয়ে পুরোনো হয় না। */
+const bnDigits='০১২৩৪৫৬৭৮৯';
+/* বাংলা সংখ্যা, হাজার আলাদা করা — ঠিক যেভাবে app.js-এর formatCount লেখে
+   (Intl.NumberFormat('bn-BD')), নইলে ফলব্যাক আর লাইভ সংখ্যার ছাঁচ আলাদা হতো। */
+const bn=n=>new Intl.NumberFormat('bn-BD').format(n).replace(/\d/g,d=>bnDigits[+d]);
+const home=path.join(ROOT,'index.html');
+let homeHtml=fs.readFileSync(home,'utf8'),homeBefore=homeHtml;
+for(const [slot,value] of [['texts',texts],['videos',videos]]){
+  if(!Number.isFinite(value)||value<=0)continue;   /* কখনো শূন্য বসিয়ে দেব না */
+  const pattern=new RegExp('(<b data-stat="'+slot+'">)[^<]*(</b>)');
+  if(!pattern.test(homeHtml)){console.log('সতর্কতা: index.html-এ data-stat="'+slot+'" নেই');continue}
+  homeHtml=homeHtml.replace(pattern,'$1'+bn(value)+'$2');
+}
+if(homeHtml!==homeBefore){fs.writeFileSync(home,homeHtml);console.log('index.html ফলব্যাক সংখ্যা হালনাগাদ: লেখা '+bn(texts)+', ভিডিও '+bn(videos))}
+else console.log('index.html ফলব্যাক সংখ্যা অপরিবর্তিত');

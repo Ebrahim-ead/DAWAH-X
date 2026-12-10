@@ -33,7 +33,19 @@ for (const name of withApp) {
 assert(!/new Intl\.NumberFormat\("en-US"\)/.test(app), 'counts are no longer formatted in English digits');
 assert(/new Intl\.NumberFormat\("bn-BD"\)/.test(app), 'counts are formatted in Bengali digits');
 assert(!/data-stat="[a-z]+">[0-9]/.test(home), 'the shipped fallback numbers are Bengali too');
-assert(/data-stat="texts">২৪,২০৭</.test(home), 'the fallback shows the real count in Bengali digits');
+/* This used to pin «২৪,২০৭» — a number that was already stale, so the test
+   guarded the wrong value and the page kept showing it long after the list had
+   grown. The fallback is now compared with stats.json itself: whatever the build
+   wrote there is what must appear here, in Bengali digits with thousands
+   separated exactly as the live count-up formats it. */
+{
+  const stats = JSON.parse(fs.readFileSync('stats.json', 'utf8'));
+  const bn = n => new Intl.NumberFormat('bn-BD').format(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
+  for (const slot of ['texts', 'videos']) {
+    assert(home.includes('<b data-stat="' + slot + '">' + bn(stats[slot]) + '</b>'),
+      'the ' + slot + ' fallback matches stats.json (' + bn(stats[slot]) + ')');
+  }
+}
 // the count-up starts at 75% of the total, so the strip never reads «0»
 assert(/from=Math\.round\(v\*0\.75\)/.test(app), 'the count-up starts near the real number, not at zero');
 assert(!/Math\.round\(v\*eased\)/.test(app), 'the zero-start ramp is gone');
