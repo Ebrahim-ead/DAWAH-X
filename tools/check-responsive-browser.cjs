@@ -216,29 +216,43 @@ const checkOverflow=async(page,label)=>{
          · its top is on screen,
          · and it does not move when the page is scrolled.
        Read in one evaluate() so the numbers come from the same frame. */
-    const geometry = await page.evaluate(() => {
+    /* Everything that can be read without scrolling, first. */
+    const before = await page.evaluate(() => {
       const menu = document.getElementById('menu'), bar = document.querySelector('header.top');
-      const before = menu.getBoundingClientRect();
-      window.scrollTo(0, 900);
-      const after = menu.getBoundingClientRect();
+      const box = menu.getBoundingClientRect();
       const barRect = bar ? bar.getBoundingClientRect() : null;
       return {
         position: getComputedStyle(menu).position,
-        beforeTop: before.top,
-        afterTop: after.top,
+        top: box.top,
         barBottom: barRect ? barRect.bottom : null,
         locked: document.body.classList.contains('menu-open'),
         scrollY: window.scrollY,
       };
     });
-    assert.equal(geometry.position, 'fixed', `${width}px: the drawer is fixed, not carried by the header`);
-    assert(geometry.beforeTop >= 0, `${width}px: the open drawer starts on screen (top ${Math.round(geometry.beforeTop)})`);
-    assert(geometry.barBottom === null || geometry.beforeTop >= geometry.barBottom - 2,
-      `${width}px: and below the bar (drawer ${Math.round(geometry.beforeTop)}, bar bottom ${Math.round(geometry.barBottom)})`);
-    assert(Math.abs(geometry.afterTop - geometry.beforeTop) <= 2,
-      `${width}px: scrolling does not move the open drawer (${Math.round(geometry.beforeTop)} -> ${Math.round(geometry.afterTop)})`);
-    assert(geometry.locked, `${width}px: the page stays locked while the drawer is open`);
-    assert.equal(geometry.scrollY, 0, `${width}px: and does not scroll at all`);
+    /* Then scroll the way a reader does — a wheel event, not
+       `window.scrollTo()`: `overflow:hidden` stops a user scroll but lets a
+       programmatic one through, so `scrollTo()` would move a correct page and
+       fail a correct drawer. */
+    await page.mouse.move(160, 400);
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(150);
+    const after = await page.evaluate(() => ({
+      top: document.getElementById('menu').getBoundingClientRect().top,
+      scrollY: window.scrollY,
+    }));
+    const geometry = { ...before, afterTop: after.top, afterScrollY: after.scrollY };
+    const why=()=>JSON.stringify(geometry);
+    assert.equal(geometry.position, 'fixed', `${width}px: the drawer is fixed, not carried by the header — ${why()}`);
+    assert(geometry.top >= 0, `${width}px: the open drawer starts on screen (top ${Math.round(geometry.top)}) — ${why()}`);
+    assert(geometry.barBottom === null || geometry.top >= geometry.barBottom - 2,
+      `${width}px: and below the bar (drawer ${Math.round(geometry.top)}, bar bottom ${Math.round(geometry.barBottom)}) — ${why()}`);
+    assert(Math.abs(geometry.afterTop - geometry.top) <= 2,
+      `${width}px: scrolling does not move the open drawer (${Math.round(geometry.top)} -> ${Math.round(geometry.afterTop)}) — ${why()}`);
+    assert(geometry.locked, `${width}px: the page stays locked while the drawer is open — ${why()}`);
+    /* A user's wheel scroll must not move the page: the old bug scrolled the
+       page under the open drawer and the sticky header carried it away. */
+    assert.equal(geometry.afterScrollY, 0,
+      `${width}px: a real wheel scroll does not move the page while the drawer is open — ${why()}`);
     await page.evaluate(()=>scrollTo(0,0));
     await page.click('#burger');
    }
