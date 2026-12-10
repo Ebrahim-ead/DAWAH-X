@@ -147,7 +147,11 @@ html[data-theme="light"] .sub button{color:#fffdf8}
    3.17:1 — all under the 4.5 floor, all on a label the reader has to read.
    Cream ink clears it across the whole gradient (5.83 at the lightest stop,
    6.78 at the darkest). Dark theme is untouched: its gold is bright, so its dark
-   ink still wins there. */
+   ink still wins there.
+
+   .ask-cta is the header's gold «প্রশ্ন করুন» — it appears on every page, and at
+   #20180a on the light-theme gold it measured 2.96:1. */
+html[data-theme="light"] .ask-cta,
 html[data-theme="light"] .joinbtn,
 html[data-theme="light"] .qmore:hover,
 html[data-theme="light"] .comments-form button[type="submit"],
