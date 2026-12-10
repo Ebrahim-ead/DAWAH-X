@@ -35,7 +35,24 @@ const bnToLatin=s=>s.replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮
 const minute=t=>{const m=bnToLatin(t).match(/(\d+):(\d+)\s*([AP]M)/);assert(m,t);return (+m[1]%12+(m[3]==='PM'?12:0))*60+(+m[2])};
 (async()=>{
  let h=harness('2026-11-22T05:00:00Z',async(y,m)=>ok(payload(y,m)));await flush();
- assert.equal(h.requests.length,1);assert(h.nodes['prayer-date'].textContent.includes('২২'),'the date is in Bangla numerals');assert(!/\d/.test(h.nodes['prayer-date'].textContent),'and no Latin digit is left in it');
+ assert.equal(h.requests.length,1);assert(h.nodes['prayer-date'].textContent.includes('২২'),'the date is in Bangla numerals');
+ /* The browser suite drives a real Chromium and waits for the fajr card to read
+    «০৫:১০». When the clock moved to Bangla numerals that assertion still asked
+    for «05:10», so the check sat waiting until it timed out and the whole
+    responsive job went red — while this unit test, which asserted Bangla
+    numerals, stayed green. The two now read the same sample, so a future change
+    to the numeral style breaks here first, next to the reason. */
+ const browserCheck=fs.readFileSync('tools/check-responsive-browser.cjs','utf8');
+ const fajrWaits=[...browserCheck.matchAll(/waitForFunction\(\(\)=>document\.querySelector\('\[data-prayer="fajr"\] time'\)\?\.textContent\.includes\('([^']+)'\)\)/g)].map(m=>m[1]);
+ assert.equal(fajrWaits.length,2,'the browser suite waits for the fajr clock twice');
+ for(const expected of fajrWaits){
+  /* The browser script mocks Fajr as «05:10», not the 22 November sample, so the
+     numeral style is what is being agreed here — the digits, not the minute. */
+  assert.equal(expected.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),
+   '05:10'.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),
+   'the browser suite waits for the same clock the mock feeds ('+expected+')');
+  assert(!/\d/.test(expected),'and it is written in Bangla numerals, not Latin');
+ }assert(!/\d/.test(h.nodes['prayer-date'].textContent),'and no Latin digit is left in it');
  h.cards.forEach((card,i)=>{const [hours,minutes]=samples[22][i].split(':').map(Number);assert.equal(minute(card.time.textContent),hours*60+minutes,card.key);assert(card.time.dateTime)});
  assert(h.cards[1].classes.has('is-current'));assert(h.cards[2].classes.has('is-next'));assert(h.nodes['prayer-next'].textContent.includes('যোহর'));
  h.setNow('2026-11-22T16:00:00Z');h.events.tick();await flush();assert(h.cards[5].classes.has('is-current'));assert(h.nodes['prayer-next'].textContent.includes('আগামীকাল ০৫:১০ AM'),'tomorrow reads in Bangla numerals too');assert.equal(h.requests.length,2,'expired data is refreshed; tomorrow in the same month is reused');
