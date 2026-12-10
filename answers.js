@@ -242,10 +242,25 @@
       adopt(questions, 'live');
       paintMore();
     } catch (_) {
-      if (!cached) {
-        // Fail quiet: an outage must not leave an empty grey box on the page.
-        root.hidden = true;
-        say('');
+      if (cached) return;   /* the cached answers are already on screen */
+      /* Two different surfaces share this script. On the home page a widget
+         that cannot load stays silent — the page around it is still whole.
+         On answers.html the list *is* the page, so hiding it left a heading
+         over nothing and no way to tell "still loading" from "broken". There
+         the outage names itself and offers a retry. */
+      if (hideEmpty) { root.hidden = true; say(''); return; }
+      say('এখন প্রশ্নোত্তর লোড করা যাচ্ছে না — ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+      if (statusEl && !statusEl.querySelector('[data-answers-retry]')) {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'answers-more';
+        retry.dataset.answersRetry = '';
+        retry.textContent = 'আবার চেষ্টা করুন';
+        retry.addEventListener('click', () => {
+          say('আনা হচ্ছে…');
+          load();
+        });
+        statusEl.append(' ', retry);
       }
     }
   }
