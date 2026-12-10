@@ -2,7 +2,26 @@
 (()=>{
  const root=document.body;
  const menuNode=document.getElementById('menu'),menuToggle=document.getElementById('burger');
- if(menuNode&&menuToggle){const mobileMenu=window.matchMedia('(max-width:1099px)');menuToggle.setAttribute('aria-controls','menu');menuToggle.setAttribute('aria-label','মেনু খুলুন');menuToggle.setAttribute('aria-expanded','false');const syncMenu=()=>{const open=menuNode.classList.contains('open')&&mobileMenu.matches;document.body.classList.toggle('menu-open',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন')};menuToggle.addEventListener('click',syncMenu);menuNode.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>menuNode.classList.remove('open')));new MutationObserver(syncMenu).observe(menuNode,{attributes:true,attributeFilter:['class']});mobileMenu.addEventListener?.('change',()=>{if(!mobileMenu.matches)menuNode.classList.remove('open');syncMenu()});document.addEventListener('pointerdown',event=>{if(!mobileMenu.matches||!menuNode.classList.contains('open'))return;if(event.target.closest?.('#menu,#burger'))return;menuNode.classList.remove('open')});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menuNode.classList.contains('open')){menuNode.classList.remove('open');syncMenu();menuToggle.focus()}});syncMenu()}
+ if(menuNode&&menuToggle){const mobileMenu=window.matchMedia('(max-width:1099px)');
+ /* The drawer is fixed and hangs below the sticky bar, so it needs the bar's
+    real height rather than a guessed one — the bar is 58–72px depending on the
+    breakpoint. Measured on load, when the drawer opens, and on a resize that
+    crosses a breakpoint. */
+ const bar=menuNode.closest('header.top')||document.querySelector('header.top');
+ const measureBar=()=>{if(bar){const h=Math.round(bar.getBoundingClientRect().height);if(h>0)document.documentElement.style.setProperty('--topbar-h',h+'px')}};
+ measureBar();window.addEventListener('resize',measureBar,{passive:true});
+ menuToggle.setAttribute('aria-controls','menu');menuToggle.setAttribute('aria-label','মেনু খুলুন');menuToggle.setAttribute('aria-expanded','false');
+ /* Opening the drawer is the one moment the header must be on screen: the panel
+    hangs from it. The scroll handler clears the class on its next frame, but
+    between the tap and that frame the reader sees the whole menu — button and
+    panel — sitting where the header was before it slid away. Clearing it here
+    makes the header return in the same frame the drawer opens. */
+ const pinHeader=()=>{const bar=document.querySelector('header.top');if(bar)bar.classList.remove('is-away')};
+ const syncMenu=()=>{const open=menuNode.classList.contains('open')&&mobileMenu.matches;if(open)pinHeader();
+ /* The lock lives on the root element: `body{overflow:hidden}` does not stop a
+    page from scrolling, because the scrolling element is <html>. Both are set so
+    older engines that did honour the body rule keep working. */
+ document.documentElement.classList.toggle('menu-open',open);document.body.classList.toggle('menu-open',open);menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন')};menuToggle.addEventListener('click',syncMenu);menuNode.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>menuNode.classList.remove('open')));new MutationObserver(()=>{measureBar();syncMenu()}).observe(menuNode,{attributes:true,attributeFilter:['class']});mobileMenu.addEventListener?.('change',()=>{if(!mobileMenu.matches)menuNode.classList.remove('open');syncMenu()});document.addEventListener('pointerdown',event=>{if(!mobileMenu.matches||!menuNode.classList.contains('open'))return;if(event.target.closest?.('#menu,#burger'))return;menuNode.classList.remove('open')});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menuNode.classList.contains('open')){menuNode.classList.remove('open');syncMenu();menuToggle.focus()}});syncMenu()}
  const dateNode=document.getElementById('site-date'),timeNode=document.getElementById('site-time');
  if(dateNode&&timeNode){
   /* বাংলাদেশ সময়, বাংলায়: বার ও মাসের নাম বাংলা, সংখ্যা সাইটের বাকি অংশের মতো ইংরেজি অঙ্কে */
@@ -82,6 +101,10 @@
   const settle=()=>{
    queued=false;
    const y=window.scrollY,dy=y-lastY;
+   /* `away` accumulates how far the reader has scrolled down. When the header
+      must come back — near the top, with the menu open, or with focus inside it
+      — the accumulator is reset too, or the next scroll down re-hides the bar
+      from a stale value and an open drawer is carried off-screen. */
    if(y<140||document.body.classList.contains('menu-open')||topBar.contains(document.activeElement)){setAway(false);away=0}
    else if(dy>0){away+=dy;if(away>70)setAway(true)}
    else if(dy<0){away=0;setAway(false)}
