@@ -504,9 +504,46 @@
         }));
     })
     .catch(()=>[]);
-  const catalogUrl=new URL('youtube-videos.json',baseUrl);
-  fetch(catalogUrl.href,{cache:'no-cache'})
-    .then(response=>{if(!response.ok)throw new Error(`Catalogue request failed (${response.status})`);return response.json();})
+  /* The catalogue ships in a columnar form (youtube-videos.min.json): the four
+     fields the gallery reads are stored once per column, channel names once in a
+     table, and no record carries keys. Same videos, same order — 7.53 MB of text
+     becomes 5.64 MB and the parse drops with it. If the min file is missing or
+     malformed the plain catalogue is fetched instead, so a stale deploy can never
+     leave the page with no videos. */
+  const readCatalogue=async()=>{
+    const minUrl=new URL('youtube-videos.min.json',baseUrl);
+    try{
+      const response=await fetch(minUrl.href,{cache:'no-cache'});
+      if(!response.ok)throw new Error(String(response.status));
+      const packed=await response.json();
+      const n=Array.isArray(packed?.id)?packed.id.length:0;
+      if(!n||!Array.isArray(packed.title)||!Array.isArray(packed.publishedAt))throw new Error('malformed');
+      const names=Array.isArray(packed.channels)?packed.channels:[];
+      const extras=packed.extra||{};
+      const out=new Array(n);
+      for(let i=0;i<n;i++){
+        const side=extras[i];
+        out[i]={
+          id:packed.id[i],
+          title:packed.title[i],
+          publishedAt:packed.publishedAt[i],
+          channelTitle:names[packed.channel[i]]||'',
+          thumbnail:side&&side[0]!=null?side[0]:undefined,
+          ownerAdded:side&&side[1]!=null?!!side[1]:undefined,
+          addedAt:side&&side[2]!=null?side[2]:undefined,
+        };
+      }
+      return out;
+    }catch(_){
+      const catalogUrl=new URL('youtube-videos.json',baseUrl);
+      const response=await fetch(catalogUrl.href,{cache:'no-cache'});
+      if(!response.ok)throw new Error(`Catalogue request failed (${response.status})`);
+      const data=await response.json();
+      if(!Array.isArray(data)||!data.length)throw new Error('Catalogue is empty or malformed');
+      return data;
+    }
+  };
+  readCatalogue()
     .then(async data=>{
       if(!Array.isArray(data)||!data.length)throw new Error('Catalogue is empty or malformed');
       // The catalogue file also carries fields this gallery never reads (duration,

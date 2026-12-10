@@ -40,7 +40,28 @@ for(const sr of list){
 <p class="qnote"><a href="series.html">← সব সিরিজে ফিরে যান</a></p>
 </div></section>`;
  const ld={'@context':'https://schema.org','@type':'CollectionPage',name:sr.t+' — DAWAH X',description:`${sr.t} সিরিজের ${parts.length}টি পর্বের সূচি।`,url,inLanguage:'bn',mainEntity:{'@type':'ItemList',itemListOrder:'https://schema.org/ItemListOrderAscending',numberOfItems:parts.length,itemListElement:parts.map((part,i)=>({'@type':'ListItem',position:i+1,name:part[1],url:SITE+'s/'+part[0]+'.html'}))}};
- save('series-'+sr.id+'.html',fromQuestions({sectionId:'series',section,title:sr.t+' — লেখার সিরিজ — DAWAH X',description:`${sr.t} সিরিজের ${parts.length}টি পর্বের সূচি। আগের ও পরের লেখা ধারাবাহিকভাবে পড়ুন।`,url,pageId:'series',structuredData:ld}));
+ /* A results page cuts a <title> around 60-70 characters, and it cuts the END.
+    So the series name — the part that identifies the page — is never shortened:
+    the suffix gives way instead. Tried in order: the full label, then the short
+    «সিরিজ», then dropping the site name (it is already the domain and the
+    breadcrumb), and finally the barest «— সিরিজ». A too-long title now keeps
+    every meaningful word and lets the search engine trim the tail it would have
+    trimmed anyway. */
+ const shortTitle=(()=>{
+  const SUFFIXES=[['লেখার সিরিজ','DAWAH X'],['সিরিজ','DAWAH X'],['লেখার সিরিজ',null],['সিরিজ',null]];
+  for (const st of SUFFIXES) {
+    const candidate = sr.t + ' — ' + st[0] + (st[1] ? ' — ' + st[1] : '');
+    if ([...candidate].length <= 70) return candidate;
+  }
+  /* Some series names are over 70 characters by themselves. Cutting them with an
+     ellipsis is honest — the reader still sees the beginning, which is what a
+     results page would have shown anyway — and it beats shipping a title the
+     server has to chop at an arbitrary point. */
+  const tail=' — সিরিজ';
+  const room=70-[...tail].length-1;
+  return [...sr.t].slice(0,room).join('')+'…'+tail;
+ })();
+ save('series-'+sr.id+'.html',fromQuestions({sectionId:'series',section,title:shortTitle,description:`${sr.t} সিরিজের ${parts.length}টি পর্বের সূচি। আগের ও পরের লেখা ধারাবাহিকভাবে পড়ুন।`,url,pageId:'series',structuredData:ld}));
  pages++;totalParts+=parts.length;
 }
 console.log('series pages:',pages,'series,',totalParts,'parts; index series.html');

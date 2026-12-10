@@ -96,7 +96,12 @@ assert(html.indexOf('admin-find.js') < html.indexOf('src="admin.js"'),
   'the search module is registered before admin.js uses it');
 assert(/data-admin-find/.test(html) && /data-admin-find-results/.test(html),
   'the page has the box and the place its results go');
-assert(/'admin-find\.js'/.test(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')),
-  'the service worker precaches it, so the console works offline-first the same way');
+// The console's modules are no longer installed with the shell — they are 622 KB
+// that only the owner ever opens — so the search module has to be covered by the
+// run-time cache instead. Same offline result, from the second visit on.
+const swSource = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+const precache = (swSource.match(/const PRECACHE=\[([\s\S]*?)\];/) || [])[1] || '';
+assert(!/'admin-find\.js'/.test(precache), 'the search module is not forced on every first visit');
+assert(/store\(name,request/.test(swSource), 'the service worker caches it at run time, so offline works from the second visit');
 
 console.log('admin search: nukta/hasanta folding, AND words, start-of-field ranking, section labels, a replaced index and the module loaded before the console pass');

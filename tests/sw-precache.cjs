@@ -11,7 +11,13 @@ async function run(fail){const listeners={},calls=[],stored=[];let active=0,max=
  assert(!calls.includes('quran.html')&&!calls.includes('hadith.html'),'the first visit leaves the readers to their own first open');
  assert(!calls.some(u=>/^scripture\d?-?\w*\.js$/.test(u)),'no scripture bundle is pulled in on spec');
  assert(!calls.some(u=>/^scripture-(hadith|tafsir)-/.test(u)),'no hadith or tafsir shard is pulled in on spec');
- assert(calls.includes('admin.html')&&calls.includes('admin-find.js'),'the owner console stays offline-first');if(fail){assert(!stored.includes(fail));assert.equal(stored.length,calls.length-1)}else assert.equal(stored.length,calls.length);
+ /* The owner console is NOT installed with the shell: 13 files and 622 KB raw
+    (161 KB gzipped, 15% of the first visit) that only the owner can open. It is
+    fetched on its own first open and served from the run-time cache after that,
+    the same arrangement the readers use. */
+ assert(!calls.includes('admin.html')&&!calls.includes('admin-find.js'),'the first visit leaves the owner console to its own first open');
+ assert(calls.includes('admin.webmanifest'),'its manifest still rides along, so it installs offline');
+ if(fail){assert(!stored.includes(fail));assert.equal(stored.length,calls.length-1)}else assert.equal(stored.length,calls.length);
  if(fail==='style.css'){assert(!skipped,'critical failure preserves previous worker');assert(deleted,'failed new cache is removed')}else {assert(skipped,'complete critical shell can activate');assert(!deleted)}
 }
 (async()=>{await run(null);await run('about.html');await run('style.css');console.log('service worker: bounded concurrency, optional failures and critical shell fail-closed pass')})().catch(e=>{console.error(e);process.exitCode=1});

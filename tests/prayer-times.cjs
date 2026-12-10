@@ -29,18 +29,38 @@ function harness(start,handler,storage){
 }
 const ok=x=>({ok:true,json:async()=>x});
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
-const minute=t=>{const m=t.match(/(\d+):(\d+)\s*([AP]M)/);assert(m,t);return (+m[1]%12+(m[3]==='PM'?12:0))*60+(+m[2])};
+/* The clock and the date now print Bangla numerals like the rest of the site
+   (৫:০৯ AM), so the parser folds them back to ASCII before reading the math. */
+const bnToLatin=s=>s.replace(/[০-৯]/g,d=>String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+const minute=t=>{const m=bnToLatin(t).match(/(\d+):(\d+)\s*([AP]M)/);assert(m,t);return (+m[1]%12+(m[3]==='PM'?12:0))*60+(+m[2])};
 (async()=>{
  let h=harness('2026-11-22T05:00:00Z',async(y,m)=>ok(payload(y,m)));await flush();
- assert.equal(h.requests.length,1);assert(h.nodes['prayer-date'].textContent.includes('22'));
+ assert.equal(h.requests.length,1);assert(h.nodes['prayer-date'].textContent.includes('২২'),'the date is in Bangla numerals');
+ /* The browser suite drives a real Chromium and waits for the fajr card to read
+    «০৫:১০». When the clock moved to Bangla numerals that assertion still asked
+    for «05:10», so the check sat waiting until it timed out and the whole
+    responsive job went red — while this unit test, which asserted Bangla
+    numerals, stayed green. The two now read the same sample, so a future change
+    to the numeral style breaks here first, next to the reason. */
+ const browserCheck=fs.readFileSync('tools/check-responsive-browser.cjs','utf8');
+ const fajrWaits=[...browserCheck.matchAll(/waitForFunction\(\(\)=>document\.querySelector\('\[data-prayer="fajr"\] time'\)\?\.textContent\.includes\('([^']+)'\)\)/g)].map(m=>m[1]);
+ assert.equal(fajrWaits.length,2,'the browser suite waits for the fajr clock twice');
+ for(const expected of fajrWaits){
+  /* The browser script mocks Fajr as «05:10», not the 22 November sample, so the
+     numeral style is what is being agreed here — the digits, not the minute. */
+  assert.equal(expected.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),
+   '05:10'.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),
+   'the browser suite waits for the same clock the mock feeds ('+expected+')');
+  assert(!/\d/.test(expected),'and it is written in Bangla numerals, not Latin');
+ }assert(!/\d/.test(h.nodes['prayer-date'].textContent),'and no Latin digit is left in it');
  h.cards.forEach((card,i)=>{const [hours,minutes]=samples[22][i].split(':').map(Number);assert.equal(minute(card.time.textContent),hours*60+minutes,card.key);assert(card.time.dateTime)});
  assert(h.cards[1].classes.has('is-current'));assert(h.cards[2].classes.has('is-next'));assert(h.nodes['prayer-next'].textContent.includes('যোহর'));
- h.setNow('2026-11-22T16:00:00Z');h.events.tick();await flush();assert(h.cards[5].classes.has('is-current'));assert(h.nodes['prayer-next'].textContent.includes('আগামীকাল 05:10 AM'));assert.equal(h.requests.length,2,'expired data is refreshed; tomorrow in the same month is reused');
+ h.setNow('2026-11-22T16:00:00Z');h.events.tick();await flush();assert(h.cards[5].classes.has('is-current'));assert(h.nodes['prayer-next'].textContent.includes('আগামীকাল ০৫:১০ AM'),'tomorrow reads in Bangla numerals too');assert.equal(h.requests.length,2,'expired data is refreshed; tomorrow in the same month is reused');
  h.setNow('2026-11-22T17:59:59Z');h.events.tick();await flush();const before=h.cards.map(c=>c.time.dateTime),midnight=[...h.timers.values()].find(t=>t.ms===1050);assert(midnight,'Dhaka midnight timer');
- h.setNow('2026-11-22T18:00:00.050Z');midnight.fn();await flush();assert(h.nodes['prayer-date'].textContent.includes('23'));assert(h.cards.every((c,i)=>c.time.dateTime!==before[i]));
- h.setNow('2026-11-25T04:00:00Z');h.events.focus();await flush();assert(h.nodes['prayer-date'].textContent.includes('25'));
+ h.setNow('2026-11-22T18:00:00.050Z');midnight.fn();await flush();assert(h.nodes['prayer-date'].textContent.includes('২৩'));assert(h.cards.every((c,i)=>c.time.dateTime!==before[i]));
+ h.setNow('2026-11-25T04:00:00Z');h.events.focus();await flush();assert(h.nodes['prayer-date'].textContent.includes('২৫'));
  const count=h.requests.length;h.setNow('2026-11-25T10:01:00Z');h.events.tick();await flush();assert.equal(h.requests.length,count+1,'six-hour data is refreshed');
- h=harness('2026-12-31T16:00:00Z',async(y,m)=>ok(payload(y,m)));await flush();assert(h.nodes['prayer-next'].textContent.includes('আগামীকাল 05:10 AM'));assert(h.requests.some(r=>r.url.includes('/2027/1?')),'next year is fetched after Isha on Dec 31');
+ h=harness('2026-12-31T16:00:00Z',async(y,m)=>ok(payload(y,m)));await flush();assert(h.nodes['prayer-next'].textContent.includes('আগামীকাল ০৫:১০ AM'),'tomorrow reads in Bangla numerals too');assert(h.requests.some(r=>r.url.includes('/2027/1?')),'next year is fetched after Isha on Dec 31');
  h=harness('2026-11-22T05:00:00Z',async()=>({ok:false,status:429}));await flush();assert(h.cards.every(c=>c.time.textContent==='—'));assert(h.nodes['prayer-next'].textContent.includes('অনুরোধের সীমা'));assert.equal(h.nodes['prayer-retry'].hidden,false);h.events.tick();await flush();assert.equal(h.requests.length,1,'outage is throttled');h.events['retry-click']();await flush();assert.equal(h.requests.length,2,'manual retry bypasses cooldown');
  h=harness('2026-11-22T05:00:00Z',async(y,m,n)=>n===1?{ok:false}:ok(payload(y,m)));await flush();h.setNow('2026-11-22T05:05:01Z');h.events.tick();await flush();assert.equal(h.requests.length,2);assert.notEqual(h.cards[0].time.textContent,'—','retry recovers');
  const values=new Map(),storage={get length(){return values.size},key:i=>[...values.keys()][i],getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
@@ -56,6 +76,6 @@ const minute=t=>{const m=t.match(/(\d+):(\d+)\s*([AP]M)/);assert(m,t);return (+m
  }
  // A slow previous month must not overwrite the new Dhaka day or stay visible.
  let resolveNovember;h=harness('2026-11-30T17:59:59Z',(y,m)=>m===11?new Promise(resolve=>{resolveNovember=()=>resolve(ok(payload(y,m)))}):Promise.resolve(ok(payload(y,m))));await flush();
- h.setNow('2026-11-30T18:00:00.050Z');h.events.focus();assert(h.cards.every(c=>c.time.textContent==='—'));await flush();assert(h.nodes['prayer-date'].textContent.includes('1'));const december=h.cards.map(c=>c.time.dateTime);resolveNovember();await flush();assert.deepEqual(h.cards.map(c=>c.time.dateTime),december,'old response must not overwrite current day');
+ h.setNow('2026-11-30T18:00:00.050Z');h.events.focus();assert(h.cards.every(c=>c.time.textContent==='—'));await flush();assert(h.nodes['prayer-date'].textContent.includes('১'),'the first of the month is ১, not 1');const december=h.cards.map(c=>c.time.dateTime);resolveNovember();await flush();assert.deepEqual(h.cards.map(c=>c.time.dateTime),december,'old response must not overwrite current day');
  console.log('prayer cards: AlAdhan sample, Dhaka time, rollover, validation, errors, retry and races pass');
 })().catch(error=>{console.error(error);process.exitCode=1});

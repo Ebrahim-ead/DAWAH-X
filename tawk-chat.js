@@ -63,7 +63,10 @@
     script.async = true;
     script.charset = 'UTF-8';
     script.src = SRC;
-    script.setAttribute('crossorigin', '*');
+    /* 'anonymous' is the only CORS-mode value the spec allows ('*' is not a
+       valid attribute value; browsers coerce it, but then a drop of the
+       Access-Control-Allow-Origin header would break the widget silently). */
+    script.crossOrigin = 'anonymous';
     document.head.appendChild(script);
   }
 

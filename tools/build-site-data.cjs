@@ -8,6 +8,28 @@
 'use strict';
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const {excerptSource}=require('./article-excerpt.cjs');
+/* An article can quote an ayah or a hadith in Arabic inside a Bengali sentence,
+   and those pages used to serve that Arabic with no language marking at all — a
+   screen reader read Qur'anic Arabic with a Bengali voice. read.html marks these
+   runs at run time; a landing page is static, so it happens here.
+
+   markArabic() wraps each Arabic run in <span lang="ar" dir="rtl"> and leaves the
+   surrounding Bengali (and the punctuation the two scripts share) untouched. The
+   input is already HTML-escaped and carries no tags. */
+const AR_RUN=/[\u0600-\u06FF][\u0600-\u06FF\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u200C\u200D\s.,:;!?()\[\]"'\u2018\u2019\u201C\u201D\u2013\u2014\u060C\u061B\u061F]*[\u0600-\u06FF]/g;
+const AR_EDGE=/^[\s.,:;!?()\[\]"'\u2018\u2019\u201C\u201D\u2013\u2014\u060C\u061B\u061F]+/;
+const AR_EDGE_END=/[\s.,:;!?()\[\]"'\u2018\u2019\u201C\u201D\u2013\u2014\u060C\u061B\u061F]+$/;
+function markArabic(html){
+  if(!html||!/[\u0600-\u06FF]/.test(html))return html;
+  return html.replace(AR_RUN,(run)=>{
+    const lead=run.match(AR_EDGE);
+    const rest=lead?run.slice(lead[0].length):run;
+    const tail=rest.match(AR_EDGE_END);
+    const core=tail?rest.slice(0,rest.length-tail[0].length):rest;
+    if(!/[\u0600-\u06FF]/.test(core))return run;
+    return (lead?lead[0]:'')+'<span lang="ar" dir="rtl">'+core+'</span>'+(tail?tail[0]:'');
+  });
+}
 const ROOT=path.join(__dirname,'..'),TEXTS=path.join(ROOT,'texts');
 // Comments load lazily under each article; the script is shared by every page.
 const COMMENTS_SCRIPT='<script src="../comments.js" defer></script>';
@@ -228,6 +250,18 @@ if(!ONLY||ONLY==='share'){
     else{bodyHtml+='<p>'+esc(cut(txt,EXCERPT-used))+'</p>';used=EXCERPT}
    }
    if(!bodyHtml)bodyHtml='<p>'+esc(cut(plain(excerptHtml)||t,EXCERPT))+'</p>';
+   /* A paragraph that is Arabic throughout takes the language on the block; one
+      that only quotes Arabic inside Bengali gets the run wrapped instead. */
+   bodyHtml=bodyHtml.replace(/<p>([\s\S]*?)<\/p>/g,(m,inner)=>{
+    const txt=plain(inner);
+    const ar=(txt.match(/[\u0600-\u06ff]/g)||[]).length;
+    const bn=(txt.match(/[\u0980-\u09ff]/g)||[]).length;
+    if(ar>12&&ar>bn*3)return '<p lang="ar" dir="rtl">'+inner+'</p>';
+    /* Otherwise mark the runs themselves. This also catches the common Bengali
+       habit of glossing one term in parentheses — «হাতমা (الْهَتْمَاءُ)» — where the
+       Arabic is a few letters and the paragraph as a whole is plainly Bengali. */
+    return '<p>'+markArabic(inner)+'</p>';
+   });
    if(plain(excerptHtml).length>EXCERPT)bodyHtml+='<p class="article-note">…লেখাটি এখানে সংক্ষেপে দেওয়া হলো।</p>';
    const desc=cut(plain(excerptHtml).replace(/^(প্রশ্ন|উত্তর)\s*[:ঃ]?\s*/,''),155)||'কুরআন ও সুন্নাহর আলোকে লেখা';
    const url=SITE+'s/'+d.k+'.html',isF=sideOf(d.s)==='f';
@@ -264,7 +298,7 @@ if(!ONLY||ONLY==='share'){
     +'<link rel="stylesheet" href="../style.css"><script type="application/ld+json">'+ld+'</script></head>'
     +'<body><a class="skip-link" href="#main">লেখায় যান</a><main id="main" class="wrap"><article class="article article-wrap">'
     +'<nav class="crumbs" aria-label="পথ"><a href="../index.html"><b>DAWAH X</b></a><span aria-hidden="true">›</span><a href="../'+sec+'">'+secName+'</a></nav>'
-    +'<header class="article-head"><h1>'+esc(t)+'</h1><p class="article-meta">'+meta+'</p></header>'
+    +'<header class="article-head"><h1>'+markArabic(esc(t))+'</h1><p class="article-meta">'+meta+'</p></header>'
     +'<div class="article-body">'+bodyHtml+'</div>'
     +'<div class="article-cta"><div><b>পুরো আলোচনাটি পড়ুন</b><p>বড় লেখা, শোনা (TTS) ও সংরক্ষণের সুবিধা — পাঠকের পাতায়।</p></div>'
     +'<a class="askbtn" href="../read.html?'+esc(q)+'">পাঠকের পাতায় খুলুন →</a></div>'

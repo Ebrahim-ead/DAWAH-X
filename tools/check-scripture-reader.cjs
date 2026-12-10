@@ -94,7 +94,20 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   click(w,'#v2 [data-action=audio]');assert(w.__audio[0].paused);assert.equal($('#v2 [data-action=audio]').getAttribute('aria-pressed'),'false');
   // The footer quick links list every section once; count the links themselves
   // rather than the <li>s, so a wrapper element cannot shift the number.
-  assert.equal(w.document.querySelectorAll('footer .qlinks a').length,15);
+  /* A bare 15 lived here, and when «সাম্প্রতিক» and «উৎস» joined the footer it
+     stayed 15: the reader job then failed on its first step and sat until the
+     ten-minute job timeout. Now every quick-link href must be unique and must
+     have a page behind it, so the footer can grow without an edit here — while
+     a duplicate or a dead link still stops the run. */
+  const quickLinks=[...w.document.querySelectorAll('footer .qlinks a')];
+  const quickHrefs=quickLinks.map(a=>a.getAttribute('href'));
+  assert.equal(new Set(quickHrefs).size,quickHrefs.length,
+    'no section is listed twice in the footer');
+  assert.ok(quickLinks.length>=15,'the footer still lists the whole site ('+quickLinks.length+' links)');
+  for(const href of quickHrefs){
+    const file=path.join(root,String(href).split(/[?#]/)[0]);
+    assert(fs.existsSync(file),'footer link has a page behind it: '+href);
+  }
   // The footer names the reader's answers page «প্রশ্নোত্তর», the same words the
   // header uses for it; the library above is «ইসলামিক প্রশ্নোত্তর». Both.
   assert.equal(w.document.querySelector('footer .qlinks a[href="answers.html"]')?.textContent,'প্রশ্নোত্তর');

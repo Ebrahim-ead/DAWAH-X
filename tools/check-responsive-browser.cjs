@@ -149,7 +149,7 @@ const checkOverflow=async(page,label)=>{
    assert(await page.locator('.home-scripture').isVisible(),'home Quran/Hadith section must be visible');
    assert(await page.locator('.home-scripture .scripture-card[href="quran.html"]').isVisible());
    assert(await page.locator('.home-scripture a[href="hadith.html"]').isVisible());
-   await page.waitForFunction(()=>document.querySelector('[data-prayer="fajr"] time')?.textContent.includes('05:10'));
+   await page.waitForFunction(()=>document.querySelector('[data-prayer="fajr"] time')?.textContent.includes('০৫:১০'));
    assert.equal(await page.locator('.prayer-card time[datetime]').count(),6,'all prayer times load in browser');
    const aiLink=page.getByRole('link',{name:'DAWAH X AI',exact:true});
    assert.equal(await aiLink.getAttribute('href'),'https://dawah-x.github.io/card/');
@@ -168,7 +168,7 @@ const checkOverflow=async(page,label)=>{
     await page.evaluate(()=>{for(const key of Object.keys(localStorage))if(key.startsWith('dawahx-prayer-'))localStorage.removeItem(key)});
     await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#prayer-next')?.textContent.includes('পাওয়া যাচ্ছে না'));
     assert.equal(await page.locator('.prayer-card time[datetime]').count(),0,'without an eligible cache no old times are shown');
-    prayerAvailable=true;await visit('index.html');await page.waitForFunction(()=>document.querySelector('[data-prayer="fajr"] time')?.textContent.includes('05:10'));
+    prayerAvailable=true;await visit('index.html');await page.waitForFunction(()=>document.querySelector('[data-prayer="fajr"] time')?.textContent.includes('০৫:১০'));
     await page.evaluate(()=>{window.testSearchCalls=0;window.dawahxAssistantSearch=async()=>{if(++window.testSearchCalls===1)throw Error('temporary');return {texts:[],videos:Promise.resolve([])}}});
     await page.click('.dxa-trigger');await page.fill('#dxa-input','নামাজের সময় কী?');await page.locator('.dxa-form button[type="submit"]').click();
     await page.waitForFunction(()=>document.querySelector('.dxa-chat').textContent.includes('হাদিস, সাইটের লেখা খোঁজা'));

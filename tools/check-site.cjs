@@ -62,7 +62,11 @@ if(!/const VERSION='v\d+'/.test(sw))fail('sw.js: VERSION পাওয়া য�
    feel slow to open. sw.js caches them at run time on their own first open, so
    they still open offline from the second visit on. The shell itself carries
    every other page. */
-const RUNTIME_ONLY=new Set(['quran.html','hadith.html']);
+/* The owner's console is runtime-cached for the same reason, plus one of its own:
+   nobody but the owner will ever open it, yet install used to fetch 622 KB raw /
+   161 KB gzipped of it — 15% of the first-visit payload. sw.js serves it from the
+   runtime cache from the second visit on, exactly like the readers. */
+const RUNTIME_ONLY=new Set(['quran.html','hadith.html','admin.html']);
 for(const f of pages){
  if(f==='__forms.html'||/^google[0-9a-f]+\.html$/i.test(f)||/^series-[0-9a-f]{10}\.html$/.test(f))continue; /* পৃথক সিরিজ পাতা ব্যবহারের সময় ক্যাশ হয় */
  if(RUNTIME_ONLY.has(f))continue;

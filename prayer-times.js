@@ -74,8 +74,12 @@
   });
   inflight.set(id,request);return request;
  }
- const formatted=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit',hour12:true});
- const dateFormat=new Intl.DateTimeFormat('bn-BD-u-nu-latn',{timeZone:'Asia/Dhaka',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ /* Both lines use Bangla numerals. The time read «05:09 AM» and the date read
+    «1 ডিসেম্বর, 2026» — Latin digits, while every other number on the site
+    (verse counts, hadith counts, article dates) is Bangla. The clock and the
+    date now match the site: ৫:০৯ AM / ১ ডিসেম্বর, ২০২৬. */
+ const formatted=new Intl.DateTimeFormat('bn-BD',{timeZone:'Asia/Dhaka',hour:'2-digit',minute:'2-digit',hour12:true});
+ const dateFormat=new Intl.DateTimeFormat('bn-BD',{timeZone:'Asia/Dhaka',weekday:'long',day:'numeric',month:'long',year:'numeric'});
  async function render(){
   const id=++sequence;let now=new Date();const day=dayParts(now);
   dateNode.textContent=dateFormat.format(now);
