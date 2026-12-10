@@ -200,6 +200,29 @@ const checkOverflow=async(page,label)=>{
     // The drawer names the ask form, because its button is a small pill here.
     assert(await page.locator('#menu > a[href="ask.html"]').evaluate(a=>a.textContent.trim()==='প্রশ্ন করুন'),'the drawer line says প্রশ্ন করুন');
     await checkOverflow(page,`${width}px open drawer`);
+    /* The drawer hangs from the sticky header, and the header hides itself as
+       the reader scrolls down (`header.top.is-away`). While the drawer was
+       `position:absolute` and the header could still slide, scrolling with the
+       menu open carried the button and the whole panel off the top of the
+       screen and the page showed through the gap. Scroll — the page is locked
+       by design, so this also proves the lock — and then check the geometry the
+       reader actually sees: the drawer starts below the bar and its top is on
+       screen. */
+    const openMenu=await page.locator('#menu').boundingBox();
+    const barBox=await page.locator('header.top').boundingBox();
+    assert(openMenu&&barBox,'the drawer and the bar both have a box');
+    assert(openMenu.y>=barBox.y+barBox.height-1,`${width}px: the drawer starts below the bar, not over it`);
+    assert(openMenu.y>=0,`${width}px: the open drawer is on screen, not above it`);
+    await page.evaluate(()=>scrollTo(0,900));
+    await page.waitForTimeout(120);
+    const afterScroll=await page.locator('#menu').boundingBox();
+    const barAfter=await page.locator('#burger').boundingBox();
+    assert(afterScroll&&afterScroll.y>=0,
+      `${width}px: scrolling with the drawer open does not lift it off screen (top ${afterScroll&&Math.round(afterScroll.y)})`);
+    assert(barAfter&&barAfter.y>=0,`${width}px: the menu button stays on screen too`);
+    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-open')),true,
+      `${width}px: the page is still locked while the drawer is open`);
+    await page.evaluate(()=>scrollTo(0,0));
     await page.click('#burger');
    }
    assert.equal(await page.locator('footer .qlinks a[href="services.html"]').count(),1);
