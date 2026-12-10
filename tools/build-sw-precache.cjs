@@ -89,10 +89,30 @@ for (let i = 0; i < entries.length; i += 9) {
   lines.push(' ' + entries.slice(i, i + 9).map((rel) => "'" + rel + "'").join(','));
 }
 const block = 'const PRECACHE=[\n' + lines.join(',\n') + '];';
+const current = source.slice(start, end + 2);
 let next = source.slice(0, start) + block + source.slice(end + 2);
-/* A new list has to ship a new cache name, or the installed worker keeps the old one. */
-next = next.replace(/const VERSION='v(\d+)';/, (m, digits) => "const VERSION='v" + (Number(digits) + 1) + "';");
-fs.writeFileSync(SW, next);
+/* A *new* list has to ship a new cache name, or the installed worker keeps the
+   old one. But an unchanged list must not: this script runs on every build (and
+   in CI), and bumping unconditionally threw away every reader's whole offline
+   cache each time — a 2.5 MB download for a list that had not moved, and a
+   checkout that never came out clean twice in a row. The bump now happens only
+   when the list itself changed. */
+let bumped = false;
+if (block !== current) {
+  next = next.replace(/const VERSION='v(\d+)';/, (m, digits) => {
+    const value = "const VERSION='v" + (Number(digits) + 1) + "';";
+    bumped = true;
+    return value;
+  });
+}
+if (next === source) {
+  console.log('sw precache: ' + entries.length + ' files, ' + (bytes / 1e6).toFixed(2) + ' MB (unchanged)');
+} else {
+  fs.writeFileSync(SW, next);
+  console.log('sw precache: ' + entries.length + ' files, ' + (bytes / 1e6).toFixed(2) + ' MB'
+    + (bumped ? ', cache renamed' : '')
+    + (missing.length ? ', missing: ' + missing.join(', ') : ''));
+}
 
 console.log('sw precache: ' + entries.length + ' files, ' + (bytes / 1e6).toFixed(2) + ' MB'
   + (missing.length ? ', missing: ' + missing.join(', ') : ''));

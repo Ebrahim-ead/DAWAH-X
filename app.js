@@ -210,7 +210,12 @@ if(readTitle){
   const row=document.querySelector('#menu a[data-read-nav]')||nav;
   if(row){row.setAttribute('aria-current','page');row.classList.add('on')}
  }
- const fail=msg=>{delete body.dataset.loaded;const box=$("comments");if(box){box.hidden=true;delete box.dataset.article}for(const id of ["read-save","quote-open","read-complete"]){const control=$(id);if(control)control.disabled=true}readTitle.textContent="লেখাটি পাওয়া যায়নি";body.innerHTML=`<p>${msg}</p><p><a class="askbtn" href="${backHref}">${backLabel} তালিকায় ফিরে যান</a></p>`};
+ /* Two failures wear the same face here. «This article is not on the site» is
+    final — the reader should go back to the list. A failed fetch is not: the
+    text exists and the connection did not deliver it, so saying «তালিকায় ফিরে
+    যান» pushes the reader away from the page they wanted. The fetch path now
+    marks the failure as retryable and fail() offers a reload. */
+ const fail=(msg,retry,ways)=>{delete body.dataset.loaded;const box=$("comments");if(box){box.hidden=true;delete box.dataset.article}for(const id of ["read-save","quote-open","read-complete"]){const control=$(id);if(control)control.disabled=true}readTitle.textContent=retry?"লেখাটি আনা যায়নি":ways?"পড়া শুরু করুন":"লেখাটি পাওয়া যায়নি";body.innerHTML=`<p>${msg}</p><p>${retry?`<button type="button" class="askbtn" data-read-retry>আবার চেষ্টা করুন</button> `:""}<a class="askbtn" href="${backHref}">${backLabel} তালিকায় ফিরে যান</a>${ways?` <a class="askbtn" href="search-all.html">সাইটে খুঁজুন</a> <a class="askbtn" href="recent.html">সাম্প্রতিক লেখা</a>`:""}</p>`;const again=body.querySelector("[data-read-retry]");if(again)again.addEventListener("click",()=>location.reload())};
  /* লেখার শেয়ার-লিংক s/<চাবি>.html — সেখানে লেখার নিজের শিরোনাম থাকে (Facebook/WhatsApp-এর প্রিভিউয়ের জন্য), খুললে এই পাতাতেই আসে */
  const shareLinks=(t,k,source)=>{const url=k?new URL("s/"+k+".html",location.href).href:location.href.split("#")[0];
   const excerpt=k?(body.textContent||"").replace(/\s+/g," ").trim():"";
@@ -262,6 +267,12 @@ if(readTitle){
   const orig=$("read-original"),label=orig.querySelector("span");orig.href="https://www.youtube.com/watch?v="+encodeURIComponent(vid);if(label)label.textContent="ইউটিউবে দেখুন ↗";$("read-source").hidden=false;
   shareLinks(row[1])};
  if(vid)setTimeout(showVideo,0); /* SITE_VIDEOS, QS, FT নিচে সংজ্ঞায়িত */
+ /* A reader who opens read.html with no address at all — a bookmark, a typed
+    link, a shared URL whose query got cut — saw «ঠিকানাটি সঠিক নয়», which
+    blames them for an address they never had. They are new here, so the page
+    offers a way in instead: browse the library, search the site, or see what
+    is newest. */
+ else if(!key)fail("আপনি এখনো কোনো লেখা বেছে নেননি। নিচের যেকোনো পথ ধরে পড়া শুরু করতে পারেন।",false,"start");
  else if(!/^[0-9a-f]{14}$/.test(key))fail("ঠিকানাটি সঠিক নয়।");
  else fetch("texts/"+textBucket(key)+".json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(all=>{
   const x=all[key];if(!x){fail("এই লেখাটি এখনো সাইটে যোগ হয়নি।");return}
@@ -285,7 +296,7 @@ if(readTitle){
   body.dataset.loaded="true";
   for(const id of ["read-save","quote-open","read-complete"]){const control=$(id);if(control)control.disabled=false}
   if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
- }).catch(()=>fail("লেখাটি লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"))}
+ }).catch(()=>fail("লেখাটি লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",true))}
 
 /* ===== লাইব্রেরি (প্রশ্নোত্তর ও ফতোয়া) — সাধারণ কোড ===== */
 const ALL="সব",LIBRARY_PAGE_SIZE=20;

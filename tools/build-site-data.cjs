@@ -293,6 +293,13 @@ if(!ONLY||ONLY==='share'){
     +'<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:url" content="'+readerUrl+'">'
     +'<meta property="og:image" content="'+SITE+'og-image.jpg"><meta name="twitter:card" content="summary_large_image">'
     +'<meta name="theme-color" content="#08151a"><link rel="icon" href="../favicon.svg">'
+    /* The landing page loads style.css, and style.css has a light theme — but
+       nothing here ever asked for it, so a reader whose site theme is light
+       landed on a dark page straight from a search result. The same init the
+       main pages run first in <head> chooses the theme before the first paint:
+       stored choice, else the system preference. It also fixes the browser's
+       own theme-color bar to match. */
+    +'<script>try{var t=localStorage.getItem("dawahx-theme"),light=t?t==="light":matchMedia("(prefers-color-scheme:light)").matches;if(light){document.documentElement.setAttribute("data-theme","light");var m=document.querySelector(\'meta[name="theme-color"]\');if(m)m.setAttribute("content","#f6f5ef")}}catch(e){}</script>'
     +'<meta name="referrer" content="strict-origin-when-cross-origin">'
     +'<link rel="alternate" type="application/rss+xml" title="DAWAH X — নতুন লেখা ও ভিডিও" href="../feed.xml">'
     +'<link rel="stylesheet" href="../style.css"><script type="application/ld+json">'+ld+'</script></head>'

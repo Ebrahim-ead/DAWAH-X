@@ -309,7 +309,13 @@ body{background:radial-gradient(ellipse at 85% 8%,rgba(31,103,91,.15),transparen
 .shooting-star{position:absolute;width:126px;height:2px;border-radius:50%;opacity:0;background:linear-gradient(90deg,transparent 0%,rgba(255,251,224,.22) 36%,rgba(255,246,197,.95) 100%);filter:drop-shadow(0 0 4px rgba(255,235,167,.85));transform-origin:right center;animation:shootingStar 10s ease-in-out var(--delay,0s) infinite;will-change:transform,opacity}
 .shooting-star.one{left:94%;top:16%;--delay:1.5s}.shooting-star.two{left:99%;top:31%;width:92px;animation-duration:15s;--delay:6s}
 @keyframes shootingStar{0%,69%{opacity:0;transform:translate3d(0,0,0) rotate(-34deg) scaleX(.08)}72%{opacity:.92;transform:translate3d(0,0,0) rotate(-34deg) scaleX(1)}80%{opacity:0;transform:translate3d(-230px,128px,0) rotate(-34deg) scaleX(.58)}100%{opacity:0;transform:translate3d(-230px,128px,0) rotate(-34deg) scaleX(.58)}}
-@media(max-width:560px){.firefly{width:3px;height:3px}.shooting-star{width:98px}.shooting-star.one{left:99%;top:14%}.shooting-star.two{left:106%;top:28%}}
+/* On a phone the two shooting stars sat at left:99% and left:106%, so the box
+   of the second one started outside the viewport entirely — a decorative
+   element parked off-screen. The parent clips (overflow:hidden), so nothing
+   scrolled, but the layout still carried a box the reader could never see.
+   Both now start inside the frame: the streak trails off the right edge as it
+   travels, which is the effect intended, and no box begins off-screen. */
+@media(max-width:560px){.firefly{width:3px;height:3px}.shooting-star{width:98px}.shooting-star.one{left:92%;top:14%}.shooting-star.two{left:96%;top:28%}}
 
 .hero .brandline{animation:fadeRise .4s .02s both cubic-bezier(.2,.75,.25,1)}
 .hero h1{animation:fadeRise .44s .06s both cubic-bezier(.2,.75,.25,1)}

@@ -13,13 +13,25 @@ function fromQuestions({sectionId,section,title,description,url,pageId,structure
  const a=html.indexOf('<section id="qa"'),b=html.indexOf('</main>',a);
  if(a<0||b<0)throw new Error('questions.html-এর পৃষ্ঠা-কাঠামো পাওয়া যায়নি');
  html=html.slice(0,a)+section+'\n'+html.slice(b);
- html=html.replace(/<title>[^<]*<\/title>/i,'<title>'+esc(title)+'</title>');
  html=setMeta(html,'name','description',description);
  html=setMeta(html,'property','og:title',title);html=setMeta(html,'property','og:description',description);
  html=setMeta(html,'property','og:url',url);html=setMeta(html,'name','twitter:title',title);html=setMeta(html,'name','twitter:description',description);
  html=html.replace(/<link\b[^>]*\brel="canonical"[^>]*>/i,tag=>tag.replace(/\bhref="[^"]*"/i,'href="'+esc(url)+'"'));
  html=html.replaceAll(SITE+'questions.html',url);
  html=html.replace('<body data-page="qa">','<body data-page="'+esc(pageId||sectionId)+'">');
+ /* questions.html is only the *frame* these pages are cut from — it is a stub
+    that forwards to the library, and it is noindex with its canonical pointing
+    at fatwa.html. Those three facts belong to that stub alone. Copying the frame
+    wholesale carried them onto every generated section page (recent, sources,
+    series, faq, the book pages, search-all): each of those stopped being
+    indexed, and each told search engines its canonical was fatwa.html.
+    So the frame's stub-only marks are removed here, and every generated page
+    names itself again. */
+ /* Remove the tag and the newline it sits on, and nothing more: the frame has a
+    blank line after it, and eating that too changed every generated page's
+    whitespace on the first rebuild. */
+ html=html.replace(/<meta\b[^>]*\bname="robots"[^>]*>[ \t]*\r?\n/i,'');
+ html=html.replace(/<title>[^<]*<\/title>/i,'<title>'+esc(title)+'</title>');
  // The generated page is a *section* page (s/*.html), not questions.html itself:
  // it must not light any bar entry. The bar is seven plain links now (the
  // «প্রশ্নোত্তর» dropdown is gone), and the shell carries no marker of its own to
