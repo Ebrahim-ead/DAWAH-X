@@ -23,8 +23,25 @@
   function followSystem() { try { if (!localStorage.getItem('dawahx-theme') && media) paint(media.matches, false); } catch (_) {} }
   if (media && media.addEventListener) media.addEventListener('change', followSystem);
   window.addEventListener('storage', function (e) { if (e.key === 'dawahx-theme') paint(e.newValue ? e.newValue === 'light' : !!(media && media.matches), false); });
+  /* The drawer is fixed and hangs below the sticky bar, so it needs the bar's
+     real height. The bar is 58–72px depending on the breakpoint; a guessed value
+     put the panel a few pixels over the bar's edge on some phones. */
+  var topBar = menu && (menu.closest('header.top') || document.querySelector('header.top'));
+  function measureBar() {
+    if (!topBar) return;
+    var h = Math.round(topBar.getBoundingClientRect().height);
+    if (h > 0) root.style.setProperty('--topbar-h', h + 'px');
+  }
+  measureBar();
+  window.addEventListener('resize', measureBar, { passive: true });
   function setMenu(open) {
     if (!menu || !burger) return;
+    if (open) {
+      measureBar();
+      /* If the bar ever slides away (the shared smart header), an open drawer
+         would ride up with it; pin the bar while the menu is open. */
+      if (topBar) topBar.classList.remove('is-away');
+    }
     menu.classList.toggle('open', open); document.body.classList.toggle('menu-open', open);
     burger.setAttribute('aria-expanded', String(open)); burger.setAttribute('aria-label', open ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন');
   }
