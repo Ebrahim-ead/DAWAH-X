@@ -43,6 +43,9 @@
       if (topBar) topBar.classList.remove('is-away');
     }
     menu.classList.toggle('open', open); document.body.classList.toggle('menu-open', open);
+    /* The scrolling element is <html>, so the lock goes there as well — a body
+       rule alone never stopped the page from scrolling. */
+    root.classList.toggle('menu-open', open);
     burger.setAttribute('aria-expanded', String(open)); burger.setAttribute('aria-label', open ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন');
   }
   if (burger && menu) {

@@ -208,20 +208,37 @@ const checkOverflow=async(page,label)=>{
        by design, so this also proves the lock — and then check the geometry the
        reader actually sees: the drawer starts below the bar and its top is on
        screen. */
-    const openMenu=await page.locator('#menu').boundingBox();
-    const barBox=await page.locator('header.top').boundingBox();
-    assert(openMenu&&barBox,'the drawer and the bar both have a box');
-    assert(openMenu.y>=barBox.y+barBox.height-1,`${width}px: the drawer starts below the bar, not over it`);
-    assert(openMenu.y>=0,`${width}px: the open drawer is on screen, not above it`);
-    await page.evaluate(()=>scrollTo(0,900));
-    await page.waitForTimeout(120);
-    const afterScroll=await page.locator('#menu').boundingBox();
-    const barAfter=await page.locator('#burger').boundingBox();
-    assert(afterScroll&&afterScroll.y>=0,
-      `${width}px: scrolling with the drawer open does not lift it off screen (top ${afterScroll&&Math.round(afterScroll.y)})`);
-    assert(barAfter&&barAfter.y>=0,`${width}px: the menu button stays on screen too`);
-    assert.equal(await page.evaluate(()=>document.body.classList.contains('menu-open')),true,
-      `${width}px: the page is still locked while the drawer is open`);
+    /* The bug: scrolling with the drawer open lifted it — and the button — off
+       the top of the screen. The properties that make that impossible are what
+       is checked, read from the live layout:
+         · the drawer is fixed (not positioned against the header),
+         · its top is at or below the bar's bottom,
+         · its top is on screen,
+         · and it does not move when the page is scrolled.
+       Read in one evaluate() so the numbers come from the same frame. */
+    const geometry = await page.evaluate(() => {
+      const menu = document.getElementById('menu'), bar = document.querySelector('header.top');
+      const before = menu.getBoundingClientRect();
+      window.scrollTo(0, 900);
+      const after = menu.getBoundingClientRect();
+      const barRect = bar ? bar.getBoundingClientRect() : null;
+      return {
+        position: getComputedStyle(menu).position,
+        beforeTop: before.top,
+        afterTop: after.top,
+        barBottom: barRect ? barRect.bottom : null,
+        locked: document.body.classList.contains('menu-open'),
+        scrollY: window.scrollY,
+      };
+    });
+    assert.equal(geometry.position, 'fixed', `${width}px: the drawer is fixed, not carried by the header`);
+    assert(geometry.beforeTop >= 0, `${width}px: the open drawer starts on screen (top ${Math.round(geometry.beforeTop)})`);
+    assert(geometry.barBottom === null || geometry.beforeTop >= geometry.barBottom - 2,
+      `${width}px: and below the bar (drawer ${Math.round(geometry.beforeTop)}, bar bottom ${Math.round(geometry.barBottom)})`);
+    assert(Math.abs(geometry.afterTop - geometry.beforeTop) <= 2,
+      `${width}px: scrolling does not move the open drawer (${Math.round(geometry.beforeTop)} -> ${Math.round(geometry.afterTop)})`);
+    assert(geometry.locked, `${width}px: the page stays locked while the drawer is open`);
+    assert.equal(geometry.scrollY, 0, `${width}px: and does not scroll at all`);
     await page.evaluate(()=>scrollTo(0,0));
     await page.click('#burger');
    }

@@ -83,8 +83,23 @@ const desktopBlock = css.slice(desktop, css.indexOf('@media(max-width:1099px)', 
 const fixedBeforeDesktop = css.slice(0, desktop).includes('#menu{position:fixed');
 assert(!fixedBeforeDesktop, 'no fixed drawer leaks into the desktop layout');
 
-/* --- 8. the lock is still there: an open drawer must not scroll the page ---- */
-assert(/body\.menu-open\{overflow:hidden\}/.test(css), 'the page still locks while the drawer is open');
+/* --- 8. the lock is on the root element, where scrolling actually happens -- */
+/* `body{overflow:hidden}` never stopped the page from scrolling: the scrolling
+   element is <html>, so the body rule was honoured as a block box, not as a
+   viewport lock. The drawer therefore locked nothing and the page scrolled
+   under it — the second half of the reported bug. */
+assert(/html\.menu-open[^{]*\{[^}]*overflow:hidden/.test(css) || /html\.menu-open,body\.menu-open\{overflow:hidden\}/.test(css),
+  'the root element is locked while the drawer is open');
+assert(/html\.menu-open\{[^}]*overscroll-behavior:contain/.test(css),
+  'and the rubber-band scroll is stopped too');
+assert(/html\.menu-open\{[^}]*scrollbar-gutter:stable/.test(css),
+  'and the scrollbar gutter is reserved while open, so the page does not shift');
+for (const [name, source] of [['effects.js', effects], ['scripture-shell.js', shell]]) {
+  assert(/\.classList\.toggle\('menu-open',\s*open\)/.test(source),
+    name + ': sets the lock class from the same open state');
+  assert(/documentElement\.classList\.toggle\('menu-open'/.test(source) || /root\.classList\.toggle\('menu-open'/.test(source),
+    name + ': writes it on the root element, not only the body');
+}
 
 console.log('phone drawer: fixed below the measured bar, header pinned while open,'
   + ' scroll accumulator reset — both shells');

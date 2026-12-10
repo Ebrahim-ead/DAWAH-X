@@ -415,7 +415,19 @@ footer{background:rgba(0,0,0,.13)}
 @keyframes menuPanelIn{from{opacity:0;transform:translateX(-50%) translateY(-9px) scale(.985);filter:blur(4px)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1);filter:blur(0)}}
 @keyframes menuItemIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:1099px){
- body.menu-open{overflow:hidden}
+ /* `body{overflow:hidden}` alone does not stop a page from scrolling: the
+   scrolling element is the document element, so the overflow on <body> is
+   honoured as a block box, not as the viewport lock. The drawer therefore
+   never locked anything — the reader could still scroll, and the sticky
+   header carried the open menu up with it. Locking the root element too, with
+   overscroll-behavior to stop the rubber-band, is what actually holds still. */
+html.menu-open,body.menu-open{overflow:hidden}
+/* `scrollbar-gutter:stable` reserves the bar's width, so locking the root does
+   not shift the page sideways by the width of the scrollbar when the drawer
+   opens. Scoped to the open state: reserving the gutter on every page would
+   change the content width site-wide (and every overflow test with it) for a
+   problem that only exists while the drawer is open. */
+html.menu-open{scrollbar-gutter:stable;overscroll-behavior:contain}
  body.menu-open::after{content:"";position:fixed;inset:0;z-index:29;background:rgba(1,6,10,.56);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:menuScrimIn .24s ease-out both}
  /* --topbar-h is measured by the script that opens the drawer (effects.js and
    scripture-shell.js both set it). 66px is only the first-paint fallback: the
