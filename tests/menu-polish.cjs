@@ -92,9 +92,15 @@ assert(!/rel="preload" as="script" href="effects\.js"/.test(home),
   'effects.js is fetched once, by its defer tag');
 assert(/<link rel="preload" as="font" type="font\/woff2" href="fonts\/hind-siliguri-bengali-400-normal\.woff2" crossorigin\/>/.test(home),
   'the face every word is painted in is fetched with the HTML, not after the sheet');
-// app.js is the one script that must stay eager: it draws the notice and the menu.
-assert(/<script defer fetchpriority="low" src="app\.js"><\/script>`?/.test(home) || home.includes('src="app.js"'),
-  'app.js still loads on every page');
+/* app.js is the one script that must stay eager: it draws the notice, the menu
+   and the header button. It carried fetchpriority="low", which told the browser
+   to fetch it last — the opposite of eager — so on a slow connection the header
+   could paint without its button and the interaction came late. `defer` alone is
+   what every other page script uses, and it still runs after the HTML parses. */
+assert(/<script defer src="app\.js"><\/script>/.test(home),
+  'app.js is deferred but not de-prioritised');
+assert(!/<script[^>]*fetchpriority="low"[^>]*app\.js/.test(home),
+  'no page demotes app.js below the other scripts');
 
 // --- 6. the two data bugs ---------------------------------------------------
 // (a) a deploy must record which migration it applied. The row was documented in

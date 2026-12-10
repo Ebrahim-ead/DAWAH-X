@@ -28,8 +28,15 @@ const server=http.createServer((req,res)=>{
      assert.equal(await page.locator('footer .qlinks a[href="' + href + '"]').count(), 1, 'footer keeps ' + href);
    }
    assert((await page.locator('footer .qlinks li').count()) >= 15);
-   assert.equal(await page.locator('footer .soc a').count(),3);
+   /* The footer used to carry the same Facebook and YouTube addresses twice: an
+      icon row («সামাজিক যোগাযোগ») and the named follow buttons beside it. The
+      icon row was what repeated them, so it was removed and the named buttons —
+      the ones that say what they do — stayed. These check the surviving shape:
+      no icon row, one destination per follow button. */
+   assert.equal(await page.locator('footer .soc a').count(),0,'the duplicate icon row is gone');
    assert.equal(await page.locator('footer .follow-btn').count(),2);
+   const followHrefs=await page.locator('footer .follow-btn').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
+   assert.equal(new Set(followHrefs).size,followHrefs.length,'each follow button opens a different page');
    assert.equal(await page.locator('footer .word').getAttribute('src'),theme==='light'?'logo-dark.webp':'logo.webp');
    const columns=await page.locator('footer .qlinks li').evaluateAll(items=>items.slice(0,2).map(x=>x.getBoundingClientRect().x));
    assert(columns[1]>columns[0],`${width}: quick links should have two columns`);

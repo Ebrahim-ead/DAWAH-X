@@ -34,10 +34,25 @@ for(const name of fs.readdirSync(root).filter(f=>f.endsWith('.html'))){
  assert(!/menu-panel|menu-group|menu-caret/.test(bar),`${name}: the removed dropdown leaves no markup`);
  // 3. «প্রশ্ন করুন» is not a desktop bar link any more — the gold button in the
  //    actions is — but the phone drawer names it, so its line is in the nav.
- assert(!/<a\b[^>]*href="ask\.html"[^>]*>প্রশ্ন করুন</.test(bar.replace(/<a\b[^>]*class="menu-drawer-only"[^>]*>প্রশ্ন করুন<\/a>/,'')),
-  `${name}: প্রশ্ন করুন is not a desktop bar link`);
- assert(/<a\b[^>]*href="ask\.html"[^>]*class="menu-drawer-only"[^>]*>প্রশ্ন করুন<\/a>/.test(bar),
-  `${name}: but the drawer names it`);
+ /* The drawer's line, matched by its classes rather than by attribute order.
+    It used to be written «class="on" class="menu-drawer-only"» on ask.html —
+    two class attributes on one tag, of which the browser keeps only the first,
+    so the line stayed in the desktop bar beside the gold button. The generator
+    now writes one class attribute; this check reads the classes as a set so it
+    cannot pass by accident of ordering again. */
+ const askAnchors=[...bar.matchAll(/<a\b([^>]*)>প্রশ্ন করুন<\/a>/g)].map(m=>m[1]);
+ const drawerOnly=askAnchors.filter(attrs=>{
+  const cls=(attrs.match(/\bclass="([^"]*)"/)||[,''])[1].split(/\s+/);
+  return cls.includes('menu-drawer-only');
+ });
+ assert.equal(drawerOnly.length,1,`${name}: the drawer names প্রশ্ন করুন exactly once`);
+ assert.equal((drawerOnly[0].match(/\bclass=/g)||[]).length,1,
+  `${name}: and carries a single class attribute`);
+ const desktopAsk=askAnchors.filter(attrs=>{
+  const cls=(attrs.match(/\bclass="([^"]*)"/)||[,''])[1].split(/\s+/);
+  return !cls.includes('menu-drawer-only');
+ });
+ assert.equal(desktopAsk.length,0,`${name}: প্রশ্ন করুন is not a desktop bar link`);
  // assistant-share.html is a stripped share page with a bare header: no actions
  // row, no theme switch, no drawer. It gets the menu and nothing else.
  if(name!=='assistant-share.html'){

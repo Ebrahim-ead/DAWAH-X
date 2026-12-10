@@ -19,7 +19,11 @@ for (const page of pages) {
   assert.deepEqual(missing, [], `${page} uses icons it never defines: ${missing.join(', ')}`);
   uses += referenced.length;
 }
-assert(uses > 1000, 'the icon sheets are really on the pages');
+/* A floor, not a target: it just proves the sweep looked at real pages. It was
+   1000 while the footer carried a second icon row; that row repeated the same
+   Facebook and YouTube addresses the follow buttons beside it already had, so
+   it came out and the count settled at 555 across 266 pages. */
+assert(uses > 400, 'the icon sheets are really on the pages');
 // The share page in particular: its footer is the one place those icons carry meaning.
 const share = fs.readFileSync(path.join(root, 'assistant-share.html'), 'utf8');
 for (const id of ['fb', 'yt', 'wa']) assert.match(share, new RegExp(`<symbol[^>]*id="${id}"`), `share page defines #${id}`);
