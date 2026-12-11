@@ -18,6 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # The console panel tests and the «লগইন লগ» panel test drive the real
+      # admin.html in jsdom. `.gitignore` keeps node_modules out of the repo, so
+      # nothing is installed by default and this install is what makes
+      # tests/admin-security-panel.cjs runnable here at all.
+      - name: Install DOM test dependency
+        run: npm install --prefix "$RUNNER_TEMP/dom" jsdom@24.1.3
       - name: Validate the site
         run: |
           node tools/check-site.cjs
@@ -30,6 +36,8 @@ jobs:
           node tools/run-tests.cjs
           TZ=Pacific/Honolulu node tests/prayer-times.cjs
           TZ=Pacific/Kiritimati node tests/prayer-times.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/dom/node_modules
   scripture-reader:
     runs-on: ubuntu-latest
     timeout-minutes: 10
