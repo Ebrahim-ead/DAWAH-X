@@ -1,5 +1,5 @@
 {
-  "version": "v196",
+  "version": "v197",
   "files": {
     "index.html": "1bf86d60119e9502",
     "about.html": "1b825e8ce0891e64",
@@ -45,7 +45,7 @@
     "style.css": "d77fbe60aa51bf07",
     "app.js": "87f173ad3ac1dfd8",
     "reader-assistant-search.js": "4e55f598cb4a5b6c",
-    "assistant.js": "c67c74a0835ba962",
+    "assistant.js": "f62d71975aa9a17d",
     "assistant.css": "59e7a5c32893b5f9",
     "assistant-logo.webp": "7a64f72326182b2b",
     "tawk-chat.js": "57020ea7b4130e64",
@@ -72,8 +72,8 @@
     "stats.json": "6693fb28358474cb",
     "cross-links.json": "13903db258b893ba",
     "islamic-books-catalog.js": "d63144ae8e79c505",
-    "content-index.json": "96e396758e630346",
-    "content-history.json": "a2c562b54991cacd",
+    "content-index.json": "07ccb0b622ad2328",
+    "content-history.json": "b31e6291de38b4ec",
     "texts/index.json": "5263ba04573761a6",
     "admin.webmanifest": "69c75a029274b7d2"
   }
