@@ -305,7 +305,8 @@ const ownerRoute = (body, db) => ownerSiteStatus(
       assert.ok(closure && overview, 'both views must exist');
       assert.equal(closure.parentElement, overview.parentElement,
         'the closure view must sit beside the other views, not inside one');
-      assert.equal(doc.querySelectorAll('.cm-view').length, 5, 'five views, one visible at a time');
+      assert.equal(doc.querySelectorAll('.cm-view').length, 6,
+        'six views, one visible at a time — «নিরাপত্তা» joined overview, collection, youtube, closure and manage');
       assert.ok(doc.querySelector('.ad-link[data-cms-view="closure"]'), 'and the rail opens it');
     }
   }

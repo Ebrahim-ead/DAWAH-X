@@ -20,6 +20,7 @@
 //   · `unsubscribe` — the one link in an email that must work without a password,
 //     signed with a secret so it cannot be guessed and cannot be forged.
 import { json, preflight, readJson } from './feedback-common.mjs';
+import { recordAttempt } from './admin-log.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 import { moderateComments } from './comments.mjs';
 import { reviewQuestions } from './questions.mjs';
@@ -224,7 +225,13 @@ export async function ownerActions(request, env, origin) {
   const parsed = await readJson(request, 8192);
   if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
   const input = parsed.value;
-  if (!(await samePassword(env, input.password))) return json({ error: 'incorrect' }, 401, origin);
+  if (!(await samePassword(env, input.password))) {
+    // «নিরাপত্তা»: a wrong password here is a knock on the owner's door, and the
+    // log is the only place it is remembered. Recording never throws and never
+    // delays the 401 the caller has always received.
+    await recordAttempt(env, request, 'fail', { hit: input.hit });
+    return json({ error: 'incorrect' }, 401, origin);
+  }
   await ensureTables(store);
 
   // The log is written here and read by the dashboard; a table that cannot be

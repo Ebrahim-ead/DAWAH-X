@@ -9,6 +9,7 @@ import {questions,reviewQuestions} from './questions.mjs';
 import {submitSuggestion,reviewSuggestions} from './suggestions.mjs';
 import {publicVideos,reviewVideos} from './videos.mjs';
 import {ownerDashboard} from './owner-dashboard.mjs';
+import {adminSecurity} from './admin-security.mjs';
 import {ownerActions, ownerUnsubscribe} from './owner-actions.mjs';
 import {ownerSync} from './owner-sync.mjs';
 import {siteStatus, ownerSiteStatus} from './site-status.mjs';
@@ -652,11 +653,11 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync','site-status','owner/site-status','suggestions','admin/suggestions'];
+const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync','site-status','owner/site-status','suggestions','admin/suggestions','admin/security'];
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-13-polish';
+const BUILD = '2026-12-13-security';
 
 const TOPIC_FALLBACK=[
  {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
@@ -758,6 +759,10 @@ export default {
   // The console's whole dashboard in one request: five asks became one, which is
   // what keeps a busy evening under the admin rate limit.
   if(path==='/owner/dashboard')return ownerDashboard(request,env,origin);
+  // «নিরাপত্তা»: who knocked on the owner's door, with the wrong password or the
+  // right one. Read-only, password-guarded, and bounded — the log never grows past
+  // a few hundred rows, so a script cannot fill the database through it.
+  if(path==='/admin/security')return adminSecurity(request,env,origin);
   // The write side of the console: one press, many changes; the change log; and
   // the unsubscribe link an email needs to work without a password.
   if(path==='/owner/actions')return ownerActions(request,env,origin);

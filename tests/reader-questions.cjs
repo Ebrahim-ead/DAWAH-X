@@ -24,7 +24,13 @@ const common = fs.readFileSync(path.join(root, 'ai-worker/feedback-common.mjs'),
 // harness splices it in the same way it splices the shared helpers.
 const internal = fs.readFileSync(path.join(root, 'ai-worker/internal-call.mjs'), 'utf8')
   .replace(/^export /gm, '');
-const source = common + '\n' + internal + '\n' + fs.readFileSync(path.join(root, 'ai-worker/questions.mjs'), 'utf8')
+// «নিরাপত্তা» is imported by questions.mjs. `import` lines are stripped below, so
+// the vm needs the name to exist: a no-op is the honest stand-in, because these
+// tests are about the route's answers, not about the log — the log has its own
+// test (tests/admin-security-log.cjs). The no-op goes INSIDE the spliced source;
+// outside it, the vm would still not know the name.
+const securityStub = 'const recordAttempt = async () => false;\n';
+const source = securityStub + common + '\n' + internal + '\n' + fs.readFileSync(path.join(root, 'ai-worker/questions.mjs'), 'utf8')
   .replace(/^import .*$/gm, '')
   .replace(/^export /gm, '');
 

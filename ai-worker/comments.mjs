@@ -5,6 +5,7 @@
 // admin.html. Nothing a reader writes is ever inserted into the page as HTML;
 // the browser uses textContent only.
 import {json, preflight, readJson, withinLimit, hashedIp, cleanText, looksLikeSpam} from './feedback-common.mjs';
+import { recordAttempt } from './admin-log.mjs';
 
 const KEY = /^[a-f0-9]{14}$/;
 const BODY_MAX = 1200;
@@ -129,7 +130,11 @@ export async function moderateComments(request, env, origin) {
   let diff = 0;
   const x = new Uint8Array(a), y = new Uint8Array(b);
   for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  if (diff) return json({ error: 'incorrect' }, 401, origin);
+  if (diff) {
+    // «নিরাপত্তা»: the wrong password is remembered (never the password itself).
+    await recordAttempt(env, request, 'fail', { hit: input.hit });
+    return json({ error: 'incorrect' }, 401, origin);
+  }
 
   try {
     if (input.action === 'list') {

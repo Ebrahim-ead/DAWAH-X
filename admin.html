@@ -2424,6 +2424,46 @@ html,body{max-width:100%;overflow-x:hidden}
    max-width, so the wrapper must not add a second frame or a second padding. */
 .ad-closure-view{display:grid;gap:16px;min-width:0;max-width:100%}
 #cms-view-closure>.ad-wrap{display:grid;gap:16px;min-width:0;max-width:100%;padding:0}
+#cms-view-security>.ad-wrap{display:grid;gap:16px;min-width:0;max-width:100%;padding:0}
+/* «নিরাপত্তা» — the knock log. One row per attempt, three colours that mean the
+   same thing everywhere in this console: green a real sign-in, amber a single
+   wrong password, red a burst from one address. */
+.ad-sec-summary{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.ad-sec-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--ad-line);border-radius:999px;font-size:12px;font-weight:700;color:var(--ad-muted)}
+.ad-sec-chip b{color:var(--ad-text);font-variant-numeric:tabular-nums}
+.ad-sec-chip[data-tone="ok"]{border-color:rgba(34,211,160,.35);color:#8ff0d2}
+.ad-sec-chip[data-tone="warn"]{border-color:rgba(246,196,83,.4);color:#ffe0a0}
+.ad-sec-chip[data-tone="bad"]{border-color:rgba(255,120,100,.45);color:#ffb3a6}
+.ad-sec-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 14px}
+.ad-sec-filter{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ad-muted);cursor:pointer}
+.ad-sec-filter input{width:16px;height:16px;accent-color:var(--ad-gold)}
+.ad-sec-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ad-sec-row{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:11px 13px;border:1px solid var(--ad-line2);border-radius:12px;background:rgba(255,255,255,.02);min-width:0}
+.ad-sec-row[data-outcome="ok"]{border-color:rgba(34,211,160,.28)}
+.ad-sec-row[data-outcome="fail"]{border-color:rgba(246,196,83,.22)}
+.ad-sec-row[data-burst="1"]{border-color:rgba(255,120,100,.45);background:rgba(255,90,70,.05)}
+.ad-sec-dot{width:9px;height:9px;margin-top:5px;border-radius:50%;background:var(--ad-muted)}
+.ad-sec-row[data-outcome="ok"] .ad-sec-dot{background:#22d3a6;box-shadow:0 0 0 3px rgba(34,211,166,.16)}
+.ad-sec-row[data-outcome="fail"] .ad-sec-dot{background:var(--ad-gold)}
+.ad-sec-row[data-burst="1"] .ad-sec-dot{background:#ff6b57;box-shadow:0 0 0 3px rgba(255,107,87,.16)}
+.ad-sec-what{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 9px;min-width:0;font-size:13.5px;color:var(--ad-text)}
+.ad-sec-what time{color:var(--ad-muted);font-size:12px;font-variant-numeric:tabular-nums}
+.ad-sec-ip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.2px;overflow-wrap:anywhere}
+.ad-sec-tag{font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;border:1px solid currentColor}
+.ad-sec-tag[data-tone="bad"]{color:#ffb3a6}
+.ad-sec-tag[data-tone="warn"]{color:#ffe0a0}
+.ad-sec-tag[data-tone="ok"]{color:#8ff0d2}
+.ad-sec-meta{grid-column:2;display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11.5px;color:var(--ad-muted);min-width:0}
+.ad-sec-meta span{overflow-wrap:anywhere}
+html[data-theme="light"] .ad-sec-row{background:rgba(23,36,44,.02)}
+html[data-theme="light"] .ad-sec-chip[data-tone="ok"]{color:#0b6b52}
+html[data-theme="light"] .ad-sec-chip[data-tone="warn"]{color:#7a4d00}
+html[data-theme="light"] .ad-sec-chip[data-tone="bad"]{color:#8c2416}
+html[data-theme="light"] .ad-sec-tag[data-tone="bad"]{color:#8c2416}
+html[data-theme="light"] .ad-sec-tag[data-tone="warn"]{color:#7a4d00}
+html[data-theme="light"] .ad-sec-tag[data-tone="ok"]{color:#0b6b52}
+.ad-sec-retention{margin-top:12px}
+@media(max-width:520px){.ad-sec-row{grid-template-columns:auto 1fr;padding:10px}.ad-sec-meta{grid-column:2}}
 .ad-closure .cm-note{margin:0}
 .ad-closure-status{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;
  border:1px solid rgba(34,211,166,.34);background:rgba(34,211,166,.10);font-size:14px;color:var(--ad-text)}
@@ -2577,6 +2617,10 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <button aria-pressed="false" class="ad-link" data-cms-view="closure" type="button">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect height="10" rx="2" width="14" x="5" y="10.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round"/><path d="M12 14.2v2.2" stroke-linecap="round"/></svg>
 সাইট বন্ধকরণ <span class="ad-badge" data-admin-closed-badge hidden></span>
+</button>
+<button aria-pressed="false" class="ad-link" data-cms-view="security" type="button">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.2 5 6v5.5c0 4 2.9 7.6 7 9.3 4.1-1.7 7-5.3 7-9.3V6l-7-2.8Z" stroke-linejoin="round"/><path d="M9.2 11.8l2 2 3.6-3.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+নিরাপত্তা <span class="ad-badge" data-admin-security-badge hidden></span>
 </button>
 <a class="ad-link" href="index.html">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11.5 12 4l9 7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10.5V20h13v-9.5" stroke-linejoin="round"/></svg>
@@ -3424,6 +3468,37 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 </div>
 </section>
 
+</section>
+
+<section class="cm-view" id="cms-view-security" hidden>
+<div class="ad-wrap">
+
+<section class="ad-panel ad-security" aria-labelledby="ad-security-title">
+<div class="ad-panel-head">
+<h2 id="ad-security-title">নিরাপত্তা</h2>
+<span class="ad-panel-hint" data-admin-security-hint>—</span>
+</div>
+<div class="ad-panel-body">
+<p class="cm-note">আপনার অ্যাডমিন দরজায় কে কে টোকা দিয়েছে — ভুল পাসওয়ার্ড দিয়ে, আর সফল হয়ে। টাইপ করা পাসওয়ার্ড কোথাও রাখা হয় না, এক অক্ষরও নয়।</p>
+
+<div class="ad-sec-summary" data-admin-security-summary hidden>
+<span class="ad-sec-chip" data-admin-security-chip="fails">—</span>
+<span class="ad-sec-chip" data-admin-security-chip="ips">—</span>
+<span class="ad-sec-chip" data-admin-security-chip="last">—</span>
+</div>
+
+<div class="ad-sec-tools">
+<button type="button" class="ad-btn" data-admin-security-refresh>সতেজ করুন</button>
+<label class="ad-sec-filter"><input type="checkbox" data-admin-security-only-fails> শুধু ব্যর্থ চেষ্টা</label>
+</div>
+
+<ol class="ad-sec-list" data-admin-security-list></ol>
+<p class="cm-note" data-admin-security-empty hidden>এখনও কোনো চেষ্টা নেই। কেউ ভুল পাসওয়ার্ড দিলে এখানে দেখা যাবে।</p>
+<p class="cm-note ad-sec-retention" data-admin-security-retention hidden></p>
+</div>
+</section>
+
+</div>
 </section>
 
 </div>

@@ -21,6 +21,7 @@
 // page shows. oEmbed also returns the channel, so the lookup throws it away here
 // instead of carrying it into the database and the gallery.
 import { json, preflight, readJson, withinLimit, cleanText } from './feedback-common.mjs';
+import { recordAttempt } from './admin-log.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 
 const ID = /^[\w-]{11}$/;
@@ -217,7 +218,13 @@ export async function reviewVideos(request, env, origin) {
   const parsed = await readJson(request, 8000);
   if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
   const input = parsed.value;
-  if (!(await samePassword(env, input.password))) return json({ error: 'incorrect' }, 401, origin);
+  if (!(await samePassword(env, input.password))) {
+    // «নিরাপত্তা»: a wrong password here is a knock on the owner's door, and the
+    // log is the only place it is remembered. Recording never throws and never
+    // delays the 401 the caller has always received.
+    await recordAttempt(env, request, 'fail', { hit: input.hit });
+    return json({ error: 'incorrect' }, 401, origin);
+  }
 
   try {
     if (input.action === 'list') {

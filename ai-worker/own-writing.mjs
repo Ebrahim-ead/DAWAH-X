@@ -8,6 +8,7 @@
 // route kept only so an already-deployed client does not break. No passwords,
 // request bodies, or IP addresses are logged or stored.
 import {OWN_WRITING_DATA} from './own-writing-data.mjs';
+import {recordAttempt} from './admin-log.mjs';
 const SOURCE='https://ebrahim-ead.github.io/ead/atheism.html';
 const BASE='https://ebrahim-ead.github.io/ead/';
 // Future-dated articles are not bundled. Only fetch their fixed, allowlisted
@@ -59,7 +60,7 @@ export async function ownWriting(request,env,origin){
  const encoder=new TextEncoder();
  const [a,b]=await Promise.all([crypto.subtle.digest('SHA-256',encoder.encode(input.password)),crypto.subtle.digest('SHA-256',encoder.encode(env.OWN_WRITING_PASSWORD))]);
  let diff=0;const x=new Uint8Array(a),y=new Uint8Array(b);for(let i=0;i<x.length;i++)diff|=x[i]^y[i];
- if(diff)return json({error:'incorrect'},401,origin);
+ if(diff){await recordAttempt(env,request,'fail',{hit:input.hit});return json({error:'incorrect'},401,origin);}
  // The URL keeps older deployed clients working during a staggered rollout.
  // New clients render the copied articles directly rather than embedding EAD.
  return json({url:SOURCE,articles:await ownWritingContent()},200,origin);

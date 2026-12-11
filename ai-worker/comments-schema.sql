@@ -299,3 +299,43 @@ SELECT date(at/1000 + 21600, 'unixepoch') AS dhaka_day,
        COUNT(*) AS events
 FROM site_status_events
 GROUP BY dhaka_day ORDER BY dhaka_day DESC;
+
+-- «নিরাপত্তা»: one row per knock on the owner's door — a wrong password, or a
+-- real sign-in. Every column is optional except the time and the outcome, because
+-- Cloudflare tells us as much or as little as the plan carries and the browser
+-- probe may not have run. There is deliberately no column that could hold a
+-- password or a digest of one: a wrong guess is still a password.
+CREATE TABLE IF NOT EXISTS admin_logins (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  at              INTEGER NOT NULL,
+  ip              TEXT    NOT NULL DEFAULT '',
+  ip_hashed       INTEGER NOT NULL DEFAULT 0,
+  country         TEXT    NOT NULL DEFAULT '',
+  region          TEXT    NOT NULL DEFAULT '',
+  city            TEXT    NOT NULL DEFAULT '',
+  postal          TEXT    NOT NULL DEFAULT '',
+  lat             TEXT    NOT NULL DEFAULT '',
+  lon             TEXT    NOT NULL DEFAULT '',
+  timezone        TEXT    NOT NULL DEFAULT '',
+  continent       TEXT    NOT NULL DEFAULT '',
+  asn             TEXT    NOT NULL DEFAULT '',
+  org             TEXT    NOT NULL DEFAULT '',
+  ua              TEXT    NOT NULL DEFAULT '',
+  browser         TEXT    NOT NULL DEFAULT '',
+  browser_version TEXT    NOT NULL DEFAULT '',
+  system          TEXT    NOT NULL DEFAULT '',
+  system_version  TEXT    NOT NULL DEFAULT '',
+  kind            TEXT    NOT NULL DEFAULT '',
+  device          TEXT    NOT NULL DEFAULT '',
+  lang            TEXT    NOT NULL DEFAULT '',
+  client_tz       TEXT    NOT NULL DEFAULT '',
+  screen          TEXT    NOT NULL DEFAULT '',
+  path            TEXT    NOT NULL DEFAULT '',
+  method          TEXT    NOT NULL DEFAULT '',
+  outcome         TEXT    NOT NULL DEFAULT 'fail' CHECK (outcome IN ('fail','ok')),
+  attempts        INTEGER NOT NULL DEFAULT 0,
+  hit             INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS admin_logins_at ON admin_logins (at DESC);
+CREATE INDEX IF NOT EXISTS admin_logins_ip ON admin_logins (ip, at DESC);
+CREATE INDEX IF NOT EXISTS admin_logins_outcome ON admin_logins (outcome, at DESC);

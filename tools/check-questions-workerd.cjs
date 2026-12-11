@@ -13,7 +13,11 @@ const { Miniflare } = require('miniflare');
     // The internal-call marker is its own module (the dashboard uses it to skip a
     // second limiter token); the harness splices it in like the shared helpers.
     const internal = fs.readFileSync('ai-worker/internal-call.mjs', 'utf8').replace(/^export /gm, '');
-    const module = fs.readFileSync('ai-worker/questions.mjs', 'utf8')
+    // `import` lines are stripped below, so the «নিরাপত্তা» logger they bring in
+    // has to exist as a name: a no-op, because this test is about the route's
+    // answers and the log has its own test (tests/admin-security-log.cjs).
+    const logStub = 'const recordAttempt = async () => false;\n';
+    const module = logStub + fs.readFileSync('ai-worker/questions.mjs', 'utf8')
       .replace(/^import .*$/gm, '').replace(/^export /gm, '');
     const db = `
 const rows = []; let nextId = 1;

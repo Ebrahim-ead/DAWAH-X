@@ -34,6 +34,7 @@
  * is recorded the first time a public read notices it.
  */
 import { json, preflight, readJson, cleanText, hashedIp } from './feedback-common.mjs';
+import { recordAttempt } from './admin-log.mjs';
 import { ensureTables } from './ensure-tables.mjs';
 import { samePassword, withinOwnerLimit } from './owner-actions.mjs';
 
@@ -265,7 +266,13 @@ export async function ownerSiteStatus(request, env, origin) {
   const parsed = await readJson(request, 4096);
   if (parsed.error) return json({ error: parsed.error }, parsed.status, origin);
   const body = parsed.value || {};
-  if (!(await samePassword(env, body.password))) return json({ error: 'incorrect' }, 401, origin);
+  if (!(await samePassword(env, body.password))) {
+    // «নিরাপত্তা»: a wrong password here is a knock on the owner's door, and the
+    // log is the only place it is remembered. Recording never throws and never
+    // delays the 401 the caller has always received.
+    await recordAttempt(env, request, 'fail', { hit: body.hit });
+    return json({ error: 'incorrect' }, 401, origin);
+  }
 
   const db = store(env);
   if (!db) return json({ error: 'unavailable' }, 503, origin);
