@@ -6,8 +6,16 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
   push:
-    branches: ['arena/**']
-    paths: ['tools/live-status.cjs', '.github/workflows/live-status.yml']
+    # `main` matters as much as `arena/**`: a merge used to leave live.json exactly
+    # as it was, so a day the cron skipped had no writer at all. `live.json` is
+    # deliberately not in `paths` — this job commits it, and watching it would make
+    # the job trigger itself for ever.
+    branches: ['arena/**', 'main']
+    paths:
+      - 'tools/live-status.cjs'
+      - 'ai-worker/video-channels.mjs'
+      - 'tools/video-channels.json'
+      - '.github/workflows/live-status.yml'
   # ক্রন GitHub-এ কখনো দেরি করে; ভিডিও-তালিকার রান শেষ হলেই আরেকবার দেখা হয় (বাড়তি আস্থা)
   workflow_run:
     workflows: ['Update video list', 'Backfill channel videos']
@@ -15,17 +23,24 @@ on:
 permissions:
   contents: write
   pages: write
+# One queue for every branch. `cancel-in-progress: true` is the point: the answer
+# to «who is live now» is worthless once it is a few minutes old, so a newer run
+# should replace the older one instead of standing behind it. With `false` a single
+# slow run held the queue and every ten-minute slot after it was skipped — that is
+# how live.json sat at 09:12 for the rest of one day (2026-12-11).
 concurrency:
-  group: live-status-${{ github.ref_name }}
-  cancel-in-progress: false
+  group: live-status
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # A workflow_dispatch run must read `main`'s copy, which is the one the site
+      # serves. A push run keeps the branch it was pushed to.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20

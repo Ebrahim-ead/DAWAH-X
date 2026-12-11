@@ -18,6 +18,12 @@
   /* কতক্ষণ পুরোনো তথ্য বিশ্বাস করা হবে: চেক প্রতি ১০ মিনিটে চলে, তাই ৪৫ মিনিট =
      কয়েকটি রান মিস হলেই বোতাম সরে যায় — অনুমানে «লাইভ» দেখানো হয় না */
   var MAX_AGE_MS = 45 * 60 * 1000;
+  /* The Worker asked YouTube seconds ago; the file was written by a cron that is
+     not a clock. When GitHub's Pages deployment is stuck (it was on 2026-12-11:
+     the file sat at 09:12 while the clock read 15:55), the file is the only
+     source that can still answer — but an answer that old is not worth a button.
+     So a file-only answer is believed for four cron slots, not eight. */
+  var FILE_ONLY_MAX_AGE_MS = 20 * 60 * 1000;
   var esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -45,18 +51,27 @@
   }
 
   /* live.json-এ কেবল বৈধ ভিডিও-আইডি রাখা হয়; updated পুরোনো হলে কিছুই দেখানো হয় না */
-  var state = { list: [], updated: 0 };
+  var state = { list: [], updated: 0, source: '' };
   var last = null, requestId = 0;
   var MAX_FUTURE_SKEW_MS = 2 * 60 * 1000;
 
-  function adopt(data) {
+  function adopt(data, source) {
     var when = Date.parse((data && data.updated) || '');
     state.updated = isFinite(when) ? when : 0;
+    state.source = source || '';
     state.list = (data && Array.isArray(data.live) ? data.live : []).filter(function (v) {
       return v && /^[A-Za-z0-9_-]{11}$/.test(String(v.id || ''));
     });
   }
-  function isFresh() { var age = Date.now() - state.updated; return state.updated > 0 && age >= -MAX_FUTURE_SKEW_MS && age < MAX_AGE_MS; }
+  function isFresh() {
+    var age = Date.now() - state.updated;
+    if (!(state.updated > 0 && age >= -MAX_FUTURE_SKEW_MS)) return false;
+    /* `state.source` is the source of the answer now on screen. A live answer
+       (from the Worker) gets the long window; a file-only answer gets the short
+       one. This is what keeps a stuck deployment from showing a stream that ended
+       an hour ago. */
+    return age < (state.source === 'worker' ? MAX_AGE_MS : FILE_ONLY_MAX_AGE_MS);
+  }
   /* কেউ লাইভ দেখছে (লাইটবক্স খোলা) — তখন বোতামটি সরানো হয় না */
   function watching() { return document.body.classList.contains('video-modal-open'); }
   function apply() {
@@ -93,7 +108,7 @@
          answer) — but it is not recorded against the source: doing that would
          make every honest answer afterwards look old and the source would never
          recover. */
-      adopt(data);
+      adopt(data, source);
       apply();
       return;
     }
@@ -101,7 +116,7 @@
     var brings = Array.isArray(data.live) && data.live.length > 0;
     if (!brings && when <= state.updated) return;        // equal age, nothing new: keep the bar
     freshest[source] = when;
-    adopt(data);
+    adopt(data, source);
     apply();
   }
 
@@ -114,11 +129,18 @@
       .then(function (data) { settle(id, 'file', data); })
       .catch(function () { if (id === requestId) apply(); });
     /* Then the Worker, which asked YouTube just now. A failure here is silent:
-       the file above already answered, and the cron still keeps that file fresh. */
+       the file above already answered, and the cron still keeps that file fresh.
+       It is also bounded: the Worker asks twelve channels, and a cold isolate or
+       a slow network must not leave this promise (and the next `load()`) pending
+       for minutes. Ten seconds is longer than the Worker's own five-second cap
+       per fetch, short enough to stay out of the reader's way. */
+    var settled = false;
+    var done = function (data) { if (settled) return; settled = true; settle(id, 'worker', data); };
+    var timer = setTimeout(function () { if (settled) return; settled = true; }, 10000);
     fetch(API, { mode: 'cors', credentials: 'omit' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { settle(id, 'worker', data); })
-      .catch(function () {});
+      .then(function (data) { clearTimeout(timer); done(data); })
+      .catch(function () { clearTimeout(timer); done(null); });
   }
 
   load();
@@ -128,5 +150,13 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   /* A tiny handle: the page never needs it, but a test does, and so does anyone
      debugging a stream that should have shown a button. */
-  try { window.DawahxLive = { load: load, get: function () { return { updated: state.updated, list: state.list.slice() }; } }; } catch (_) {}
+  try {
+    window.DawahxLive = {
+      load: load,
+      get: function () { return { updated: state.updated, source: state.source, list: state.list.slice() }; },
+      /* A test-only reset: it puts the page back to «nothing has answered yet»,
+         which is the state a reader's first paint is in. The page never calls it. */
+      reset: function () { state = { list: [], updated: 0, source: '' }; last = null; freshest = { file: 0, worker: 0 }; apply(); },
+    };
+  } catch (_) {}
 })();
