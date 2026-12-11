@@ -53,10 +53,14 @@ const seen = fs.existsSync(manifestPath)
   : null;
 
 if (!seen || seen.version !== version) {
-  // A new VERSION is exactly the moment the snapshot is allowed to change; the
-  // install will refetch every file, so the record is rewritten here.
+  // A new VERSION is exactly the moment the record is allowed to change: the
+  // worker refetches every PRECACHEd file at install, so nothing can be stale.
+  // Rewriting it here keeps the check honest — otherwise every run after the
+  // first would compare against a snapshot that silently followed whatever the
+  // files said, and the rule would never fail again.
   fs.writeFileSync(manifestPath, JSON.stringify({ version, files: current }, null, 2) + '\n');
-  console.log('sw precache: ' + version + ' is new — the fingerprints were recorded for it');
+  console.log('sw precache: ' + (seen ? seen.version + ' → ' : '') + version +
+    ' — fingerprints recorded; commit tests/sw-precache-fingerprint.json with this change');
 } else {
   const changed = Object.keys(current).filter((file) => seen.files[file] !== current[file]);
   const added = Object.keys(current).filter((file) => !(file in seen.files));

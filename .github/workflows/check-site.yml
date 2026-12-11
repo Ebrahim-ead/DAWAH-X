@@ -29,11 +29,25 @@ jobs:
           node tools/check-site.cjs
           node tools/check-a11y.cjs
           node tools/size-budget.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/dom/node_modules
+      # The steps below used to be one `run:` block. A failure anywhere in it
+      # reported only «Validate the site», and the log is large enough that the
+      # Actions UI truncates it — twice on 2026-12-11 nobody could tell which
+      # command failed. One step each: the failing step names itself.
+      - name: The unified pages are up to date
+        run: |
           node tools/build-unified-page.cjs
-          git diff --exit-code -- search-all.html
           node tools/build-unified-search.cjs
-          git diff --exit-code -- unified-search
-          node tools/run-tests.cjs
+          git diff --exit-code -- search-all.html unified-search
+        env:
+          NODE_PATH: ${{ runner.temp }}/dom/node_modules
+      - name: Regression tests
+        run: node tools/run-tests.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/dom/node_modules
+      - name: Prayer times across the date line
+        run: |
           TZ=Pacific/Honolulu node tests/prayer-times.cjs
           TZ=Pacific/Kiritimati node tests/prayer-times.cjs
         env:
