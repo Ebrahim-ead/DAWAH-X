@@ -1,4 +1,5 @@
-import {answerModelFor, MODEL as ANSWER_MODEL, FALLBACK_MODEL as ANSWER_FALLBACK} from './providers.mjs';
+import {answerModelFor, openRouterKeys, MODEL as ANSWER_MODEL, FALLBACK_MODEL as ANSWER_FALLBACK} from './providers.mjs';
+import {geminiModels} from './gemini.mjs';
 import {SITE_PAGES, SITE_MAP, GATEWAY_NOTE, SECTION_WHAT, DYNAMIC_PAGES} from './site-knowledge.mjs';
 import {ownWriting,ownWritingArchive} from './own-writing.mjs';
 import {publicOwnArticles, publicOwnArticle, reviewOwnArticles} from './own-articles.mjs';
@@ -705,7 +706,19 @@ export default {
    // simple request, but a cached or proxied tab may still send one.
    if (request.method==='OPTIONS') return new Response(null, {status:204, headers:corsHeaders(origin, allowed, 'GET, OPTIONS')});
    if (request.method!=='GET' && request.method!=='HEAD') return reply({error:'method'}, 405, origin, allowed);
-   return new Response(JSON.stringify({ok:true, build:BUILD, routes:ROUTES}), {
+   /* What can answer right now, and nothing that is secret.  On 2026-12-11
+      «সালাতের শুরু কী?» returned «the service is not working» for a day while the
+      Worker was healthy: the free Workers AI allowance (10,000 Neurons) had been
+      spent, and there was no way to see that from outside — no key, no flag, just
+      a 502 at the end of a chain nobody could trace. These four booleans turn the
+      next such incident into one request. They report *configuration*, not a
+      provider call: a `true` here means "this was offered to the answer chain",
+      and `/version` stays a cheap GET. */
+   const engines={workers_ai:!!env.AI,gemini:env.GEMINI_ENABLED==='true'&&typeof env.gem==='string'&&!!env.gem.trim(),
+    openrouter:env.OPENROUTER_ENABLED==='true'&&openRouterKeys(env).length>0};
+   engines.any=engines.workers_ai||engines.gemini||engines.openrouter;
+   return new Response(JSON.stringify({ok:true, build:BUILD, routes:ROUTES, engines,
+     models:{answer:MODEL, fallback:FALLBACK_MODEL, gemini:engines.gemini?geminiModels(env):[]}}), {
     status:200, headers:{...corsHeaders(origin, allowed), 'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'},
    });
   }
@@ -959,7 +972,26 @@ export default {
     // error: point at the published text for this kind of question, and keep
     // the clickable candidates. Nothing here is presented as a verified answer.
     const route=topicFallbackQuestion(body.message.trim());
-    return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(error?.reason==='quota'?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),candidates:refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1)),partial,search_limited:true,...(partial?{search_failures:failures}:{})},502,origin,allowed);
+    const quota=error?.reason==='quota';
+    const cites=refs.slice(0,6).map((r,i)=>referenceInfo(r,i+1));
+    // When the reader already has something honest in hand — the excerpts that
+    // were found, plus a plain statement that the search was incomplete — a 502
+    // is the wrong answer. It carries no quote, so the page can only say «the
+    // service is down», which is not what happened: the model was busy, the
+    // sources were there. Answer with those sources and say plainly that the
+    // written explanation is missing.
+    if(partial&&!quota&&cites.length){
+     const listed=refs.slice(0,3).map(r=>String(r.title||'').trim()).filter(Boolean);
+     const answer=route?route.message:
+      ('এই মুহূর্তে এআই দিয়ে ব্যাখ্যা তৈরি করা যাচ্ছে না, তবে আপনার প্রশ্নের সঙ্গে মেলা '
+       +(listed.length?'লেখা এই তালিকায় আছে: '+listed.join(' · ')+'।':'লেখাগুলো নিচে দেওয়া হলো।')
+       +' এগুলো মূল উৎস, যাচাই করা উত্তর নয় — নিজে পড়ে দেখুন, অথবা কিছুক্ষণ পরে আবার চেষ্টা করুন।');
+     if(mayLog)queueUnanswered(env,ctx,body.message.trim(),'model_unavailable_partial',ip);
+     return reply({answer,sources:[],candidates:cites,grounded:false,partial:true,search_limited:true,
+      error_code:'model_unavailable',answer_unverified:true,search_failures:failures,
+      ...(mirrors.size?{snapshot_search:true}:{})},200,origin,allowed);
+    }
+    return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(quota?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),candidates:cites,partial,search_limited:true,...(partial?{search_failures:failures}:{})},502,origin,allowed);
    }
    // The rejected shape decides how the one retry is asked for. A fixed list of
 // instructions; it never repeats the rejected answer and never adds new evidence.
