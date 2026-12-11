@@ -74,11 +74,24 @@ jobs:
         # admin.html / cms.html show these counts; the numbers come from the
         # site's own files, never from a hand-written figure.
         run: node tools/build-content-index.cjs
+      - name: Bring the video numbers up to date
+        # Two files are generated from youtube-videos.json and were never rebuilt
+        # by a video-only change:
+        #   · index.html's no-JS fallback counts (tools/build-stats.cjs), and
+        #   · the packed catalogue the gallery reads (tools/build-videos-min.cjs).
+        # When «Add new videos» committed four new videos and nothing rebuilt
+        # them, tests/audit-fixes-2026-12.cjs and tests/videos-catalogue.cjs
+        # failed in CI while passing locally on a checkout that had both files in
+        # step. Running them here means the invariant is restored by the build,
+        # not by whoever notices first.
+        run: |
+          node tools/build-stats.cjs
+          node tools/build-videos-min.cjs
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- source-data.json source-index.json 'source-??-*.json' recent-data.json sources.html recent.html faq.html s series.json series.html 'series-*.html' index.html 'sitemap-*.xml' sitemap.xml robots.txt feed.xml content-index.json content-history.json
+          git add -A -- source-data.json source-index.json 'source-??-*.json' recent-data.json sources.html recent.html faq.html s series.json series.html 'series-*.html' index.html 'sitemap-*.xml' sitemap.xml robots.txt feed.xml content-index.json content-his youtube-videos.min.jsontory.json
           if git diff --cached --quiet; then
             echo "কিছু বদলায়নি"
             exit 0
