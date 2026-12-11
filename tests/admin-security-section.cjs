@@ -24,7 +24,11 @@ for (const [name, re] of [
   ['the view is on the page', /id="cms-view-security"/],
   ['it has a list', /data-admin-security-list/],
   ['it has a summary strip', /data-admin-security-summary/],
-  ['it has the «শুধু ব্যর্থ চেষ্টা» filter', /data-admin-security-only-fails/],
+  ['it is called «লগইন লগ»', /<h2 id="ad-security-title">লগইন লগ<\/h2>/],
+  ['the rail says «লগইন লগ» too', /লগইন লগ <span class="ad-badge" data-admin-security-badge/],
+  ['it has an address table', /data-admin-security-worst/],
+  ['and a filter for a chosen address', /data-admin-security-only-ip/],
+  ['and a way to clear it', /data-admin-security-clear/],
   ['it has a refresh', /data-admin-security-refresh/],
   ['it states the retention window', /data-admin-security-retention/],
   ['it has its own row style', /\.ad-sec-row\{/],
@@ -45,8 +49,13 @@ assert(/call\('\/admin\/security'/.test(admin), 'the reader asks the route that 
 // The probe: what the server cannot see. It must be sent with the sign-in, and it
 // must never carry anything that identifies a person — no canvas, no fonts.
 assert(/ask\.hit = securityProbe\(\)/.test(admin), 'the browser probe travels with the dashboard call');
-assert(/ask\.signin = !passwordSeen \? true : undefined/.test(admin),
-  'a fresh sign-in is marked as one, so a refresh does not fill the log');
+// A correct password writes nothing, so the console has no sign-in flag to send.
+assert(!/ask\.signin/.test(admin), 'no «this is a sign-in» flag is sent any more');
+assert(!/passwordSeen/.test(admin), 'and no first-call bookkeeping is left behind');
+// The route itself refuses a success, not only the callers.
+const logModule = read('ai-worker/admin-log.mjs');
+assert(/if \(outcome !== 'fail'\) return false;/.test(logModule),
+  'recordAttempt refuses anything that is not a failure');
 // Scoped to the probe itself. `getClientRects` appears elsewhere in this console
 // for its own layout work, and a whole-file search would fail on that — a guard
 // has to look at the thing it guards.

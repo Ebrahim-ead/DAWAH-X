@@ -5,6 +5,12 @@
 // into that import graph. There is no circular dependency here — this module needs
 // only `ensure-tables`, which needs nothing.
 //
+// Only failures are kept. A correct password is not a knock on the door, and the
+// owner asked for the wrong ones — so a successful sign-in writes nothing at all.
+// `recordAttempt` is called from the failure branches and nowhere else; the table
+// still accepts `outcome = 'ok'` so rows written by an earlier build read back
+// without a migration.
+//
 // The rule that shapes the whole file: **the typed password is never stored, in
 // any form, hashed or not.** A digest of a wrong guess is still a password —
 // people autofill another site's password here, and a short wrong password can be
@@ -130,6 +136,11 @@ async function recentFailures(db, ip, now) {
  * `hit` is whatever the client-side probe sent; every field is optional.
  */
 export async function recordAttempt(env, request, outcome, extra = {}) {
+  // A successful sign-in is not recorded: the log is the list of people who got
+  // the password wrong, and mixing the owner's own entries into it would bury
+  // them. The refusal is here rather than only in the callers, so a future caller
+  // cannot add successes back by accident.
+  if (outcome !== 'fail') return false;
   try {
     const db = env?.COMMENTS || env?.WRITINGS;
     if (!db || typeof db.prepare !== 'function') return false;

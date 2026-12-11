@@ -22,9 +22,6 @@
   const signOut = document.getElementById('admin-signout');
 
   let password = '';
-  // «নিরাপত্তা»: the first successful dashboard call of this tab is the sign-in;
-  // later ones are refreshes and are not logged as fresh entries.
-  let passwordSeen = false;
   // The header bell adds these three numbers up; keeping them here means the
   // total never has to be read back out of Bengali-digit text.
   // «own» counts drafts even though it has no review list of its own, because the
@@ -230,16 +227,13 @@
         if (Number.isFinite(cursor) && cursor > 0) ask['before_' + key] = cursor;
       }
     }
-    // «নিরাপত্তা»: every dashboard call carries what the browser can add to a
-    // knock, and says whether this one is a sign-in. `openDashboard()` is called
-    // both by `signIn()` (a real door-knock) and by a refresher mid-session; only
-    // the first should appear in the security log as a successful entry.
+    // «লগইন লগ»: the browser-side probe travels with every dashboard call. A
+    // success writes nothing to the log — only a wrong password does — but the
+    // probe has to be here for the wrong-password request that goes through this
+    // same door.
     ask.hit = securityProbe();
-    ask.signin = !passwordSeen ? true : undefined;
-    if (ask.signin === undefined) delete ask.signin;
     try {
       const data = await call('/owner/dashboard', ask);
-      passwordSeen = true;
       return {
         single: true,
         comments: Array.isArray(data.comments) ? data.comments : [],
@@ -4571,10 +4565,18 @@
     summary: document.querySelector('[data-admin-security-summary]'),
     hint: document.querySelector('[data-admin-security-hint]'),
     retention: document.querySelector('[data-admin-security-retention]'),
-    onlyFails: document.querySelector('[data-admin-security-only-fails]'),
     refresh: document.querySelector('[data-admin-security-refresh]'),
     badge: document.querySelector('[data-admin-security-badge]'),
+    worstWrap: document.querySelector('[data-admin-security-worst-wrap]'),
+    worst: document.querySelector('[data-admin-security-worst]'),
+    ipFilter: document.querySelector('[data-admin-security-ip-filter]'),
+    ipOnly: document.querySelector('[data-admin-security-only-ip]'),
+    ipText: document.querySelector('[data-admin-security-ip-text]'),
+    clear: document.querySelector('[data-admin-security-clear]'),
     rows: [],
+    summary: null,
+    // The address a row in the table was pressed for; '' means every row.
+    chosenIp: '',
     loaded: false,
   };
 
@@ -4606,16 +4608,19 @@
     return [where, net, device, extra].filter(Boolean);
   }
 
-  function paintSecurity(summary) {
+  function paintSecurity(summary = SECURITY.summary) {
+    SECURITY.summary = summary;
     const list = SECURITY.list;
     if (!list) return;
-    const onlyFails = Boolean(SECURITY.onlyFails?.checked);
-    const shown = SECURITY.rows.filter((r) => !onlyFails || r.outcome === 'fail');
+    // Only failures are grown in this console, but a row written by an earlier
+    // build can still say `ok`; it is filtered out rather than trusted.
+    const failures = SECURITY.rows.filter((r) => r.outcome !== 'ok');
+    const shown = SECURITY.chosenIp ? failures.filter((r) => r.ip === SECURITY.chosenIp) : failures;
     list.textContent = '';
     for (const row of shown) {
       const item = document.createElement('li');
       item.className = 'ad-sec-row';
-      item.dataset.outcome = row.outcome === 'ok' ? 'ok' : 'fail';
+      item.dataset.outcome = 'fail';
       if (Number(row.attempts) >= 3) item.dataset.burst = '1';
 
       const dot = document.createElement('span');
@@ -4635,9 +4640,8 @@
       ip.textContent = row.ip ? (row.ip_hashed ? 'ছদ্মনাম ' + row.ip : row.ip) : 'IP পাওয়া যায়নি';
       const tag = document.createElement('span');
       tag.className = 'ad-sec-tag';
-      tag.dataset.tone = row.outcome === 'ok' ? 'ok' : (Number(row.attempts) >= 3 ? 'bad' : 'warn');
-      tag.textContent = row.outcome === 'ok' ? 'সফল লগইন'
-        : (Number(row.attempts) > 1 ? 'ভুল পাসওয়ার্ড ×' + bnDigits(row.attempts) : 'ভুল পাসওয়ার্ড');
+      tag.dataset.tone = Number(row.attempts) >= 3 ? 'bad' : 'warn';
+      tag.textContent = Number(row.attempts) > 1 ? 'ভুল পাসওয়ার্ড ×' + bnDigits(row.attempts) : 'ভুল পাসওয়ার্ড';
       what.append(time, ip, tag);
       if (row.path) {
         const where2 = document.createElement('span');
@@ -4658,45 +4662,57 @@
       if (meta.childElementCount) item.append(meta);
       list.append(item);
     }
-    // The honest empty states: nothing at all, or nothing matching the filter.
+
+    // The honest empty states: nothing at all, or nothing for the chosen address.
     const none = shown.length === 0;
     if (SECURITY.empty) {
       SECURITY.empty.hidden = !none;
       SECURITY.empty.textContent = none
-        ? (onlyFails ? 'ব্যর্থ কোনো চেষ্টা নেই — সব ঠিক আছে।' : 'এখনও কোনো চেষ্টা নেই। কেউ ভুল পাসওয়ার্ড দিলে এখানে দেখা যাবে।')
+        ? (SECURITY.chosenIp
+          ? 'এই ঠিকানা থেকে আর কোনো সারি নেই। «ফিল্টার বাতিল» চাপুন।'
+          : 'এখনও কেউ ভুল পাসওয়ার্ড দিয়ে ঢোকার চেষ্টা করেনি।')
         : '';
     }
 
-    // The chips above the list: the three numbers worth knowing without reading
-    // a single row.
+    // The chips above the list. There is no success count any more, by design:
+    // a correct password writes nothing, so a «successful sign-ins: 0» chip would
+    // be a lie dressed up as information.
     if (SECURITY.summary) SECURITY.summary.hidden = !summary;
     if (summary) {
       const chip = (name) => document.querySelector('[data-admin-security-chip="' + name + '"]');
-      const set = (name, tone, text) => {
+      const set = (name, tone, label, value) => {
         const node = chip(name);
         if (!node) return;
         node.dataset.tone = tone;
         node.textContent = '';
         const b = document.createElement('b');
-        b.textContent = text.value;
-        node.append(text.label + ' ', b);
+        b.textContent = value;
+        node.append(label + ' ', b);
       };
       set('fails', summary.fails_1h >= 5 ? 'bad' : summary.fails_24h ? 'warn' : 'ok',
-        { label: '২৪ ঘণ্টায় ব্যর্থ:', value: bnDigits(summary.fails_24h) });
+        '২৪ ঘণ্টায়:', bnDigits(summary.fails_24h));
       set('ips', summary.ips_24h >= 5 ? 'bad' : summary.ips_24h > 1 ? 'warn' : 'ok',
-        { label: 'আলাদা IP:', value: bnDigits(summary.ips_24h) });
-      const last = summary.last_ok;
-      set('last', last ? 'ok' : 'warn',
-        { label: 'শেষ সফল লগইন:', value: last ? agoText(last.at) : 'এই লগে নেই' });
+        'আলাদা IP:', bnDigits(summary.ips_24h));
+      const last = summary.last_fail;
+      set('last', last ? 'warn' : 'ok',
+        'শেষ চেষ্টা:', last ? agoText(last.at) : 'কোনোটা নয়');
       if (SECURITY.hint) {
         SECURITY.hint.textContent = summary.fails_1h
           ? 'এক ঘণ্টায় ' + bnDigits(summary.fails_1h) + ' বার ভুল চেষ্টা'
-          : 'কোনো ভীড় নেই';
+          : (summary.total ? 'শান্ত' : 'কোনো চেষ্টা নেই');
       }
+      paintWorst(summary.worst || []);
     }
+
+    // The address filter bar: only shown when a table row was pressed, so it
+    // never sits there doing nothing.
+    if (SECURITY.ipFilter) SECURITY.ipFilter.hidden = !SECURITY.chosenIp;
+    if (SECURITY.clear) SECURITY.clear.hidden = !SECURITY.chosenIp;
+    if (SECURITY.ipText) SECURITY.ipText.textContent = SECURITY.chosenIp || '';
+
     if (SECURITY.retention && summary) {
       SECURITY.retention.hidden = false;
-      SECURITY.retention.textContent = 'শেষ ' + bnDigits(SECURITY.rows.length % 1000) +
+      SECURITY.retention.textContent = 'সর্বশেষ ' + bnDigits(SECURITY.rows.length) +
         'টি ঘটনা রাখা হয়। ' + bnDigits(summary.retention_days) +
         ' দিন পরে IP স্বয়ংক্রিয়ভাবে ছদ্মনামে বদলায়, কিন্তু ঘটনার বাকি বিবরণ থাকে।';
     }
@@ -4705,6 +4721,45 @@
     if (SECURITY.badge && summary) {
       SECURITY.badge.hidden = !summary.fails_1h;
       SECURITY.badge.textContent = summary.fails_1h ? bnDigits(summary.fails_1h) : '';
+    }
+  }
+
+  // The address table: who tried most often. Pressing a row filters the list
+  // below to that address — the one thing a five-column table is for.
+  function paintWorst(worst) {
+    if (!SECURITY.worst || !SECURITY.worstWrap) return;
+    SECURITY.worstWrap.hidden = worst.length === 0;
+    SECURITY.worst.textContent = '';
+    for (const entry of worst) {
+      const tr = document.createElement('tr');
+      tr.tabIndex = 0;
+      if (entry.ip && entry.ip === SECURITY.chosenIp) tr.setAttribute('aria-selected', 'true');
+      const cell = (text, className) => {
+        const td = document.createElement('td');
+        if (className) td.className = className;
+        td.textContent = text || '—';
+        return td;
+      };
+      const count = document.createElement('td');
+      count.className = 'ad-sec-count';
+      count.textContent = bnDigits(entry.fails);
+      if (entry.fails >= 3) count.dataset.hot = '1';
+      tr.append(
+        cell(entry.hashed ? 'ছদ্মনাম ' + entry.ip : entry.ip),
+        cell([entry.city, entry.country].filter(Boolean).join(', ')),
+        cell(entry.org),
+        count,
+        cell(agoText(entry.last)),
+      );
+      const choose = () => {
+        SECURITY.chosenIp = SECURITY.chosenIp === entry.ip ? '' : entry.ip;
+        paintSecurity();
+      };
+      tr.addEventListener('click', choose);
+      tr.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); }
+      });
+      SECURITY.worst.append(tr);
     }
   }
 
@@ -4723,7 +4778,16 @@
   }
 
   if (SECURITY.refresh) SECURITY.refresh.addEventListener('click', () => loadSecurity());
-  if (SECURITY.onlyFails) SECURITY.onlyFails.addEventListener('change', () => paintSecurity());
+  // The address table is the filter now; the checkbox only repeats the state it
+  // set, so it can be cleared from the same bar that announced it.
+  if (SECURITY.ipOnly) SECURITY.ipOnly.addEventListener('change', () => {
+    if (!SECURITY.ipOnly.checked) { SECURITY.chosenIp = ''; paintSecurity(); }
+  });
+  if (SECURITY.clear) SECURITY.clear.addEventListener('click', () => {
+    SECURITY.chosenIp = '';
+    if (SECURITY.ipOnly) SECURITY.ipOnly.checked = false;
+    paintSecurity();
+  });
 
   // Merged, not replaced: admin-cms.js hangs the panel router (`show`) on the
   // same object, and this script loads after it. Overwriting here used to drop
@@ -4736,6 +4800,13 @@
       read: () => readClosed(),
       press: (action, payload) => pressClosed(action, payload || {}),
       history: () => readClosedHistory(),
+    },
+    // «লগইন লগ»: the section's own reader and filter, so a test (or a future
+    // console script) can drive it without simulating a rail click.
+    security: {
+      read: () => loadSecurity(),
+      filter: (ip) => { SECURITY.chosenIp = ip || ''; paintSecurity(); },
+      rows: () => SECURITY.rows.slice(),
     },
   });
 

@@ -181,12 +181,32 @@ function request(overrides = {}) {
   assert.equal(await recordAttempt({}, request(), 'fail', {}), false, 'no database is a quiet no');
   assert.equal(await recordAttempt(null, request(), 'fail', {}), false, 'no env at all is a quiet no too');
 
-  // --- 8. the success path is recorded, and is distinguishable ------------------
+  // --- 8. a correct password writes NOTHING -----------------------------------
+  // The log is the list of people who got it wrong. The owner asked for that
+  // explicitly, so the refusal is tested here and lives in the module rather than
+  // only in the callers: a future caller cannot put successes back by accident.
   const okDb = makeDb();
-  await recordAttempt({ COMMENTS: okDb }, request(), 'ok', { hit: { ok: 1 } });
-  assert.equal(okDb.rows[0].outcome, 'ok', 'a real sign-in is kept as one');
+  assert.equal(await recordAttempt({ COMMENTS: okDb }, request(), 'ok', { hit: { ok: 1 } }), false,
+    'a successful sign-in is refused, not written');
+  assert.equal(okDb.rows.length, 0, 'and nothing reaches the database');
 
-  console.log('✓ «নিরাপত্তা»: every knock is remembered — and the password never is');
+  // --- 9. the summary counts failures only, and ranks the addresses -----------
+  const sumDb = makeDb();
+  const sumEnv = { COMMENTS: sumDb, ADMIN_PASSWORD: 'সঠিক-পাসওয়ার্ড' };
+  for (const ip of ['203.0.113.77', '203.0.113.77', '198.51.100.9']) {
+    await recordAttempt(sumEnv, request({ headers: { 'CF-Connecting-IP': ip } }), 'fail', {});
+  }
+  const sumAnswer = await (await adminSecurity(
+    request({ body: { password: 'সঠিক-পাসওয়ার্ড', limit: 50 } }), sumEnv, 'https://dawahx.example',
+  )).json();
+  assert.equal(sumAnswer.summary.total, 3, 'three failures, counted');
+  assert.ok(!('oks' in sumAnswer.summary), 'there is no success count to be wrong about');
+  assert.ok(!('last_ok' in sumAnswer.summary), 'and no «last sign-in» either');
+  assert.equal(sumAnswer.summary.worst[0].ip, '203.0.113.77', 'the busiest address comes first');
+  assert.equal(sumAnswer.summary.worst[0].fails, 2, 'with its count');
+  assert.equal(sumAnswer.summary.worst.length, 2, 'one row per address, not per attempt');
+
+  console.log('✓ «লগইন লগ»: every wrong password is remembered with its details — and nothing else is');
 })().catch((error) => {
   console.error(error);
   process.exit(1);

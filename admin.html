@@ -2462,6 +2462,25 @@ html[data-theme="light"] .ad-sec-chip[data-tone="bad"]{color:#8c2416}
 html[data-theme="light"] .ad-sec-tag[data-tone="bad"]{color:#8c2416}
 html[data-theme="light"] .ad-sec-tag[data-tone="warn"]{color:#7a4d00}
 html[data-theme="light"] .ad-sec-tag[data-tone="ok"]{color:#0b6b52}
+/* The address table: one row per IP, so the owner sees «who tried most» without
+   counting rows by hand. It scrolls sideways on a phone rather than squeezing five
+   columns into 320px. */
+.ad-sec-worst{margin:0 0 16px;min-width:0}
+.ad-sec-worst>h3{margin:0 0 2px;font-size:13px;font-weight:800;color:var(--ad-text)}
+.ad-sec-worst>.cm-note{margin:0 0 10px}
+.ad-sec-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--ad-line2);border-radius:12px}
+.ad-sec-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
+.ad-sec-table th{text-align:left;font-weight:800;font-size:11px;letter-spacing:.03em;color:var(--ad-muted);padding:9px 11px;border-bottom:1px solid var(--ad-line2);white-space:nowrap}
+.ad-sec-table td{padding:9px 11px;border-bottom:1px solid rgba(173,193,215,.07);vertical-align:top;overflow-wrap:anywhere}
+.ad-sec-table tr:last-child td{border-bottom:0}
+.ad-sec-table tbody tr{cursor:pointer}
+.ad-sec-table tbody tr:hover td,.ad-sec-table tbody tr:focus-visible td{background:rgba(246,196,83,.05)}
+.ad-sec-table tbody tr[aria-selected="true"] td{background:rgba(246,196,83,.09)}
+.ad-sec-table .ad-sec-count{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ad-sec-table .ad-sec-count[data-hot="1"]{color:#ffb3a6}
+.ad-sec-clear{font-size:12px;font-weight:700;color:var(--ad-gold);background:none;border:1px solid currentColor;border-radius:999px;padding:4px 11px;cursor:pointer}
+.ad-sec-clear:hover{background:rgba(246,196,83,.08)}
+html[data-theme="light"] .ad-sec-table .ad-sec-count[data-hot="1"]{color:#8c2416}
 .ad-sec-retention{margin-top:12px}
 @media(max-width:520px){.ad-sec-row{grid-template-columns:auto 1fr;padding:10px}.ad-sec-meta{grid-column:2}}
 .ad-closure .cm-note{margin:0}
@@ -2620,7 +2639,7 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 </button>
 <button aria-pressed="false" class="ad-link" data-cms-view="security" type="button">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.2 5 6v5.5c0 4 2.9 7.6 7 9.3 4.1-1.7 7-5.3 7-9.3V6l-7-2.8Z" stroke-linejoin="round"/><path d="M9.2 11.8l2 2 3.6-3.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-নিরাপত্তা <span class="ad-badge" data-admin-security-badge hidden></span>
+লগইন লগ <span class="ad-badge" data-admin-security-badge hidden></span>
 </button>
 <a class="ad-link" href="index.html">
 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11.5 12 4l9 7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10.5V20h13v-9.5" stroke-linejoin="round"/></svg>
@@ -3475,11 +3494,11 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 
 <section class="ad-panel ad-security" aria-labelledby="ad-security-title">
 <div class="ad-panel-head">
-<h2 id="ad-security-title">নিরাপত্তা</h2>
+<h2 id="ad-security-title">লগইন লগ</h2>
 <span class="ad-panel-hint" data-admin-security-hint>—</span>
 </div>
 <div class="ad-panel-body">
-<p class="cm-note">আপনার অ্যাডমিন দরজায় কে কে টোকা দিয়েছে — ভুল পাসওয়ার্ড দিয়ে, আর সফল হয়ে। টাইপ করা পাসওয়ার্ড কোথাও রাখা হয় না, এক অক্ষরও নয়।</p>
+<p class="cm-note">কে কে ভুল পাসওয়ার্ড দিয়ে ঢোকার চেষ্টা করেছে — সবাই, সব বিবরণসহ। টাইপ করা পাসওয়ার্ড কোথাও রাখা হয় না, এক অক্ষরও নয়। সঠিক পাসওয়ার্ড দিয়ে ঢুকলে কোনো সারি যোগ হয় না।</p>
 
 <div class="ad-sec-summary" data-admin-security-summary hidden>
 <span class="ad-sec-chip" data-admin-security-chip="fails">—</span>
@@ -3487,13 +3506,25 @@ html[data-theme="light"] .ad-health-value{color:#12262d}
 <span class="ad-sec-chip" data-admin-security-chip="last">—</span>
 </div>
 
+<section class="ad-sec-worst" data-admin-security-worst-wrap hidden aria-labelledby="ad-sec-worst-title">
+<h3 id="ad-sec-worst-title">সবচেয়ে বেশি চেষ্টা — ঠিকানা অনুযায়ী</h3>
+<p class="cm-note">একই IP থেকে কতবার, কোন শহর থেকে। সারিতে চাপ দিলে সেই ঠিকানার সব চেষ্টা দেখা যাবে।</p>
+<div class="ad-sec-table-wrap">
+<table class="ad-sec-table">
+<thead><tr><th scope="col">IP</th><th scope="col">শহর</th><th scope="col">নেটওয়ার্ক</th><th scope="col">চেষ্টা</th><th scope="col">শেষ</th></tr></thead>
+<tbody data-admin-security-worst></tbody>
+</table>
+</div>
+</section>
+
 <div class="ad-sec-tools">
 <button type="button" class="ad-btn" data-admin-security-refresh>সতেজ করুন</button>
-<label class="ad-sec-filter"><input type="checkbox" data-admin-security-only-fails> শুধু ব্যর্থ চেষ্টা</label>
+<label class="ad-sec-filter" data-admin-security-ip-filter hidden><input type="checkbox" data-admin-security-only-ip> শুধু এই IP: <b data-admin-security-ip-text></b></label>
+<button type="button" class="ad-sec-clear" data-admin-security-clear hidden>ফিল্টার বাতিল</button>
 </div>
 
 <ol class="ad-sec-list" data-admin-security-list></ol>
-<p class="cm-note" data-admin-security-empty hidden>এখনও কোনো চেষ্টা নেই। কেউ ভুল পাসওয়ার্ড দিলে এখানে দেখা যাবে।</p>
+<p class="cm-note" data-admin-security-empty hidden>এখনও কেউ ভুল পাসওয়ার্ড দিয়ে ঢোকার চেষ্টা করেনি।</p>
 <p class="cm-note ad-sec-retention" data-admin-security-retention hidden></p>
 </div>
 </section>

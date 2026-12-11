@@ -147,12 +147,6 @@ export async function ownerDashboard(request, env, origin) {
     return json({ error: 'incorrect' }, 401, origin);
   }
 
-  // «নিরাপত্তা»: a successful sign-in is worth remembering too — «এই লগইনটা তো
-  // আমি করিনি» is the sentence the log exists to make checkable. Only when the
-  // client says this is a fresh sign-in (`signin: true`), not every refresh of a
-  // dashboard the owner is already working in, which would bury the list.
-  if (input.signin === true) await recordAttempt(env, request, 'ok', { hit: input.hit });
-
   await ensureTables(store);
 
   // Which status each section is showing. The console's filters ask for one, and
