@@ -7,15 +7,20 @@ on:
   workflow_dispatch:
   push:
     # `main` matters as much as `arena/**`: a merge used to leave live.json exactly
-    # as it was, so a day the cron skipped had no writer at all. `live.json` is
-    # deliberately not in `paths` — this job commits it, and watching it would make
-    # the job trigger itself for ever.
+    # as it was, so a day the cron skipped had no writer at all.
+    #
+    # This used to be a `paths:` list of four files (the script, the channel list
+    # and this workflow). That was wrong in a way that stayed invisible: a merge
+    # to main that touched none of them — `sw.js`, `app.js`, `live.js`, an article,
+    # anything — did not run this job at all, so live.json kept whatever timestamp
+    # it had. On 2026-12-11 four merges landed after 16:41 and the file never moved
+    # past 16:41:59. The job is cheap (one request per channel, no build), and the
+    # question it answers is about the present moment, so every push is the honest
+    # trigger. `paths-ignore` is what stops the loop: this job's own commit touches
+    # `live.json` alone, and that is the one path that must not start it again.
     branches: ['arena/**', 'main']
-    paths:
-      - 'tools/live-status.cjs'
-      - 'ai-worker/video-channels.mjs'
-      - 'tools/video-channels.json'
-      - '.github/workflows/live-status.yml'
+    paths-ignore:
+      - 'live.json'
   # ক্রন GitHub-এ কখনো দেরি করে; ভিডিও-তালিকার রান শেষ হলেই আরেকবার দেখা হয় (বাড়তি আস্থা)
   workflow_run:
     workflows: ['Update video list', 'Backfill channel videos']
