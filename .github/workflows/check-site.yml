@@ -43,7 +43,24 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/dom/node_modules
       - name: Regression tests
-        run: node tools/run-tests.cjs
+        id: regression
+        continue-on-error: true
+        run: node tools/run-tests.cjs 2>&1 | tee /tmp/regression.log
+        env:
+          NODE_PATH: ${{ runner.temp }}/dom/node_modules
+      # The Actions UI truncates a long step's log and `gh run view --log-failed`
+      # returns EOF on these runs, so a failure inside the suite reached us only as
+      # «Regression tests | failure» on 2026-12-11. The line `run-tests.cjs` prints
+      # when a file fails (`Failed: <file>`) fits in an annotation, which the API
+      # does return. The suite still fails the job below.
+      - name: Report which test failed
+        if: steps.regression.outcome == 'failure'
+        run: |
+          line=$(grep -m1 '^Failed: ' /tmp/regression.log || echo 'no «Failed:» line — the runner itself stopped')
+          echo "$line" >&2
+          echo "::error title=Regression suite::$line"
+          tail -60 /tmp/regression.log
+          exit 1
         env:
           NODE_PATH: ${{ runner.temp }}/dom/node_modules
       - name: Prayer times across the date line
