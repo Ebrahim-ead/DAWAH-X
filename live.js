@@ -10,6 +10,11 @@
   var script = document.currentScript;
   var base = new URL('.', script ? script.src : location.href);
   var ENDPOINT = new URL('live.json', base).href;
+  /* The Worker answers the same question without waiting for GitHub's cron. It is
+     asked alongside the file, not instead of it: the file is what a reader sees
+     when the Worker is cold, down, or not deployed yet. */
+  var API = (typeof window !== 'undefined' && window.DAWAHX_API
+    || 'https://dawahx-assistant.www-mdrazu55555.workers.dev') + '/live-now';
   /* কতক্ষণ পুরোনো তথ্য বিশ্বাস করা হবে: চেক প্রতি ১০ মিনিটে চলে, তাই ৪৫ মিনিট =
      কয়েকটি রান মিস হলেই বোতাম সরে যায় — অনুমানে «লাইভ» দেখানো হয় না */
   var MAX_AGE_MS = 45 * 60 * 1000;
@@ -66,12 +71,54 @@
   /* This file is replaced by the workflow that writes it, so a plain request is
      enough: the answer would be a few hundred bytes, and `no-store` only made
      the browser throw away the copy it could have kept for a minute. */
+  /* Each source remembers the newest answer it has given, so "newer" is judged
+     against that source — not against whichever answer happened to arrive last.
+     A single equal-age rule is not enough either, in both directions:
+       · an empty list of equal age must not take away a stream the other source
+         just found (both stamp «now» seconds apart), and
+       · a *newer* empty list is exactly how a stream ending is reported, so it
+         must clear the bar.
+     Hence: strictly newer clears anything; equal age only clears when it brings a
+     stream, never when it takes one away. */
+  var freshest = { file: 0, worker: 0 };
+
+  function settle(id, source, data) {
+    if (id !== requestId || !data) return;
+    var when = Date.parse(data.updated || '');
+    if (!isFinite(when)) return;
+    var ahead = when - Date.now() > MAX_FUTURE_SKEW_MS;
+    if (ahead) {
+      /* A timestamp far in the future is a broken clock, not news. It is adopted
+         so that isFresh() refuses to paint it (the bar hides, which is the safe
+         answer) — but it is not recorded against the source: doing that would
+         make every honest answer afterwards look old and the source would never
+         recover. */
+      adopt(data);
+      apply();
+      return;
+    }
+    if (when < freshest[source]) return;                 // an old answer from this source
+    var brings = Array.isArray(data.live) && data.live.length > 0;
+    if (!brings && when <= state.updated) return;        // equal age, nothing new: keep the bar
+    freshest[source] = when;
+    adopt(data);
+    apply();
+  }
+
   function load() {
     var id = ++requestId;
+    /* The static file first: same origin, usually a few minutes old, and it is
+       what a reader sees when the Worker is unreachable. */
     fetch(ENDPOINT, { cache: 'no-cache', credentials: 'omit' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { if (id !== requestId) return; if (data) adopt(data); apply(); })
-      .catch(function () { if (id === requestId) apply(); });  /* আনা না গেলেও পুরোনো তথ্য সময় পার হলে সরে যায় */
+      .then(function (data) { settle(id, 'file', data); })
+      .catch(function () { if (id === requestId) apply(); });
+    /* Then the Worker, which asked YouTube just now. A failure here is silent:
+       the file above already answered, and the cron still keeps that file fresh. */
+    fetch(API, { mode: 'cors', credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { settle(id, 'worker', data); })
+      .catch(function () {});
   }
 
   load();
@@ -79,4 +126,7 @@
   setInterval(function () { if (!document.hidden && !watching()) load(); }, 120000);
   setInterval(function () { if (!document.hidden) apply(); }, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  /* A tiny handle: the page never needs it, but a test does, and so does anyone
+     debugging a stream that should have shown a button. */
+  try { window.DawahxLive = { load: load, get: function () { return { updated: state.updated, list: state.list.slice() }; } }; } catch (_) {}
 })();

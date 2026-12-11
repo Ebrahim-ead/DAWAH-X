@@ -697,6 +697,45 @@ Freshness: `adopt()` keeps only 11-character ids, `apply()` renders nothing when
 
 `sw.js` **v14** treats `/live.json` as network-only (`fetch(request,{cache:'no-store'})`, JSON `{"v":1,"live":[]}` on failure) so a cached copy can never show a stale live card; the button also disappears silently when the fetch fails offline.
 
+### `/live-now`: the button no longer waits for the cron (2026-12-13)
+
+GitHub's scheduler is not a clock — on a bad day `live.json` is half an hour old, so a
+stream that started four minutes ago has no button and one that ended twenty minutes ago
+still does. `ai-worker/live-now.mjs` fixes that by doing the same three checks in the
+Worker, the moment the page is opened.
+
+- **Route.** `if(path==='/live-now')return liveNow(request,env,origin,ctx);` sits beside
+  `/new-videos` (both are public, both are above the assistant's configuration checks and
+  below the origin gate). `'live-now'` is in `ROUTES`; `BUILD` is `2026-12-13-live`.
+- **Detection, no API key.** `/channel/<id>/live` with `redirect:'manual'` — `302` whose
+  `Location` carries `watch?v=<11-char id>` is live; a `200` whose body says `"isLive":true`
+  (or `"isLiveBroadcast"`) plus a canonical `watch?v=` is live too; a redirect to
+  `/channel/<id>` or a bare `/watch` is **not**. Title from oEmbed, cleaned, ≤200 chars.
+  `CONSENT=YES+cb; SOCS=CAI` keeps the EU consent wall from reading as «nothing live».
+- **Answer shape is `live.json`'s** — `{v:1, updated, checked:<count>, live:[{id, channelId,
+  channel, title, live}]}` plus `from:'worker'|'cache'`. Every branch returns the whole
+  payload (memory hit included), so the client never has to ask which one replied.
+- **Cache.** 90 s, in-isolate `memory` first, then `caches.default`
+  (`https://dawahx.internal/live-now:v1`), `ctx.waitUntil` on the write. Twelve channels in
+  parallel, 5 s per fetch, every failure a quiet «not live» — never a 5xx.
+- **Client.** `live.js` asks `live.json` *and* `/live-now` on every load (same
+  `window.DAWAHX_API` the gallery uses), and `settle(id, source, data)` decides: an answer
+  is old only relative to **its own source's** last answer; a strictly newer answer always
+  wins (that is how a stream ending clears the bar); an equal-age **empty** list never takes
+  away a stream the other source just found (both stamp «now» seconds apart). A timestamp
+  more than `MAX_FUTURE_SKEW_MS` ahead is adopted so `isFresh()` hides the bar, but is not
+  recorded against the source — recording it would block that source for good.
+  `window.DawahxLive.load()` is the debug handle the test uses.
+- **The cron stays.** Worker cold, down, or not yet deployed → `live.json` answers, and
+  neither answering means no button (never a guess).
+- **Tests.** `tests/live-now.cjs` (redirect vs channel redirect vs `isLive` body vs
+  canonical-without-id, cold-isolate cache, all-fail → `[]`, CORS preflight, shape);
+  `tests/live-button.cjs` (both sources asked, newer wins, equal-age empty loses, stale and
+  malformed ids show nothing; source-only half runs without jsdom). `tests/live-status-client.cjs`
+  was rewritten against the two-source `load()` — same assertions (ordering, skew, expiry,
+  escaped text), each request labelled by source. `tests/admin-security-section.cjs` no
+  longer requires `'admin/security'` to be the *last* entry in `ROUTES`.
+
 ## Reader dates normalised to Bengali (2026-11-20)
 
 `texts/*.json` keeps whatever the source printed in `d` — Bengali strings (`জানুয়ারী ২০২৫`), ISO (`2026-04-29`, all 85 frommuslims rows), or English (`Feb 26, 2018`, ~100 response-to-anti-islam rows). The reader used to print `d` verbatim, so a Bengali page showed three shapes. `bnDate()` in `app.js` now maps ISO and both English orders to `29 এপ্রিল 2026` (Bengali month names; digits stay Latin like the rest of the site, since `escHTML` runs `toLatinDigits`) at render time; the stored data is untouched and anything unmatched passes through unchanged.

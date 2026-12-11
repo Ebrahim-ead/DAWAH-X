@@ -82,7 +82,7 @@ assert(/recordAttempt\(env,request,'fail'/.test(read('ai-worker/own-writing.mjs'
 // --- 4. the route is served and advertised --------------------------------------
 const worker = read('ai-worker/worker.mjs');
 assert(/if\(path==='\/admin\/security'\)return adminSecurity\(/.test(worker), 'the route is served');
-assert(/'admin\/security'\]/.test(worker), 'and advertised, so the health panel sees it');
+assert(/'admin\/security'/.test(worker), 'and advertised, so the health panel sees it');
 assert(/import \{adminSecurity\} from '\.\/admin-security\.mjs'/.test(worker), 'from the reader module');
 
 // --- 5. the table arrives with the deploy, like every other one ----------------
