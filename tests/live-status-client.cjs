@@ -38,6 +38,8 @@ const vm = require('node:vm');
     fetch,
     isFinite,
     setInterval: (fn, ms) => timers.push({ fn, ms }),
+    // live.js bounds the Worker request; the sandbox needs both halves of that.
+    setTimeout, clearTimeout,
   });
 
   const flush = () => new Promise((resolve) => setImmediate(resolve));

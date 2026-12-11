@@ -736,6 +736,46 @@ Worker, the moment the page is opened.
   escaped text), each request labelled by source. `tests/admin-security-section.cjs` no
   longer requires `'admin/security'` to be the *last* entry in `ROUTES`.
 
+### The day the live button proved nothing (2026-12-11)
+
+The owner asked why a channel that was streaming had no button. Both halves of the
+answer were remote, and neither was a code bug in the usual sense:
+
+- **The cron had stopped.** The last `Live status` run was 09:12; the clock read 15:55.
+  `live.json` was 6 h 41 m old, and GitHub Actions had 61–65 runs sitting in
+  `in_progress`. The cron is `*/10`, and every skipped slot was simply gone.
+- **The Pages deploy was not stuck — it was cancelling itself.** The run's annotation
+  said `Canceling since a higher priority waiting request for pages build and
+  deployment @ main exists`: several `main` deploys queued, each replacing the last,
+  none finishing. So the site kept serving the pre-#239 `live.js` that does not know
+  `/live-now` exists. The Worker side had deployed cleanly (`Deploy Worker` #42,
+  `success`), which made the failure look like a code problem when it was not.
+
+What changed because of it:
+
+- **`live-status.yml`** now also triggers on `push: branches: [main]` (without
+  `live.json` in `paths` — the job commits that file, so watching it would loop),
+  `concurrency.group` is one queue for every branch, and `cancel-in-progress: true`:
+  a newer answer replaces an older one instead of standing behind it. A single slow
+  run used to hold the queue and every ten-minute slot after it was skipped.
+- **`live.js`** holds a file-only answer to **20 minutes**, not 45. The Worker asked
+  YouTube seconds ago; the file was written by a cron that is not a clock. `state.source`
+  records which one is on screen, and only `worker` gets the long window. A stuck
+  deployment therefore hides the bar instead of showing a stream that ended an hour ago.
+- **Tests.** `tests/live-button.cjs` gained the exact case: a 40-minute-old file answer
+  with the Worker silent must not paint a bar. It was verified by breaking `isFresh()`
+  and watching it fail — the first version passed by accident, because state from an
+  earlier step leaked into it, which is why the step now asserts `state.source`.
+- **`window.DawahxLive.reset()`** exists for that test only; the page never calls it.
+
+Diagnosis notes worth keeping: `gh` is blocked on a merged branch, but the public REST
+API is readable through `fetch_page` — `/actions/workflows/<file>/runs`,
+`/actions/runs?status=in_progress`, `/deployments`, `/deployments/<id>/statuses`, and
+the job page's **Annotations** block, which is where the cancel message was found.
+`curl` and direct `fetch_page` to `*.workers.dev` are blocked from the sandbox, so the
+Worker is verified through `miniflare` (`NODE_PATH=/tmp/wr/node_modules`) and the
+deployed site through `https://ebrahim-ead.github.io/DAWAH-X/<file>`.
+
 ## Reader dates normalised to Bengali (2026-11-20)
 
 `texts/*.json` keeps whatever the source printed in `d` — Bengali strings (`জানুয়ারী ২০২৫`), ISO (`2026-04-29`, all 85 frommuslims rows), or English (`Feb 26, 2018`, ~100 response-to-anti-islam rows). The reader used to print `d` verbatim, so a Bengali page showed three shapes. `bnDate()` in `app.js` now maps ISO and both English orders to `29 এপ্রিল 2026` (Bengali month names; digits stay Latin like the rest of the site, since `escHTML` runs `toLatinDigits`) at render time; the stored data is untouched and anything unmatched passes through unchanged.
