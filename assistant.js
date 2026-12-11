@@ -152,7 +152,18 @@
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);let res;
   try{res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:encoded,signal:controller.signal})}finally{clearTimeout(timer)}
   if(!res.ok){
-   if(res.status===502){try{const data=await res.json();if(data.error_code==='model_unavailable'&&Array.isArray(data.candidates)){const error=Error('model_unavailable');error.candidates=data.candidates.slice(0,6);error.partial=data.partial===true;error.quota=data.model_reason==='quota';error.guidance=typeof data.answer==='string'?data.answer:'';throw error}}catch(error){if(error.message==='model_unavailable')throw error}}
+   /* `error_code` is the Worker's own verdict and it is the only thing that
+      separates «the answering service is busy» from «the connection is broken».
+      It used to be believed only when a `candidates` array came with it, so a
+      502 that carried no candidates — the partial-search case the Worker now
+      answers itself, and any older deployment still in place — fell through to
+      the generic «check your connection», which blamed the reader's network
+      for a provider outage. The code alone is enough; the rest is optional. */
+   if(res.status===502){let data=null;try{data=await res.json()}catch(_){data=null}
+    if(data&&data.error_code==='model_unavailable'){const error=Error('model_unavailable');
+     error.candidates=Array.isArray(data.candidates)?data.candidates.slice(0,6):[];
+     error.partial=data.partial===true;error.quota=data.model_reason==='quota';
+     error.guidance=typeof data.answer==='string'?data.answer:'';throw error}}
    throw Error(String(res.status));
   }return res.json();
  }

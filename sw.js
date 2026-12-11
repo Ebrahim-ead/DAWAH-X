@@ -18,7 +18,11 @@
    this whenever a PRECACHEd file changes, not only when the list does. */
 /* v196: app.js now reloads an open page once when a new worker takes over — the
    half of the v195 fix that reaches a tab already on screen. */
-const VERSION='v196';
+/* v197: assistant.js now believes the Worker's own error_code without demanding a
+   candidates list — the half of the 2026-12-11 «nothing answers» report that lives
+   in the page. content-index.json / content-history.json move with every cron run,
+   which is why this number has to travel with them. */
+const VERSION='v197';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */

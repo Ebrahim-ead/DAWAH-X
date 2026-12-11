@@ -736,6 +736,39 @@ Worker, the moment the page is opened.
   escaped text), each request labelled by source. `tests/admin-security-section.cjs` no
   longer requires `'admin/security'` to be the *last* entry in `ROUTES`.
 
+### «এখন উত্তর পাওয়া যাচ্ছে না» — what that sentence actually meant (2026-12-11)
+
+A reader asked «সালাতের শুরু কী?» twice and got the same line, twice:
+*«এখন উত্তর পাওয়া যাচ্ছে না। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন…»*. Two separate
+faults were producing it, and the sentence blamed the reader's network for both.
+
+**The quota, not the connection.** The free Workers AI allowance is **10,000
+Neurons a day**, and `@cf/meta/llama-3.3-70b-instruct-fp8-fast` costs **204,805
+Neurons per 1M output tokens** — one long answer can spend the whole day's
+allowance. The fallback `@cf/openai/gpt-oss-120b` is cheaper (68,182) but shares
+the same daily pool. Nothing in the Worker could report this, so the page said
+«check your connection». `/version` now returns an `engines` object
+(`workers_ai`, `gemini`, `openrouter`, `any`) and the model names — configuration,
+never credentials. **When «nothing answers», fetch `/version` first:** if
+`engines.any` is true the code path is fine and the provider is spent.
+
+**The 502 lost its own explanation.** `assistant.js` believed
+`error_code: 'model_unavailable'` only when the 502 also carried a `candidates`
+array. A 502 without candidates therefore fell through to the generic line. The
+code alone is the Worker's verdict; `candidates` is now optional.
+
+**The excerpts were thrown away.** When the source search was partial but had still
+found articles, the Worker answered 502 anyway — discarding the only honest thing
+it had. It now answers **200** with those excerpts, `answer_unverified: true`, and a
+sentence saying the written explanation is missing. A 502 is reserved for the case
+where there is nothing at all to show.
+
+Note on the Gemini chain: `gemini-2.5-flash-lite` is restricted to projects with
+prior 2.5 usage since 2026-12-01, and the chain is capped at four models — so 2.5
+is deliberately last and normally never reached. `gemini-3.5-flash-lite` and
+`gemini-3.1-flash-lite` are the safe names; check
+`ai.google.dev/gemini-api/docs/deprecations` before editing that list.
+
 ### Why the fix reached `main` and not the reader (2026-12-11)
 
 After #239 and #240 were merged, the deployed site still served the *pre-#239*
