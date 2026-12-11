@@ -122,21 +122,44 @@ export async function adminSecurity(request, env, origin) {
     rows = []; // no table yet on a brand-new database: an empty log, not an error
   }
 
-  // Summary: what the owner wants to know at a glance, from the same rows.
+  // Summary: what the owner wants to know at a glance, from the same rows. Only
+  // failures are written now, so there is no success count and no «last sign-in»:
+  // the log is the list of wrong passwords, and a number that can only ever be
+  // zero would be a lie dressed as information.
   const dayAgo = now - 24 * 60 * 60;
   const hourAgo = now - 60 * 60;
   const failures = rows.filter((r) => r.outcome === 'fail');
+  const addresses = new Map();
+  for (const row of rows) {
+    const key = row.ip || '';
+    if (!key) continue;
+    const seen = addresses.get(key);
+    if (seen) seen.fails += 1;
+    else addresses.set(key, {
+      ip: key,
+      hashed: Boolean(row.ip_hashed),
+      country: row.country || '',
+      city: row.city || '',
+      org: row.org || '',
+      fails: 1,
+      last: row.at,
+    });
+  }
+  // The addresses that tried most often, newest first among equals — the one
+  // question the list of rows cannot answer without counting by hand.
+  const worst = [...addresses.values()].sort((a, b) => b.fails - a.fails || b.last - a.last).slice(0, 10);
   const summary = {
-    total: rows.length,
+    total: failures.length,
     fails: failures.length,
-    oks: rows.length - failures.length,
-    fails_24h: rows.filter((r) => r.outcome === 'fail' && r.at >= dayAgo).length,
-    fails_1h: rows.filter((r) => r.outcome === 'fail' && r.at >= hourAgo).length,
+    fails_24h: failures.filter((r) => r.at >= dayAgo).length,
+    fails_1h: failures.filter((r) => r.at >= hourAgo).length,
     // Distinct addresses in the last day — the difference between one curious
     // person and a crowd.
-    ips_24h: new Set(rows.filter((r) => r.at >= dayAgo && r.ip).map((r) => r.ip)).size,
-    last_ok: rows.find((r) => r.outcome === 'ok') || null,
-    last_fail: rows.find((r) => r.outcome === 'fail') || null,
+    ips_24h: new Set(failures.filter((r) => r.at >= dayAgo && r.ip).map((r) => r.ip)).size,
+    ips_total: addresses.size,
+    last_fail: failures[0] || null,
+    first_fail: failures[failures.length - 1] || null,
+    worst,
     retention_days: RETENTION_DAYS,
     window_minutes: WINDOW_MINUTES,
   };
