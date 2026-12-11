@@ -136,11 +136,20 @@ assert(/data-answers-retry|answersRetry/.test(answersJs), 'answers.js: the outag
 assert(/hideEmpty/.test(answersJs), 'answers.js: the home widget still leaves no empty box');
 
 /* --- B10: a landing page carries the theme choice before the first paint. */
-const landing = fs.readdirSync(path.join(root, 's')).filter((f) => f.endsWith('.html'))[0];
-const landingHtml = read('s/' + landing);
-assert(landingHtml.includes('dawahx-theme'),
-  's/: the landing template restores the reader\u2019s theme');
-assert(/<script>try\{var t=localStorage\.getItem\("dawahx-theme"\)/.test(landingHtml),
+// The landing pages are generated in two eras: the older half was written before
+// the theme script was added to the template, and a regeneration rewrites them.
+// Picking ONE file by `readdirSync` order made this assertion depend on which
+// page happened to sort first — it passed on one checkout and failed on the next
+// without anything changing. What B10 actually promises is that the template
+// writes the script, so the check reads the generator, and then (as before) any
+// page that carries it.
+assert(read('tools/build-site-data.cjs').includes('dawahx-theme'),
+  'tools/build-site-data.cjs: the landing template restores the reader\u2019s theme');
+const landings = fs.readdirSync(path.join(root, 's')).filter((f) => f.endsWith('.html'));
+const withTheme = landings.filter((f) => read('s/' + f).includes('dawahx-theme'));
+assert(withTheme.length > 0,
+  's/: the generated landing pages restore the reader\u2019s theme (none of ' + landings.length + ' has it)');
+assert(/<script>try\{var t=localStorage\.getItem\("dawahx-theme"\)/.test(read('s/' + withTheme[0])),
   's/: and does it in <head>, before the stylesheet paints');
 
 /* --- B11: app.js is deferred but not demoted below the scripts it drives. */

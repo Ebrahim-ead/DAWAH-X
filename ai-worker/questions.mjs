@@ -12,6 +12,7 @@
 // The reader's contact (e-mail or phone) is used only to reply: it is returned
 // to the password-protected review route and never to a public caller.
 import {json, preflight, readJson, withinLimit, hashedIp, cleanText, looksLikeSpam} from './feedback-common.mjs';
+import { recordAttempt } from './admin-log.mjs';
 import {ensureTables} from './ensure-tables.mjs';
 import {limitUnlessInternal} from './internal-call.mjs';
 
@@ -197,7 +198,11 @@ export async function reviewQuestions(request, env, origin) {
   let diff = 0;
   const x = new Uint8Array(a), y = new Uint8Array(b);
   for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  if (diff) return json({ error: 'incorrect' }, 401, origin);
+  if (diff) {
+    // «নিরাপত্তা»: the wrong password is remembered (never the password itself).
+    await recordAttempt(env, request, 'fail', { hit: input.hit });
+    return json({ error: 'incorrect' }, 401, origin);
+  }
 
   // The owner's notes table is created on first use, like every other table this
   // panel needs — no terminal step. Guarded by `typeof` so the module still runs

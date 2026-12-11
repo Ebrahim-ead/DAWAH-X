@@ -8,6 +8,7 @@
 // The email address is optional, is used only to reply, and is never returned
 // to a browser that did not send the owner's password.
 import {json, preflight, readJson, withinLimit, hashedIp, cleanText, looksLikeSpam} from './feedback-common.mjs';
+import { recordAttempt } from './admin-log.mjs';
 
 const BODY_MIN = 500;
 const BODY_MAX = 20000;
@@ -107,7 +108,11 @@ export async function reviewWritings(request, env, origin) {
   let diff = 0;
   const x = new Uint8Array(a), y = new Uint8Array(b);
   for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  if (diff) return json({ error: 'incorrect' }, 401, origin);
+  if (diff) {
+    // «নিরাপত্তা»: the wrong password is remembered (never the password itself).
+    await recordAttempt(env, request, 'fail', { hit: input.hit });
+    return json({ error: 'incorrect' }, 401, origin);
+  }
 
   try {
     if (input.action === 'list') {

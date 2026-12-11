@@ -94,8 +94,9 @@ function request(method, body, headers) {
     // rather than a new column, because every migration here is IF NOT EXISTS.
     // `site_status_events` is the closure's history (written by SQL triggers) and
     // `schema_migrations` says which migration ran: both arrive with the deploy.
-    ['own_articles', 'own_events', 'owner_notes', 'schema_migrations', 'site_status',
-      'site_status_events', 'suggestions', 'videos'],
+    // `admin_logins` is «নিরাপত্তা»: the record of every knock on the owner's door.
+    ['admin_logins', 'own_articles', 'own_events', 'owner_notes', 'schema_migrations',
+      'site_status', 'site_status_events', 'suggestions', 'videos'],
     'ensure-tables must create exactly the tables the console writes to',
   );
 

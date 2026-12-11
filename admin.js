@@ -22,6 +22,9 @@
   const signOut = document.getElementById('admin-signout');
 
   let password = '';
+  // «নিরাপত্তা»: the first successful dashboard call of this tab is the sign-in;
+  // later ones are refreshes and are not logged as fresh entries.
+  let passwordSeen = false;
   // The header bell adds these three numbers up; keeping them here means the
   // total never has to be read back out of Bengali-digit text.
   // «own» counts drafts even though it has no review list of its own, because the
@@ -227,8 +230,16 @@
         if (Number.isFinite(cursor) && cursor > 0) ask['before_' + key] = cursor;
       }
     }
+    // «নিরাপত্তা»: every dashboard call carries what the browser can add to a
+    // knock, and says whether this one is a sign-in. `openDashboard()` is called
+    // both by `signIn()` (a real door-knock) and by a refresher mid-session; only
+    // the first should appear in the security log as a successful entry.
+    ask.hit = securityProbe();
+    ask.signin = !passwordSeen ? true : undefined;
+    if (ask.signin === undefined) delete ask.signin;
     try {
       const data = await call('/owner/dashboard', ask);
+      passwordSeen = true;
       return {
         single: true,
         comments: Array.isArray(data.comments) ? data.comments : [],
@@ -3201,6 +3212,38 @@
   // admin-cms.js, which owns the shell. Two listeners on one button ran two
   // different actions per press; that is gone.
 
+  // «নিরাপত্তা»: what the server cannot see about a knock — the screen, the
+  // browser's own timezone, the device string from Client Hints. Sent with every
+  // sign-in attempt (right or wrong) so the log has it even when the attempt was
+  // a person at a keyboard rather than a script. Nothing here identifies the
+  // person: no fingerprinting, no canvas, no fonts — just what the browser
+  // volunteers to any page.
+  const securityProbe = (() => {
+    let cached = null;
+    return () => {
+      if (cached) return cached;
+      try {
+        const ua = navigator.userAgent || '';
+        const mobile = navigator.userAgentData
+          ? navigator.userAgentData.mobile
+          : /Mobi|Android|iPhone|iPad/i.test(ua);
+        cached = {
+          ok: 1,
+          screen: (window.screen ? window.screen.width + '×' + window.screen.height : '') +
+            (window.devicePixelRatio > 1 ? '@' + (Math.round(window.devicePixelRatio * 10) / 10) + 'x' : ''),
+          tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || '').slice(0, 60),
+          device: [mobile ? 'mobile' : 'desktop',
+            navigator.userAgentData && navigator.userAgentData.platform || '',
+            navigator.hardwareConcurrency ? navigator.hardwareConcurrency + 'core' : '',
+            navigator.deviceMemory ? navigator.deviceMemory + 'GB' : ''].filter(Boolean).join(' · ').slice(0, 200),
+        };
+      } catch (_) {
+        cached = { ok: 0 };
+      }
+      return cached;
+    };
+  })();
+
   // One sign-in path for the whole page: the form's own submit, a code call from
   // admin-cms.js and a resumed session all end here, so the secret is proved by
   // exactly one request to the route that owns the check.
@@ -3362,7 +3405,7 @@
   // The address carries the section (`admin.html#comments`), so the manifest's
   // shortcuts — and a bookmark, and the browser's back button — open the same
   // place. `history.replaceState` keeps one entry per section change, not two.
-  const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own', 'failed', 'suggestions', 'closure'];
+  const SECTIONS = ['overview', 'comments', 'questions', 'writings', 'own', 'failed', 'suggestions', 'closure', 'security'];
   let hashListener = false;
   let helloWire = false;
   function rememberSection(kind) {
@@ -3379,11 +3422,12 @@
 
   function goToSection(kind) {
     if (!SECTIONS.includes(kind)) return;
-    // «সাইট বন্ধকরণ» is a dashboard view of its own, like the overview: the
-    // review lists below own the rest.
-    if (kind === 'overview' || kind === 'closure') {
+    // «সাইট বন্ধকরণ» and «নিরাপত্তা» are dashboard views of their own, like the
+    // overview: the review lists below own the rest.
+    if (kind === 'overview' || kind === 'closure' || kind === 'security') {
       window.DawahxConsole?.show?.(kind);
       rememberSection(kind);
+      if (kind === 'security') loadSecurity();
       return;
     }
     window.DawahxConsole?.show?.('manage', kind);
@@ -4517,6 +4561,170 @@
   // Both halves load this page. This script proves the secret (one request to the
   // route that owns the check) and then opens the manager half with the same
   // secret; the event carries no password, only the fact that the page is open.
+  // --- «নিরাপত্তা» — কে টোকা দিল --------------------------------------------
+  // The log the Worker keeps: every wrong password, every real sign-in. Read with
+  // the same password and the same one-request habit as the rest of the console;
+  // the answer is bounded server-side, so «আরও» is not needed and not offered.
+  const SECURITY = {
+    list: document.querySelector('[data-admin-security-list]'),
+    empty: document.querySelector('[data-admin-security-empty]'),
+    summary: document.querySelector('[data-admin-security-summary]'),
+    hint: document.querySelector('[data-admin-security-hint]'),
+    retention: document.querySelector('[data-admin-security-retention]'),
+    onlyFails: document.querySelector('[data-admin-security-only-fails]'),
+    refresh: document.querySelector('[data-admin-security-refresh]'),
+    badge: document.querySelector('[data-admin-security-badge]'),
+    rows: [],
+    loaded: false,
+  };
+
+  // Bengali relative time, short enough for a list row: «এখন», «৫ মিনিট আগে»,
+  // «২ ghণ্টা আগে», and then the date itself.
+  function agoText(seconds) {
+    const secs = Math.max(0, Math.floor(Date.now() / 1000 - Number(seconds || 0)));
+    if (secs < 60) return 'এইমাত্র';
+    const mins = Math.floor(secs / 60);
+    if (mins < 60) return bnDigits(mins) + ' মিনিট আগে';
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return bnDigits(hours) + ' ঘণ্টা আগে';
+    const days = Math.floor(hours / 24);
+    if (days < 30) return bnDigits(days) + ' দিন আগে';
+    return new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' })
+      .format(new Date(Number(seconds) * 1000));
+  }
+
+  // The parts of a row a person actually reads. Empty values are dropped rather
+  // than shown as a dash: a field Cloudflare did not send is not «অজানা», it is
+  // simply absent, and a row full of dashes hides the fields that are there.
+  function securityMeta(row) {
+    const where = [row.city, row.region, row.country].filter(Boolean).join(', ');
+    const net = [row.org, row.asn ? 'AS' + row.asn : ''].filter(Boolean).join(' · ');
+    const device = [row.browser && row.browser + (row.browser_version ? ' ' + row.browser_version : ''),
+      row.system && row.system + (row.system_version ? ' ' + row.system_version : ''),
+      row.kind].filter(Boolean).join(' · ');
+    const extra = [row.device, row.screen && 'স্ক্রিন ' + row.screen, row.client_tz, row.lang].filter(Boolean).join(' · ');
+    return [where, net, device, extra].filter(Boolean);
+  }
+
+  function paintSecurity(summary) {
+    const list = SECURITY.list;
+    if (!list) return;
+    const onlyFails = Boolean(SECURITY.onlyFails?.checked);
+    const shown = SECURITY.rows.filter((r) => !onlyFails || r.outcome === 'fail');
+    list.textContent = '';
+    for (const row of shown) {
+      const item = document.createElement('li');
+      item.className = 'ad-sec-row';
+      item.dataset.outcome = row.outcome === 'ok' ? 'ok' : 'fail';
+      if (Number(row.attempts) >= 3) item.dataset.burst = '1';
+
+      const dot = document.createElement('span');
+      dot.className = 'ad-sec-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      item.append(dot);
+
+      const what = document.createElement('div');
+      what.className = 'ad-sec-what';
+      const time = document.createElement('time');
+      time.dateTime = new Date(Number(row.at) * 1000).toISOString();
+      time.textContent = agoText(row.at);
+      time.title = new Intl.DateTimeFormat('bn-BD', { dateStyle: 'medium', timeStyle: 'medium' })
+        .format(new Date(Number(row.at) * 1000));
+      const ip = document.createElement('b');
+      ip.className = 'ad-sec-ip';
+      ip.textContent = row.ip ? (row.ip_hashed ? 'ছদ্মনাম ' + row.ip : row.ip) : 'IP পাওয়া যায়নি';
+      const tag = document.createElement('span');
+      tag.className = 'ad-sec-tag';
+      tag.dataset.tone = row.outcome === 'ok' ? 'ok' : (Number(row.attempts) >= 3 ? 'bad' : 'warn');
+      tag.textContent = row.outcome === 'ok' ? 'সফল লগইন'
+        : (Number(row.attempts) > 1 ? 'ভুল পাসওয়ার্ড ×' + bnDigits(row.attempts) : 'ভুল পাসওয়ার্ড');
+      what.append(time, ip, tag);
+      if (row.path) {
+        const where2 = document.createElement('span');
+        where2.className = 'ad-sec-tag';
+        where2.dataset.tone = 'warn';
+        where2.textContent = String(row.path).replace(/^\//, '');
+        what.append(where2);
+      }
+      item.append(what);
+
+      const meta = document.createElement('div');
+      meta.className = 'ad-sec-meta';
+      for (const part of securityMeta(row)) {
+        const span = document.createElement('span');
+        span.textContent = part;
+        meta.append(span);
+      }
+      if (meta.childElementCount) item.append(meta);
+      list.append(item);
+    }
+    // The honest empty states: nothing at all, or nothing matching the filter.
+    const none = shown.length === 0;
+    if (SECURITY.empty) {
+      SECURITY.empty.hidden = !none;
+      SECURITY.empty.textContent = none
+        ? (onlyFails ? 'ব্যর্থ কোনো চেষ্টা নেই — সব ঠিক আছে।' : 'এখনও কোনো চেষ্টা নেই। কেউ ভুল পাসওয়ার্ড দিলে এখানে দেখা যাবে।')
+        : '';
+    }
+
+    // The chips above the list: the three numbers worth knowing without reading
+    // a single row.
+    if (SECURITY.summary) SECURITY.summary.hidden = !summary;
+    if (summary) {
+      const chip = (name) => document.querySelector('[data-admin-security-chip="' + name + '"]');
+      const set = (name, tone, text) => {
+        const node = chip(name);
+        if (!node) return;
+        node.dataset.tone = tone;
+        node.textContent = '';
+        const b = document.createElement('b');
+        b.textContent = text.value;
+        node.append(text.label + ' ', b);
+      };
+      set('fails', summary.fails_1h >= 5 ? 'bad' : summary.fails_24h ? 'warn' : 'ok',
+        { label: '২৪ ঘণ্টায় ব্যর্থ:', value: bnDigits(summary.fails_24h) });
+      set('ips', summary.ips_24h >= 5 ? 'bad' : summary.ips_24h > 1 ? 'warn' : 'ok',
+        { label: 'আলাদা IP:', value: bnDigits(summary.ips_24h) });
+      const last = summary.last_ok;
+      set('last', last ? 'ok' : 'warn',
+        { label: 'শেষ সফল লগইন:', value: last ? agoText(last.at) : 'এই লগে নেই' });
+      if (SECURITY.hint) {
+        SECURITY.hint.textContent = summary.fails_1h
+          ? 'এক ঘণ্টায় ' + bnDigits(summary.fails_1h) + ' বার ভুল চেষ্টা'
+          : 'কোনো ভীড় নেই';
+      }
+    }
+    if (SECURITY.retention && summary) {
+      SECURITY.retention.hidden = false;
+      SECURITY.retention.textContent = 'শেষ ' + bnDigits(SECURITY.rows.length % 1000) +
+        'টি ঘটনা রাখা হয়। ' + bnDigits(summary.retention_days) +
+        ' দিন পরে IP স্বয়ংক্রিয়ভাবে ছদ্মনামে বদলায়, কিন্তু ঘটনার বাকি বিবরণ থাকে।';
+    }
+    // A red dot on the rail when someone is hammering the door, so the owner sees
+    // it without opening the section.
+    if (SECURITY.badge && summary) {
+      SECURITY.badge.hidden = !summary.fails_1h;
+      SECURITY.badge.textContent = summary.fails_1h ? bnDigits(summary.fails_1h) : '';
+    }
+  }
+
+  async function loadSecurity() {
+    if (!password) return;
+    if (SECURITY.hint) SECURITY.hint.textContent = 'পড়া হচ্ছে…';
+    try {
+      const data = await call('/admin/security', { limit: 200 });
+      SECURITY.rows = Array.isArray(data.log) ? data.log : [];
+      SECURITY.loaded = true;
+      paintSecurity(data.summary || null);
+    } catch (error) {
+      if (SECURITY.hint) SECURITY.hint.textContent = error.code === 'rate_limit'
+        ? 'একটু পরে আবার দেখুন' : 'পড়া যায়নি';
+    }
+  }
+
+  if (SECURITY.refresh) SECURITY.refresh.addEventListener('click', () => loadSecurity());
+  if (SECURITY.onlyFails) SECURITY.onlyFails.addEventListener('change', () => paintSecurity());
+
   // Merged, not replaced: admin-cms.js hangs the panel router (`show`) on the
   // same object, and this script loads after it. Overwriting here used to drop
   // the router, which is why the overview's quick rows did nothing.

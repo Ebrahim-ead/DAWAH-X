@@ -326,7 +326,7 @@
   // admin.html is one page now, so this script is the single router: it shows
   // the panel the owner picked and leaves the section to admin.js, which owns the
   // review lists. The two never write to each other's DOM.
-  const VIEWS = ['overview', 'collection', 'youtube', 'closure', 'manage'];
+  const VIEWS = ['overview', 'collection', 'youtube', 'closure', 'security', 'manage'];
 
   function show(next, kind, announceSection) {
     view = VIEWS.includes(next) ? next : 'overview';
