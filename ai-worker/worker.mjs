@@ -14,6 +14,7 @@ import {ownerActions, ownerUnsubscribe} from './owner-actions.mjs';
 import {ownerSync} from './owner-sync.mjs';
 import {siteStatus, ownerSiteStatus} from './site-status.mjs';
 import {publicNewVideos} from './new-videos.mjs';
+import {liveNow} from './live-now.mjs';
 import {sourceText,SITE_SNAPSHOT} from './source-fetch.mjs';
 import {parseScripture,parseSurah,lookupScripture,hadithMentions,isPlainScriptureRequest} from './scripture.mjs';
 import {searchScripture,articleCandidate,topics,score,near,fold as foldForSearch} from './topic-search.mjs';
@@ -653,11 +654,11 @@ async function routeMessage(message,history,ai){
 // Which endpoints this build actually serves. The owner review page reads it to
 // tell "an old deployment is still running" apart from "the database is empty",
 // and a browser tab can open it directly, where CORS never applies.
-const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync','site-status','owner/site-status','suggestions','admin/suggestions','admin/security'];
+const ROUTES = ['comments','submit-writing','questions','videos','new-videos','admin/videos','admin/comments','admin/writings','admin/questions','own-articles','own-articles/archive','own-articles/{id}','admin/own','owner/dashboard','owner/actions','owner/unsubscribe','owner/sync','site-status','owner/site-status','suggestions','admin/suggestions','admin/security','live-now'];
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-13-security';
+const BUILD = '2026-12-13-live';
 
 const TOPIC_FALLBACK=[
  {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
@@ -734,6 +735,10 @@ export default {
   // published five minutes ago is on the site without waiting for the GitHub
   // cron, which is not a clock (see new-videos.mjs).
   if(path==='/new-videos')return publicNewVideos(request,env,origin,ctx);
+  // «লাইভ দেখুন» — asked live, not read from a cron's file. The cron is still
+  // there as a backstop for a reader whose Worker is cold, but the button no
+  // longer waits for GitHub's scheduler (see live-now.mjs).
+  if(path==='/live-now')return liveNow(request,env,origin,ctx);
   if(path==='/admin/videos')return reviewVideos(request,env,origin);
   if(path==='/submit-writing')return submitWriting(request,env,origin);
   if(path==='/admin/comments')return moderateComments(request,env,origin);
