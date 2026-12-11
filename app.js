@@ -2205,6 +2205,13 @@ if(ANALYTICS.provider==="goatcounter"&&ANALYTICS.code){
 /* ---- অফলাইন: আগে খোলা পাতা ও পড়া লেখা ইন্টারনেট ছাড়াও খোলে (sw.js) ---- */
 if(navigator.serviceWorker&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+ /* A new sw.js takes over at once (skipWaiting + clients.claim), but the page
+    already on screen is still running the scripts it loaded — after a VERSION
+    bump that is the *old* live.js, the very file the bump was meant to replace.
+    One reload closes that gap. Only when a controller already existed: on a
+    first visit there is nothing stale to replace, and reloading then would make
+    a reader's first open blink for no reason. */
+ if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());
 }
 
 /* এআই সহকারী — অনুসন্ধান সূচি প্রয়োজন হলে তবেই লোড হয়। */

@@ -16,7 +16,9 @@
    already installed kept the older script and never asked the Worker at all. That
    is what «one channel is live but no button» looked like on 2026-12-11. Bump
    this whenever a PRECACHEd file changes, not only when the list does. */
-const VERSION='v195';
+/* v196: app.js now reloads an open page once when a new worker takes over — the
+   half of the v195 fix that reaches a tab already on screen. */
+const VERSION='v196';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
