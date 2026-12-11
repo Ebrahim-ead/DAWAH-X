@@ -736,6 +736,47 @@ Worker, the moment the page is opened.
   escaped text), each request labelled by source. `tests/admin-security-section.cjs` no
   longer requires `'admin/security'` to be the *last* entry in `ROUTES`.
 
+### Why the fix reached `main` and not the reader (2026-12-11)
+
+After #239 and #240 were merged, the deployed site still served the *pre-#239*
+`live.js` — a script that never asks `/live-now` at all. Three separate reasons
+stacked up, and only the last one was ours to fix in code:
+
+1. **Pages deployments were cancelling each other.** `pages build and deployment`
+   is a GitHub-managed workflow; several `main` builds queued and each replaced
+   the last (`Canceling since a higher priority waiting request … exists`), with
+   60–65 runs sitting `in_progress`. Nothing in this repository controls it — the
+   levers are how often `main` changes and how big the deploy is.
+2. **`sw.js`'s `VERSION` never moved.** `live.js` is in `PRECACHE`, fetched once
+   per `VERSION` at install. `VERSION` had been `v194` across both PRs, so a
+   reader with the app installed kept the old shell copy indefinitely. The rule was
+   written in the file's own header («প্রতিটি নতুন সংস্করণে VERSION বাড়ে») and
+   nobody followed it. Now `v195`, and `tests/sw-precache-version.cjs` fails when a
+   PRECACHEd file changes without a bump, printing the exact next number.
+3. **Runtime JS trusted the browser's HTTP cache.** The catch-all handler did
+   `fetch(request)`, so GitHub Pages' `max-age=600` could answer for ten minutes
+   after every deploy. It is now `fetch(request,{cache:'no-cache'})` — still a
+   304 when nothing changed, a real body when something did.
+
+Note for diagnosis: a *reader's* stale copy and a *server's* stale copy look
+identical from a screenshot. Fetch `https://ebrahim-ead.github.io/DAWAH-X/<file>`
+first — if the file there is current, the browser is the suspect (`sw.js`
+`VERSION`, HTTP cache, or an old tab), not the deployment.
+
+### The mangled `git add` in build-data.yml (2026-12-11)
+
+`youtube-videos.min.json` was typed into the middle of `content-history.json`, so
+the Commit step ran `git add … content-his youtube-videos.min.jsontory.json …` and
+failed at the end of a job that had already spent up to forty-five minutes
+building pages. The log is too large to read from the UI, so the failure looked
+like nothing at all.
+
+`tests/build-data-commit.cjs` now parses that one command: every argument must be
+a file (or a glob that matches one), no name may look like two names spliced
+together, and `index.html` + `youtube-videos.min.json` must both be in the list
+because that step is their only writer. `youtube-videos.min.json` is deliberately
+*not* a push trigger — this job commits it, so watching it would loop.
+
 ### The day the live button proved nothing (2026-12-11)
 
 The owner asked why a channel that was streaming had no button. Both halves of the
