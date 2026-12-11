@@ -10,7 +10,13 @@
    শুধু নিজের সাইটের ফাইল ও Google Fonts জমানো হয়।
    কোনো ফাইলের তালিকা বদলালে VERSION বাড়ান — পুরোনো জমা মুছে যায়। */
 'use strict';
-const VERSION='v194';
+/* v195: `live.js` changed twice (PR #239 taught it to ask /live-now, PR #240 gave
+   a file-only answer a 20-minute window). It is in PRECACHE, which is fetched
+   once per VERSION at install — so until this number moved, a reader with the app
+   already installed kept the older script and never asked the Worker at all. That
+   is what «one channel is live but no button» looked like on 2026-12-11. Bump
+   this whenever a PRECACHEd file changes, not only when the list does. */
+const VERSION='v195';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
@@ -170,7 +176,13 @@ self.addEventListener('fetch',event=>{
     the page is a normal 200 built from the browser's own copy (a bare 304 is not
     a page asset), and a fresh 200 replaces the stored copy as before. */
  event.respondWith(
-  fetch(request).then(res=>{
+  /* `cache:'default'` here meant the browser's own HTTP cache answered for up to
+     GitHub Pages' ten minutes — so a deploy could sit unused behind a stale
+     `live.js` even after the new file was on the server, and the page would go on
+     asking nothing. `no-cache` does not skip the cache: it asks the server, which
+     answers 304 when nothing changed, exactly the one-packet question the comment
+     below describes. A real change therefore arrives on the next load. */
+  fetch(request,{cache:'no-cache'}).then(res=>{
    if(res&&res.ok&&res.type==='basic')event.waitUntil(store(name,request,res.clone()));
    return res;
   }).catch(async()=>{
