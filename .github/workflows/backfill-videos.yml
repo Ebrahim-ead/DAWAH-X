@@ -106,7 +106,15 @@ jobs:
           node tools/build-videos-min.cjs
           node tools/build-stats.cjs
           node tools/build-content-index.cjs
+          node tools/build-discovery.cjs
+          node tools/build-feed.cjs
           git add youtube-videos.json youtube-videos.min.json stats.json index.html content-index.json content-history.json
+          # recent-data.json (and the two pages built from it) list the newest
+          # uploads by id. A backfill changes the catalogue — including by
+          # dropping ids an audit retires — so leaving recent-data.json alone
+          # left it pointing at videos that are no longer there, and
+          # check-site.cjs failed with «অচেনা ভিডিও» on main.
+          git add recent-data.json source-data.json source-index.json 'source-??-*.json' sources.html recent.html feed.xml
           git add tools/video-channels.json tools/video-dates-unknown.json
           if git diff --cached --quiet; then
             echo "নতুন কিছু নেই"

@@ -48,6 +48,13 @@ for (const name of writers) {
      commit left it saying 32,178 while the catalogue held 32,187. */
   assert(/tools\/build-content-index\.cjs/.test(body),
     name + ': also run `node tools/build-content-index.cjs` so the console counters are not stale');
+  /* recent-data.json is the newest-uploads list recent.html renders. It is built
+     from youtube-videos.json, so a workflow that changes the catalogue without
+     rebuilding it leaves the page naming retired videos. */
+  assert(/tools\/build-discovery\.cjs/.test(body),
+    name + ': also run `node tools/build-discovery.cjs` so recent-data.json matches the catalogue');
+  assert(name !== 'backfill-videos.yml' || /recent-data\.json/.test(body),
+    name + ': commit recent-data.json — it is regenerated above, so it must be staged too');
 }
 
 /* build-data.yml keeps its own rebuild — it fires for a repo-wide build and for
