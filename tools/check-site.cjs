@@ -154,9 +154,26 @@ const shareDir=path.join(ROOT,'s');
 if(fs.existsSync(shareDir)){
  const all=fs.readdirSync(shareDir).filter(f=>/^[0-9a-f]{14}\.html$/.test(f));
  const pick=all;
- let landing=0;const textBuckets=new Map();
+ let landing=0,aliasPages=0;const textBuckets=new Map();
  for(const f of pick){
   const key=f.slice(0,14),bucket=key.slice(-3);if(!textBuckets.has(bucket)){try{textBuckets.set(bucket,JSON.parse(read(`texts/${bucket}.json`)))}catch(_){textBuckets.set(bucket,{})}}
+  /* A page for a retired key (an article that was deduplicated) has no stored
+     record of its own — it exists only to send an old shared link to the copy
+     that survived. Such a page must say so: a redirect in the markup, a
+     canonical that points at the survivor's page, and noindex. Anything else
+     still has to have its own text record. */
+  const aliasTarget=(()=>{try{const idx=JSON.parse(read('texts/index.json'));
+   for(const bucket of Object.values(idx.alias||{}))for(const pair of bucket)if(pair.slice(0,14)===key)return pair.slice(14);
+   return null}catch(_){return null}})();
+  if(aliasTarget){
+   const h=fs.readFileSync(path.join(shareDir,f),'utf8');
+   if(!new RegExp('rel="canonical" href="'+site.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s/'+aliasTarget+'\\.html"').test(h))fail(`s/${f}: alias পাতার canonical ভুল`);
+   if(!h.includes('read.html?k='+aliasTarget))fail(`s/${f}: alias পাতা আসল লেখায় নিয়ে যায়নি`);
+   if(!/noindex/.test(h))fail(`s/${f}: alias পাতায় noindex নেই`);
+   if(!/http-equiv="refresh"/.test(h)&&!/location\.replace/.test(h))fail(`s/${f}: alias পাতায় রিডাইরেক্ট নেই`);
+   aliasPages++;
+   continue;
+  }
   if(!Object.prototype.hasOwnProperty.call(textBuckets.get(bucket),key))fail(`s/${f}: লেখার মূল রেকর্ড নেই`);
   const h=fs.readFileSync(path.join(shareDir,f),'utf8');
   if(/rel="canonical"/.test(h)){
@@ -173,7 +190,7 @@ if(fs.existsSync(shareDir)){
    if(!/location\.replace/.test(h))fail(`s/${f}: শেয়ার-স্টাবে রিডাইরেক্ট নেই`);
   }
  }
- console.log('s/ যাচাই:',pick.length,'পাতা, ল্যান্ডিং',landing);
+ console.log('s/ যাচাই:',pick.length,'পাতা, ল্যান্ডিং',landing,'alias',aliasPages);
 }
 
 /* ---------- ৮) সিরিজ, বিষয় ও নতুন প্রকাশনার সূচি ---------- */

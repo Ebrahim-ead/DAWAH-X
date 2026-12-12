@@ -342,6 +342,46 @@ if(!ONLY||ONLY==='share'){
   let old='';try{old=fs.readFileSync(f,'utf8')}catch(e){}
   if(old===page)kept++;else{fs.writeFileSync(f,page);changed++}
  }
+ /* ---- পুরোনো key-র শেয়ার-পাতা ------------------------------------------
+   tools/dedupe-texts.cjs একই লেখার দুই কপি এক করে; পুরোনো key আর texts/-এ নেই,
+   তাই ওর কোনো s/<key>.html ছিল না। কিন্তু পুরোনো শেয়ার-লিংক (WhatsApp, Facebook,
+   সংরক্ষিত বুকমার্ক) ঠিক ওই ঠিকানাতেই যায় — সেখানে 404, আর লিংকের প্রিভিউে
+   কিছুই নেই। read.html আলias জানে, কিন্তু মেসেজিং অ্যাপের ক্রলার read.html?k=
+   দেখে না। তাই প্রতিটি alias-এর জন্য ছোট এক পাতা: শিরোনাম আর og-ট্যাগ আসল
+   লেখার, আর পর্দায় ঢোকার সঙ্গে সঙ্গে আসল ঠিকানায় নিয়ে যায়। */
+ try{
+  const idxFile=path.join(ROOT,'texts','index.json');
+  if(fs.existsSync(idxFile)&&!LIMIT){
+   const idx=JSON.parse(fs.readFileSync(idxFile,'utf8'));
+   const byKey=new Map(docs.map(d=>[d.k,d]));
+   let aliasPages=0;
+   for(const bucket of Object.values(idx.alias||{}))for(const pair of bucket){
+    const oldKey=pair.slice(0,14),newKey=pair.slice(14);
+    const target=byKey.get(newKey);
+    if(!target||written.has(oldKey))continue;
+    const toReader='../read.html?k='+newKey+'&from='+sideOf(target.s);
+    const t=cut(target.t||'',180),desc=esc(cut(plain(target.h||'').replace(/^(প্রশ্ন|উত্তর)\s*[:ঃ]?\s*/,''),155)||'কুরআন ও সুন্নাহর আলোকে লেখা');
+    const url=SITE+'s/'+newKey+'.html';
+    const page='<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+     +'<title>'+esc(t)+' — DAWAH X</title><meta name="description" content="'+desc+'">'
+     +'<link rel="canonical" href="'+url+'"><meta name="robots" content="noindex,follow">'
+     +'<meta property="og:type" content="article"><meta property="og:site_name" content="DAWAH X"><meta property="og:locale" content="bn_BD">'
+     +'<meta property="og:title" content="'+esc(t)+'"><meta property="og:description" content="'+desc+'"><meta property="og:url" content="'+url+'">'
+     +'<meta property="og:image" content="'+SITE+'og-image.jpg"><meta name="twitter:card" content="summary_large_image">'
+     +'<meta name="theme-color" content="#08151a"><link rel="icon" href="../favicon.svg">'
+     +'<meta http-equiv="refresh" content="0;url='+toReader.replace(/&/g,'&amp;')+'">'
+     +'<link rel="stylesheet" href="../style.css">'
+     +'<script>location.replace('+JSON.stringify(toReader)+'+location.hash)</script></head>'
+     +'<body><main class="wrap"><p>লেখাটি সরানো হয়েছে। <a href="'+toReader.replace(/&/g,'&amp;')+'">এখানে পড়ুন →</a></p></main></body></html>\n';
+    const f=path.join(out,oldKey+'.html');written.add(oldKey+'.html');
+    let oldHtml='';try{oldHtml=fs.readFileSync(f,'utf8')}catch(e){}
+    if(oldHtml===page)kept++;else{fs.writeFileSync(f,page);changed++;aliasPages++}
+    size+=Buffer.byteLength(page);
+   }
+   if(aliasPages)console.log('share: alias stubs written',aliasPages);
+  }
+ }catch(e){console.log('সতর্কতা: alias শেয়ার-পাতা তৈরি হয়নি — '+e.message)}
+
  /* যে লেখার পাতা আর দরকার নেই সেগুলো মোছা (LIMIT-এ ছোঁয়া হয় না) */
  if(!LIMIT)for(const f of fs.readdirSync(out)){if(/^[0-9a-f]{14}\.html$/.test(f)&&!written.has(f))fs.unlinkSync(path.join(out,f))}
 
