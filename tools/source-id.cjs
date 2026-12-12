@@ -25,8 +25,15 @@ function sourceId(u) {
   if (m) return 'r' + m[1];
   m = /\/show\/[^/]+\/(\d+)\/?$/.exec(s);                 // ra (পুরোনো ঠিকানা)
   if (m) return 'r' + m[1];
+  /* al-itisam serves one piece at both /article_details/N and
+     /view_question_answer/N — the same number, the same article. Two prefixes
+     made them look like two articles: the catalogue links the question path
+     while the import stored the article path, so 23 cards resolved to nothing
+     and opened «এই লেখাটি এখনো সাইটে যোগ হয়নি» despite the text being on the
+     site. tools/build-stats.cjs has always counted them as one ('a'+num), which
+     is why the distinct total (26,472) already assumed they were one. */
   m = /\/view_question_answer\/(\d+)/.exec(s);            // al-itisam প্রশ্নোত্তর
-  if (m) return 'q' + m[1];
+  if (m) return 'a' + m[1];
   m = /islamicauthors\.com\/article\/([^/?#]+)$/.exec(s); // ia — স্লাগ আগে, এখন সংখ্যা (/article/457)
   if (m) return 'i' + decodeURIComponent(m[1]).toLowerCase();
   return '';

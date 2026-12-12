@@ -24,13 +24,34 @@ const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
    `code` and [links](url). Anything else is shown as plain text, escaped,
    never injected as HTML — these files are documentation, not templates. */
 function inline(text) {
-  let out = escape(text);
-  out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+  /* Code spans are pulled out FIRST and restored at the very end. The old order
+     escaped the text, turned `` `&lt;strong&gt;` `` into a <code> element, and then
+     ran the bold rule over the result — which matched the <strong> that had just
+     been written and emitted a real bold tag where the credits meant to *show*
+     the characters. The page then said «stray <strong>» in bold, with a stray
+     </strong> loose in the markup. */
+  const codeSpans = [];
+  let out = escape(text).replace(/`([^`]+)`/g, (m, inner) => {
+    codeSpans.push(inner);
+    return '\u0000CODE' + (codeSpans.length - 1) + '\u0000';
+  });
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   out = out.replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  /* Links, absolute and relative alike. The old pattern only accepted
+     https://…, so [books-pdf-license.txt](books-pdf-license.txt) — a link to a
+     file in this repo — was never turned into an anchor and printed as raw
+     Markdown in the middle of a sentence. Whatever is emitted must stay inside
+     this site: a link target can be https, a same-site path, or a mailto, and
+     nothing else (no javascript:, no data:). */
+  out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
+    if (!/^(https?:\/\/|mailto:|\.{0,2}\/|[\w.-]+\.[a-z]{2,}(?:[?#]|$)|[\w.-]+\/[\w./-]*)/i.test(href) ||
+        /^(javascript|data|file|vbscript):/i.test(href)) return m;
+    const external = /^https?:\/\//i.test(href);
+    return '<a href="' + href + '"' + (external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + label + '</a>';
+  });
   out = out.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+  /* restore code spans last so nothing rewrites what is inside them */
+  out = out.replace(/\u0000CODE(\d+)\u0000/g, (m, i) => '<code>' + codeSpans[Number(i)] + '</code>');
   return out;
 }
 
