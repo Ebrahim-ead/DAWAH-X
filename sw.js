@@ -22,7 +22,7 @@
    candidates list — the half of the 2026-12-11 «nothing answers» report that lives
    in the page. content-index.json / content-history.json move with every cron run,
    which is why this number has to travel with them. */
-const VERSION='v205';
+const VERSION='v206';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
