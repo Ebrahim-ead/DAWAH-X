@@ -1,5 +1,5 @@
 {
-  "version": "v207",
+  "version": "v208",
   "files": {
     "index.html": "c34090cb8b9f2258",
     "about.html": "1b825e8ce0891e64",
@@ -72,8 +72,8 @@
     "stats.json": "17cffc44ea800f1a",
     "cross-links.json": "13903db258b893ba",
     "islamic-books-catalog.js": "d63144ae8e79c505",
-    "content-index.json": "1fcbf370e57e9461",
-    "content-history.json": "dad2211f4f11b4a6",
+    "content-index.json": "83564a468ce44062",
+    "content-history.json": "1f03275f0b44c047",
     "texts/index.json": "326550df02753797",
     "admin.webmanifest": "69c75a029274b7d2"
   }
