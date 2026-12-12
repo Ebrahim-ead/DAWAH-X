@@ -106,7 +106,15 @@ jobs:
           node tools/build-videos-min.cjs
           node tools/build-stats.cjs
           node tools/build-content-index.cjs
+          # recent-data.json is the newest-uploads list recent.html renders, made
+          # from youtube-videos.json. A backfill changes the catalogue — including
+          # by retiring ids — so leaving it alone left recent.html naming videos
+          # that no longer existed and check-site.cjs failed on main with
+          # «recent-data.json: অচেনা ভিডিও».
+          node tools/build-discovery.cjs
+          node tools/build-feed.cjs
           git add youtube-videos.json youtube-videos.min.json stats.json index.html content-index.json content-history.json
+          git add recent-data.json source-data.json source-index.json 'source-??-*.json' sources.html recent.html feed.xml
           git add tools/video-channels.json tools/video-dates-unknown.json
           if git diff --cached --quiet; then
             echo "নতুন কিছু নেই"

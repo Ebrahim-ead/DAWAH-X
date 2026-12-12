@@ -52,10 +52,6 @@ jobs:
       - name: Audit old videos
         if: github.event.schedule == '15 */6 * * *'
         run: node tools/audit-videos.cjs
-      - name: Refresh recent publications and feed
-        run: |
-          node tools/build-discovery.cjs
-          node tools/build-feed.cjs
       - name: Refresh the generated video files
         # A push made with GITHUB_TOKEN does not start another workflow, so
         # build-data.yml never wakes up for the commit this job is about to make.
@@ -67,10 +63,16 @@ jobs:
         #   · index.html's no-JS fallback counts.
         # Building them here means a new upload is on the site in the same commit
         # that adds it.
+        # recent-data.json is rebuilt here, and after the audit rather than
+        # before it: the audit retires ids from youtube-videos.json, so a list
+        # built from the pre-audit catalogue kept naming videos that were gone
+        # («recent-data.json: অচেনা ভিডিও» in check-site.cjs on main).
         run: |
           node tools/build-videos-min.cjs
           node tools/build-stats.cjs
           node tools/build-content-index.cjs
+          node tools/build-discovery.cjs
+          node tools/build-feed.cjs
       - name: Commit new videos
         id: commit
         run: |

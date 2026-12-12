@@ -73,7 +73,10 @@ try {
   const added = list.find((row) => row.id === NEW);
   assert(added, 'the new upload is in the catalogue');
   assert.equal(added.channelTitle, 'আন যুম টিভি', 'filed under the channel’s real name');
-  assert.equal(added.publishedAt, '2026-12-10T10:00:00+00:00', 'with the date YouTube gave, not the moment it was read');
+  /* The feed writes «+00:00»; the catalogue stores the «….000Z» form every
+     other writer produces, so newest-first ordering and the fake-date audit
+     work on all rows alike. */
+  assert.equal(added.publishedAt, '2026-12-10T10:00:00.000Z', 'with the date YouTube gave, not the moment it was read, in the one stored format');
   assert(!list.some((row) => row.id === KNOWN), 'an upload from before addSince stays out of the standing collection, as the owner set it');
 
   const stats = JSON.parse(fs.readFileSync(path.join(dir, 'stats.json'), 'utf8'));
