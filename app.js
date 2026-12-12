@@ -165,7 +165,19 @@ function safeArticle(html,pageUrl,source){
    if(/^x_?(ftn|ftnref|edn|ednref)\d+$/.test(id))el.id=id;
    if(/^#x_?(ftn|ftnref|edn|ednref)\d+$/.test(h))el.setAttribute("href",h);
    else if(/^https?:\/\//i.test(h)){el.setAttribute("href",h);el.target="_blank";el.rel="noopener nofollow"}}
-  if(n.tagName==="IMG"){const src=n.getAttribute("src")||"";if(!/^https:\/\//i.test(src))return;el.src=src;el.alt=n.getAttribute("alt")||"";el.loading="lazy";el.decoding="async";el.referrerPolicy="no-referrer";
+  if(n.tagName==="IMG"){
+   /* Two sources' HTML writes its images protocol-relative («//cdn.printfriendly.com/…»)
+      — 4,040 of them — and some write a bare path. Requiring «https://» exactly meant
+      every one of those pictures vanished from the article with no explanation, while
+      the stored HTML clearly had them. Resolve against the page's own scheme instead,
+      and keep refusing anything that is not http(s): a file: or javascript: src is
+      still dropped. */
+   let src=(n.getAttribute("src")||"").trim();
+   if(/^\/\//.test(src))src="https:"+src;
+   else if(/^\/(?!\/)/.test(src))src=location.origin+src;
+   else if(/^[a-z][a-z0-9+.-]*:/i.test(src)&&!/^https?:/i.test(src))return;
+   if(!/^https?:\/\//i.test(src))return;
+   el.src=src;el.alt=n.getAttribute("alt")||"";el.loading="lazy";el.decoding="async";el.referrerPolicy="no-referrer";
    /* ছবি মূল সাইট থেকে আসে। না এলে একবার Internet Archive-এ রাখা কপি চেষ্টা করা হয়; সেটিও না এলে ভাঙা ছবির বদলে মূল পেজের লিংকসহ ছোট টীকা */
    let retried=false;el.addEventListener("error",()=>{
     if(!retried&&!/^https:\/\/web\.archive\.org\//i.test(src)){retried=true;el.src="https://web.archive.org/web/2im_/"+src;return}
