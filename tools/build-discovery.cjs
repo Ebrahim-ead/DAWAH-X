@@ -21,6 +21,16 @@ write('source-index.json',manifest);write('recent-data.json',{v:1,names:SRC,text
 const sourceSection=`<section id="sources" style="padding-top:0"><div class="wrap"><div class="title"><h1>প্রকাশনা অনুযায়ী লেখা</h1><p>মূল প্রকাশনা বেছে নিয়ে তার সংগ্রহ দেখুন।</p></div><div id="source-browser"><p>তালিকা লোড হচ্ছে…</p></div><noscript>তালিকা দেখতে JavaScript চালু করুন।</noscript></div></section>`;
 const recentSection=`<section id="recent" style="padding-top:0"><div class="wrap"><div class="title"><h1>সাম্প্রতিক লেখা ও ভিডিও</h1><p>সূত্রে পাওয়া প্রকাশের তারিখ অনুযায়ী সাজানো। আমদানির তারিখ সব লেখার জন্য সংরক্ষিত নেই।</p></div><div id="recent-browser"><p>তালিকা লোড হচ্ছে…</p></div><noscript>তালিকা দেখতে JavaScript চালু করুন।</noscript></div></section>`;
 for(const [id,section,title,desc] of [['sources',sourceSection,'প্রকাশনা অনুযায়ী লেখা','প্রকাশনার উৎস অনুযায়ী DAWAH X-এর লেখা খুঁজুন।'],['recent',recentSection,'সাম্প্রতিক লেখা ও ভিডিও','প্রকাশের তারিখ অনুযায়ী সাম্প্রতিক লেখা ও ভিডিও।']]){
- let h=fromQuestions({sectionId:id,section,title:title+' — DAWAH X',description:desc,url:SITE+id+'.html',pageId:id});h=h.replace('<script src="effects.js"></script>','<script src="discovery.js"></script>\n<script src="effects.js"></script>');write(id+'.html',h);
+ let h=fromQuestions({sectionId:id,section,title:title+' — DAWAH X',description:desc,url:SITE+id+'.html',pageId:id});
+ /* discovery.js is the only file that fills #source-browser and #recent-browser.
+    The template serves its scripts deferred, so the old needle
+    («<script src="effects.js">») never matched: the replace was a silent no-op
+    and both pages shipped without the script — every visitor read «তালিকা লোড
+    হচ্ছে…» forever. Match the real tag, and assert the tag is there so a future
+    template change fails loudly instead of dropping the script again. */
+ const before=h;
+ h=h.replace(/<script\s+defer\s+src="effects\.js"><\/script>/,'<script defer src="discovery.js"></script>\n<script defer src="effects.js"></script>');
+ if(h===before&&!/discovery\.js/.test(h))throw new Error('build-discovery: effects.js tag not found — discovery.js was not injected into '+id+'.html');
+ write(id+'.html',h);
 }
 console.log('discovery:',Object.keys(sources).length,'sources,',recent.length,'dated texts,',videos.length,'recent videos');

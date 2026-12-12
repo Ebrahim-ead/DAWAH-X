@@ -86,3 +86,49 @@ for(const [slot,value] of [['texts',texts],['videos',videos]]){
 }
 if(homeHtml!==homeBefore){fs.writeFileSync(home,homeHtml);console.log('index.html ফলব্যাক সংখ্যা হালনাগাদ: লেখা '+bn(texts)+', ভিডিও '+bn(videos))}
 else console.log('index.html ফলব্যাক সংখ্যা অপরিবর্তিত');
+
+/* ---- সূচির ওভারল্যাপ (catalog-overlap.json) --------------------------------
+   fatwa.html-এর তালিকা দুটি অংশে আসে: app.js-এর হাতে লেখা FT সারণি, আর
+   fatwa-catalog-part-NN.js-এর তৈরি করা ক্যাটালগ। দুটোতে একই লেখা থাকলে «সব»
+   চিপে সেটি দুইবার গোনা হতো (২৬,৯৪৪ দেখাত, অথচ অনন্য লেখা ২৬,৪৭২)। app.js
+   এখন এই ফাইল পড়ে বাছাইকৃত সারিগুলোর মধ্যে কতগুলো ক্যাটালগেই আছে তা জানে।
+   চালান: node tools/build-stats.cjs   (এটা নিজেই লেখে) */
+const appSrc=read('app.js');
+/* FT-এর মান দুই ধাঁচে লেখা: কখনো `const FT=[…];`, কখনো `const FT=[…].map(...);`
+   (পুরোনো সারিগুলো শুধু সংখ্যা, লিংক পরে জোড়া লাগে)। তাই `const FT=` থেকে
+   `const FATWA_PARTS=`-এর আগ পর্যন্ত অংশটি পুরোটা চালিয়ে FT নেওয়া হয়। */
+const ftStart=appSrc.indexOf('const FT=');
+const partsStart=appSrc.indexOf('const FATWA_PARTS=');
+const ftEnd=partsStart>ftStart?partsStart:appSrc.indexOf('const QS=');
+let FT_ROWS=[];
+if(ftStart>=0&&ftEnd>ftStart){
+  try{
+    /* AI = সাইটের নিজের ঠিকানা; FT-এর পুরোনো সারি এটার সাথে সংখ্যা জোড়া লাগায় */
+    const ctx={AI:'https://al-itisam.com/view_question_answer/'};
+    const got=vm.runInNewContext(appSrc.slice(ftStart,ftEnd)+'\n;typeof FT==="undefined"?[]:FT',ctx);
+    if(Array.isArray(got))FT_ROWS=got;
+  }catch(e){FT_ROWS=[];console.log('সতর্কতা: FT সারণি পড়া যায়নি — '+e.message)}
+}
+const sourceIdOf=u=>{const s=String(u||'');let m;
+ m=/\/article_details\/(\d+)/.exec(s);if(m)return 'a'+m[1];
+ m=/\/article\/(\d+)\/?$/.exec(s);if(m)return 'a'+m[1];
+ m=/\/bn\/posts\/(\d+)(?:\/|$)/.exec(s);if(m)return 'r'+m[1];
+ m=/\/show\/[^/]+\/(\d+)\/?$/.exec(s);if(m)return 'r'+m[1];
+ m=/\/view_question_answer\/(\d+)/.exec(s);if(m)return 'a'+m[1];
+ m=/islamicauthors\.com\/article\/([^/?#]+)$/i.exec(s);if(m)return 'i'+m[1].toLowerCase();
+ return ''};
+const hostOfLink=u=>{try{return new URL(String(u)).host.toLowerCase().replace(/^www\./,'')}catch(e){return ''}};
+const keyOfLink=u=>{const id=sourceIdOf(u);return id?'id:'+hostOfLink(u)+':'+id:'u:'+String(u)};
+const catalogKeys=new Set();
+for(const rows of Object.values(allParts))for(const r of rows)catalogKeys.add(keyOfLink(r[2]));
+const overlap=FT_ROWS.filter(r=>catalogKeys.has(keyOfLink(r[2]))).length;
+/* The true distinct figure the library must show: catalogued identities plus the hand-kept
+   rows the catalogue does not carry (in practice 0 today — every FT row is already there). */
+/* Distinct rows the whole list will hold: every catalogued row counts once even when two
+   part files carry it, plus the hand-kept rows no part file has. */
+const distinctTotal=new Set([...catalogKeys,...FT_ROWS.map(r=>keyOfLink(r[2]))]).size;
+const overlapFile=path.join(ROOT,'catalog-overlap.json');
+const overlapNext=JSON.stringify({base:FT_ROWS.length,alsoInCatalog:overlap,catalogRows:Object.values(allParts).reduce((n,a)=>n+a.length,0),catalogIdentities:catalogKeys.size,distinctTotal})+'\n';
+let overlapOld='';try{overlapOld=fs.readFileSync(overlapFile,'utf8')}catch(e){}
+if(overlapOld!==overlapNext){fs.writeFileSync(overlapFile,overlapNext);console.log('catalog-overlap.json: '+overlapNext.trim())}
+else console.log('catalog-overlap.json অপরিবর্তিত');
