@@ -22,7 +22,7 @@
    candidates list — the half of the 2026-12-11 «nothing answers» report that lives
    in the page. content-index.json / content-history.json move with every cron run,
    which is why this number has to travel with them. */
-const VERSION='v197';
+const VERSION='v201';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
@@ -38,7 +38,7 @@ const PRECACHE=[
  'assistant.css','assistant-logo.webp','tawk-chat.js','features.js','prayer-times.js','quote-card.js','series.js','read-outline.js','discovery.js',
  'effects.js','live.js','youtube-gallery.js','logo.webp','logo-dark.webp','logo-icon.webp','favicon.svg','hero.webp','hero-sm.webp',
  'hero.jpg','founder.webp','founder-sm.webp','fonts-arabic.css','manifest.webmanifest','stats.json','cross-links.json','islamic-books-catalog.js','content-index.json',
- 'content-history.json','texts/index.json','admin.webmanifest'];
+ 'content-history.json','texts/index.json','catalog-overlap.json','admin.webmanifest'];
 // These files form the minimum offline homepage; optional assets may fail.
 /* Any file the reader needs to see a page and its top navigation. The console
    page (admin.html) is deliberately not critical: they are noindex

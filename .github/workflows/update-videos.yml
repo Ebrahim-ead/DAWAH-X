@@ -56,12 +56,27 @@ jobs:
         run: |
           node tools/build-discovery.cjs
           node tools/build-feed.cjs
+      - name: Refresh the generated video files
+        # A push made with GITHUB_TOKEN does not start another workflow, so
+        # build-data.yml never wakes up for the commit this job is about to make.
+        # Two files are generated from youtube-videos.json and were therefore
+        # left behind on every video sync:
+        #   · youtube-videos.min.json — the packed catalogue videos.html and the
+        #     whole-site search actually read (the gallery then showed yesterday's
+        #     list), and
+        #   · index.html's no-JS fallback counts.
+        # Building them here means a new upload is on the site in the same commit
+        # that adds it.
+        run: |
+          node tools/build-videos-min.cjs
+          node tools/build-stats.cjs
+          node tools/build-content-index.cjs
       - name: Commit new videos
         id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- youtube-videos.json stats.json tools/video-channels.json recent-data.json source-data.json source-index.json 'source-??-*.json' sources.html recent.html feed.xml cross-links.json app.js
+          git add -A -- youtube-videos.json youtube-videos.min.json stats.json index.html content-index.json content-history.json tools/video-channels.json recent-data.json source-data.json source-index.json 'source-??-*.json' sources.html recent.html feed.xml cross-links.json app.js
           if [ -f tools/video-audit-state.json ]; then git add tools/video-audit-state.json; fi
           if [ -f tools/video-dates-unknown.json ]; then git add tools/video-dates-unknown.json; fi
           # প্রথম পাতার ছবি (tools/fetch-video-thumbs.cjs) — শুধু ফাইল থাকলেই যোগ হয়

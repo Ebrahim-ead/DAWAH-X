@@ -275,8 +275,19 @@ if(readTitle){
  else if(!key)fail("আপনি এখনো কোনো লেখা বেছে নেননি। নিচের যেকোনো পথ ধরে পড়া শুরু করতে পারেন।",false,"start");
  else if(!/^[0-9a-f]{14}$/.test(key))fail("ঠিকানাটি সঠিক নয়।");
  else fetch("texts/"+textBucket(key)+".json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(all=>{
-  const x=all[key];if(!x){fail("এই লেখাটি এখনো সাইটে যোগ হয়নি।");return}
-  if(typeof x.t!=="string"||!x.t.trim()||typeof x.h!=="string"||!x.h.trim()||typeof x.u!=="string"||!/^https?:\/\//i.test(x.u))throw new Error("Invalid article");
+  /* An article can move: al-itisam serves the same piece at /article_details/N
+     and /view_question_answer/N, and tools/dedupe-texts.cjs keeps one copy. An old
+     bookmark, a shared link and an old list card then all ask for a key that no
+     longer exists. `LOCAL_TEXTS.alias` maps the retired key to the surviving one
+     (measured by tools/build-text-index.cjs), so a moved article still opens
+     instead of telling the reader it was never added.
+
+     The table is fetched asynchronously, so a miss waits for it rather than
+     giving up — `localTextsReady` resolves to null on pages that never fetch it.
+
+     The render itself lives in a function so the alias path can reuse it. */
+  const paint=(x,k)=>{
+   if(typeof x.t!=="string"||!x.t.trim()||typeof x.h!=="string"||!x.h.trim()||typeof x.u!=="string"||!/^https?:\/\//i.test(x.u))throw new Error("Invalid article");
   const sourceUrl=new URL(x.u);if(!["http:","https:"].includes(sourceUrl.protocol))throw new Error("Invalid source URL");
   const srcName=TEXT_SOURCES[x.s]||hostOf(x.u);
   readTitle.textContent=toLatinDigits(x.t);document.title=toLatinDigits(x.t)+" — DAWAH X";setReadCanonical();
@@ -288,14 +299,34 @@ if(readTitle){
   /* The comment section belongs to one article key; a new article must
      never inherit the previous article's thread. comments.js reads this
      attribute when the section is built. */
-  const commentsBox=$("comments");if(commentsBox){commentsBox.dataset.article=key;commentsBox.hidden=false}
+  const commentsBox=$("comments");if(commentsBox){commentsBox.dataset.article=k;commentsBox.hidden=false}
   /* A missing article has no thread either: never show the previous one. */
-  shareLinks(x.t,key,srcName);
+  shareLinks(x.t,k,srcName);
   markHits(body,P.get("q")||"");
-  showRelated(key);
+  showRelated(k);
   body.dataset.loaded="true";
   for(const id of ["read-save","quote-open","read-complete"]){const control=$(id);if(control)control.disabled=false}
   if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
+
+  };
+  let x=all[key];
+  if(x)return paint(x,key);
+  return localTextsReady.then(()=>{
+   if(LOCAL_TEXTS&&LOCAL_TEXTS.alias&&LOCAL_TEXTS.alias.has(key)){
+    const moved=LOCAL_TEXTS.alias.get(key);
+    if(moved&&moved!==key){
+     /* Move the address too: a reload, a share or a fresh bookmark then lands on
+        the article that actually exists. */
+     try{const q=new URLSearchParams(location.search);q.set("k",moved);
+      history.replaceState(null,"",location.pathname+"?"+q.toString()+(location.hash||""))}catch(e){}
+     if(moved.slice(-3)===textBucket(key)&&all[moved])return paint(all[moved],moved);
+     return fetch("texts/"+textBucket(moved)+".json").then(r=>r.ok?r.json():{})
+      .then(other=>{if(other[moved])return paint(other[moved],moved);fail("এই লেখাটি এখনো সাইটে যোগ হয়নি।")})
+      .catch(()=>fail("লেখাটি লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"));
+    }
+   }
+   fail("এই লেখাটি এখনো সাইটে যোগ হয়নি।");
+  });
  }).catch(()=>fail("লেখাটি লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",true))}
 
 /* ===== লাইব্রেরি (প্রশ্নোত্তর ও ফতোয়া) — সাধারণ কোড ===== */
@@ -577,7 +608,21 @@ function textBucket(k){return k.slice(-3)}
    এটি না থাকলে ওই কার্ডগুলো সাইটের পাঠ না পেয়ে উৎস সাইটে চলে যেত। */
 const TEXT_HOSTS={ai:"al-itisam.com",at:"at-tahreek.com",ik:"ikhlasbd.com",ra:"www.response-to-anti-islam.com",fm:"www.frommuslims.com",ia:"islamicauthors.com",iz:"www.insightzonebd.com"};
 let LOCAL_TEXTS=null;
-const localTextsReady=(location.protocol==="file:"||!($("qgrid")||$("fgrid"))?Promise.resolve(null):fetch("texts/index.json").then(r=>r.ok?r.json():null).catch(()=>null)).then(x=>{
+/* catalog-overlap.json (tools/build-stats.cjs): কতগুলো বাছাইকৃত (FT) সারি তৈরি
+   ক্যাটালগেও আছে — «সব» চিপে একই লেখা দুইবার না গোনার জন্য। ফাইল না নামলে ০ ধরা
+   হয়, অর্থাৎ পুরোনো আচরণেই চলে; কিছু ভাঙে না। */
+let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false;
+const catalogOverlapReady=(location.protocol==="file:"?Promise.resolve(0)
+ :fetch("catalog-overlap.json").then(r=>r.ok?r.json():null).then(x=>{
+   CATALOG_OVERLAP=x&&Number.isFinite(x.alsoInCatalog)?x.alsoInCatalog:0;
+   DISTINCT_TOTAL=x&&Number.isFinite(x.distinctTotal)?x.distinctTotal:0;
+   return CATALOG_OVERLAP
+  }).catch(()=>0)).then(n=>{if(n&&redrawLibrary)redrawLibrary()});
+/* The alias table is needed by the reader as well as by the lists: an article that
+   moved from /article_details/N to /view_question_answer/N keeps its old key in a
+   bookmark, a shared link or an old card, and the reader is the page that has to
+   recognise it. read-body tells the reader page apart from every other one. */
+const localTextsReady=(location.protocol==="file:"||!($("qgrid")||$("fgrid")||$("read-body"))?Promise.resolve(null):fetch("texts/index.json").then(r=>r.ok?r.json():null).catch(()=>null)).then(x=>{
  if(!x||!x.n)return LOCAL_TEXTS;
  const alias=new Map();
  for(const s in (x.alias||{}))for(const pair of x.alias[s])alias.set(pair.slice(0,14),pair.slice(14));
@@ -629,7 +674,7 @@ function setupLibrary(cfg){
  const own=Boolean(cfg.deep),PER=LIBRARY_PAGE_SIZE;
  const manifest=cfg.manifest||[];
  const total=manifest.reduce((n,x)=>n+x.count,0);
- const loaded=new Set(),pending=new Map(),textCache=new WeakMap(),keyCache=new WeakMap();
+ const loaded=new Set(),pending=new Map(),pendingBySrc=new Map(),textCache=new WeakMap(),keyCache=new WeakMap();
  /* লেখার ভেতরে সার্চের ফল: deep = যেসব লেখায় শব্দগুলো আছে (চাবির Set), deepFor = কোন খোঁজের জন্য */
  let deep=null,deepFor="",deepSeq=0,deepBusy=false;
  const rowKey=row=>{let k=keyCache.get(row);if(k===undefined){k=localKeyOf(row[2]);if(LOCAL_TEXTS)keyCache.set(row,k)}return k};
@@ -663,8 +708,39 @@ function setupLibrary(cfg){
   return h.replace(/^www\./,"")};
  const keyOf=u=>{const id=sourceId(u);return id?"id:"+hostOfUrl(u)+":"+id:"u:"+normAddr(u)};
  /* সারির ক্রম সবসময় একই থাকে: আগে বাছাইকৃত সারি, তারপর manifest-এর ক্রমে প্রতিটি অংশ — কোন অংশ আগে লোড হলো তার উপর নির্ভর করে না (নইলে একই পৃষ্ঠা নম্বরে ভিন্ন লেখা আসত) */
+ /* The hand-kept base list and the generated catalogue overlap: every one of the
+    399 `FT` rows and 121 of the 124 `QS` rows also appear in a `*-catalog-part-NN`
+    file. Concatenating them counted the same article twice, so «সব» said ২৬,৯৪৪
+    while the true distinct total is ২৬,৪৭২, and `index` (keyed by `keyOf`) silently
+    dropped the base row in favour of the catalogue copy. Base rows the catalogue
+    does not carry are still kept — they are the ones that make this list richer
+    than the file dump. */
  const base=cfg.rows.slice(),added=new Map();
  let rows=base.slice();const index=new Map(rows.map(x=>[keyOf(x[2]),x]));
+ /* Every row the generated catalogue carries, by identity. A base row in here is
+    already counted by `manifest`'s own `count`, so it must not be added again.
+    The parts are read once here (about 4 MB of JSON, already on the wire for the
+    list itself) instead of being counted a fourth time from the declared totals. */
+ const allPartKeys=new Set();
+ for(const entry of (cfg.manifest||[])){
+  const part=(window[cfg.partsKey]||{})[entry.category];
+  if(Array.isArray(part))for(const row of part)allPartKeys.add(keyOf(row[2]));
+ }
+ /* The parts are loaded lazily, so at this point `allPartKeys` still holds only
+    whatever an earlier visit left in `window`. The exact figure — how many of the
+    hand-kept base rows the generated catalogue also carries — is measured at build
+    time by tools/build-stats.cjs into catalog-overlap.json, so «সব» never adds a
+    written row twice even before a single part has arrived. */
+ const baseKept=base.filter(x=>!allPartKeys.has(keyOf(x[2])));
+
+ /* Already-loaded parts settle this exactly; for a first visit the build-time
+    figure stands in. Never subtract more than the list actually holds. */
+ const redundant=Math.min((allPartKeys.size?base.length-baseKept.length:(CATALOG_OVERLAP||0)),base.length);
+ counted=base.length-redundant;
+ base.length=0;base.push(...baseKept);
+ /* `index` was built from the untrimmed list; rebuild it so a base row the
+    catalogue also carries cannot linger under two identities. */
+ rows=base.slice();index.clear();for(const x of rows)index.set(keyOf(x[2]),x);
  /* page = চাওয়া পৃষ্ঠা, pages = মোট পৃষ্ঠা, have = এ পর্যন্ত লোড হওয়া সারিতে যত পৃষ্ঠা হয়; hold = ঠিকানা থেকে ফেরানো পৃষ্ঠা প্রথম লোড শেষ না হওয়া পর্যন্ত ছাঁটা হয় না */
  let cur=ALL,page=1,pages=1,have=1,failed=false,hold=false,restored=false;
  const inCategory=(x,c)=>c===ALL||groupOf(x)===c;
@@ -681,8 +757,19 @@ function setupLibrary(cfg){
     গোনা হয় (একই পরিচয় একবার); তার আগে অংশগুলোর গণনা ধরে, যেখানে একই `src` দুইবার গোনা হয় না। */
  const partOwner=new Map();                    /* part → তার group */
  for(const x of manifest)partOwner.set(x.category,CAT_OF.get(x.category)||x.category);
+ /* base-এর যত সারি এখন পর্যন্ত লোড হওয়া অংশগুলোতেও আছে — সেগুলো «সব»-এ যোগ হবে না */
+ const baseDup=()=>base.filter(x=>allPartKeys.has(keyOf(x[2]))).length;
  const countOf=c=>{
-  if(c===ALL)return base.length+manifest.reduce((n,x)=>n+x.count,0);
+  /* «সব»-এর সংখ্যা একটাই সত্য: ক্যাটালগের অনন্য লেখা + ক্যাটালগে নেই এমন
+     বাছাইকৃত সারি। ক্যাটালগের অংশ পরে আসে, তাই প্রথম আঁকায় build-time সংখ্যা
+     (catalog-overlap.json) ব্যবহার হয়; অংশ লোড হলে index থেকেই নেওয়া হয়। */
+  if(c===ALL){
+   /* একই সংখ্যা দুই অবস্থাতেই: লোডের আগে build-time অনন্য মোট, লোডের পরে index
+      থেকে গণনা — দুই পথেই একই সত্য (২৬,৪৭২)। */
+   if(countedFrozen)return index.size-baseDup();
+   if(DISTINCT_TOTAL)return DISTINCT_TOTAL;
+   return manifest.reduce((n,x)=>n+x.count,0);
+  }
   if(countCache.has(c))return countCache.get(c);
   if(loaded.size){const n=base.filter(x=>groupOf(x)===c).length+rows.filter(x=>groupOf(x)===c&&!base.includes(x)).length;countCache.set(c,n);return n}
   const fromBase=base.filter(x=>groupOf(x)===c).length;
@@ -751,6 +838,11 @@ function setupLibrary(cfg){
  function loadPart(entry){
   if(loaded.has(entry.category))return Promise.resolve();
   if(pending.has(entry.category))return pending.get(entry.category);
+  /* One <script> per file: two categories can be served by the same part file
+     (a part's rows are split by name, not by file), and the second <script> would
+     fetch, parse and evaluate the same 800-row file a second time. */
+  const bySrc=pendingBySrc.get(entry.src);
+  if(bySrc)return bySrc;
   const task=new Promise((resolve,reject)=>{
    const script=document.createElement("script");script.src=entry.src;script.async=true;
    script.onload=()=>{const parts=window[cfg.partsKey]||{},part=parts[entry.category];
@@ -762,9 +854,17 @@ function setupLibrary(cfg){
         chips no longer show. */
      if(!known){index.set(key,row);fresh.push(row)}}
     added.set(entry.category,fresh);rows=base.concat(...manifest.map(m=>added.get(m.category)||[]));
+    /* একবার ক্যাটালগ আসা শুরু হলে সংখ্যা আর আন্দাজ নয়, সত্যি: এই অংশটি `base`-এর
+       কতগুলো সারি ইতিমধ্যেই বহন করছিল, সেগুলো আর যোগ হবে না। */
+    /* `index` holds one entry per identity; the rows in it that also belong to `base`
+       must not be added to «সব» a second time. */
+    for(const row of part)allPartKeys.add(keyOf(row[2]));
+    countedFrozen=true;redrawLibrary&&redrawLibrary();
     delete parts[entry.category];loaded.add(entry.category);resolve()};
    script.onerror=()=>{script.remove();reject(new Error("catalog chunk failed"))};
    document.head.appendChild(script)});
+  pendingBySrc.set(entry.src,task);
+  const clearSrc=()=>pendingBySrc.delete(entry.src);task.then(clearSrc,clearSrc);
   pending.set(entry.category,task);
   const done=()=>pending.delete(entry.category);task.then(done,done);
   return task;
@@ -814,7 +914,8 @@ function setupLibrary(cfg){
     পাঠক এক নজরে বুঝবেন নতুন উৎসগুলো যোগ হয়েছে কি না। কোনো সংখ্যা অনুমান নয়: manifest-এর
     গণনাই ক্যাটালগের সারি-সংখ্যা (tools/build-stats.cjs একই সংখ্যা গোনে)। */
  const sourceNames=new Set(manifest.map(x=>x.category.split(" · ")[0]));
- if(manifest.length)setStatus(`${cfg.label}: ${formatCount(sourceNames.size)}টি উৎস, ${formatCount(base.length+total)}টি লেখা — সার্চ করলে, বিভাগ বাছলে বা পরের পৃষ্ঠাগুলোতে গেলে লোড হবে।`);
+ const intro=()=>{if(manifest.length)setStatus(`${cfg.label}: ${formatCount(sourceNames.size)}টি উৎস, ${formatCount(countedFrozen?index.size-baseDup():(DISTINCT_TOTAL||total))}টি লেখা — সার্চ করলে, বিভাগ বাছলে বা পরের পৃষ্ঠাগুলোতে গেলে লোড হবে।`)};
+ intro();
  /* ঠিকানায় রাখা অবস্থা ফেরানো (?c=বিভাগ &s=খোঁজ &p=পৃষ্ঠা) */
  if(own){const P=new URLSearchParams(location.search),c=P.get("c"),s=(P.get("s")||"").trim().slice(0,80),p=parseInt(P.get("p"),10);
   if(c&&cats.includes(c)){cur=c;restored=true}
@@ -829,6 +930,9 @@ function setupLibrary(cfg){
   if(need!==null&&!isReady(need))load(need);else if(restored){hold=false;draw();sync();restored=false;toTop(true)}
  }
  localTextsReady.then(x=>{if(x)draw()});
+ /* The overlap file arrives after the first paint; when it does, the chip counts
+    have to be recomputed. A named hook keeps that out of the reader's way. */
+ redrawLibrary=()=>{if(countedFrozen)return;draw();intro()};
  return {draw,load};
 }
 
@@ -2057,7 +2161,13 @@ if(readBody&&readArticle){
  const offerDone=()=>{
   if(!RK||readBody.dataset.loaded!=="true")return;
   if(document.querySelector(".read-done"))return;
-  if(readBody.innerText.trim().length<400)return;
+  /* `innerText` is a rendered-layout property: it is undefined in a DOM without
+     layout (a test harness, a background tab that has not painted). Reading it
+     through a fallback keeps the reader usable instead of throwing inside a
+     MutationObserver, where the exception is swallowed and nothing else on the
+     page runs. */
+  const shown=(readBody.innerText!==undefined?readBody.innerText:readBody.textContent)||"";
+  if(shown.trim().length<400)return;
   const p=document.createElement("p");
   p.className="read-done";
   /* সংখ্যাটি «সংরক্ষিত» বারের পাশে দেখানো হয় — ছোট, সৎ, আর কোনো ব্যাজ নেই */

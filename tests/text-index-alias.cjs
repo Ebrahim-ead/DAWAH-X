@@ -82,11 +82,22 @@ for (const g in w) for (const c in (w[g] || {})) for (const r of w[g][c]) {
   const a = addrOf(String(r[2]));
   aliasRows.add(textKey(a));
 }
+/* An alias has two honest origins and no third:
+     · the row's own key stopped matching (al-itisam changed the address), so the
+       left side IS a catalogue row, or
+     · the article was deduplicated (tools/dedupe-texts.cjs): the retired key is
+       recorded in texts/_duplicates.json and is deliberately NOT a catalogue row
+       any more — the catalogue points at the surviving copy.
+   Anything else would let app.js swap a row it should be showing for another. */
+const dupRows = JSON.parse(read('texts/_duplicates.json'));
+const retired = new Set(dupRows.filter(r => r && /^[0-9a-f]{14}$/.test(String(r.key))).map(r => r.key));
+let deduped = 0;
 for (const from of alias.keys()) {
-  if (aliasRows.has(from)) selfCard++;
-  else assert(false, 'alias-এর বাঁ দিকের key কোনো সূচি-সারি নয়: ' + from);
+  if (aliasRows.has(from)) { selfCard++; continue; }
+  if (retired.has(from)) { deduped++; continue; }
+  assert(false, 'alias-এর বাঁ দিকের key কোনো সূচি-সারি বা বাদ পড়া ডুপ্লিকেট নয়: ' + from);
 }
-assert.strictEqual(selfCard, alias.size);
+assert.strictEqual(selfCard + deduped, alias.size);
 assert.strictEqual(own + sourceSite, rows);
 /* ওয়েবসাইটের নিজের সারিগুলোও (app.js-এর তালিকা) alias পায় কি না — একই নিয়মে দেখা হয় */
 const appSrc = read('app.js');

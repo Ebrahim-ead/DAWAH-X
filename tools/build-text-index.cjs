@@ -122,6 +122,29 @@ for(const s of Object.keys(HOSTS)){
   detail[s]={stored:h.size,listed:wd.size,alias:alias.length,missing:miss.length,trackedAs:'keys'};
  }
 }
+
+/* ---- ডুপ্লিকেট-নথি থেকে হারানো alias -------------------------------
+   tools/dedupe-texts.cjs একই লেখার দুই কপি এক করে, আর বাদ পড়া key-টি
+   texts/_duplicates.json-এ রেখে দেয়। কিন্তু পুরোনো key-টি কোনো সূচিতে আর নেই —
+   তাই পুরোনো বুকমার্ক, শেয়ার করা লিংক ও পুরোনো কার্ড «লেখাটি এখনো যোগ হয়নি»
+   দেখাত, যদিও লেখাটি সাইটে অন্য key-তে আছে। ডুপ্লিকেট জোড়াটি আসল alias:
+   পুরোনো key → যে key রাখা হয়েছে। যেখানে আগেই অন্য alias আছে সেখানে ছোঁয়া হয় না,
+   আর যে `kept` key সাইটে নেই সেটিও বাদ পড়ে (alias মিথ্যে হওয়া চলবে না)। */
+try{
+ const dup=JSON.parse(fs.readFileSync(path.join(TEXTS,'_duplicates.json'),'utf8'));
+ let added=0;
+ for(const row of dup){
+  const k=row&&row.key,kept=row&&row.kept;
+  if(!/^[0-9a-f]{14}$/.test(String(k||''))||!/^[0-9a-f]{14}$/.test(String(kept||'')))continue;
+  if(!sample[kept]||String(sample[kept].s)!=='ai')continue;   /* kept লেখাটি সত্যিই আছে */
+  const list=idx.alias.ai=idx.alias.ai||[];
+  const taken=new Set(list.map(p=>p.slice(0,14)));
+  if(taken.has(k)||sample[k])continue;                        /* ইতিমধ্যেই alias/জীবিত */
+  list.push(k+kept);added++;
+ }
+ if(added){idx.alias.ai.sort();console.log('ডুপ্লিকেট থেকে alias যোগ: '+added)}
+}catch(e){console.log('সতর্কতা: _duplicates.json পড়া যায়নি — '+e.message)}
+
 idx.missing.sort();
 idx.keys=[...new Set(idx.keys)].sort().filter(k=>!idx.missing.includes(k));
 const file=path.join(TEXTS,'index.json');
