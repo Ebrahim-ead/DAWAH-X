@@ -1,5 +1,5 @@
 {
-  "version": "v218",
+  "version": "v219",
   "files": {
     "index.html": "6289245fbaf1808e",
     "about.html": "1b825e8ce0891e64",
@@ -46,7 +46,7 @@
     "app.js": "1c6bd1b1891b34a4",
     "reader-assistant-search.js": "30647a4e1d233423",
     "reader-search-dialog.js": "5ba4c91ce080090d",
-    "assistant.js": "b9ba3069931c40df",
+    "assistant.js": "eaffdb68cc35c73e",
     "assistant.css": "98745cf11507061e",
     "assistant-logo.webp": "7a64f72326182b2b",
     "tawk-chat.js": "57020ea7b4130e64",

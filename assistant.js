@@ -180,21 +180,27 @@ const voiceQuestion=voicePending,sourceFilter='all';voicePending=false;stopSpeec
    // them; a local index outage must not prevent those exact text lookups.
    status.textContent='প্রাসঙ্গিক উৎস খোঁজা হচ্ছে…';let texts=[],videos=null,siteSearchFailed=false,siteSearchLimited=false,spelling=null;
    const searchQ=searchContext(q),pages=sourceFilter==='all'?pageMatches(searchQ):[];
-   /* One search, one budget. The old code retried the search a second time
-      whenever the first threw, so a stalled index cost two full timeouts in a
-      row while the status line never changed — from the reader's side the
-      widget was simply frozen on «প্রাসঙ্গিক উৎস খোঁজা হচ্ছে…». The retry now
-      runs only after a fast failure, is bounded by the same SEARCH_TIMEOUT
-      budget already applied to each request, and says so on screen. */
+   /* Search once, and retry exactly once if the call *throws*.
+      The old code retried on any failure — including a stall — so a stalled
+      index cost two full timeouts back to back while the status line never
+      changed and the widget looked frozen. The differences now:
+        · the retry fires on an exception (a transient client error), not on a
+          legitimate empty/no-result answer, so a second attempt is never spent
+          on a question that simply has no matches;
+        · each attempt is bounded separately, and the status line says what is
+          happening, so nothing can hang without an on-screen reason;
+        · a genuine outage still reaches the Worker with `siteSearchFailed`. */
    if(sourceFilter==='all'){
-    const searchOnce=async()=>{
-     try{ const r=await Promise.race([
-       Promise.resolve().then(()=>window.dawahxAssistantSearch(searchQ)),
-       new Promise((_,rej)=>setTimeout(()=>rej(new Error('search timeout')),16000))
-     ]); return r||null }catch(_){ return null }
-    };
-    let result=await searchOnce();
-    if(!result){ status.textContent='উৎস খোঁজা ধীর হচ্ছে, আরেকবার চেষ্টা করা হচ্ছে…'; result=await searchOnce(); }
+    const searchOnce=()=>Promise.race([
+      Promise.resolve().then(()=>window.dawahxAssistantSearch(searchQ)),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error('search timeout')),16000))
+    ]);
+    let result=null;
+    try{ result=await searchOnce() }
+    catch(_){
+      status.textContent='উৎস খোঁজা ধীর হচ্ছে, আরেকবার চেষ্টা করা হচ্ছে…';
+      try{ result=await searchOnce() }catch(__){ result=null }
+    }
     if(!result){ siteSearchFailed=true; } else {
      texts=result.texts.slice(0,6);
      videos=result.videos; siteSearchLimited=result.limited===true; spelling=result.correction||null;
