@@ -31,7 +31,7 @@
   window.__dawahxClarity = true;
 
   /* Clarity প্রজেক্ট আইডি — গোপন নয়; এটি প্রতিটি পাতায় প্রকাশ্য embed আইডি। */
-  var PROJECT = 'REPLACE_WITH_CLARITY_PROJECT_ID';
+  var PROJECT = 'zsj14jbc7n';
   if (!/^[a-z0-9]{6,20}$/i.test(PROJECT)) return;
 
   /* পাঠকের সম্মতি/নিষেধাজ্ঞা: ?clarity=off বা আগে থেকে সংরক্ষিত নিষেধ। */

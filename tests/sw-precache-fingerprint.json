@@ -1,5 +1,5 @@
 {
-  "version": "v227",
+  "version": "v228",
   "files": {
     "index.html": "56860d08732f5eec",
     "about.html": "1b825e8ce0891e64",
@@ -50,7 +50,7 @@
     "assistant.css": "98745cf11507061e",
     "assistant-logo.webp": "7a64f72326182b2b",
     "tawk-chat.js": "57020ea7b4130e64",
-    "clarity.js": "348007cc4a8a1c66",
+    "clarity.js": "293c6f4a0af69f97",
     "features.js": "cd1b8f02addccb9e",
     "prayer-times.js": "711361f1f3113643",
     "quote-card.js": "4e5fb8dd0e5cdce4",
