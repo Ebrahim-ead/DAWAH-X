@@ -1,5 +1,5 @@
 {
-  "version": "v217",
+  "version": "v218",
   "files": {
     "index.html": "6289245fbaf1808e",
     "about.html": "1b825e8ce0891e64",
@@ -14,7 +14,7 @@
     "ask.html": "789c3f862bd5c75d",
     "answers.html": "c30f3383f29f33ef",
     "contact.html": "aa6597f1c8442a87",
-    "read.html": "10605cfd37698914",
+    "read.html": "3c36582be236b754",
     "saved.html": "be453fa25de5f85c",
     "policy.html": "ef587568e2c4ba4c",
     "credits-scripture.html": "999db223b384cfbd",
@@ -42,7 +42,7 @@
     "unified-search.css": "72c933523b0e30ac",
     "islamic-books.css": "112d2044d20ba33c",
     "islamic-books-hero.jpg": "358bf3e2167938c7",
-    "style.css": "8d46581a46bb7328",
+    "style.css": "ffb8780b11b2c8f0",
     "app.js": "1c6bd1b1891b34a4",
     "reader-assistant-search.js": "30647a4e1d233423",
     "reader-search-dialog.js": "5ba4c91ce080090d",
