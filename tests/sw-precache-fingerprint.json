@@ -1,5 +1,5 @@
 {
-  "version": "v211",
+  "version": "v212",
   "files": {
     "index.html": "828d16b9529a0fcf",
     "about.html": "1b825e8ce0891e64",
@@ -27,7 +27,7 @@
     "islamic-books.html": "b317583b60517466",
     "islamic-book-collection.html": "1d90c1e2d777105a",
     "islamic-book-read.html": "0f41a68e17788cf5",
-    "assistant-share.html": "44a7882a9c44d793",
+    "assistant-share.html": "292c2a784478ea3d",
     "activate.html": "ac0e5f06118a55f2",
     "answers.js": "22fc4c402e0e20a6",
     "own-writing.js": "cade7a45ff1efa57",
