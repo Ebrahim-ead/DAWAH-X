@@ -165,7 +165,19 @@ function safeArticle(html,pageUrl,source){
    if(/^x_?(ftn|ftnref|edn|ednref)\d+$/.test(id))el.id=id;
    if(/^#x_?(ftn|ftnref|edn|ednref)\d+$/.test(h))el.setAttribute("href",h);
    else if(/^https?:\/\//i.test(h)){el.setAttribute("href",h);el.target="_blank";el.rel="noopener nofollow"}}
-  if(n.tagName==="IMG"){const src=n.getAttribute("src")||"";if(!/^https:\/\//i.test(src))return;el.src=src;el.alt=n.getAttribute("alt")||"";el.loading="lazy";el.decoding="async";el.referrerPolicy="no-referrer";
+  if(n.tagName==="IMG"){
+   /* Two sources' HTML writes its images protocol-relative («//cdn.printfriendly.com/…»)
+      — 4,040 of them — and some write a bare path. Requiring «https://» exactly meant
+      every one of those pictures vanished from the article with no explanation, while
+      the stored HTML clearly had them. Resolve against the page's own scheme instead,
+      and keep refusing anything that is not http(s): a file: or javascript: src is
+      still dropped. */
+   let src=(n.getAttribute("src")||"").trim();
+   if(/^\/\//.test(src))src="https:"+src;
+   else if(/^\/(?!\/)/.test(src))src=location.origin+src;
+   else if(/^[a-z][a-z0-9+.-]*:/i.test(src)&&!/^https?:/i.test(src))return;
+   if(!/^https?:\/\//i.test(src))return;
+   el.src=src;el.alt=n.getAttribute("alt")||"";el.loading="lazy";el.decoding="async";el.referrerPolicy="no-referrer";
    /* ছবি মূল সাইট থেকে আসে। না এলে একবার Internet Archive-এ রাখা কপি চেষ্টা করা হয়; সেটিও না এলে ভাঙা ছবির বদলে মূল পেজের লিংকসহ ছোট টীকা */
    let retried=false;el.addEventListener("error",()=>{
     if(!retried&&!/^https:\/\/web\.archive\.org\//i.test(src)){retried=true;el.src="https://web.archive.org/web/2im_/"+src;return}
@@ -611,7 +623,7 @@ let LOCAL_TEXTS=null;
 /* catalog-overlap.json (tools/build-stats.cjs): কতগুলো বাছাইকৃত (FT) সারি তৈরি
    ক্যাটালগেও আছে — «সব» চিপে একই লেখা দুইবার না গোনার জন্য। ফাইল না নামলে ০ ধরা
    হয়, অর্থাৎ পুরোনো আচরণেই চলে; কিছু ভাঙে না। */
-let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false;
+let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false,allPartsCounted=false;
 const catalogOverlapReady=(location.protocol==="file:"?Promise.resolve(0)
  :fetch("catalog-overlap.json").then(r=>r.ok?r.json():null).then(x=>{
    CATALOG_OVERLAP=x&&Number.isFinite(x.alsoInCatalog)?x.alsoInCatalog:0;
@@ -766,7 +778,13 @@ function setupLibrary(cfg){
   if(c===ALL){
    /* একই সংখ্যা দুই অবস্থাতেই: লোডের আগে build-time অনন্য মোট, লোডের পরে index
       থেকে গণনা — দুই পথেই একই সত্য (২৬,৪৭২)। */
-   if(countedFrozen)return index.size-baseDup();
+   /* `index` grows as parts load, so `index.size - baseDup()` is the true
+      distinct total only once EVERY part's rows are in it. Before that —
+      after one part of nineteen, or while a search is running — it counted
+      just the loaded slice, and the chip read ২৬,০৭৩ or ৬,৭০২ on a site
+      that holds ২৬,৪৭২. Keep the build-time total until the last part
+      lands, then switch to the measured one. */
+   if(allPartsCounted)return index.size-baseDup();
    if(DISTINCT_TOTAL)return DISTINCT_TOTAL;
    return manifest.reduce((n,x)=>n+x.count,0);
   }
@@ -859,7 +877,11 @@ function setupLibrary(cfg){
     /* `index` holds one entry per identity; the rows in it that also belong to `base`
        must not be added to «সব» a second time. */
     for(const row of part)allPartKeys.add(keyOf(row[2]));
-    countedFrozen=true;redrawLibrary&&redrawLibrary();
+    countedFrozen=true;
+    /* every part loaded? then `index` is the whole catalogue and the measured
+       total is the truth; until then countOf(ALL) keeps the build-time one. */
+    if(manifest.every(m=>loaded.has(m.category)))allPartsCounted=true;
+    redrawLibrary&&redrawLibrary();
     delete parts[entry.category];loaded.add(entry.category);resolve()};
    script.onerror=()=>{script.remove();reject(new Error("catalog chunk failed"))};
    document.head.appendChild(script)});
@@ -914,7 +936,11 @@ function setupLibrary(cfg){
     পাঠক এক নজরে বুঝবেন নতুন উৎসগুলো যোগ হয়েছে কি না। কোনো সংখ্যা অনুমান নয়: manifest-এর
     গণনাই ক্যাটালগের সারি-সংখ্যা (tools/build-stats.cjs একই সংখ্যা গোনে)। */
  const sourceNames=new Set(manifest.map(x=>x.category.split(" · ")[0]));
- const intro=()=>{if(manifest.length)setStatus(`${cfg.label}: ${formatCount(sourceNames.size)}টি উৎস, ${formatCount(countedFrozen?index.size-baseDup():(DISTINCT_TOTAL||total))}টি লেখা — সার্চ করলে, বিভাগ বাছলে বা পরের পৃষ্ঠাগুলোতে গেলে লোড হবে।`)};
+ /* The status line and the chip must say the same number: both ask countOf(ALL),
+   which refuses to claim a measured total until every part has arrived. Before
+   this, a filtered view printed ২৬,০৭৩ in the chip while the header still said
+   ২৬,৪৭২ — two «totals» on one screen. */
+ const intro=()=>{if(manifest.length)setStatus(`${cfg.label}: ${formatCount(sourceNames.size)}টি উৎস, ${formatCount(countOf(ALL))}টি লেখা — সার্চ করলে, বিভাগ বাছলে বা পরের পৃষ্ঠাগুলোতে গেলে লোড হবে।`)};
  intro();
  /* ঠিকানায় রাখা অবস্থা ফেরানো (?c=বিভাগ &s=খোঁজ &p=পৃষ্ঠা) */
  if(own){const P=new URLSearchParams(location.search),c=P.get("c"),s=(P.get("s")||"").trim().slice(0,80),p=parseInt(P.get("p"),10);

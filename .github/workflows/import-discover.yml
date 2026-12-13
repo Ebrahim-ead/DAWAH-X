@@ -198,6 +198,13 @@ jobs:
         run: node tools/clean-import.cjs | tee -a tools/import-discovered-report.txt
       - name: Rebuild search index, related lists and share pages
         if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'
+        # Same share-page shape as build-data.yml. Without these two the run
+        # built a full, indexable landing page for all 26,472 articles
+        # instead of the 2,500 the site ships - 277 MB of s/ instead of 56
+        # MB, and a sitemap pointing at pages meant to be stubs.
+        env:
+          SHARE_MAX: '2500'
+          SHARE_EXCERPT: '420'
         run: node --max-old-space-size=4096 tools/build-site-data.cjs
       - name: Refresh series, discovery, faq and sitemaps
         if: env.IK_MODE_EFF == 'real' || inputs.mode == 'real'

@@ -109,7 +109,13 @@ function parseFeed(xml){
     const e=m[1],id=tag(e,'yt:videoId'),title=tag(e,'title'),published=tag(e,'published');
     if(!ID_RE.test(id)||!title)continue;
     const t=Date.parse(published);
-    out.push({id,title,publishedAt:Number.isNaN(t)?'':published,time:Number.isNaN(t)?0:t,channelId:tag(e,'yt:channelId')});
+    /* YouTube's feed writes «2026-12-12T15:00:07+00:00». The rest of the site —
+       the sort in this file, the catalogue's newest-first rule, the fake-date
+       audit and the gallery's date reader — expects the «….000Z» form every
+       other writer produces. Storing the feed string verbatim put hundreds of
+       rows out of order and made audit-fixes.cjs fail on the newest uploads. */
+    const iso=Number.isNaN(t)?'':new Date(t).toISOString();
+    out.push({id,title,publishedAt:iso,time:Number.isNaN(t)?0:t,channelId:tag(e,'yt:channelId')});
   }
   return out;
 }

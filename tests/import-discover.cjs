@@ -135,7 +135,17 @@ const fixtures = {
   const { sourceId } = require(path.join(root, 'tools', 'source-id.cjs'));
   assert.strictEqual(sourceId('https://at-tahreek.com/article_details/922193'), 'a922193');
   assert.strictEqual(sourceId('https://ikhlasbd.com/article_details/11619'), 'a11619');
-  assert.strictEqual(sourceId('https://al-itisam.com/view_question_answer/4641'), 'q4641');
+  /* al-itisam serves one piece at both /article_details/N and
+     /view_question_answer/N — the same number is the same article. Two prefixes
+     made the catalogue's question link and the stored article link look like
+     two articles, so the card resolved to nothing. build-stats.cjs has always
+     counted them as one ('a'+num), which is what the 26,472 distinct figure
+     assumes. */
+  assert.strictEqual(sourceId('https://al-itisam.com/view_question_answer/4641'), 'a4641');
+  assert.strictEqual(
+    sourceId('https://al-itisam.com/view_question_answer/4641'),
+    sourceId('https://al-itisam.com/article_details/4641'),
+    'al-itisam-এর প্রশ্ন ও লেখার ঠিকানা একই লেখা হিসেবে চেনা যায় না');
   assert.strictEqual(
     sourceId('https://www.response-to-anti-islam.com/show/%E0%A6%B9%E0%A6%BE%E0%A6%A6%E0%A6%BF%E0%A6%B8--/409'),
     sourceId('https://www.response-to-anti-islam.com/bn/posts/409/%E0%A6%B9%E0%A6%BE%E0%A6%A6%E0%A6%BF%E0%A6%B8--'),
