@@ -22,10 +22,19 @@ const root = path.resolve(__dirname, '..');
 let failChapter = false, encoded = false, delayIndexes = false;
 const server = http.createServer((req, res) => {
   const name = new URL(req.url, 'http://localhost').pathname.replace(/^\/project\//, '');
+  /* Microsoft Clarity is a third-party host this sandbox cannot reach. The reader
+     test is about the reader; the loader's own behaviour (deferred, silent on
+     failure, opt-out) is pinned by tests/clarity-analytics.cjs. Serving an empty
+     tag here keeps Clarity's absence from being read as a site error. */
+  if (name === 'clarity-tag-stub.js') { res.writeHead(200,{'Content-Type':'application/javascript'}); res.end('/* clarity stub */'); return; }
   if (!/^[-a-z0-9.]+$/.test(name)) { res.writeHead(404).end(); return; }
   if (failChapter && name === 'scripture-hadith-bukhari-1.json.gz') { res.writeHead(503).end(); return; }
   try {
-    const data = fs.readFileSync(path.join(root, name));
+    /* Clarity's own tag, redirected to the local stub: the loader is exercised,
+       no request leaves the machine, and no third-party 404 can look like a bug. */
+    let data = fs.readFileSync(path.join(root, name));
+    if (name === 'clarity.js') data = Buffer.from(String(data)
+      .replace("'https://www.clarity.ms/tag/' + PROJECT", "'clarity-tag-stub.js'"), 'utf8');
     if (name.endsWith('.html')) res.setHeader('Content-Type', 'text/html; charset=utf-8');
     else if (name.endsWith('.js')) res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     else if (name.endsWith('.css')) res.setHeader('Content-Type', 'text/css; charset=utf-8');

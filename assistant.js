@@ -231,6 +231,14 @@ const voiceQuestion=voicePending,sourceFilter='all';voicePending=false;stopSpeec
 
   finally{busy=false;send.disabled=false;if(reset)reset.disabled=false;if(!panel.hidden)input.focus()}
  }
+
+/* Microsoft Clarity — কুরআন ও হাদিস পাঠকেও। এই দুই পাতায় app.js লোড হয় না,
+   তাই লোডারটি এখান থেকেই আসে (একই ফাইল, একই নীতি: প্রথম আঁকার পরে, ব্যর্থ হলে
+   নীরব, `?clarity=off` মানে বন্ধ)। */
+{const here=(document.currentScript&&document.currentScript.src)||(document.querySelector('script[src$="assistant.js"]')||{}).src||new URL('assistant.js',location.href).href;
+ const tag=document.createElement('script');tag.src=new URL('clarity.js',here).href;tag.defer=true;tag.onerror=()=>tag.remove();
+ document.body.appendChild(tag);}
+
 form.addEventListener('submit',e=>{e.preventDefault();submit(input.value)});
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
  panel.querySelectorAll('.dxa-prompts button').forEach(b=>b.addEventListener('click',()=>submit(b.textContent)));

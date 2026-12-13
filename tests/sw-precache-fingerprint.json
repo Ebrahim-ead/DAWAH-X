@@ -1,5 +1,5 @@
 {
-  "version": "v228",
+  "version": "v229",
   "files": {
     "index.html": "56860d08732f5eec",
     "about.html": "1b825e8ce0891e64",
@@ -19,7 +19,7 @@
     "policy.html": "af9fbb5ee6463c7d",
     "credits-scripture.html": "999db223b384cfbd",
     "credits-books.html": "632d711c6a686275",
-    "404.html": "9aaf096c67a1703d",
+    "404.html": "89c6b98b9cb8122f",
     "own-writing.html": "c066ad709fabc20b",
     "submit-writing.html": "774de12325571189",
     "suggest.html": "45c875c44f896e2d",
@@ -27,7 +27,7 @@
     "islamic-books.html": "b317583b60517466",
     "islamic-book-collection.html": "1d90c1e2d777105a",
     "islamic-book-read.html": "0f41a68e17788cf5",
-    "assistant-share.html": "db17fb030e4255ca",
+    "assistant-share.html": "5032e8fb6ef16a2e",
     "activate.html": "ac0e5f06118a55f2",
     "answers.js": "22fc4c402e0e20a6",
     "own-writing.js": "cade7a45ff1efa57",
@@ -46,7 +46,7 @@
     "app.js": "c5e6a0547b11eec2",
     "reader-assistant-search.js": "30647a4e1d233423",
     "reader-search-dialog.js": "5ba4c91ce080090d",
-    "assistant.js": "eaffdb68cc35c73e",
+    "assistant.js": "e93c0e3c2d6b741b",
     "assistant.css": "98745cf11507061e",
     "assistant-logo.webp": "7a64f72326182b2b",
     "tawk-chat.js": "57020ea7b4130e64",

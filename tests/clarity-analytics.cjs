@@ -61,16 +61,31 @@ assert.match(loader, /flag === 'off'/,
 /* --- ৫. every page that can be read is measured, the console is not ------- */
 const pages = fs.readdirSync(root).filter((f) => f.endsWith('.html'));
 const withApp = pages.filter((p) => /src="app\.js"/.test(read(p)));
-const selfLoaded = pages.filter((p) => /<script defer src="clarity\.js"><\/script>/.test(read(p)));
+/* A page that does not load app.js must still reach clarity.js — either
+   through assistant.js (quran/hadith) or through its own after-load snippet. */
+const selfLoaded = pages.filter((p) =>
+  /clarity\.js/.test(read(p)) && !/src="app\.js"/.test(read(p)));
+/* quran.html and hadith.html load assistant.js, which starts the loader — they
+   are covered without naming clarity.js themselves. */
+const coveredByAssistant = pages.filter((p) => /src="assistant\.js"/.test(read(p)));
 const uncovered = pages.filter((p) =>
-  !withApp.includes(p) && !selfLoaded.includes(p) &&
+  !withApp.includes(p) && !selfLoaded.includes(p) && !coveredByAssistant.includes(p) &&
   p !== 'admin.html' && p !== '__forms.html' && p !== 'googleb9626bdb2e3f9082.html');
 assert.deepStrictEqual(uncovered, [],
   'these pages load neither app.js nor clarity.js, so they would go unmeasured');
 assert.ok(withApp.length > 200, 'most pages inherit the loader from app.js');
-assert.deepStrictEqual(selfLoaded.slice().sort(),
-  ['404.html', 'assistant-share.html', 'hadith.html', 'quran.html'],
-  'the pages without app.js carry the loader themselves');
+/* No page may put the loader in <head>: a deferred third-party file still
+   starts its DNS lookup before the first paint. Every page without app.js
+   triggers clarity.js *after* its own load event instead. */
+const eagerHead = pages.filter((p) => /<script defer src="clarity\.js"><\/script>/.test(read(p)));
+assert.deepStrictEqual(eagerHead, [],
+  'no page carries an eager <script defer src="clarity.js"> in the head');
+for (const p of ['404.html', 'assistant-share.html']) {
+  assert.match(read(p), /addEventListener\("load",function\(\)\{setTimeout\(/,
+    `${p} starts Clarity only after its own load event`);
+}
+assert.match(read('assistant.js'), /tag\.src=new URL\('clarity\.js',here\)\.href;/,
+  'quran.html and hadith.html get the loader from assistant.js, which they both load');
 assert.ok(!app.includes('clarity.js') || !/admin\.html[\s\S]{0,400}clarity/.test(read('admin.html')),
   'the owner console stays unrecorded');
 
