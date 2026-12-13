@@ -2487,8 +2487,15 @@ html.site-closed-on,html.site-closed-on body{overflow:hidden}
 html[data-theme="light"] .read-more-panel{background:#fff;box-shadow:0 18px 44px #0b2b2559}
 /* a short screen must not let the panel run off the bottom */
 @media(max-height:560px){.read-more-panel{max-height:52vh;overflow:auto}}
-/* keep the whole thing inside the viewport on the narrowest phones */
-@media(max-width:420px){.read-more-panel{left:auto;right:0;max-width:86vw}}
+/* On a narrow phone the panel is anchored to the toolbar rather than to the
+   «আরও টুল» button: the details box is only as wide as that button, so a
+   right:0 panel would hang off it and could be clipped. Anchoring to
+   .read-tools (the nearest positioned ancestor) keeps the whole panel on
+   screen, and 86vw leaves room for that box's own padding. */
+@media(max-width:420px){
+ .read-tools{position:relative}
+ .read-more-panel{left:0;right:auto;max-width:86vw}
+}
 .read-line-label{display:inline-flex;align-items:center;gap:6px;color:var(--gold2);font-size:12.5px;font-weight:700}
 .read-line-label select{min-height:34px;padding:4px 8px;font-size:13px}
 .read-copy-status{flex-basis:100%}

@@ -120,8 +120,13 @@ const checkOverflow=async(page,label)=>{
    const booksExpected=await page.evaluate(()=>({groups:window.ISLAMIC_BOOKS.length,items:window.ISLAMIC_BOOKS.reduce((n,g)=>n+g.items.length,0)}));
    assert.equal(await page.locator('.books-card').count(),booksExpected.groups,'both book sources are listed');
    const countText=await page.locator('#books-count').textContent();
-   assert(countText.includes(String(booksExpected.groups)),`collection count should read ${booksExpected.groups}: ${countText}`);
-   assert(countText.includes(String(booksExpected.items)),`book count should read ${booksExpected.items}: ${countText}`);
+   /* The counter is written in Bengali numerals now, like the banner above it and
+      like every other count on the site; compare in the same digits the reader
+      actually sees instead of in Latin ones. */
+   const bn=n=>new Intl.NumberFormat('bn-BD').format(n);
+   assert(countText.includes(bn(booksExpected.groups)),`collection count should read ${bn(booksExpected.groups)}: ${countText}`);
+   assert(countText.includes(bn(booksExpected.items)),`book count should read ${bn(booksExpected.items)}: ${countText}`);
+   assert(!/[0-9]/.test(countText),`the counter must not mix Latin digits into Bengali text: ${countText}`);
    await checkOverflow(page,`${theme} ${width} books catalogue`);
    await page.locator('.books-card-main').first().click();
    assert(page.url().includes('islamic-book-collection.html?collection='));await page.locator('.books-volume').first().waitFor();assert.equal(await page.locator('.books-volume').count(),14);
