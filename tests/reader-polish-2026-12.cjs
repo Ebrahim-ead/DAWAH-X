@@ -21,7 +21,11 @@ assert(/@media\(max-width:700px\)\{\.dxa-trigger\{width:46px;height:46px;left:14
 assert(/@media\(max-width:380px\)\{\.dxa-trigger\{width:42px;height:42px\}\}/.test(assistantCss));
 // The chat panel stays inside a phone viewport and starts below the header.
 assert(/@media\(max-width:700px\)\{\.dxa-panel\{left:8px;right:8px;width:auto/.test(assistantCss), 'the panel is inset from both edges on a phone');
-assert(/height:min\(7\d?dvh,calc\(100dvh - 1[01]\dpx\)\)/.test(assistantCss), 'and never taller than the room under the header');
+/* The height used to subtract a hard-coded 104/118px guess at the header. It
+   now subtracts the measured `--topbar-h` (set by effects.js from the real
+   header box), so it is correct even when the header wraps to two lines. */
+assert(/height:min\(7\d?dvh,calc\(100dvh - var\(--topbar-h,66px\) - \d+px\)\)/.test(assistantCss),
+  'and never taller than the room under the header');
 // One focus ring, not two: the textarea hands the ring to its frame.
 assert(/\.dxa-form:focus-within\{outline:2px solid #c49a36/.test(assistantCss), 'the input frame draws the ring');
 assert(/\.dxa-form textarea:focus-visible\{outline:0!important;box-shadow:none!important\}/.test(assistantCss), 'the textarea itself does not draw a second one');

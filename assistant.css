@@ -1,5 +1,5 @@
 /* Floating assistant; scoped so it doesn't affect existing pages. */
-.dxa-trigger,.dxa-panel{font-family:'Hind Siliguri',system-ui,sans-serif}.dxa-trigger{position:fixed;left:22px;bottom:22px;z-index:999;display:grid;place-items:center;box-sizing:border-box;width:52px;height:52px;padding:0;border:1px solid #25baff;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 8px 24px #001d17a0;cursor:pointer}.dxa-trigger img{display:block;width:92%;height:92%;object-fit:contain}.dxa-trigger:hover{filter:brightness(1.12)}.dxa-panel[hidden]{display:none}.dxa-panel{position:fixed;left:22px;bottom:84px;z-index:1000;width:min(390px,calc(100vw - 28px));height:min(650px,calc(100dvh - 108px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #cfc4a3;border-radius:20px;background:#f8f7f1;color:#1e342d;box-shadow:0 18px 60px #001b16a8}.dxa-head{display:flex;justify-content:space-between;align-items:center;padding:17px 18px;background:#123f36;color:white}.dxa-head>div{display:flex;align-items:center;gap:11px}.dxa-head strong{display:block;font-size:17px;line-height:1.25}.dxa-head small{display:block;color:#c8ded4;font-size:12px}.dxa-mark{display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:#dfc477;color:#163f35;font-size:22px}.dxa-close{border:0;background:transparent;color:white;font-size:29px;line-height:1;cursor:pointer}.dxa-chat{flex:1;min-height:0;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}.dxa-chat> *{flex-shrink:0}.dxa-welcome{padding:10px 2px 8px}.dxa-welcome>span{color:#8c7339;font-size:13px;font-weight:700}.dxa-welcome h2{margin:4px 0 8px;color:#173c32;font-size:24px}.dxa-welcome p{margin:0;color:#64756c;font-size:14px;line-height:1.65}.dxa-prompts{display:flex;gap:7px;flex-wrap:wrap;margin-top:16px}.dxa-prompts button{border:1px solid #d3dcd2;border-radius:999px;padding:7px 11px;color:#285747;background:white;font:inherit;font-size:13px;cursor:pointer}.dxa-message{max-width:92%;padding:11px 14px;border-radius:14px;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.dxa-message.user{align-self:flex-end;background:#174c3e;color:white;border-bottom-right-radius:4px}.dxa-message.assistant,.dxa-message.status{align-self:flex-start;background:white;color:#263e34;border:1px solid #e4e9df;border-bottom-left-radius:4px}.dxa-message.status{color:#6c7f72}.dxa-sources{padding:12px 14px;border:1px solid #dae4d8;background:#eff5ed;border-radius:12px;font-size:13px}.dxa-sources strong{display:block;color:#345c4a;margin-bottom:5px}.dxa-sources a{display:block;color:#25614d;line-height:1.5;margin-top:6px;text-decoration:underline;overflow-wrap:anywhere}.dxa-bottom{background:#fff;border-top:1px solid #e5eadf;padding:10px 14px 12px}.dxa-privacy{margin:0 0 8px;color:#68796f;font-size:11px;line-height:1.45}.dxa-form{display:flex;align-items:end;gap:8px;border:1px solid #cfdad0;border-radius:13px;padding:7px;background:#fafbf8}.dxa-form textarea{flex:1;min-width:0;max-height:100px;resize:vertical;padding:6px;border:0;outline:0;background:transparent;color:#1b3d30;font:inherit;font-size:14px}.dxa-form button{width:36px;height:36px;border:0;border-radius:10px;background:#174c3e;color:white;font-size:21px;cursor:pointer}.dxa-form button:disabled{opacity:.5;cursor:wait}.dxa-footer{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:#7c8a80;font-size:11px}.dxa-footer a{color:#2a6652}.dxa-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.dxa-panel button:focus-visible,.dxa-trigger:focus-visible,.dxa-panel a:focus-visible,.dxa-form:focus-within{outline:2px solid #c49a36;outline-offset:2px}@media(max-width:480px){.dxa-trigger{left:14px;bottom:14px;width:48px;height:48px}.dxa-panel{left:14px;bottom:72px;height:min(650px,calc(100dvh - 86px))}}
+.dxa-trigger,.dxa-panel{font-family:'Hind Siliguri',system-ui,sans-serif}.dxa-trigger{position:fixed;left:22px;bottom:22px;z-index:999;display:grid;place-items:center;box-sizing:border-box;width:52px;height:52px;padding:0;border:1px solid #25baff;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 8px 24px #001d17a0;cursor:pointer}.dxa-trigger img{display:block;width:92%;height:92%;object-fit:contain}.dxa-trigger:hover{filter:brightness(1.12)}.dxa-panel[hidden]{display:none}.dxa-panel{position:fixed;left:22px;bottom:84px;z-index:1200;width:min(390px,calc(100vw - 28px));height:min(650px,calc(100dvh - 84px - var(--topbar-h,66px) - 18px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #cfc4a3;border-radius:20px;background:#f8f7f1;color:#1e342d;box-shadow:0 18px 60px #001b16a8}.dxa-head{display:flex;justify-content:space-between;align-items:center;padding:17px 18px;background:#123f36;color:white}.dxa-head>div{display:flex;align-items:center;gap:11px}.dxa-head strong{display:block;font-size:17px;line-height:1.25}.dxa-head small{display:block;color:#c8ded4;font-size:12px}.dxa-mark{display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:#dfc477;color:#163f35;font-size:22px}.dxa-close{border:0;background:transparent;color:white;font-size:29px;line-height:1;cursor:pointer}.dxa-chat{flex:1;min-height:0;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}.dxa-chat> *{flex-shrink:0}.dxa-welcome{padding:10px 2px 8px}.dxa-welcome>span{color:#8c7339;font-size:13px;font-weight:700}.dxa-welcome h2{margin:4px 0 8px;color:#173c32;font-size:24px}.dxa-welcome p{margin:0;color:#64756c;font-size:14px;line-height:1.65}.dxa-prompts{display:flex;gap:7px;flex-wrap:wrap;margin-top:16px}.dxa-prompts button{border:1px solid #d3dcd2;border-radius:999px;padding:7px 11px;color:#285747;background:white;font:inherit;font-size:13px;cursor:pointer}.dxa-message{max-width:92%;padding:11px 14px;border-radius:14px;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.dxa-message.user{align-self:flex-end;background:#174c3e;color:white;border-bottom-right-radius:4px}.dxa-message.assistant,.dxa-message.status{align-self:flex-start;background:white;color:#263e34;border:1px solid #e4e9df;border-bottom-left-radius:4px}.dxa-message.status{color:#6c7f72}.dxa-sources{padding:12px 14px;border:1px solid #dae4d8;background:#eff5ed;border-radius:12px;font-size:13px}.dxa-sources strong{display:block;color:#345c4a;margin-bottom:5px}.dxa-sources a{display:block;color:#25614d;line-height:1.5;margin-top:6px;text-decoration:underline;overflow-wrap:anywhere}.dxa-bottom{background:#fff;border-top:1px solid #e5eadf;padding:10px 14px 12px}.dxa-privacy{margin:0 0 8px;color:#68796f;font-size:11px;line-height:1.45}.dxa-form{display:flex;align-items:end;gap:8px;border:1px solid #cfdad0;border-radius:13px;padding:7px;background:#fafbf8}.dxa-form textarea{flex:1;min-width:0;max-height:100px;resize:vertical;padding:6px;border:0;outline:0;background:transparent;color:#1b3d30;font:inherit;font-size:14px}.dxa-form button{width:36px;height:36px;border:0;border-radius:10px;background:#174c3e;color:white;font-size:21px;cursor:pointer}.dxa-form button:disabled{opacity:.5;cursor:wait}.dxa-footer{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:#7c8a80;font-size:11px}.dxa-footer a{color:#2a6652}.dxa-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.dxa-panel button:focus-visible,.dxa-trigger:focus-visible,.dxa-panel a:focus-visible,.dxa-form:focus-within{outline:2px solid #c49a36;outline-offset:2px}@media(max-width:480px){.dxa-trigger{left:14px;bottom:14px;width:48px;height:48px}.dxa-panel{left:14px;bottom:72px;height:min(650px,calc(100dvh - var(--topbar-h,66px) - 92px))}}
 
 .dxa-mode{align-self:flex-start;color:#68796f;font-size:11px;font-weight:700;margin:0 2px -7px}
 
@@ -26,11 +26,96 @@ body{padding-bottom:var(--dxa-safe,0px)}
 body.dxa-open .dxa-trigger{bottom:max(6px,env(safe-area-inset-bottom))}
 /* ছোট পর্দায় প্যানেলটি হেডারের নিচ থেকেই শুরু হয় (উপরের বার ঢাকা পড়ে না) এবং
    দুই পাশে সমান ফাঁকা জায়গা থাকে, তাই ফোকাস রিং কেটে যায় না। */
-@media(max-width:700px){.dxa-panel{left:8px;right:8px;width:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 58px);height:min(70dvh,calc(100dvh - 118px))}}
-@media(max-width:480px){.dxa-panel{left:8px;right:8px;width:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px);height:min(68dvh,calc(100dvh - 104px))}}
+@media(max-width:700px){.dxa-panel{left:8px;right:8px;width:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 58px);height:min(70dvh,calc(100dvh - var(--topbar-h,66px) - 96px))}}
+@media(max-width:480px){.dxa-panel{left:8px;right:8px;width:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px);height:min(68dvh,calc(100dvh - var(--topbar-h,66px) - 88px))}}
 /* ফোকাস রিং ঘরের ভেতরে আঁকা হয়, তাই ঘরের বাড়তি বর্ডারের সাথে দ্বিগুণ দেখায় না। */
 .dxa-form:focus-within{outline:2px solid #c49a36;outline-offset:1px;border-color:#c49a36}
 .dxa-form textarea:focus-visible{outline:0!important;box-shadow:none!important}
 /* নিচের নিয়মগুলো শেষে, তাই একই পর্দায় আগের নিয়মগুলোকে এরা জেতে। */
 @media(max-width:700px){.dxa-trigger{width:46px;height:46px;left:14px;bottom:14px}}
 @media(max-width:380px){.dxa-trigger{width:42px;height:42px}}
+
+/* ---------------------------------------------------------------------------
+   Theme
+   The site is dark by default — `:root{--bg:#040c10}` and `style.css` treats
+   `html[data-theme="light"]` as the override. This file was written as if light
+   were the base: every colour below was a fixed light value, so with the
+   default dark theme the panel stayed a bright cream card over a night-blue
+   page. It now follows the same direction as the rest of the site: the base
+   rules below are dark, and the light block at the end restores the previous
+   appearance exactly.
+   --------------------------------------------------------------------------- */
+.dxa-panel{border-color:#1f4363;background:#0a1820;color:#eef2f8;box-shadow:0 18px 60px #000000b8,0 0 0 1px #ffffff0a}
+.dxa-head{background:#0d2c27;color:#eef2f8}
+.dxa-head small{color:#9fc4b6}
+.dxa-mark{background:#f5b81c;color:#10221d}
+.dxa-welcome>span{color:#f5b81c}
+.dxa-welcome h2{color:#f2f6fb}
+.dxa-welcome p{color:#a7b3c7}
+.dxa-prompts button{border-color:#24405c;color:#cfe0d9;background:#0f2130}
+.dxa-prompts button:hover,.dxa-prompts button:focus-visible{border-color:#3c6489;background:#132a3b}
+.dxa-message.user{background:#1a5a48;color:#f4fbf8}
+.dxa-message.assistant,.dxa-message.status{background:#0f2130;color:#e3ebf4;border-color:#1f3a50}
+.dxa-message.status{color:#9db0c6}
+.dxa-modes,.dxa-source-note,.dxa-mode{color:#9db0c6}
+.dxa-sources{border-color:#1f3a50;background:#0d1e2b}
+.dxa-sources strong{color:#9ad9c0}
+.dxa-sources a{color:#7fd7bd}
+.dxa-bottom{background:#08141c;border-top-color:#1b3346}
+.dxa-privacy{color:#8fa2b8}
+.dxa-form{border-color:#26445f;background:#0c1b26}
+.dxa-form textarea{color:#e6eef7;background:transparent}
+.dxa-form textarea::placeholder{color:#7b8ea3}
+.dxa-form button{background:#1a5a48;color:#f4fbf8}
+.dxa-footer{color:#8fa2b8}
+.dxa-footer a{color:#7fd7bd}
+.dxa-voice-stop{background:#242a3a;color:#e6eef7;border-color:#3a4560}
+.dxa-mic{background:#0f2130;color:#cfe0d9;border-color:#26445f}
+.dxa-share{border-color:#1f3a50;background:#0d1e2b;color:#a7b3c7}
+.dxa-share a{color:#7fd7bd}
+
+/* Light theme — the original palette, unchanged, so a reader who chose light
+   keeps exactly what they had before. */
+html[data-theme="light"] .dxa-panel{border-color:#cfc4a3;background:#f8f7f1;color:#1e342d;box-shadow:0 18px 60px #001b16a8}
+html[data-theme="light"] .dxa-head{background:#123f36;color:#fff}
+html[data-theme="light"] .dxa-head small{color:#c8ded4}
+html[data-theme="light"] .dxa-mark{background:#dfc477;color:#163f35}
+html[data-theme="light"] .dxa-welcome>span{color:#8c7339}
+html[data-theme="light"] .dxa-welcome h2{color:#173c32}
+html[data-theme="light"] .dxa-welcome p{color:#64756c}
+html[data-theme="light"] .dxa-prompts button{border-color:#d3dcd2;color:#285747;background:#fff}
+html[data-theme="light"] .dxa-prompts button:hover,html[data-theme="light"] .dxa-prompts button:focus-visible{border-color:#9fb8a8;background:#f1f7ee}
+html[data-theme="light"] .dxa-message.user{background:#174c3e;color:#fff}
+html[data-theme="light"] .dxa-message.assistant,html[data-theme="light"] .dxa-message.status{background:#fff;color:#263e34;border-color:#e4e9df}
+html[data-theme="light"] .dxa-message.status{color:#6c7f72}
+html[data-theme="light"] .dxa-modes,html[data-theme="light"] .dxa-source-note,html[data-theme="light"] .dxa-mode{color:#6c7f72}
+html[data-theme="light"] .dxa-sources{border-color:#dae4d8;background:#eff5ed}
+html[data-theme="light"] .dxa-sources strong{color:#345c4a}
+html[data-theme="light"] .dxa-sources a{color:#25614d}
+html[data-theme="light"] .dxa-bottom{background:#fff;border-top-color:#e5eadf}
+html[data-theme="light"] .dxa-privacy{color:#68796f}
+html[data-theme="light"] .dxa-form{border-color:#cfdad0;background:#fafbf8}
+html[data-theme="light"] .dxa-form textarea{color:#1b3d30}
+html[data-theme="light"] .dxa-form textarea::placeholder{color:#7c8a80}
+html[data-theme="light"] .dxa-form button{background:#174c3e;color:#fff}
+html[data-theme="light"] .dxa-footer{color:#7c8a80}
+html[data-theme="light"] .dxa-footer a{color:#2a6652}
+html[data-theme="light"] .dxa-voice-stop{background:#eef2ea;color:#1e342d;border-color:#c8d4c4}
+html[data-theme="light"] .dxa-mic{background:#fff;color:#285747;border-color:#d3dcd2}
+html[data-theme="light"] .dxa-share{border-color:#dae4d8;background:#eff5ed;color:#5c6f62}
+html[data-theme="light"] .dxa-share a{color:#25614d}
+
+/* ---------------------------------------------------------------------------
+   The button must not sit on top of page content
+   It is a fixed 52px circle at the bottom-left corner, which is exactly where
+   several pages put something the reader needs: the «প্রশ্ন পাঠান» card and the
+   «সর্বশেষ পড়েছেন» banner, the reading-mode bar on quran.html, «ব্যাখ্যা ও সনদ»
+   on hadith.html, and the search-match bar in read.html. Those are ordinary
+   flow content, so the button — being fixed — always painted over them.
+   Reserving the button's own footprint at the end of the page pushes that
+   content above it instead: nothing is hidden, and the button keeps its corner.
+   The rule only applies while the widget exists (`body.has-assistant`), so a
+   page that never loads it keeps its original spacing. */
+body.has-assistant{padding-bottom:calc(52px + 22px + 10px + env(safe-area-inset-bottom,0px))}
+@media(max-width:700px){body.has-assistant{padding-bottom:calc(46px + 14px + 10px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:380px){body.has-assistant{padding-bottom:calc(42px + 14px + 8px + env(safe-area-inset-bottom,0px))}}

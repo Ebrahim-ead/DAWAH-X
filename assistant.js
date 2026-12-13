@@ -14,6 +14,8 @@
  const logo=document.createElement('img');logo.src=url('assistant-logo.webp');logo.alt='';logo.width=72;logo.height=72;trigger.appendChild(logo);
  const panel=document.createElement('aside');panel.id='dxa-panel';panel.className='dxa-panel';panel.hidden=true;panel.setAttribute('aria-label','DAWAH X এআই সহকারী');
  panel.innerHTML='<header class="dxa-head"><div><span class="dxa-mark" aria-hidden="true">✦</span><div><strong>DAWAH X সহকারী</strong><small>জানুন, বুঝুন, উৎস খুঁজুন</small></div></div><button class="dxa-close" type="button" aria-label="চ্যাট বন্ধ করুন">×</button></header><div class="dxa-chat" role="log" aria-live="polite" aria-relevant="additions"><div class="dxa-welcome"><span>আসসালামু আলাইকুম</span><h2>কী জানতে চান?</h2><div class="dxa-prompts"><button type="button">সালাতের গুরুত্ব কী?</button><button type="button">রোজা সম্পর্কে জানতে চাই</button></div></div></div><div class="dxa-bottom"><p class="dxa-privacy">প্রশ্ন Cloudflare, Google ও (কোটা শেষ হলে) OpenRouter-এর মাধ্যমে পরিচালিত AI সেবায় পাঠানো হতে পারে। উত্তর না পাওয়া প্রশ্ন উন্নয়নের জন্য সর্বোচ্চ ৩০ দিন রাখা হতে পারে। ব্যক্তিগত তথ্য দেবেন না। <a href="'+url('policy.html')+'#ai-privacy">বিস্তারিত</a></p><form class="dxa-form"><label class="dxa-sr" for="dxa-input">আপনার প্রশ্ন</label><textarea id="dxa-input" rows="1" maxlength="2000" placeholder="আপনার প্রশ্ন লিখুন…" required></textarea><button type="submit" aria-label="প্রশ্ন পাঠান">➜</button></form><div class="dxa-footer"><button type="button" class="dxa-reset">নতুন কথোপকথন</button><span>এআই-এর উত্তর যাচাই করুন</span><a href="'+url('ask.html')+'">টিমকে প্রশ্ন করুন ↗</a></div></div>';
+ /* the stylesheet reserves room for the button once this class is present */
+ if(document.body.classList)document.body.classList.add("has-assistant");
  document.body.append(trigger,panel);
  const chat=panel.querySelector('.dxa-chat'),form=panel.querySelector('form'),input=panel.querySelector('textarea'),send=form.querySelector('button'),close=panel.querySelector('.dxa-close');
  let history=[],busy=false;
@@ -178,7 +180,26 @@ const voiceQuestion=voicePending,sourceFilter='all';voicePending=false;stopSpeec
    // them; a local index outage must not prevent those exact text lookups.
    status.textContent='প্রাসঙ্গিক উৎস খোঁজা হচ্ছে…';let texts=[],videos=null,siteSearchFailed=false,siteSearchLimited=false,spelling=null;
    const searchQ=searchContext(q),pages=sourceFilter==='all'?pageMatches(searchQ):[];
-   if(sourceFilter==='all')try{let result;try{result=await window.dawahxAssistantSearch(searchQ)}catch(_){}if(!result)result=await window.dawahxAssistantSearch(searchQ);if(!result)throw Error('search unavailable');texts=result.texts.slice(0,6);videos=result.videos;siteSearchLimited=result.limited===true;spelling=result.correction||null}catch(_){siteSearchFailed=true}
+   /* One search, one budget. The old code retried the search a second time
+      whenever the first threw, so a stalled index cost two full timeouts in a
+      row while the status line never changed — from the reader's side the
+      widget was simply frozen on «প্রাসঙ্গিক উৎস খোঁজা হচ্ছে…». The retry now
+      runs only after a fast failure, is bounded by the same SEARCH_TIMEOUT
+      budget already applied to each request, and says so on screen. */
+   if(sourceFilter==='all'){
+    const searchOnce=async()=>{
+     try{ const r=await Promise.race([
+       Promise.resolve().then(()=>window.dawahxAssistantSearch(searchQ)),
+       new Promise((_,rej)=>setTimeout(()=>rej(new Error('search timeout')),16000))
+     ]); return r||null }catch(_){ return null }
+    };
+    let result=await searchOnce();
+    if(!result){ status.textContent='উৎস খোঁজা ধীর হচ্ছে, আরেকবার চেষ্টা করা হচ্ছে…'; result=await searchOnce(); }
+    if(!result){ siteSearchFailed=true; } else {
+     texts=result.texts.slice(0,6);
+     videos=result.videos; siteSearchLimited=result.limited===true; spelling=result.correction||null;
+    }
+   }
    status.textContent='প্রাপ্ত উৎস থেকে উত্তর তৈরি হচ্ছে…';
    const data=await requestAnswer({message:q,ids:texts.map(x=>x.k),pages,history,lookupComplete:true,scriptureSearch:true,siteSearchFailed,siteSearchLimited,sourceFilter,privacyNoticeVersion:'multi-v1',unansweredLogging:true,...(spelling?{searchCorrection:spelling}:{}),allSources:true});
    if(data.direct_lookup===true)spelling=null;

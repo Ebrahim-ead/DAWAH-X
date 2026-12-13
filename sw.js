@@ -22,7 +22,7 @@
    candidates list — the half of the 2026-12-11 «nothing answers» report that lives
    in the page. content-index.json / content-history.json move with every cron run,
    which is why this number has to travel with them. */
-const VERSION='v214';
+const VERSION='v217';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
@@ -34,7 +34,7 @@ const PRECACHE=[
  'videos.html','ask.html','answers.html','contact.html','read.html','saved.html','policy.html','credits-scripture.html','credits-books.html',
  '404.html','own-writing.html','submit-writing.html','suggest.html','search-all.html','islamic-books.html','islamic-book-collection.html','islamic-book-read.html','assistant-share.html',
  'activate.html','answers.js','own-writing.js','submit-writing.js','comments.js','suggestions.js','assistant-share.js','unified-search.js','islamic-books.js',
- 'writing-markdown.js','own-writing.css','unified-search.css','islamic-books.css','islamic-books-hero.jpg','style.css','app.js','reader-assistant-search.js','assistant.js',
+ 'writing-markdown.js','own-writing.css','unified-search.css','islamic-books.css','islamic-books-hero.jpg','style.css','app.js','reader-assistant-search.js','reader-search-dialog.js','assistant.js',
  'assistant.css','assistant-logo.webp','tawk-chat.js','features.js','prayer-times.js','quote-card.js','series.js','read-outline.js','discovery.js',
  'effects.js','live.js','youtube-gallery.js','logo.webp','logo-dark.webp','logo-icon.webp','favicon.svg','hero.webp','hero-sm.webp',
  'hero.jpg','founder.webp','founder-sm.webp','fonts-arabic.css','manifest.webmanifest','stats.json','cross-links.json','islamic-books-catalog.js','content-index.json',

@@ -58,38 +58,56 @@
   // One on-demand player: individual verses or one continuous full-surah recording.
   // No audio is requested until a listener presses play.
   var ayahAudio = null, audioKey = '', audioPlaying = false, audioAttempt = 0, audioSource = 0;
-  var sequenceSurah = 0, audioMessage = '', audioFailed = false;
+  var sequenceSurah = 0, audioMessage = '', audioFailed = false, audioLoading = false;
   function audioButton(s, a) {
     return '<button type="button" class="act-btn audio-btn" data-action="audio" data-s="' + s + '" data-a="' + a + '" aria-label="ইয়াসির আদ-দুসারির তিলাওয়াত শুনুন" title="ইয়াসির আদ-দুসারির তিলাওয়াত শুনুন" aria-pressed="false">' + ICON.play + '</button>';
   }
   function syncAudioButtons() {
     document.querySelectorAll('[data-action="audio"]').forEach(function (button) {
-      var playing = audioPlaying && audioKey === refKey(+button.dataset.s, +button.dataset.a);
-      button.innerHTML = playing ? ICON.pause : ICON.play;
-      button.setAttribute('aria-pressed', String(playing));
-      button.setAttribute('aria-label', playing ? 'তিলাওয়াত বিরতি দিন' : 'ইয়াসির আদ-দুসারির তিলাওয়াত শুনুন');
-      button.title = playing ? 'তিলাওয়াত বিরতি দিন' : 'ইয়াসির আদ-দুসারির তিলাওয়াত শুনুন';
+      var keys = refKey(+button.dataset.s, +button.dataset.a);
+      var loading = audioLoading && audioKey === keys && !audioFailed;
+      var playing = audioPlaying && audioKey === keys;
+      var busy = loading || playing;
+      button.innerHTML = busy ? ICON.pause : ICON.play;
+      button.setAttribute('aria-pressed', String(busy));
+      button.setAttribute('aria-busy', String(loading));
+      button.setAttribute('aria-label', playing ? 'তিলাওয়াত বিরতি দিন' : loading ? 'তিলাওয়াত সংযোগ হচ্ছে' : 'ইয়াসির আদ-দুসারির তিলাওয়াত শুনুন');
+      button.title = playing ? 'তিলাওয়াত বিরতি দিন' : loading ? 'তিলাওয়াত সংযোগ হচ্ছে…' : 'ইয়াসির আদ-দুসারির তিলাওয়াত শুনুন';
     });
     document.querySelectorAll('[data-action="surah-audio"]').forEach(function (button) {
       var active = sequenceSurah === +button.dataset.s, playing = active && audioPlaying;
-      var text = playing ? 'সূরা বিরতি দিন' : active ? 'সূরা আবার চালু করুন' : 'সম্পূর্ণ সূরা শুনুন';
-      button.innerHTML = (playing ? ICON.pause : ICON.play) + '<span>' + text + '</span>';
-      button.setAttribute('aria-pressed', String(playing));
+      var loading = active && audioLoading && !audioFailed;
+      var text = playing ? 'সূরা বিরতি দিন' : loading ? 'সংযোগ হচ্ছে…' : active ? 'সূরা আবার চালু করুন' : 'সম্পূর্ণ সূরা শুনুন';
+      button.innerHTML = (playing || loading ? ICON.pause : ICON.play) + '<span>' + text + '</span>';
+      button.setAttribute('aria-pressed', String(playing || loading));
+      button.setAttribute('aria-busy', String(loading));
     });
     var status = document.getElementById('surahAudioStatus');
     if (status) {
-      status.textContent = sequenceSurah ? (audioPlaying ? 'সম্পূর্ণ সূরা চলছে' : 'সম্পূর্ণ সূরা বিরতি') + ' · ইয়াসির আদ-দুসারি' :
-        (audioMessage || 'ইয়াসির আদ-দুসারি · ইন্টারনেট প্রয়োজন');
+      status.textContent = sequenceSurah
+        ? (audioPlaying ? 'সম্পূর্ণ সূরা চলছে'
+          : audioLoading && !audioFailed ? 'তিলাওয়াত সংযোগ হচ্ছে…'
+          : audioFailed ? 'তিলাওয়াত চালানো যায়নি — ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন'
+          : 'সম্পূর্ণ সূরা বিরতি') + ' · ইয়াসির আদ-দুসারি'
+        : (audioMessage || 'ইয়াসির আদ-দুসারি · ইন্টারনেট প্রয়োজন');
     }
   }
   function stopAudio() {
     audioAttempt++; audioSource++; if (ayahAudio) { ayahAudio.pause(); ayahAudio.removeAttribute('src'); ayahAudio.load(); }
-    audioKey = ''; sequenceSurah = 0; audioMessage = ''; audioFailed = false; audioPlaying = false; syncAudioButtons();
+    audioKey = ''; sequenceSurah = 0; audioMessage = ''; audioFailed = false; audioPlaying = false; audioLoading = false; syncAudioButtons();
   }
+  /* A source is only called «playing» once the browser has actually started
+     fetching it. `preload='none'` means nothing is requested until play(), and
+     play() can take seconds on a slow connection or reject outright — the old
+     code said «সম্পূর্ণ সূরা চলছে» the instant the button was pressed, so a
+     recitation that never loaded still looked like it was running. The button
+     now stays on «সংযোগ হচ্ছে…» until the `playing` event fires, and a source
+     that errors before that point reports the failure instead of pretending. */
   function audioFailure(attempt) {
-    if (attempt !== audioAttempt || !audioPlaying) return;
-    audioFailed = true; audioPlaying = false; syncAudioButtons();
-    toast('তিলাওয়াত চালানো যায়নি। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।');
+    if (attempt !== audioAttempt) return;
+    if (!audioPlaying && !audioLoading) return;
+    audioFailed = true; audioPlaying = false; audioLoading = false; syncAudioButtons();
+    toast(audioMessage || 'তিলাওয়াত চালানো যায়নি। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।');
   }
   function ensureAudio() {
     if (ayahAudio) return;
@@ -97,10 +115,19 @@
     ayahAudio.addEventListener('ended', function () {
       // Ignore an old queued event after a new source has been selected.
       if (!audioPlaying || !ayahAudio.ended) return;
-      if (sequenceSurah) audioMessage = 'সম্পূর্ণ সূরার তিলাওয়াত শেষ হয়েছে।';
-      sequenceSurah = 0; audioPlaying = false; syncAudioButtons();
+      if (sequenceSurah) audioMessage = 'সম্পূর্ণ সূরার তিলাওয়াত শেষ হয়েছে।';
+      sequenceSurah = 0; audioPlaying = false; audioLoading = false; syncAudioButtons();
     });
-    ayahAudio.addEventListener('error', function () { if (audioKey && ayahAudio.error) audioFailure(audioAttempt); });
+    /* Fires once data has arrived, so this is what moves the button out of
+       «সংযোগ হচ্ছে…» — not the play() promise, which resolves on intent. */
+    ayahAudio.addEventListener('playing', function () {
+      if (!audioLoading) return;
+      audioLoading = false; audioPlaying = true; audioFailed = false; syncAudioButtons();
+    });
+    ayahAudio.addEventListener('error', function () {
+      if (!audioKey || !ayahAudio.error) return;
+      audioFailure(audioAttempt);
+    });
   }
   function playAudio(s, a, restart) {
     ensureAudio();
@@ -124,23 +151,26 @@
       try { ayahAudio.currentTime = 0; } catch (e) { /* media may not be seekable yet */ }
     }
     audioMessage = ''; audioFailed = false;
-    var attempt = ++audioAttempt; audioPlaying = true; syncAudioButtons();
+    /* claim «সংযোগ হচ্ছে…», not «চলছে» — the `playing` event upgrades it */
+    var attempt = ++audioAttempt; audioPlaying = false; audioLoading = true; syncAudioButtons();
     try {
       var promise = ayahAudio.play();
       if (promise && promise.catch) promise.catch(function () { audioFailure(attempt); });
     } catch (e) { audioFailure(attempt); }
   }
-  function pauseAudio() { audioAttempt++; ayahAudio.pause(); audioPlaying = false; syncAudioButtons(); }
+  function pauseAudio() { audioAttempt++; if (ayahAudio) ayahAudio.pause(); audioPlaying = false; audioLoading = false; syncAudioButtons(); }
   function toggleAudio(s, a) {
     if (!Number.isInteger(s) || s < 1 || s > 114 || !Number.isInteger(a) || a < 1 || a > Q.counts[s - 1]) return;
     sequenceSurah = 0; audioMessage = '';
-    if (ayahAudio && audioKey === refKey(s, a) && audioPlaying) { pauseAudio(); return; }
+    /* «loading» counts as pressed: a second press cancels the wait rather than
+       queueing the same recitation again. */
+    if (ayahAudio && audioKey === refKey(s, a) && (audioPlaying || audioLoading)) { pauseAudio(); return; }
     playAudio(s, a);
   }
   function toggleSurahAudio(s) {
     if (!Number.isInteger(s) || s < 1 || s > 114) return;
     if (sequenceSurah === s) {
-      if (audioPlaying) pauseAudio(); else playAudio(s, 0);
+      if (audioPlaying || audioLoading) pauseAudio(); else playAudio(s, 0);
     } else {
       sequenceSurah = s; playAudio(s, 0, true);
     }

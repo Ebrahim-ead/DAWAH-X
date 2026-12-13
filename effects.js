@@ -180,7 +180,15 @@
  const paint=light=>{
   root.setAttribute('data-theme',light?'light':'dark');
   if(meta)meta.setAttribute('content',light?LIGHT_BG:DARK_BG);
-  if(btn){btn.setAttribute('aria-pressed',light?'true':'false');btn.setAttribute('aria-label',light?'রাতের মোডে ফিরে যান':'দিনের আলোয় দেখুন')}
+  /* `aria-pressed` says whether the state this control owns is on — here, dark
+     mode. It was inverted (`light?'true':'false'`), so a screen reader heard
+     «pressed» while the page was in light mode. The accessible name was also
+     being rewritten with every toggle, which turns a toggle button into a
+     relabelling one: assistive tech then has no stable name to announce and the
+     state comes from the label instead of from `aria-pressed`. The name now
+     stays `দিন ও রাতের মোড বদলান` (the same text the markup ships) and the
+     current mode lives in `aria-pressed` alone. */
+  if(btn){btn.setAttribute('aria-pressed',light?'false':'true')}
   swapLogos(light);
  };
  paint(isLight());                       /* pre-paint স্ক্রিপ্ট যা সেট করেছে, সেটাই বহাল */

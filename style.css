@@ -412,7 +412,13 @@ footer{background:rgba(0,0,0,.13)}
 .menu a[aria-current="page"]{color:var(--gold2);text-shadow:0 0 10px rgba(246,196,83,.13)}
 .menu a[aria-current="page"]::after{background:linear-gradient(90deg,#f6c453,#fff0b3);background-size:100% 100%;box-shadow:0 0 8px rgba(246,196,83,.32);animation:currentMark .42s cubic-bezier(.2,.75,.25,1) both}
 .menu a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-@keyframes menuPanelIn{from{opacity:0;transform:translateX(-50%) translateY(-9px) scale(.985);filter:blur(4px)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1);filter:blur(0)}}
+/* The drawer used to fade in from `opacity:0` with a 4px blur while the scrim
+   behind it also started at 0 — so for the whole 340ms entrance the page showed
+   straight through the open menu and its text bled into the panel. It now
+   arrives almost opaque and slides in a few pixels; the scrim is already most
+   of the way there on the first frame, so nothing behind can be read through
+   an open drawer. `prefers-reduced-motion` still switches both animations off. */
+@keyframes menuPanelIn{from{opacity:.97;transform:translateX(-50%) translateY(-9px) scale(.985)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
 @keyframes menuItemIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:1099px){
  /* `body{overflow:hidden}` alone does not stop a page from scrolling: the
@@ -428,12 +434,12 @@ html.menu-open,body.menu-open{overflow:hidden}
    change the content width site-wide (and every overflow test with it) for a
    problem that only exists while the drawer is open. */
 html.menu-open{scrollbar-gutter:stable;overscroll-behavior:contain}
- body.menu-open::after{content:"";position:fixed;inset:0;z-index:29;background:rgba(1,6,10,.56);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:menuScrimIn .24s ease-out both}
+ body.menu-open::after{content:"";position:fixed;inset:0;z-index:29;background:rgba(1,6,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:menuScrimIn .18s ease-out both}
  /* --topbar-h is measured by the script that opens the drawer (effects.js and
    scripture-shell.js both set it). 66px is only the first-paint fallback: the
    bar is 58–72px depending on the breakpoint, and a hard guess put the panel a
    few pixels over the bar's edge on some phones. */
-#menu{position:fixed;top:calc(env(safe-area-inset-top,0px) + var(--topbar-h,66px) + 9px);left:50%;right:auto;width:min(500px,calc(100vw - 24px));max-height:calc(100dvh - 92px);overflow-y:auto;overscroll-behavior:contain;display:none;flex-direction:column;gap:5px;padding:10px;border:1px solid rgba(246,196,83,.2);border-radius:18px;background:linear-gradient(150deg,rgba(14,27,34,.98),rgba(4,11,16,.98));box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 28px rgba(246,196,83,.07);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transform:translateX(-50%);transform-origin:top center}
+#menu{position:fixed;top:calc(env(safe-area-inset-top,0px) + var(--topbar-h,66px) + 9px);left:50%;right:auto;width:min(500px,calc(100vw - 24px));max-height:calc(100dvh - 92px);overflow-y:auto;overscroll-behavior:contain;display:none;flex-direction:column;gap:5px;padding:10px;border:1px solid rgba(246,196,83,.2);border-radius:18px;background:linear-gradient(150deg,#0e1b22,#040b10);box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 28px rgba(246,196,83,.07);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transform:translateX(-50%);transform-origin:top center}
  #menu.open{display:flex;animation:menuPanelIn .34s cubic-bezier(.2,.75,.25,1) both}
  #menu.open a{display:flex;align-items:center;width:100%;min-height:46px;margin:0;padding:10px 38px 10px 34px;border:1px solid transparent;border-radius:12px;background:transparent;animation:menuItemIn .34s cubic-bezier(.2,.75,.25,1) both}
  #menu.open a:nth-child(1){animation-delay:.025s}#menu.open a:nth-child(2){animation-delay:.055s}#menu.open a:nth-child(3){animation-delay:.085s}#menu.open a:nth-child(4){animation-delay:.115s}#menu.open a:nth-child(5){animation-delay:.145s}#menu.open a:nth-child(6){animation-delay:.175s}#menu.open a:nth-child(7){animation-delay:.205s}#menu.open a:nth-child(8){animation-delay:.235s}
@@ -445,7 +451,7 @@ html.menu-open{scrollbar-gutter:stable;overscroll-behavior:contain}
  #burger{transition:transform .24s ease,color .24s ease}
  #burger[aria-expanded="true"]{color:var(--gold2);transform:scale(1.06)}
 }
-@keyframes menuScrimIn{from{opacity:0}to{opacity:1}}
+@keyframes menuScrimIn{from{opacity:.7}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#menu.open,#menu.open a,#burger,body.menu-open::after{animation:none!important;transition:none!important;filter:none!important}}
 @media(min-width:1100px){
  /* The desktop row: one quiet track holding the eight links, so the bar reads as
@@ -540,7 +546,7 @@ body.video-modal-open{overflow:hidden}
 .video-preview:hover img{transform:scale(1.045);filter:saturate(1.08)}
 .video-info{padding:14px 18px 18px}.video-info h2{font-size:clamp(15px,1.35vw,18px);line-height:1.45;margin-bottom:7px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-height:4.35em}.video-info time{color:var(--muted);font-size:13px}
 .video-channel-label{display:inline-flex;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 9px;padding:4px 9px;border:1px solid rgba(246,196,83,.24);border-radius:999px;background:rgba(246,196,83,.065);color:var(--gold2);font-size:11.5px;font-weight:700}.video-inline-note{display:inline-flex;margin-top:10px;padding:5px 10px;border:1px solid rgba(115,223,196,.22);border-radius:999px;background:rgba(115,223,196,.06);color:#9ae6d3;font-size:12px;font-weight:600}.video-gallery-status{max-width:1120px;margin:-13px auto 16px;color:var(--muted);font-size:12px;text-align:center}.video-gallery-status:not(:empty){padding:8px 12px;border:1px solid rgba(173,193,215,.13);border-radius:999px;background:rgba(255,255,255,.025)}
-.video-gallery-controls{display:flex;justify-content:center;max-width:1120px;margin:0 auto 18px}.video-search-label{display:grid;gap:7px;width:min(100%,520px);color:var(--gold2);font-size:13px;font-weight:700}.video-search-label input{width:100%;padding:12px 15px;border:1px solid rgba(173,193,215,.22);border-radius:13px;outline:none;background:rgba(255,255,255,.045);color:var(--text);font:inherit;font-weight:400}.video-search-label input:focus{border-color:rgba(246,196,83,.7);box-shadow:0 0 0 3px rgba(246,196,83,.11)}.video-search-label input::placeholder{color:rgba(200,211,222,.55)}.video-pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:9px;max-width:1120px;margin:22px auto 0}.video-pagination button,.video-pagination input{min-height:40px;border:1px solid rgba(173,193,215,.2);border-radius:11px;background:rgba(255,255,255,.045);color:var(--text);font:inherit}.video-pagination button{padding:8px 14px;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease}.video-pagination button:not(:disabled):hover{transform:translateY(-2px);border-color:rgba(246,196,83,.55);background:rgba(246,196,83,.09)}.video-pagination button:disabled,.video-pagination input:disabled{opacity:.45;cursor:not-allowed}.video-pagination input{width:74px;padding:7px 9px;text-align:center}.video-page-label{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.video-gallery-controls{display:flex;justify-content:center;max-width:1120px;margin:0 auto 18px}.video-search-label{display:grid;gap:7px;align-content:start;width:min(100%,520px);color:var(--gold2);font-size:13px;font-weight:700}.video-search-label input{width:100%;padding:12px 15px;border:1px solid rgba(173,193,215,.22);border-radius:13px;outline:none;background:rgba(255,255,255,.045);color:var(--text);font:inherit;font-weight:400}.video-search-label input:focus{border-color:rgba(246,196,83,.7);box-shadow:0 0 0 3px rgba(246,196,83,.11)}.video-search-label input::placeholder{color:rgba(200,211,222,.55)}.video-pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:9px;max-width:1120px;margin:22px auto 0}.video-pagination button,.video-pagination input{min-height:40px;border:1px solid rgba(173,193,215,.2);border-radius:11px;background:rgba(255,255,255,.045);color:var(--text);font:inherit}.video-pagination button{padding:8px 14px;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease}.video-pagination button:not(:disabled):hover{transform:translateY(-2px);border-color:rgba(246,196,83,.55);background:rgba(246,196,83,.09)}.video-pagination button:disabled,.video-pagination input:disabled{opacity:.45;cursor:not-allowed}.video-pagination input{width:74px;padding:7px 9px;text-align:center}.video-page-label{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 /* ভিডিও পাতার বিষয় ও চ্যানেলের বোতাম (youtube-gallery.js তৈরি করে) */
 .video-filters{max-width:1120px;margin:0 auto 20px}
 .video-filter-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
@@ -759,7 +765,12 @@ footer#footer{padding-bottom:140px}
 @media(max-width:560px){.fg{grid-template-columns:minmax(0,1fr)}.fg>*{min-width:0}}
 @media(max-width:380px){.channel-bar{flex-wrap:wrap}}
 /* ফুটার: ফলো করার বোতাম (আগের ইমেইল-বক্সের জায়গায়) */
-.follow{display:flex;flex-wrap:wrap;gap:10px}
+.follow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* Without `flex:none` the buttons shrink to fit the row instead of wrapping, so
+   on a narrow screen their labels squeeze and the icons ride up onto two lines.
+   They keep their natural size now and take a new row when there is no room;
+   the row also centres itself once it has wrapped. */
+.follow-btn{flex:0 0 auto;white-space:nowrap}
 .follow-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);color:var(--text);font-size:14px;font-weight:600;text-decoration:none;transition:border-color .2s,background .2s}
 .follow-btn:hover,.follow-btn:focus-visible{border-color:var(--gold);background:rgba(246,196,83,.08)}
 .follow-btn .ic{width:20px;height:20px;flex:none}
@@ -965,9 +976,10 @@ header.top:has(#menu.open){transform:none}
 .dxp-trigger{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid rgba(173,193,215,.22);border-radius:10px;background:rgba(255,255,255,.045);color:var(--text);font:inherit;cursor:pointer;flex:none}
 .dxp-trigger .ic{width:17px;height:17px}
 /* ছোট পর্দায় হেডারে, বড় পর্দায় ঘড়ির-বারের ডান প্রান্তে — দুটোই লেআউট টানে না */
-.dxp-trigger-bar{position:absolute;right:max(14px,calc((100% - 1140px)/2));top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:9px}
-.dxp-trigger-in{display:none}
-@media(max-width:1099px){.dxp-trigger-in{display:inline-flex}.dxp-trigger-bar{display:none}}
+/* The header button is the only «সাইটে খুঁজুন» button now, so it is always
+   shown; it used to be revealed only below 1100px because a copy also lived in
+   the clock bar. */
+.dxp-trigger-in{display:inline-flex}
 .dxp-trigger .ic{width:16px;height:16px}
 .dxp-trigger kbd{font:inherit;font-size:11.5px;letter-spacing:.3px;padding:1px 5px;border:1px solid rgba(173,193,215,.26);border-radius:5px;color:var(--muted)}
 .dxp-trigger:hover,.dxp-trigger:focus-visible{border-color:rgba(246,196,83,.5);color:var(--gold2);background:rgba(246,196,83,.1);outline:none}
@@ -1182,7 +1194,7 @@ html[data-theme="light"] .menu a:hover,html[data-theme="light"] .menu a.on{color
 @media(max-width:1099px){html[data-theme="light"] .menu{background:var(--bg);border-bottom-color:var(--line)}}
 html[data-theme="light"] header.top{background:rgba(252,251,246,.97)!important;border-bottom-color:var(--line)!important;box-shadow:0 1px 18px rgba(23,36,44,.08)}
 html[data-theme="light"] .burger{color:var(--text)}
-html[data-theme="light"] .dxp-open,html[data-theme="light"] #dxp-open,html[data-theme="light"] #dxp-open-bar{color:var(--text);border-color:var(--line)}
+html[data-theme="light"] .dxp-open,html[data-theme="light"] #dxp-open{color:var(--text);border-color:var(--line)}
 
 /* ঘড়ি-বার */
 html[data-theme="light"] .site-clockbar{background:linear-gradient(90deg,rgba(238,235,226,.96),rgba(250,248,242,.96),rgba(238,235,226,.96));border-bottom-color:var(--line)}
@@ -1247,7 +1259,7 @@ html[data-theme="light"] .pager .qmore{background:rgba(255,255,255,.7)}
 /* সার্চ প্যালেট ও ভিডিও লাইটবক্স */
  html[data-theme="light"] .dxp-box{background:linear-gradient(160deg,#fffdf8,#f7f4ec);border-color:rgba(162,112,10,.3)}
 /* DXP-এর ভেতরের ছোট বোতাম/চিপ: গাঢ় থিমের সাদা-আলোআধারি রং হালকা থিমে অদৃশ্য হয়ে যেত */
-html[data-theme="light"] .dxp-trigger,html[data-theme="light"] .dxp-trigger-bar,html[data-theme="light"] .dxp-close,html[data-theme="light"] .dxp-chip{background:rgba(23,36,44,.04);border-color:rgba(23,36,44,.16);color:var(--text)}
+html[data-theme="light"] .dxp-trigger,html[data-theme="light"] .dxp-close,html[data-theme="light"] .dxp-chip{background:rgba(23,36,44,.04);border-color:rgba(23,36,44,.16);color:var(--text)}
 html[data-theme="light"] .dxp-trigger:hover,html[data-theme="light"] .dxp-trigger:focus-visible,html[data-theme="light"] .dxp-close:hover,html[data-theme="light"] .dxp-close:focus-visible,html[data-theme="light"] .dxp-chip:hover,html[data-theme="light"] .dxp-chip:focus-visible{background:rgba(162,112,10,.1);border-color:rgba(162,112,10,.45);color:var(--gold)}
 html[data-theme="light"] .dxp-head{border-bottom-color:rgba(23,36,44,.12);color:var(--gold)}
 html[data-theme="light"] .dxp-head:focus-within{background:rgba(162,112,10,.06);border-bottom-color:rgba(162,112,10,.45)}
@@ -1915,7 +1927,15 @@ html[data-theme="light"] .series-page-btn{background:#fff}
  max-height:92vh;overflow:auto;background:#08191d;color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.55)}
 .ayah-image-dialog::backdrop{background:rgba(3,10,12,.72)}
 .ayah-image-dialog[hidden]{display:none}
-.ayah-image-dialog[open]:not([hidden]){display:block;position:fixed;inset:auto;margin:auto;z-index:60}
+.ayah-image-dialog[open]:not([hidden]){
+ display:block;position:fixed;inset:0;margin:auto;z-index:60;
+ /* `inset:auto` gave the box no containing rectangle, so `margin:auto` had
+    nothing to centre it in: the dialog fell back to its static position and sat
+    at the top-left corner of the page, with its lower buttons off a 1280x800
+    screen and under the assistant button. `inset:0` plus `margin:auto` is what
+    actually centres a fixed dialog, and the height cap keeps the action row in
+    reach on a short screen. */
+ width:min(94vw,520px);max-height:90vh;max-height:min(92dvh,860px);overflow:auto;-webkit-overflow-scrolling:touch}
 .ayah-image-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
 .ayah-image-head h2{margin:0;font-size:16px;color:#fff}
 .ayah-image-ref{margin:2px 0 0;font-size:12px;color:var(--muted)}
@@ -1951,7 +1971,17 @@ html[data-theme="light"] .article-outline a{color:#23383f}
 @media print{.article-outline{display:none!important}}
 
 /* ভিডিও তালিকা: শেয়ার-যোগ্য লিংক আর «বাছাই মুছুন» — বাছাই করা অবস্থাতেই দেখা যায় */
-.video-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.video-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
+/* The site-wide `button{padding:0 18px;border-radius:0 8px 8px 0}` rule is
+   written for a button glued to the right edge of a search field. These two
+   sit alone in their own row, so they inherited that zero top/bottom padding
+   and the flattened right corner: the row came out shorter than the text
+   beside it and the buttons did not line up with each other. They now carry a
+   height and a full radius of their own. */
+.video-action-btn{
+ display:inline-flex;align-items:center;justify-content:center;
+ min-height:40px;padding:9px 16px;border:1px solid transparent;border-radius:12px;
+ line-height:1.25;font-size:14px;text-align:center}
 .video-action-btn{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid rgba(173,193,215,.22);
  background:rgba(255,255,255,.04);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer}
 .video-action-btn:hover,.video-action-btn:focus-visible{border-color:rgba(246,196,83,.5);color:#fff}
@@ -2435,3 +2465,55 @@ html.site-closed-on,html.site-closed-on body{overflow:hidden}
   .site-closed-points li{font-size:14px}
   .site-closed-count{gap:8px}
 }
+
+/* --- পড়ার পাতার «আরও টুল» ------------------------------------------------
+   Twelve tool buttons wrapped onto three lines and pushed the article itself
+   below the fold. The four a reader reaches for while reading — font size,
+   focus mode, paper view — stay in the bar; everything else lives in this
+   disclosure, so the toolbar is one row on a phone and one row on a desktop.
+   Native <details> is used deliberately: it is keyboard-operable and announces
+   its own open/closed state without any script. */
+.read-more{position:relative;margin:0}
+.read-more-toggle{list-style:none;cursor:pointer}
+.read-more-toggle::-webkit-details-marker{display:none}
+.read-more-toggle::marker{content:""}
+.read-more[open]>.read-more-toggle{border-color:var(--gold);color:var(--gold)}
+.read-more-panel{
+ position:absolute;z-index:20;top:calc(100% + 8px);left:0;
+ display:flex;flex-wrap:wrap;align-items:center;gap:7px;
+ width:max-content;max-width:min(92vw,430px);
+ padding:10px;border:1px solid var(--line);border-radius:16px;
+ background:#0b1a20;box-shadow:0 18px 44px #000000a6}
+html[data-theme="light"] .read-more-panel{background:#fff;box-shadow:0 18px 44px #0b2b2559}
+/* a short screen must not let the panel run off the bottom */
+@media(max-height:560px){.read-more-panel{max-height:52vh;overflow:auto}}
+/* keep the whole thing inside the viewport on the narrowest phones */
+@media(max-width:420px){.read-more-panel{left:auto;right:0;max-width:86vw}}
+.read-line-label{display:inline-flex;align-items:center;gap:6px;color:var(--gold2);font-size:12.5px;font-weight:700}
+.read-line-label select{min-height:34px;padding:4px 8px;font-size:13px}
+.read-copy-status{flex-basis:100%}
+
+/* --- সাইটে খুঁজুন: কুরআন ও হাদীছের পাতার নিজস্ব খোঁজার ঘর ----------------
+   Those two pages never loaded app.js, so they had no site search at all. The
+   dialog is deliberately plain and reuses the same trigger class as the rest of
+   the site, so the header looks identical everywhere. */
+.dxs{width:min(92vw,560px);max-height:min(84dvh,640px);padding:0;border:1px solid var(--line);
+ border-radius:20px;background:#0b1a20;color:var(--text);
+ box-shadow:0 24px 70px #000000b8;overflow:hidden}
+.dxs::backdrop{background:rgba(1,6,10,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+html[data-theme="light"] .dxs{background:#fff;box-shadow:0 24px 70px #0b2b2559}
+.dxs-form{display:flex;align-items:center;gap:10px;margin:0;padding:14px 16px;border-bottom:1px solid var(--line)}
+.dxs-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.dxs-form input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+ outline:none;background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:15px}
+html[data-theme="light"] .dxs-form input{background:rgba(23,36,44,.04)}
+.dxs-form input:focus{border-color:var(--gold)}
+.dxs-close{flex:none;width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:10px;
+ background:transparent;color:var(--text);font-size:22px;line-height:1;cursor:pointer}
+.dxs-note{margin:0;padding:10px 16px 0;color:var(--muted);font-size:13px;min-height:22px}
+.dxs-list{max-height:min(58dvh,430px);overflow:auto;padding:8px 12px 14px}
+.dxs-r{display:block;padding:10px 12px;border-radius:12px;color:var(--text);text-decoration:none}
+.dxs-r:hover,.dxs-r:focus-visible{background:rgba(246,196,83,.1)}
+.dxs-tag{display:inline-block;margin-inline-end:8px;padding:1px 7px;border-radius:999px;
+ border:1px solid rgba(246,196,83,.35);color:var(--gold2);font-size:11px;font-weight:700;vertical-align:middle}
+.dxs-r b{font-weight:600;font-size:14px;line-height:1.6}

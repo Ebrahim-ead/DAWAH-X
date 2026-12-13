@@ -15,7 +15,9 @@
   const scriptUrl=(document.currentScript&&document.currentScript.src)||
     (document.querySelector('script[src$="youtube-gallery.js"]')||{}).src||
     new URL('youtube-gallery.js',location.href).href;
-  const numberFormat=new Intl.NumberFormat('en-US');
+  /* `en-US` forced Latin digits into «মোট ৩২,১৬২টি ভিডিও · পৃষ্ঠা ২ / ১৩৪১»,
+     so the gallery counted in digits the rest of the site never uses. */
+  const numberFormat=new Intl.NumberFormat('bn-BD');
   const dateFormat=new Intl.DateTimeFormat('bn-BD-u-nu-latn',{month:'long',day:'numeric',year:'numeric',timeZone:'Asia/Dhaka'});
   /* প্রকাশের পর কত দিন «নতুন» ব্যাজ থাকবে — মানটি app.js-এ লেখা (window.DAWAHX_NEW_DAYS)। */
   const NEW_DAYS=window.DAWAHX_NEW_DAYS||3;
@@ -429,7 +431,7 @@
     if(!matches.length){
       status.textContent=(topic||channel)?(query?'এই বাছাইয়ে এই নামে কোনো ভিডিও পাওয়া যায়নি':'এই বাছাইয়ে কোনো ভিডিও নেই')+picked+' — অন্য বিষয় বা «সব» বেছে দেখুন।':'এই নামে কোনো ভিডিও পাওয়া যায়নি।';
     }else{
-      status.textContent=`মোট ${numberFormat.format(matches.length)}টি ভিডিও · পৃষ্ঠা ${numberFormat.format(page)} / ${numberFormat.format(pages)} · এক পৃষ্ঠায় ${pageSize}টি`+picked+(query?' · খোঁজার ফলাফল':(topic||channel)?'':' · নতুন ভিডিও স্বয়ংক্রিয়ভাবে যোগ হয়');
+      status.textContent=`মোট ${numberFormat.format(matches.length)}টি ভিডিও · পৃষ্ঠা ${numberFormat.format(page)} / ${numberFormat.format(pages)} · এক পৃষ্ঠায় ${numberFormat.format(pageSize)}টি`+picked+(query?' · খোঁজার ফলাফল':(topic||channel)?'':' · নতুন ভিডিও স্বয়ংক্রিয়ভাবে যোগ হয়');
     }
     if(pageLabel)pageLabel.textContent=`পৃষ্ঠা ${numberFormat.format(page)} / ${numberFormat.format(pages)}`;
     if(pageInput){pageInput.max=String(pages);pageInput.value=String(page);pageInput.disabled=pages<=1;}
