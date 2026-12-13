@@ -22,7 +22,7 @@
    candidates list — the half of the 2026-12-11 «nothing answers» report that lives
    in the page. content-index.json / content-history.json move with every cron run,
    which is why this number has to travel with them. */
-const VERSION='v212';
+const VERSION='v213';
 const SHELL='dawahx-shell-'+VERSION;   /* পাতার কাঠামো: HTML, CSS, JS, লোগো (ইনস্টলের সময় আনা হয়) */
 const PAGES='dawahx-pages-'+VERSION;   /* ব্যবহারের সময় আনা অন্য ফাইল */
 const TEXTS='dawahx-texts-'+VERSION;   /* পড়া লেখা (texts/, rel/) */
@@ -46,7 +46,11 @@ const PRECACHE=[
    take the whole offline shell — and therefore the offline test — down with it. */
 const CRITICAL=new Set(['./','index.html','style.css','app.js','effects.js']);
 const FONT_HOSTS=['fonts.googleapis.com','fonts.gstatic.com'];
-const OFFLINE='<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ইন্টারনেট সংযোগ নেই — DAWAH X</title>'
+/* The offline shell is the only page a reader sees when nothing else can load,
+   so it must not be the one page with a blank browser tab. The icon is inline
+   SVG: a separate favicon request is exactly what cannot be relied on offline. */
+const OFFLINE_ICON='<link rel="icon" href="data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#08151a"/><path d="M32 12l4.6 13.9H51l-11.6 8.4 4.4 13.6L32 39.5l-11.8 8.4 4.4-13.6L13 25.9h14.4z" fill="#f6c453"/></svg>')+'">';
+const OFFLINE='<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ইন্টারনেট সংযোগ নেই — DAWAH X</title>'+OFFLINE_ICON
  +'<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#08151a;color:#edf3fa;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">'
  +'<div style="max-width:420px"><h1 style="font-size:22px;color:#f6c453;margin:0 0 12px">ইন্টারনেট সংযোগ নেই</h1>'
  +'<p style="line-height:1.8;margin:0 0 18px">এই পাতাটি আগে খোলা হয়নি, তাই ইন্টারনেট ছাড়া দেখানো যাচ্ছে না। সংযোগ ফিরলে আবার চেষ্টা করুন।</p>'
