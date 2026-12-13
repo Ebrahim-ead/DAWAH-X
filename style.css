@@ -1366,6 +1366,7 @@ html[data-theme="light"] .video-lightbox-close{color:var(--text)}
  .acts{gap:8px}
  .ask-cta{padding:0 9px;font-size:11.5px}
  .theme-toggle{width:32px;height:32px;border-radius:10px}
+ .dxp-trigger-in{width:32px;height:32px;border-radius:10px}
 }
 /* খুব ছোট ফোন (≤৩৬০px): দিন/রাত + সার্চ + মেনু তিনটি বোতাম আর লোগো একসাথে ৩২০px-এ
    আঁটে না। আগে ফেসবুকের চিপটি এখানে সরানো হতো; সেটি এখন হেডারে নেই, তাই লোগো আর
@@ -1376,6 +1377,7 @@ html[data-theme="light"] .video-lightbox-close{color:var(--text)}
  .acts{gap:6px}
  .ask-cta{padding:0 7px;font-size:11px;min-height:28px}
  .theme-toggle{width:30px;height:30px}
+ .dxp-trigger-in{width:30px;height:30px;border-radius:9px}
  #burger{width:34px;height:34px}
 }
 
