@@ -21,10 +21,26 @@ const searchAlts=t=>{for(const g of SEARCH_SYNONYMS)for(const m of g)if(t.starts
    substr clamped it to 0 and returned the first key, whereas slice(NaN, NaN) would
    silently return "". Both were wrong in their own way; this is explicit. */
 const keyAt=n=>{const at=Number(n)*14;return Number.isFinite(at)&&at>=0?at:0};
+/* Every search request is bounded. These fetches used to have no timeout at
+   all: on a stalled connection — a phone on a dying 3G cell, a captive portal,
+   a proxy that accepts and never answers — the promise simply never settled,
+   so the assistant's «প্রাসঙ্গিক উৎস খোঁজা হচ্ছে…» line stayed on screen for as
+   long as the reader waited, with no request visible in the network panel and
+   no way out. A timeout turns a permanent hang into the ordinary failure path,
+   which the caller already knows how to report. */
+const SEARCH_TIMEOUT=12000;
+const searchFetch=(url,as)=>{
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  const timer=controller?setTimeout(()=>controller.abort(),SEARCH_TIMEOUT):null;
+  const clear=()=>{if(timer)clearTimeout(timer)};
+  return fetch(url,controller?{signal:controller.signal}:undefined)
+    .then(r=>{if(!r.ok)throw 0;return as==='text'?r.text():r.json()})
+    .then(v=>{clear();return v},e=>{clear();throw e});
+};
 const DEEP={meta:null,stop:null,keys:"",shards:new Map(),ready:null,
- init(){return this.ready||(this.ready=Promise.all([fetch("search/meta.json").then(r=>{if(!r.ok)throw 0;return r.json()}),fetch("search/keys.txt").then(r=>{if(!r.ok)throw 0;return r.text()})])
+ init(){return this.ready||(this.ready=Promise.all([searchFetch("search/meta.json","json"),searchFetch("search/keys.txt","text")])
   .then(([m,k])=>{this.meta=m;this.stop=new Set(m.stop);this.keys=k;return true}).catch(()=>{this.ready=null;return false}))},
- shard(i){let p=this.shards.get(i);if(!p){p=fetch("search/"+String(i).padStart(3,"0")+".json").then(r=>{if(!r.ok)throw 0;return r.json()});this.shards.set(i,p);p.catch(()=>this.shards.delete(i))}return p},
+ shard(i){let p=this.shards.get(i);if(!p){p=searchFetch("search/"+String(i).padStart(3,"0")+".json","json");this.shards.set(i,p);p.catch(()=>this.shards.delete(i))}return p},
  ids(b64){const s=atob(b64),out=[];let v=0,sh=0,prev=-1;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);v|=(c&127)<<sh;if(c&128)sh+=7;else{prev+=v;out.push(prev);v=0;sh=0}}return out},
  /* ফল: লেখার চাবির Set; খোঁজার মতো শব্দ না থাকলে বা সূচি না পাওয়া গেলে null */
  async find(q){try{const terms=[...new Set(searchTokens(q))];if(!terms.length||!(await this.init()))return null;
@@ -83,20 +99,20 @@ function askForms(tok,stop,assistant=false){const out=new Map();
    const pre=n>=4&&n>=askMinPrefix(r);if(pre||!out.has(r))out.set(r,pre)}}
  return [...out]}
 const SUGGEST={tm:null,side:null,ready:null,tsh:new Map(),relc:new Map(),bodyc:new Map(),vid:null,typo:null,
- typoVocab(){if(!this.typo){this.typo=fetch('search/typo-vocab.json').then(r=>{if(!r.ok)throw Error('Spelling index unavailable');return r.json()}).then(v=>{if(v?.v!==1||v.n!==DEEP.meta.n||!/^[a-f0-9]{64}$/.test(v.hash||'')||v.hash!==this.tm.typoHash||!Array.isArray(v.words)||v.words.length>50000||v.words.some(w=>typeof w!=='string'||[...w].length>24))throw Error('Invalid spelling index');return v.words});this.typo.catch(()=>{this.typo=null})}return this.typo},
- init(){return this.ready||(this.ready=Promise.all([DEEP.init(),fetch("search/titles.json").then(r=>{if(!r.ok)throw 0;return r.json()})])
+ typoVocab(){if(!this.typo){this.typo=searchFetch('search/typo-vocab.json','json').then(v=>{if(v?.v!==1||v.n!==DEEP.meta.n||!/^[a-f0-9]{64}$/.test(v.hash||'')||v.hash!==this.tm.typoHash||!Array.isArray(v.words)||v.words.length>50000||v.words.some(w=>typeof w!=='string'||[...w].length>24))throw Error('Invalid spelling index');return v.words});this.typo.catch(()=>{this.typo=null})}return this.typo},
+ init(){return this.ready||(this.ready=Promise.all([DEEP.init(),searchFetch("search/titles.json","json")])
   .then(([ok,t])=>{if(!ok||!t||!t.len||!t.side)throw 0;const s=atob(t.side);this.tm=t;this.side=i=>(s.charCodeAt(i>>3)>>(i&7))&1?"f":"q";return true}).catch(()=>{this.ready=null;return false}))},
- tshard(i){let p=this.tsh.get(i);if(!p){p=fetch("search/t"+String(i).padStart(2,"0")+".json").then(r=>{if(!r.ok)throw 0;return r.json()});this.tsh.set(i,p);p.catch(()=>this.tsh.delete(i))}return p},
- rel(k,strict=false){const f=k.slice(-2);let p=this.relc.get(f);if(!p){p=fetch("rel/"+f+".json").then(r=>{if(!r.ok)throw Error("Source unavailable");return r.json()});this.relc.set(f,p);p.catch(()=>this.relc.delete(f))}return p.then(o=>{if(strict&&!o[k])throw Error("Search record missing");return o[k]||null},e=>{if(strict)throw e;return null})},
+ tshard(i){let p=this.tsh.get(i);if(!p){p=searchFetch("search/t"+String(i).padStart(2,"0")+".json","json");this.tsh.set(i,p);p.catch(()=>this.tsh.delete(i))}return p},
+ rel(k,strict=false){const f=k.slice(-2);let p=this.relc.get(f);if(!p){p=searchFetch("rel/"+f+".json","json");this.relc.set(f,p);p.catch(()=>this.relc.delete(f))}return p.then(o=>{if(strict&&!o[k])throw Error("Search record missing");return o[k]||null},e=>{if(strict)throw e;return null})},
  /* লেখার ফলের বিষয়সূচক শব্দ কাছাকাছি আছে কি না: শব্দ দুটি আলাদা প্রসঙ্গে
     থাকা দীর্ঘ লেখা যেন সম্ভাব্য উত্তর হিসেবে অকারণে না উঠে আসে। */
- async bodyNear(k,groups,strict=false){try{const f=k.slice(-3);let p=this.bodyc.get(f);if(!p){p=fetch("texts/"+f+".json").then(r=>{if(!r.ok)throw 0;return r.json()});this.bodyc.set(f,p);p.catch(()=>this.bodyc.delete(f))}
+ async bodyNear(k,groups,strict=false){try{const f=k.slice(-3);let p=this.bodyc.get(f);if(!p){p=searchFetch("texts/"+f+".json","json");this.bodyc.set(f,p);p.catch(()=>this.bodyc.delete(f))}
   const row=(await p)[k];if(!row||!row.h){if(strict)throw Error("Search record missing");return false}const words=searchTokens(String(row.h).replace(/<!--[\s\S]*?-->|<[^>]*>/g," "));
   const hits=groups.map(forms=>{const a=[];for(let i=0;i<words.length;i++)if(forms.some(([x,pre])=>pre?words[i].startsWith(x):words[i]===x))a.push(i);return a});
   if(hits.some(x=>!x.length))return false;for(const i of hits[0])if(hits.every(h=>h.some(j=>Math.abs(j-i)<=70)))return true;return false;
  }catch(e){if(strict)throw e;return false}},
  /* ভিডিওর তালিকা একবারই আনা হয়; শিরোনামের শব্দ → ভিডিও। ৮%-এর বেশি শিরোনামে থাকা শব্দ (বক্তার নাম ইত্যাদি) বাদ */
- videos(){return this.vid||(this.vid=fetch("youtube-videos.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(all=>{
+ videos(){return this.vid||(this.vid=searchFetch("youtube-videos.json","json").then(all=>{
    const list=all.filter(v=>v&&/^[\w-]{11}$/.test(v.id||"")&&typeof v.title==="string"),map=new Map();
    const toks=list.map(v=>[...new Set(searchTokens(v.title).filter(t=>!/^\d+$/.test(t)))]);
    toks.forEach((ts,i)=>ts.forEach(t=>{let l=map.get(t);if(!l)map.set(t,l=[]);l.push(i)}));

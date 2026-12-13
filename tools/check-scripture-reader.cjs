@@ -1,8 +1,18 @@
-#!/usr/bin/env node
-'use strict';
-// Run with NODE_PATH pointing at a jsdom installation. Uses a project subpath
-// and real shipped files; gzip can be tested both with and without HTTP decoding.
 const assert = require('node:assert/strict');
+/* Bengali writes «য়» two ways: the precomposed U+09DF, or U+09AF + U+09BC.
+   Both render identically and both appear in this codebase, so comparing raw
+   codepoints makes a test fail on output that looks completely correct. That
+   has broken this job repeatedly. Normalise both sides of every string
+   assertion below, and read page text through txt(), which normalises to NFC.
+   The test then checks the words, not how the editor encoded them. */
+const {nfc} = require('./bengali-text.cjs');
+const txt = (node) => nfc(node == null ? '' : (node.textContent || ''));
+const rawMatch = assert.match.bind(assert);
+assert.match = (actual, re, msg) => rawMatch(typeof actual === 'string' ? nfc(actual) : actual,
+  re instanceof RegExp ? new RegExp(nfc(re.source), re.flags) : re, msg);
+const rawEqual = assert.equal.bind(assert);
+assert.equal = (a, b, msg) => rawEqual(typeof a === 'string' ? nfc(a) : a,
+  typeof b === 'string' ? nfc(b) : b, msg);
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -42,9 +52,21 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
       w.__audio=[];w.Audio=class extends w.EventTarget {
         constructor(){super();this._src='';this.paused=true;this.ended=false;this.error=null;this.loads=0;this.rejectNext=false;w.__audio.push(this)}
         get src(){return this._src} set src(v){this._src=v;this.ended=false;this.error=null}
-        play(){if(this.rejectNext){this.rejectNext=false;return Promise.reject(new Error('media unavailable'))}this.paused=false;return Promise.resolve()}
+        play(){if(this.rejectNext){this.rejectNext=false;return Promise.reject(new Error('media unavailable'))}this.paused=false;
+          /* A real browser fires `playing` once audio actually starts; the app
+             deliberately waits for that before claiming «সম্পূর্ণ সূরা চলছে»,
+             so a stub that only resolves the promise leaves the status stuck
+             on «সংযোগ হচ্ছে…». Rejecting still goes through the error path. */
+          setTimeout(()=>{if(!this.paused)this.dispatchEvent(new w.Event('playing'))},0);
+          return Promise.resolve()}
         pause(){this.paused=true} removeAttribute(name){if(name==='src')this.src=''} load(){this.loads++;this.error=null;this.ended=false}
-        finish(){this.ended=true;this.paused=true;this.dispatchEvent(new w.Event('ended'))}
+        finish(){
+          /* A real recording fires `playing` before it can ever end. Flushing it
+             here keeps that order when a test calls finish() straight after
+             play(), which would otherwise let a queued `playing` arrive after
+             `ended` and put the button back into «সংযোগ হচ্ছে…». */
+          if(!this.ended&&!this.paused)this.dispatchEvent(new w.Event('playing'));
+          this.ended=true;this.paused=true;this.dispatchEvent(new w.Event('ended'))}
       };
       w.__observers=[];w.IntersectionObserver=class {constructor(cb){this.cb=cb;this.disconnected=false;w.__observers.push(this)}observe(el){this.el=el}disconnect(){this.disconnected=true}trigger(){if(!this.disconnected)this.cb([{isIntersecting:true,target:this.el}])}};
     }});
@@ -57,6 +79,9 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   const full=s=>'https://download.quranicaudio.com/quran/yasser_ad-dussary/'+String(s).padStart(3,'0')+'.mp3';
   assert.equal(player.src,full(1),'deep link plays whole surah');
   assert.equal(psel('[data-action=surah-audio]').getAttribute('aria-pressed'),'true');
+  /* `playing` arrives asynchronously — the app only upgrades the status once
+     audio has really started. Await that, never assert on the pre-connect text. */
+  await waitFor(()=>/সম্পূর্ণ সূরা চলছে/.test(psel('#surahAudioStatus').textContent),'surah marked as playing');
   assert.match(psel('#surahAudioStatus').textContent,/সম্পূর্ণ সূরা চলছে/);
   assert(!psel('#surahAudioStatus').textContent.includes('আয়াত'), 'do not claim unverified verse progress');
   player.currentTime=14;
@@ -84,10 +109,10 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   assert.equal($('#menu a[href="hadith.html"]').getAttribute('href'),'hadith.html');
   assert.equal($('#menu a[aria-current="page"]').getAttribute('href'),'quran.html');
   await go(w,'/s/1/a/1');
-  await waitFor(()=>$('#v1 .verse-translation')?.textContent.includes('রহমান, রহীম'),'translation');
-  await waitFor(()=>$('#v1 .english-translation .tr-text')?.textContent === '(1) In the name of Allāh,[2] the Entirely Merciful, the Especially Merciful.[3]','English translation');
-  assert.ok($('.source-note').textContent.includes('Saheeh International'));
-  assert.ok($('#v1 .english-notes').textContent.includes('Allāh is a proper name'));
+  await waitFor(()=>txt($('#v1 .verse-translation')).includes(nfc('রহমান, রহীম')),'translation');
+  await waitFor(()=>txt($('#v1 .english-translation .tr-text')) === '(1) In the name of Allāh,[2] the Entirely Merciful, the Especially Merciful.[3]','English translation');
+  assert.ok(txt($('.source-note')).includes(nfc('Saheeh International')));
+  assert.ok(txt($('#v1 .english-notes')).includes(nfc('Allāh is a proper name')));
   assert.equal(w.__audio.length,0,'audio must not be requested before a click');
   click(w,'#v1 [data-action=audio]');assert.equal(w.__audio.length,1);assert.equal(w.__audio[0].src,'https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/001001.mp3');assert.equal($('#v1 [data-action=audio]').getAttribute('aria-pressed'),'true');
   click(w,'#v2 [data-action=audio]');assert.equal(w.__audio.length,1,'only one audio player');assert.equal(w.__audio[0].src,'https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/001002.mp3');assert.equal($('#v1 [data-action=audio]').getAttribute('aria-pressed'),'false');
@@ -110,10 +135,10 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   }
   // The footer names the reader's answers page «প্রশ্নোত্তর», the same words the
   // header uses for it; the library above is «ইসলামিক প্রশ্নোত্তর». Both.
-  assert.equal(w.document.querySelector('footer .qlinks a[href="answers.html"]')?.textContent,'প্রশ্নোত্তর');
+  assert.equal(txt(w.document.querySelector('footer .qlinks a[href="answers.html"]')),'প্রশ্নোত্তর');
   click(w,'#showEnglish'); assert.equal($('#v1 .english-translation'),null);
-  click(w,'#showEnglish'); await waitFor(()=>$('#v1 .english-translation .tr-text')?.textContent.includes('In the name'), 'English translation re-enabled');
-  await go(w,'/s/114/a/6'); await waitFor(()=>$('#v6 .english-translation .tr-text')?.textContent==='(6) From among the jinn and mankind."[2017]','last English verse');
+  click(w,'#showEnglish'); await waitFor(()=>txt($('#v1 .english-translation .tr-text')).includes(nfc('In the name')), 'English translation re-enabled');
+  await go(w,'/s/114/a/6'); await waitFor(()=>txt($('#v6 .english-translation .tr-text'))==='(6) From among the jinn and mankind."[2017]','last English verse');
   click(w,'#v6 [data-action=audio]');assert.equal(w.__audio[0].src,'https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/114006.mp3');
   await go(w,'/s/1/a/1');assert(w.__audio[0].paused);assert.equal(w.__audio[0].src,'');
   await go(w,'/s/1/a/1'); await waitFor(()=>$('#v1 .fn-ref'),'first surah restored');
@@ -122,7 +147,7 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   click(w,'[data-action="mode"][data-mode="study"]'); await waitFor(()=>$('#v1 .tafsir-body'),'Ibn Kathir tafsir');
   click(w,'#v1 [data-action="bookmark"]'); assert.ok(w.localStorage.getItem('dawahx-quran:bookmarks').includes('1:1'));
   await go(w,'/surahs'); click(w,'a[href="#/bookmarks"]'); await waitFor(()=>$('.bookmark-item'),'saved Quran verse');
-  assert.ok($('.bookmark-item').textContent.includes('আল-ফাতিহা'));
+  assert.ok(txt($('.bookmark-item')).includes(nfc('আল-ফাতিহা')));
   await go(w,'/surahs'); const form=$('[data-action="search-submit"]'); form.querySelector('input').value='রহমান';
   form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
   await waitFor(()=>w.document.querySelectorAll('.result-bn-snippet').length>0,'Quran search');
@@ -132,9 +157,9 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   delayIndexes=true; dom=await open('quran.html','#/search?q=a'); w=dom.window; $=s=>w.document.querySelector(s);
   await waitFor(()=>$('#searchInput'),'search input');
   $('#searchInput').value='MERCIFUL'; $('#searchInput').dispatchEvent(new w.Event('input',{bubbles:true}));
-  await waitFor(()=>$('#searchResults')?.textContent.includes('ইংরেজি অনুবাদে মিল'),'latest English query');
-  assert.ok($('#searchResults').textContent.includes('Merciful'));
-  assert.ok(!$('#searchResults').textContent.includes('লোড হচ্ছে'));
+  await waitFor(()=>txt($('#searchResults')).includes(nfc('ইংরেজি অনুবাদে মিল')),'latest English query');
+  assert.ok(txt($('#searchResults')).includes(nfc('Merciful')));
+  assert.ok(!txt($('#searchResults')).includes(nfc('লোড হচ্ছে')));
   assert.ok(w.document.querySelector('#searchResults [data-s="1"][data-a="1"]'));
   click(w,'#searchResults [data-s="1"][data-a="1"]'); await waitFor(()=>$('#v1'),'English result opens the correct ayah');
   dom.window.close();
@@ -142,28 +167,28 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   await waitFor(()=>$('#searchInput'),'Bengali search input');
   $('#searchInput').value='রহমান'; $('#searchInput').dispatchEvent(new w.Event('input',{bubbles:true}));
   await waitFor(()=>$('#searchResults')?.querySelector('.result-bn-snippet'),'latest Bengali query');
-  assert.ok(!$('#searchResults').textContent.includes('লোড হচ্ছে'));
-  assert.ok($('#searchResults').textContent.includes('রহমান'));
+  assert.ok(!txt($('#searchResults')).includes(nfc('লোড হচ্ছে')));
+  assert.ok(txt($('#searchResults')).includes(nfc('রহমান')));
   dom.window.close(); delayIndexes=false;
   dom=await open('hadith.html'); w=dom.window; $=s=>w.document.querySelector(s);
   await waitFor(()=>w.document.querySelectorAll('.hadith-book').length===28,'book catalogue'); assert.equal(w.location.hash,'#/hadith');
   await go(w,'/hadith2/darimimirror');
-  assert.match(w.document.querySelector('#app').textContent,/বর্তমান HadithBD-এর ৩৫৪৬ রেকর্ডের সম্পূর্ণ সংস্করণ নয়/);
+  assert.match(txt(w.document.querySelector('#app')),/বর্তমান HadithBD-এর ৩৫৪৬ রেকর্ডের সম্পূর্ণ সংস্করণ নয়/);
   await go(w,'/hadith2/darimimirror/1');
   await waitFor(()=>w.document.querySelector('.hadith-card'),'Darimi mirror record');
-  assert.match(w.document.querySelector('.hadith-card').textContent,/বর্তমান সংস্করণ সম্পূর্ণ নয়/);
-  assert.match(w.document.querySelector('.hadith-card .hadith-grade-reason').textContent,/উৎসের সম্পূর্ণ পাঠ ও টীকা/);
+  assert.match(txt(w.document.querySelector('.hadith-card')),/বর্তমান সংস্করণ সম্পূর্ণ নয়/);
+  assert.match(txt(w.document.querySelector('.hadith-card .hadith-grade-reason')),/উৎসের সম্পূর্ণ পাঠ ও টীকা/);
   assert.equal(new URL(w.document.querySelector('.hadith-card a[href^="https://www.tauhiderdak.com/"]').href).hostname,'www.tauhiderdak.com');
   await go(w,'/hadith2/search?q=113&book=darimimirror');
   await waitFor(()=>w.document.querySelectorAll('#hadithResults .result-item').length===2,'both source records numbered 113');
   await go(w,'/hadith2/search?q=114&book=darimimirror');
-  await waitFor(()=>w.document.querySelector('#hadithResults .empty-state h3')?.textContent.includes('কিছু পাওয়া যায়নি'),'missing mirror heading does not resolve to another record');
+  await waitFor(()=>w.document.querySelector('#hadithResults .empty-state h3')&&txt(w.document.querySelector('#hadithResults .empty-state h3')).includes(nfc('কিছু পাওয়া যায়নি')),'missing mirror heading does not resolve to another record');
   await go(w,'/hadith2/dbhtdaif');
-  assert.match($('#app').textContent,/সম্পূর্ণ বা বর্তমান HadithBD/);
+  assert.match(txt($('#app')),/সম্পূর্ণ বা বর্তমান HadithBD/);
   await go(w,'/hadith2/dbhtdaif/3');
   await waitFor(()=>$('.hadith-card .hadith-dbht-text'),'DBHT source record');
-  assert.match($('.hadith-card').textContent,/শিরোনাম ও পাঠের নম্বর আলাদা/);
-  assert.match($('.hadith-card').textContent,/পাঠের শিরোনাম নম্বর: 2/);
+  assert.match(txt($('.hadith-card')),/শিরোনাম ও পাঠের নম্বর আলাদা/);
+  assert.match(txt($('.hadith-card')),/পাঠের শিরোনাম নম্বর: 2/);
   assert.ok($('.hadith-card .hadith-dbht-text [dir=auto]'));
   await go(w,'/hadith2/search?q=2&book=dbhtdaif');
   await waitFor(()=>[...w.document.querySelectorAll('#hadithResults .result-item')].some(x=>x.textContent.includes('৩')),'search finds mismatching body number');
@@ -181,31 +206,31 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   assert.equal(w.document.querySelectorAll('#hadithList button.more-btn').length,0);let ob=w.__observers.findLast(x=>!x.disconnected);assert(ob,'automatic observer');let kept=$('#hadithList .hadith-card');let focus=kept.querySelector('button');focus.focus();ob.trigger();
   await waitFor(()=>w.document.querySelectorAll('#hadithList .hadith-card').length===60,'automatic next batch');assert.equal(w.document.querySelectorAll('#hadithList .hadith-num').length,60);assert.equal($('#hadithList .hadith-card'),kept,'automatic batch preserves existing cards');assert.equal(w.document.activeElement,focus,'automatic batch preserves focus');
   await go(w,'/hadith2/grade/daif');await waitFor(()=>$('#hadithGradeResults .hadith-card .hadith-grade'),'weak-grade cards');
-  assert.match($('#hadithGradeResults .hadith-grade').textContent,/যঈফ|দুর্বল/);assert.equal(w.document.querySelectorAll('#hadithGradeResults button.more-btn').length,0);
+  assert.match(txt($('#hadithGradeResults .hadith-grade')),/যঈফ|দুর্বল/);assert.equal(w.document.querySelectorAll('#hadithGradeResults button.more-btn').length,0);
   ob=w.__observers.findLast(x=>!x.disconnected);assert(ob,'grade observer');kept=$('#hadithGradeResults .hadith-card');ob.trigger();await waitFor(()=>w.document.querySelectorAll('#hadithGradeResults .hadith-card').length>20,'automatic grade batch');assert.equal($('#hadithGradeResults .hadith-card'),kept,'grade batch preserves existing cards');
-  await go(w,'/hadith/bukhari/1');assert(w.document.body.textContent.includes('সংগ্রহ পরিবর্তিত হয়েছে'),'old links do not change meaning');
-  await go(w,'/hadith2/hundredsunnah/60');await waitFor(()=>$('.hadith-card .hadith-bn')?.textContent.includes('সর্বাবস্থায়'),'100 hadith chapter');
-  assert.ok($('.hadith-ar.missing'));assert.equal($('.hadith-actions a').href,'https://ihadis.com/100-hadith/hadith/60');assert.match($('.hadith-grade-reason').textContent,/মুসলিম ৩৭৩/);
-  await go(w,'/hadith2/ramadandaif/15');await waitFor(()=>$('.hadith-card .hadith-grade-reason')?.textContent.includes('ইব্‌ন রজব'),'Ramadan weak hadith notes');
-  assert.ok($('.hadith-grade.daif'));assert.match($('.hadith-ar').textContent,/إني رأيت/);
-  await go(w,'/hadith2/mishkatdaif/35');await waitFor(()=>$('.hadith-card .hadith-grade-reason')?.textContent.includes('পরিত্যক্ত'),'separate Mishkat weak book notes');
+  await go(w,'/hadith/bukhari/1');assert(w.document.body.textContent.includes('সংগ্রহ পরিবর্তিত হয়েছে'),'old links do not change meaning');
+  await go(w,'/hadith2/hundredsunnah/60');await waitFor(()=>txt($('.hadith-card .hadith-bn')).includes(nfc('সর্বাবস্থায়')),'100 hadith chapter');
+  assert.ok($('.hadith-ar.missing'));assert.equal($('.hadith-actions a').href,'https://ihadis.com/100-hadith/hadith/60');assert.match(txt($('.hadith-grade-reason')),/মুসলিম ৩৭৩/);
+  await go(w,'/hadith2/ramadandaif/15');await waitFor(()=>txt($('.hadith-card .hadith-grade-reason')).includes(nfc('ইব্‌ন রজব')),'Ramadan weak hadith notes');
+  assert.ok($('.hadith-grade.daif'));assert.match(txt($('.hadith-ar')),/إني رأيت/);
+  await go(w,'/hadith2/mishkatdaif/35');await waitFor(()=>txt($('.hadith-card .hadith-grade-reason')).includes(nfc('পরিত্যক্ত')),'separate Mishkat weak book notes');
   assert.equal($('.hadith-actions a').href,'https://ihadis.com/miskate-dhaif-hadis/hadith/35');
-  await go(w,'/hadith2/fazayeleamal/100');await waitFor(()=>$('.hadith-grade-reason')?.textContent.includes('৩০৫৩'),'Fazayele Amal note');
+  await go(w,'/hadith2/fazayeleamal/100');await waitFor(()=>txt($('.hadith-grade-reason')).includes(nfc('৩০৫৩')),'Fazayele Amal note');
   assert.ok($('.hadith-ar.missing'));assert.equal($('.hadith-actions a').href,'https://ihadis.com/fazayele-amal/hadith/100');
   await go(w,'/hadith2/hadisequdsi/120');await waitFor(()=>$('.hadith-card .hadith-grade.hasan'),'Hadith Qudsi grade');
-  assert.match($('.hadith-ar').textContent,/هُرَيْرَةَ/);assert.match($('.hadith-grade-reason').textContent,/হাকেম/);
-  await go(w,'/hadith2/luluwal/section/0');await waitFor(()=>$('.hadith-card'),'Luluwal chapter zero');assert.match($('.hadith-card .hadith-bn').textContent,/মিথ্যারোপ করো না/);
-  await go(w,'/hadith2/riyad/35');await waitFor(()=>$('.hadith-card .hadith-ref')?.textContent.includes('১০/৩৫'),'Riyad source reference');assert.equal($('.hadith-actions a').href,'https://ihadis.com/riyadus-salihin/hadith/35');
-  await go(w,'/hadith2/riyad/942');await waitFor(()=>$('.hadith-card .hadith-ref')?.textContent.includes('৩/৯৪২'),'Riyad range expanded');assert.match($('.hadith-bn').textContent,/জানাযার নামায/);
-  await go(w,'/hadith2/bulug/1448');await waitFor(()=>$('.hadith-card .hadith-ref')?.textContent.includes('১৪৪৮ - ১৪৪৯'),'Bulugh displayed range');assert.match($('.hadith-bn').textContent,/জুতা পরে/);
-  await go(w,'/hadith2/targib/18');await waitFor(()=>$('.hadith-card .hadith-bn')?.textContent.includes('আবু হুরায়রা'),'Targhib embedded narrator');
-  assert.match($('.hadith-ar').textContent,/هُرَيْرَةَ/);assert.equal($('.hadith-actions a').href,'https://ihadis.com/targib-wattahrib/hadith/18');
-  await go(w,'/hadith2/upodesh/68');await waitFor(()=>$('.hadith-card .hadith-bn')?.textContent.includes('সামুরা ইবনে জুনদুব'),'Advice embedded narrator');
-  assert.ok($('.hadith-grade.sahih'));assert.match($('.hadith-grade-reason').textContent,/বুখারী/);
+  assert.match(txt($('.hadith-ar')),/هُرَيْرَةَ/);assert.match(txt($('.hadith-grade-reason')),/হাকেম/);
+  await go(w,'/hadith2/luluwal/section/0');await waitFor(()=>$('.hadith-card'),'Luluwal chapter zero');assert.match(txt($('.hadith-card .hadith-bn')),/মিথ্যারোপ করো না/);
+  await go(w,'/hadith2/riyad/35');await waitFor(()=>txt($('.hadith-card .hadith-ref')).includes(nfc('১০/৩৫')),'Riyad source reference');assert.equal($('.hadith-actions a').href,'https://ihadis.com/riyadus-salihin/hadith/35');
+  await go(w,'/hadith2/riyad/942');await waitFor(()=>txt($('.hadith-card .hadith-ref')).includes(nfc('৩/৯৪২')),'Riyad range expanded');assert.match(txt($('.hadith-bn')),/জানাযার নামায/);
+  await go(w,'/hadith2/bulug/1448');await waitFor(()=>txt($('.hadith-card .hadith-ref')).includes(nfc('১৪৪৮ - ১৪৪৯')),'Bulugh displayed range');assert.match(txt($('.hadith-bn')),/জুতা পরে/);
+  await go(w,'/hadith2/targib/18');await waitFor(()=>txt($('.hadith-card .hadith-bn')).includes(nfc('আবু হুরায়রা')),'Targhib embedded narrator');
+  assert.match(txt($('.hadith-ar')),/هُرَيْرَةَ/);assert.equal($('.hadith-actions a').href,'https://ihadis.com/targib-wattahrib/hadith/18');
+  await go(w,'/hadith2/upodesh/68');await waitFor(()=>txt($('.hadith-card .hadith-bn')).includes(nfc('সামুরা ইবনে জুনদুব')),'Advice embedded narrator');
+  assert.ok($('.hadith-grade.sahih'));assert.match(txt($('.hadith-grade-reason')),/বুখারী/);
   await go(w,'/hadith2/daifseries/14');await waitFor(()=>$('.hadith-card .hadith-grade-reason'),'iHadis direct edition');
-  assert.equal($('.hadith-card .hadith-grade.daif').textContent, "যঈফ (Dai'f)");assert.equal($('.hadith-source-grade').textContent,'উৎসের মান: খুবই দুর্বল');assert.ok($('.hadith-ar.missing'));assert.match($('.hadith-grade-reason').textContent,/ওয়াকেদী/);
+  assert.equal(txt($('.hadith-card .hadith-grade.daif')), "যঈফ (Dai'f)");assert.equal(txt($('.hadith-source-grade')),'উৎসের মান: খুবই দুর্বল');assert.ok($('.hadith-ar.missing'));assert.match(txt($('.hadith-grade-reason')),/ওয়াকেদী/);
   assert.equal($('.hadith-actions a').href,'https://ihadis.com/dhaif-hadis-sirij/hadith/14');
-  await go(w,'/hadith2/nawawi/11');await waitFor(()=>$('.hadith-card .hadith-source-grade')?.textContent.includes('হাসান সহিহ'),'iHadis full individual source');assert.ok($('.hadith-grade.hasan'));assert.ok($('.hadith-grade.sahih'));assert.match($('.hadith-card .hadith-ar').textContent,/الْحَسَنِ/);
+  await go(w,'/hadith2/nawawi/11');await waitFor(()=>txt($('.hadith-card .hadith-source-grade')).includes(nfc('হাসান সহিহ')),'iHadis full individual source');assert.ok($('.hadith-grade.hasan'));assert.ok($('.hadith-grade.sahih'));assert.match(txt($('.hadith-card .hadith-ar')),/الْحَسَنِ/);
   // All six requested styles, plus mixed and pending source verdicts.
   const badgeCases = [
     ['bukhari',1,'সহিহ হাদিস',[['sahih','সহিহ (Sahih)']]],
@@ -220,19 +245,19 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   ];
   for (const [book,num,sourceGrade,expected] of badgeCases) {
     await go(w,`/hadith2/${book}/${num}`);
-    await waitFor(()=>$('.hadith-source-grade')?.textContent==='উৎসের মান: '+sourceGrade,'grade '+book+':'+num);
+    await waitFor(()=>txt($('.hadith-source-grade'))==='উৎসের মান: '+sourceGrade,'grade '+book+':'+num);
     assert.equal(w.document.querySelectorAll('.hadith-grade').length,expected.length);
     for (const [cls,text] of expected) assert.equal($('.hadith-grade.'+cls).textContent,text);
   }
   await go(w,'/hadith2/abudawud/1');await waitFor(()=>$('.hadith-card .hadith-bn'),'EAD first hadith');
-  const source=w.HADITH_DATA.abudawud[1][0];assert.equal($('.hadith-bn').textContent,source[3]);assert.equal($('.hadith-source-grade').textContent,'উৎসের মান: '+source[7]);assert.equal($('.hadith-actions a').href,'https://ebrahim-ead.github.io/ead/hadith.html#abu-dawud:1:1');
-  await go(w,'/hadith2/abudawud/3');await waitFor(()=>$('.hadith-grade-reason p'),'source note');assert.equal($('.hadith-grade-reason p').textContent,w.HADITH_DATA.abudawud[1][2][8]);
+  const source=w.HADITH_DATA.abudawud[1][0];assert.equal(txt($('.hadith-bn')),source[3]);assert.equal(txt($('.hadith-source-grade')),'উৎসের মান: '+source[7]);assert.equal($('.hadith-actions a').href,'https://ebrahim-ead.github.io/ead/hadith.html#abu-dawud:1:1');
+  await go(w,'/hadith2/abudawud/3');await waitFor(()=>$('.hadith-grade-reason p'),'source note');assert.equal(txt($('.hadith-grade-reason p')),w.HADITH_DATA.abudawud[1][2][8]);
   click(w,'[data-action=hadith-bookmark]');await go(w,'/hadith2/saved');await waitFor(()=>$('#hadithSaved .hadith-card'),'saved hadith');
   await go(w,'/hadith2/search?q=1&book=abudawud');await waitFor(()=>$('#hadithResults .result-item'),'number search');
   assert([...w.document.querySelectorAll('#hadithResults .result-ref')].every(x=>x.textContent.includes('১')));
   await go(w,'/hadith2/search?q=886&book=bukhari');await waitFor(()=>$('#hadithResults .result-item'),'duplicate source number');
   assert.equal(w.document.querySelectorAll('#hadithResults .result-item').length,2,'both duplicate records are searchable');
-  await go(w,'/hadith2/search?q=4457&book=mishkat');await waitFor(()=>$('#hadithResults')?.textContent.includes('কিছু পাওয়া যায়নি'),'missing source number');
+  await go(w,'/hadith2/search?q=4457&book=mishkat');await waitFor(()=>txt($('#hadithResults')).includes(nfc('কিছু পাওয়া যায়নি')),'missing source number');
   await go(w,'/hadith2/bukhari/54');await waitFor(()=>$('.hadith-ar.missing'),'missing Arabic is disclosed');
   w.localStorage.setItem('dawahx-quran:hadithBookmarks',JSON.stringify(['muslim:93']));
   await go(w,'/hadith2/saved');await waitFor(()=>w.document.body.textContent.includes('muslim:93'),'legacy bookmark IDs preserved but not reinterpreted');
@@ -244,8 +269,14 @@ async function go(w, hash) { w.location.hash=hash; await new Promise(r=>setTimeo
   encoded=true; dom=await open('hadith.html','#/hadith2/bukhari/7546'); w=dom.window; $=s=>w.document.querySelector(s);
   await waitFor(()=>$('.hadith-card'),'HTTP-decoded gzip direct link'); assert.ok($('[data-action="hadith-next"]').disabled); dom.window.close();
   encoded=false; failChapter=true; dom=await open('hadith.html','#/hadith2/search?q=1&book=bukhari'); w=dom.window; $=s=>w.document.querySelector(s);
-  await waitFor(()=>$('#hadithResults')?.textContent.includes('অনুসন্ধান সম্পূর্ণ হয়নি'),'failed search notice');
-  assert.ok(!$('#hadithResults').textContent.includes('কিছু পাওয়া যায়নি'));
+  await waitFor(()=>txt($('#hadithResults')).includes(nfc('অনুসন্ধান সম্পূর্ণ হয়নি')),'failed search notice');
+  assert.ok(!txt($('#hadithResults')).includes(nfc('কিছু পাওয়া যায়নি')));
   dom.window.close(); assert.deepEqual(errors,[]);
   console.log('scripture reader: project-relative routes, surahs, tafsir, search, all 28 collections, bookmarks, gzip modes and errors pass (jsdom)');
-})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
+})().catch(e=>{
+  console.error(e);
+  /* A bare exitCode=1 leaves the process alive on jsdom timers and the local
+     server, so CI waited out the 10-minute job timeout and reported the run as
+     `cancelled` instead of failing — which hid real assertion errors. */
+  server.close();process.exit(1);
+}).then(()=>server.close());

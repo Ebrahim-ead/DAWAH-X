@@ -19,7 +19,12 @@
    পরীক্ষা: VIDEO_FIXTURES=<ফোল্ডার> দিলে নেটওয়ার্কের বদলে সেই ফোল্ডারের ফাইল পড়ে (নাম = encodeURIComponent(url))। */
 'use strict';
 const fs=require('fs'),path=require('path');
-const {manualBlocked}=require('./video-blocklist.cjs');
+/* `hidden()` covers both lists: videos YouTube no longer serves *and* the
+   hand-reviewed off-topic ones. Seeding `known` from it means an automated
+   backfill can never re-add a clip a person already removed — that is exactly
+   what happened once: a scheduled backfill put 41 reviewed clips back and the
+   first page filled with party politics again. */
+const {hidden}=require('./video-blocklist.cjs');
 const {catchUp}=require('./video-catchup.cjs');
 const ROOT=path.join(__dirname,'..');
 const LIST=path.join(ROOT,'youtube-videos.json');
@@ -149,7 +154,7 @@ async function fetchFeed(channelId){
 
   const since=Date.parse(config.addSince||'')||0;
   let blocked={};try{blocked=JSON.parse(fs.readFileSync(path.join(__dirname,'video-audit-state.json'),'utf8')).blocked||{}}catch(e){if(e.code!=='ENOENT')throw e}
-  const known=new Set([...videos.map(v=>v.id),...Object.keys(blocked),...manualBlocked()]);
+  const known=new Set([...videos.map(v=>v.id),...Object.keys(blocked),...hidden()]);
   const byId=new Map(videos.map(v=>[v.id,v]));
   const fresh=[];let configChanged=false,okChannels=0,patched=0;
   const warnings=[]; // চ্যানেলভিত্তিক সমস্যা — শেষে ::warning:: হিসেবে ছাপা হয়

@@ -11,6 +11,17 @@
   var $=function(id){return document.getElementById(id);}, entries=new Map(), byGroup=new Map(), storageKey='dawahx-books-progress-v1';
   groups.forEach(function(group){byGroup.set(group.id,group);group.items.forEach(function(item,i){entries.set(item.id,{item:item,group:group,index:i});});});
   function normalize(value){return String(value||'').toLowerCase().replace(/[০-৯]/g,function(d){return String('০১২৩৪৫৬৭৮৯'.indexOf(d));}).replace(/\s+/g,' ').trim();}
+  /* বাংলা সংখ্যা: সাইটের বাকি সব জায়গা (২৬টি সংগ্রহ, ১১৪টি সূরা) বাংলা অঙ্কে
+     লেখে, শুধু এই পাতাটি ল্যাটিন অঙ্কে লিখত — একই পর্দায় উপরের ব্যানারে «২৬টি
+     সংগ্রহ» আর পাশের গুনতিতে «26টি সংগ্রহ»। এখন সব এক। */
+  var BN_FMT;
+  function bnNum(n){
+    if(n===null||n===undefined||n==='')return '';
+    if(!BN_FMT){try{BN_FMT=new Intl.NumberFormat('bn-BD')}catch(e){BN_FMT=null}}
+    var v=typeof n==='number'?n:Number(String(n).replace(/[^0-9.-]/g,''));
+    if(!isFinite(v))return String(n);
+    return BN_FMT?BN_FMT.format(v):String(v).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'.charAt(+d)});
+  }
   function bookURL(item,n){return 'islamic-book-read.html?book='+encodeURIComponent(item.id)+(n?'&page='+n:'');}
   function groupURL(group){return 'islamic-book-collection.html?collection='+encodeURIComponent(group.id);}
   // উৎস পাতা: Drive-এ থাকলে Drive, ব্লগ-লিংক হলে সেটি, নইলে তাওহীদ লাইব্রেরীর ফ্লিপবুক পাতা
@@ -37,7 +48,7 @@
     var old=new URLSearchParams(location.hash.slice(1)), legacy=entries.get(old.get('book'));
     if(legacy){var oldPage=Number(old.get('page'));location.replace(bookURL(legacy.item,Number.isSafeInteger(oldPage)&&oldPage>0?oldPage:1));return;}
     var data=saved(),last=entries.get(data.last),lp=last?savedPage(data,last.item.id):0;
-    if(last&&lp&&last.group.reader==='pdf'){$('books-resume').hidden=false;$('books-resume-title').textContent=last.item.name;$('books-resume-page').textContent='পৃষ্ঠা '+lp;$('books-resume-link').href=bookURL(last.item,lp);}
+    if(last&&lp&&last.group.reader==='pdf'){$('books-resume').hidden=false;$('books-resume-title').textContent=last.item.name;$('books-resume-page').textContent='পৃষ্ঠা '+bnNum(lp);$('books-resume-link').href=bookURL(last.item,lp);}
     var marks=bookmarks();if(marks.length){$('books-saved').hidden=false;marks.forEach(function(mark){var found=entries.get(mark.id),a=aLink(found.item.name+' · পৃষ্ঠা '+mark.page,bookURL(found.item,mark.page),'books-match-link');$('books-saved-list').appendChild(a);});}
     var input=$('books-search'), filter='all';
     // A link from the assistant (or a shared search) can name the book it means;
@@ -52,7 +63,7 @@
         if(!show)return;visible++;matchedItems+=q&&!matchesGroup?matches.length:group.items.length;
         if(q&&!matchesGroup&&matches.length){box.hidden=false;matches.slice(0,3).forEach(function(item){box.appendChild(aLink(item.name,bookURL(item),'books-match-link'));});if(matches.length>3)box.appendChild(element('p','books-match-more','আরও '+(matches.length-3)+'টি মিল এই সংগ্রহে'));}
       });
-      $('books-count').textContent=visible+'টি সংগ্রহ · '+matchedItems+'টি বই / খণ্ড';$('books-empty').hidden=visible>0;
+      $('books-count').textContent=bnNum(visible)+'টি সংগ্রহ · '+bnNum(matchedItems)+'টি বই / খণ্ড';$('books-empty').hidden=visible>0;
     }
     input.addEventListener('input',searchCatalog);
     document.querySelectorAll('.books-filter').forEach(function(button){button.addEventListener('click',function(){filter=button.dataset.filter;document.querySelectorAll('.books-filter').forEach(function(b){var active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});searchCatalog();});});
@@ -77,7 +88,7 @@
       var entry={item:item,group:group,index:i};
       var row=element('div','books-volume-row'),a=aLink('',bookURL(item),'books-volume'),icon=element('span','volume-number',String(i+1).padStart(2,'0')),copy=element('span','volume-copy'),name=element('strong','',item.name),progress=savedPage(s,item.id);
       // মিশ্র সংগ্রহ: PDF-বই ও Drive-বই পাশাপাশি — কোনটা কীভাবে খুলবে সেটি নোটেই লেখা থাকে
-      var detail=roleText(entry),isPdf=!!item.pdf,note=isPdf?(progress?'পৃষ্ঠা '+progress+' থেকে পড়া চালিয়ে যান':(item.role||group.host==='islamhouse'?'ইসলামহাউস PDF · '+detail:'অনলাইন PDF · খণ্ড খুলুন')):(detail||'Google Drive · অনলাইনে পড়ুন');
+      var detail=roleText(entry),isPdf=!!item.pdf,note=isPdf?(progress?'পৃষ্ঠা '+bnNum(progress)+' থেকে পড়া চালিয়ে যান':(item.role||group.host==='islamhouse'?'ইসলামহাউস PDF · '+detail:'অনলাইন PDF · খণ্ড খুলুন')):(detail||'Google Drive · অনলাইনে পড়ুন');
       copy.append(name,element('small','',note));a.append(icon,copy,element('span','volume-arrow','→'));a.dataset.search=normalize(item.name+' '+(item.writer||'')+' '+(item.imprint||''));
       row.appendChild(a);
       // Drive আইডি নেই = ব্লগ-পৃষ্ঠার লিংক; তখন ডাউনলোডের দাবি নয়, «উৎসের পাতা» খোলে
@@ -130,13 +141,13 @@
   $('books-scale').value=String(scale);
   function updateBookmark(){var marked=bookmarks().some(function(x){return x.id===item.id&&x.page===page;});$('books-bookmark').setAttribute('aria-pressed',String(marked));$('books-bookmark').textContent=marked?'★ এই পৃষ্ঠা সরান':'☆ এই পৃষ্ঠা রাখুন';}
   $('books-bookmark').addEventListener('click',function(){if(!doc){message('পৃষ্ঠা লোড হওয়ার পর সংরক্ষণ করুন।');return;}var a=bookmarks(),exists=a.some(function(x){return x.id===item.id&&x.page===page;});a=a.filter(function(x){return !(x.id===item.id&&x.page===page);});if(!exists){if(a.length>=102){message('১০২টি বুকমার্কের সীমা পূর্ণ। আগে একটি সরান।');return;}a.unshift({id:item.id,page:page});}if(!setBookmarks(a)){message('ব্রাউজারে বুকমার্ক সংরক্ষণ করা যায়নি।');return;}updateBookmark();message(exists?'বুকমার্ক সরানো হয়েছে।':'এই পৃষ্ঠা এই ব্রাউজারে সংরক্ষিত হয়েছে।');});
-  function controls(){updateBookmark();var ready=!!doc;['books-prev','books-bottom-prev'].forEach(function(id){$(id).disabled=!ready||page<=1;});['books-next','books-bottom-next'].forEach(function(id){$(id).disabled=!ready||page>=doc.numPages;});$('books-page').value=String(page);$('books-page-total').textContent='/ '+(ready?doc.numPages:'—');$('books-bottom-page').textContent=ready?'পৃষ্ঠা '+page+' / '+doc.numPages:'—';$('books-progress-fill').style.width=ready?(page/doc.numPages*100)+'%':'0%';}
+  function controls(){updateBookmark();var ready=!!doc;['books-prev','books-bottom-prev'].forEach(function(id){$(id).disabled=!ready||page<=1;});['books-next','books-bottom-next'].forEach(function(id){$(id).disabled=!ready||page>=doc.numPages;});$('books-page').value=String(page);$('books-page-total').textContent='/ '+(ready?bnNum(doc.numPages):'—');$('books-bottom-page').textContent=ready?'পৃষ্ঠা '+bnNum(page)+' / '+bnNum(doc.numPages):'—';$('books-progress-fill').style.width=ready?(page/doc.numPages*100)+'%':'0%';}
   function syncURL(){var url=new URL(location.href);url.searchParams.set('book',item.id);url.searchParams.set('page',String(page));url.hash='';history.replaceState(null,'',url.pathname+url.search);}
   function ensurePdf(){return window.pdfjsLib?Promise.resolve(window.pdfjsLib):import('./books-pdf.min.mjs');}
   async function draw(ticket){
     if(!doc)return;var drawing=++drawId,previous=renderTask;renderTask=null;
     if(previous){try{previous.cancel();await previous.promise.catch(function(){});}catch(_){}}
-    var thisDoc=doc,thisPage=page;controls();message('পৃষ্ঠা '+page+' লোড হচ্ছে…');$('books-retry').hidden=true;canvas.hidden=true;$('books-canvas-placeholder').hidden=false;$('books-canvas-placeholder').textContent='পৃষ্ঠা লোড হচ্ছে…';
+    var thisDoc=doc,thisPage=page;controls();message('পৃষ্ঠা '+bnNum(page)+' লোড হচ্ছে…');$('books-retry').hidden=true;canvas.hidden=true;$('books-canvas-placeholder').hidden=false;$('books-canvas-placeholder').textContent='পৃষ্ঠা লোড হচ্ছে…';
     try{
       var p=await thisDoc.getPage(thisPage);if(ticket!==version||drawing!==drawId||thisDoc!==doc||thisPage!==page)return;
       var initial=p.getViewport({scale:1}),space=Math.max(220,canvas.parentElement.clientWidth-8),desired=Math.min(2.5,space/initial.width)*scale;
@@ -144,7 +155,7 @@
       dpr=Math.min(dpr,Math.sqrt(maxPixels/(viewport.width*viewport.height)));
       canvas.width=Math.max(1,Math.floor(viewport.width*dpr));canvas.height=Math.max(1,Math.floor(viewport.height*dpr));canvas.style.width=Math.floor(viewport.width)+'px';canvas.style.height=Math.floor(viewport.height)+'px';
       var task=p.render({canvasContext:canvas.getContext('2d'),viewport:viewport,transform:[dpr,0,0,dpr,0,0]});renderTask=task;await task.promise;
-      if(ticket!==version||drawing!==drawId||thisDoc!==doc||thisPage!==page)return;renderTask=null;canvas.hidden=false;$('books-canvas-placeholder').hidden=true;canvas.setAttribute('aria-label',item.name+' · পৃষ্ঠা '+page);message('পৃষ্ঠা '+page+' / '+doc.numPages);syncURL();savePage(item.id,page);
+      if(ticket!==version||drawing!==drawId||thisDoc!==doc||thisPage!==page)return;renderTask=null;canvas.hidden=false;$('books-canvas-placeholder').hidden=true;canvas.setAttribute('aria-label',item.name+' · পৃষ্ঠা '+bnNum(page));message('পৃষ্ঠা '+bnNum(page)+' / '+bnNum(doc.numPages));syncURL();savePage(item.id,page);
     }catch(e){if(e&&e.name==='RenderingCancelledException')return;if(ticket===version&&drawing===drawId){message('এই পৃষ্ঠাটি দেখানো যায়নি। আবার চেষ্টা করুন অথবা উৎস পাতা খুলুন।');$('books-canvas-placeholder').textContent='পৃষ্ঠা লোড করা যায়নি';$('books-retry').hidden=false;}}
   }
   async function load(){

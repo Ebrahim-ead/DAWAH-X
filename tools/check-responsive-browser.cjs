@@ -120,16 +120,23 @@ const checkOverflow=async(page,label)=>{
    const booksExpected=await page.evaluate(()=>({groups:window.ISLAMIC_BOOKS.length,items:window.ISLAMIC_BOOKS.reduce((n,g)=>n+g.items.length,0)}));
    assert.equal(await page.locator('.books-card').count(),booksExpected.groups,'both book sources are listed');
    const countText=await page.locator('#books-count').textContent();
-   assert(countText.includes(String(booksExpected.groups)),`collection count should read ${booksExpected.groups}: ${countText}`);
-   assert(countText.includes(String(booksExpected.items)),`book count should read ${booksExpected.items}: ${countText}`);
+   /* The counter is written in Bengali numerals now, like the banner above it and
+      like every other count on the site; compare in the same digits the reader
+      actually sees instead of in Latin ones. */
+   const bn=n=>new Intl.NumberFormat('bn-BD').format(n);
+   assert(countText.includes(bn(booksExpected.groups)),`collection count should read ${bn(booksExpected.groups)}: ${countText}`);
+   assert(countText.includes(bn(booksExpected.items)),`book count should read ${bn(booksExpected.items)}: ${countText}`);
+   assert(!/[0-9]/.test(countText),`the counter must not mix Latin digits into Bengali text: ${countText}`);
    await checkOverflow(page,`${theme} ${width} books catalogue`);
    await page.locator('.books-card-main').first().click();
    assert(page.url().includes('islamic-book-collection.html?collection='));await page.locator('.books-volume').first().waitFor();assert.equal(await page.locator('.books-volume').count(),14);
    await checkOverflow(page,`${theme} ${width} book collection`);
    await page.addInitScript(()=>{window.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:10,getPage:async()=>({getViewport:({scale})=>({width:600*scale,height:800*scale}),render:()=>({promise:Promise.resolve(),cancel(){}})}),destroy(){}}),destroy(){}})}});
    await page.locator('.books-volume').first().click();assert(page.url().includes('islamic-book-read.html?book='));
-   await page.waitForFunction(()=>document.querySelector('#books-status').textContent.includes('পৃষ্ঠা 1 / 10'));
-   await checkOverflow(page,`${theme} ${width} book reader`);await page.locator('#books-next').click();await page.waitForFunction(()=>document.querySelector('#books-status').textContent.includes('পৃষ্ঠা 2 / 10'));
+   /* The reader's page counter is written in Bengali numerals now, like the rest
+      of the site; wait for what the reader actually sees. */
+   await page.waitForFunction(()=>document.querySelector('#books-status').textContent.includes('পৃষ্ঠা ১ / ১০'));
+   await checkOverflow(page,`${theme} ${width} book reader`);await page.locator('#books-next').click();await page.waitForFunction(()=>document.querySelector('#books-status').textContent.includes('পৃষ্ঠা ২ / ১০'));
    await page.locator('#books-back').click();assert(page.url().includes('islamic-book-collection.html?collection='));
    // দ্বিতীয় উৎস: Google Drive সংগ্রহ — ডাউনলোড লিংক আছে, নিজের রিডার নেই, পৃষ্ঠা-স্মৃতি নেই
    await visit('islamic-book-collection.html?collection=ibzakir');

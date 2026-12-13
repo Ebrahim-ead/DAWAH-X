@@ -59,7 +59,13 @@ const server=http.createServer((req,res)=>{
     window.__players=[];
     window.Audio=class extends EventTarget { constructor(){super();this._src='';this.ended=false;this.paused=true;window.__players.push(this)}
       get src(){return this._src} set src(v){this._src=v;this.ended=false}
-      play(){this.paused=false;return Promise.resolve()} pause(){this.paused=true}
+      /* A real media element announces `playing` once it actually starts; the
+         stub used to stay silent, which is exactly how the player's old habit of
+         showing «সম্পূর্ণ সূরা চলছে» before any audio existed slipped past this
+         check. The page now only paints the playing state on that event, so the
+         stub has to send it — on a microtask, so it lands before the next
+         Playwright round trip but still after the click handler returns. */
+      play(){this.paused=false;queueMicrotask(()=>this.dispatchEvent(new Event('playing')));return Promise.resolve()} pause(){this.paused=true}
       removeAttribute(name){if(name==='src')this.src=''} load(){}
       finish(){this.ended=true;this.paused=true;this.dispatchEvent(new Event('ended'))} };
   });
