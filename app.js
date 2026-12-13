@@ -639,13 +639,13 @@ let LOCAL_TEXTS=null;
 /* catalog-overlap.json (tools/build-stats.cjs): কতগুলো বাছাইকৃত (FT) সারি তৈরি
    ক্যাটালগেও আছে — «সব» চিপে একই লেখা দুইবার না গোনার জন্য। ফাইল না নামলে ০ ধরা
    হয়, অর্থাৎ পুরোনো আচরণেই চলে; কিছু ভাঙে না। */
-let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false,allPartsCounted=false;
+let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false,allPartsCounted=false,overlapSeen=false;
 const catalogOverlapReady=(location.protocol==="file:"?Promise.resolve(0)
  :fetch("catalog-overlap.json").then(r=>r.ok?r.json():null).then(x=>{
    CATALOG_OVERLAP=x&&Number.isFinite(x.alsoInCatalog)?x.alsoInCatalog:0;
    DISTINCT_TOTAL=x&&Number.isFinite(x.distinctTotal)?x.distinctTotal:0;
    return CATALOG_OVERLAP
-  }).catch(()=>0)).then(n=>{if(n&&redrawLibrary)redrawLibrary()});
+  }).catch(()=>0)).then(n=>{overlapSeen=true;if(redrawLibrary)redrawLibrary()});
 /* The alias table is needed by the reader as well as by the lists: an article that
    moved from /article_details/N to /view_question_answer/N keeps its old key in a
    bookmark, a shared link or an old card, and the reader is the page that has to
@@ -680,10 +680,10 @@ const CAT_GROUPS=[
  {into:"ইবাদত",cats:["ছালাত","ছিয়াম","হজ্জ","যাকাত ও দান","কুরবানী","পবিত্রতা"]},
  {into:"পরিবার ও সমাজ",cats:["পরিবার","উত্তরাধিকার","চিকিৎসা","খাদ্য","জ্ঞান","হাদীছ"]},
  {into:"লেনদেন ও বিবিধ",cats:["লেনদেন","বিবিধ"]},
- {into:"আত-তাহরীক",cats:["আত-তাহরীক","আত-তাহরীক · প্রবন্ধ","আত-তাহরীক · নতুন প্রবন্ধ","আত-তাহরীক · নতুন প্রশ্নোত্তর"]},
- {into:"আল-ইতিছাম",cats:["আল-ইতিছাম","আল-ইতিছাম · প্রবন্ধ","আল-ইতিছাম · অতিরিক্ত প্রশ্নোত্তর","আল-ইতিছাম · নতুন প্রবন্ধ","আল-ইতিছাম · নতুন প্রশ্নোত্তর"]},
- {into:"মাসিক আল-ইখলাছ",cats:["মাসিক আল-ইখলাছ · প্রশ্নোত্তর","মাসিক আল-ইখলাছ · প্রবন্ধ"]},
- {into:"From Muslims ও অন্যান্য",cats:["From Muslims · প্রশ্নোত্তর","From Muslims · প্রবন্ধ","From Muslims · নতুন লেখা","Response to Anti-Islam","Insight Zone · নতুন লেখা","Islamic Authors · নতুন লেখা"]},
+ {into:"আত-তাহরীক",cats:["আত-তাহরীক · অংশ 1","আত-তাহরীক · অংশ 2","আত-তাহরীক · অংশ 3","আত-তাহরীক · অংশ 4","আত-তাহরীক · অংশ 5","আত-তাহরীক · অংশ 6","আত-তাহরীক · অংশ 7","আত-তাহরীক · অংশ 8","আত-তাহরীক · অংশ 9","আত-তাহরীক · অংশ 10","আত-তাহরীক · অংশ 11","আত-তাহরীক · অংশ 12","আত-তাহরীক · অংশ 13","আত-তাহরীক · অংশ 14","আত-তাহরীক · অংশ 15","আত-তাহরীক · অংশ 16","আত-তাহরীক · অংশ 17","আত-তাহরীক · অংশ 18","আত-তাহরীক · প্রবন্ধ · অংশ 1","আত-তাহরীক · প্রবন্ধ · অংশ 2","আত-তাহরীক · প্রবন্ধ · অংশ 3","আত-তাহরীক · প্রবন্ধ · অংশ 4","আত-তাহরীক · প্রবন্ধ · সূচি 1","আত-তাহরীক · প্রবন্ধ · সূচি 2","আত-তাহরীক · প্রবন্ধ · সূচি 3","আত-তাহরীক · প্রবন্ধ · সূচি 4","আত-তাহরীক · সূচি 13","আত-তাহরীক · সূচি 14","আত-তাহরীক · সূচি 15","আত-তাহরীক · সূচি 16","আত-তাহরীক · সূচি 17","আত-তাহরীক · সূচি 18","আত-তাহরীক · সূচি 1","আত-তাহরীক · সূচি 2","আত-তাহরীক · সূচি 3","আত-তাহরীক · সূচি 4","আত-তাহরীক · সূচি 5","আত-তাহরীক · সূচি 6","আত-তাহরীক · সূচি 7","আত-তাহরীক · সূচি 8","আত-তাহরীক · সূচি 9","আত-তাহরীক · সূচি 10","আত-তাহরীক · সূচি 11","আত-তাহরীক · সূচি 12","আত-তাহরীক","আত-তাহরীক · প্রবন্ধ","আত-তাহরীক · নতুন প্রবন্ধ","আত-তাহরীক · নতুন প্রশ্নোত্তর"]},
+ {into:"আল-ইতিছাম",cats:["আল-ইতিছাম · অংশ 1","আল-ইতিছাম · অংশ 2","আল-ইতিছাম · অংশ 3","আল-ইতিছাম · অংশ 4","আল-ইতিছাম · অংশ 5","আল-ইতিছাম · অংশ 6","আল-ইতিছাম · অংশ 7","আল-ইতিছাম · অংশ 8","আল-ইতিছাম · অংশ 9","আল-ইতিছাম · অংশ 10","আল-ইতিছাম · প্রবন্ধ · অংশ 1","আল-ইতিছাম · প্রবন্ধ · অংশ 2","আল-ইতিছাম · প্রবন্ধ · অংশ 3","আল-ইতিছাম · প্রবন্ধ · সূচি 1","আল-ইতিছাম · প্রবন্ধ · সূচি 2","আল-ইতিছাম · প্রবন্ধ · সূচি 3","আল-ইতিছাম · সূচি 8","আল-ইতিছাম · সূচি 9","আল-ইতিছাম · সূচি 10","আল-ইতিছাম · সূচি 1","আল-ইতিছাম · সূচি 2","আল-ইতিছাম · সূচি 3","আল-ইতিছাম · সূচি 4","আল-ইতিছাম · সূচি 5","আল-ইতিছাম · সূচি 6","আল-ইতিছাম · সূচি 7","আল-ইতিছাম","আল-ইতিছাম · প্রবন্ধ","আল-ইতিছাম · অতিরিক্ত প্রশ্নোত্তর","আল-ইতিছাম · নতুন প্রবন্ধ","আল-ইতিছাম · নতুন প্রশ্নোত্তর"]},
+ {into:"মাসিক আল-ইখলাছ",cats:["মাসিক আল-ইখলাছ · প্রবন্ধ · অংশ 1","মাসিক আল-ইখলাছ · প্রবন্ধ · অংশ 2","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 1","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 2","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 3","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 4","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 5","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 6","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 7","মাসিক আল-ইখলাছ · প্রবন্ধ · সূচি 1","মাসিক আল-ইখলাছ · প্রবন্ধ · সূচি 2","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 6","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 7","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 1","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 2","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 3","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 4","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 5","মাসিক আল-ইখলাছ · প্রশ্নোত্তর","মাসিক আল-ইখলাছ · প্রবন্ধ"]},
+ {into:"From Muslims ও অন্যান্য",cats:["Response to Anti-Islam · সূচি 1","Islamic Authors · নতুন লেখা · সূচি 1","Insight Zone · নতুন লেখা · সূচি 1","From Muslims · প্রশ্নোত্তর","From Muslims · প্রবন্ধ","From Muslims · নতুন লেখা","Response to Anti-Islam","Insight Zone · নতুন লেখা","Islamic Authors · নতুন লেখা"]},
 ];
 const CAT_OF=new Map();
 for(const group of CAT_GROUPS)for(const cat of group.cats)CAT_OF.set(cat,group.into);
@@ -771,6 +771,9 @@ function setupLibrary(cfg){
  rows=base.slice();index.clear();for(const x of rows)index.set(keyOf(x[2]),x);
  /* page = চাওয়া পৃষ্ঠা, pages = মোট পৃষ্ঠা, have = এ পর্যন্ত লোড হওয়া সারিতে যত পৃষ্ঠা হয়; hold = ঠিকানা থেকে ফেরানো পৃষ্ঠা প্রথম লোড শেষ না হওয়া পর্যন্ত ছাঁটা হয় না */
  let cur=ALL,page=1,pages=1,have=1,failed=false,hold=false,restored=false;
+ /* touched = পাঠক বিভাগ/সার্চ ছুঁয়েছেন, বা একটি অংশ নামতে শুরু করেছে। তার আগে
+    «পৃষ্ঠা ১ / …» সৎ (কিছুই জানা নেই); পরে যা এসেছে তা দিয়েই পৃষ্ঠা গণনা চলে। */
+ let touched=false;
  const inCategory=(x,c)=>c===ALL||groupOf(x)===c;
  /* A chip filters by group: its rows are every row whose category folds into it. */
  const groupOf=x=>CAT_OF.get(x[0])||x[0];
@@ -809,8 +812,50 @@ function setupLibrary(cfg){
   const fromBase=base.filter(x=>groupOf(x)===c).length;
   const fromParts=manifest.filter(x=>partOwner.get(x.category)===c).reduce((n,x)=>n+x.count,0);
   const n=fromBase+fromParts;countCache.set(c,n);return n};
+ /* How many parts to fetch when the reader has not asked for anything specific.
+    `have` pages are already drawable from `base`; a page they can press should
+    always have rows behind it, so we top the catalogue up to roughly twice the
+    pages `base` already covers — and never more than three parts at once, so a
+    phone is not asked to parse megabytes it does not need yet.
+    Once the reader searches or narrows to a category, `load()` is called with
+    that view and this budget does not apply: they asked, so we fetch. */
+ const DEFAULT_PART_BUDGET=3;
+ const defaultPartBudget=(list,bse,per)=>{
+  if(!list.length)return list;
+  const basePages=Math.max(1,Math.ceil(bse.length/per));
+  const target=basePages*2*per;                 /* rows we would like on hand */
+  let rows=0,out=[];
+  for(const part of list){
+   /* `count` is the build-time row count; it is the only size estimate we have
+      before the file arrives. A part bigger than the whole target still gets
+      included first, otherwise «পরের পৃষ্ঠা» would have nothing to show. */
+   if(out.length>=DEFAULT_PART_BUDGET)break;
+   if(out.length&&rows+part.count>target)continue;
+   out.push(part);rows+=part.count||0;
+  }
+  return out;
+ };
  const isReady=c=>partsFor(c).every(x=>loaded.has(x.category));
  const isLoading=c=>partsFor(c).some(x=>pending.has(x.category));
+ /* এখন এই দৃশ্যে সত্যিই কতগুলো সারি আঁকা যায় (base + নামা অংশ, একই পরিচয় একবার) */
+ const seenRows=c=>base.filter(x=>inCategory(x,c)).length+rows.filter(x=>inCategory(x,c)&&!base.includes(x)).length;
+ /* গোটা দৃশ্যের পৃষ্ঠাসংখ্যা — চিপের সংখ্যা (countOf) থেকেই, তাই পেজার আর চিপ
+    কখনো আলাদা কথা বলে না। এখনো না-নামা অংশও এতে ধরা আছে। */
+ const totalPages=c=>Math.max(1,Math.ceil(countOf(c)/PER),isReady(c)?Math.ceil(seenRows(c)/PER):0);
+ /* Which unloaded parts bring the requested page within reach. A jump to page 900
+    is not served by the three smallest files (2 + 3 + 5 rows) — it needs the big
+    ones. Rows already on hand count first, then the largest parts are taken until
+    the wanted page is covered, and the chosen ones are put back in smallest-first
+    order so the page still settles as early as it can. Capped at 8 files a round:
+    `load()` simply asks again for the next batch. */
+ const MAX_JUMP_PARTS=8;
+ const partsToReach=(missing,wanted)=>{
+  const need=wanted*PER,onHand=seenRows(cur);
+  if(onHand>=need)return [];
+  const bySize=missing.slice().sort((a,b)=>(b.count||0)-(a.count||0));let rows=onHand;const pick=[];
+  for(const part of bySize){if(pick.length>=MAX_JUMP_PARTS)break;pick.push(part);rows+=part.count||0;if(rows>=need)break;}
+  return pick.sort((a,b)=>(a.count||0)-(b.count||0));
+ };
  /* The category name is part of what a search matches, so a reader who types a
    publication still finds its rows even though the chips group them. */
  const rowText=row=>{let v=textCache.get(row);if(v===undefined){v=normalizeSearchText(row[0]+" "+row[1]);textCache.set(row,v)}return v};
@@ -827,6 +872,14 @@ function setupLibrary(cfg){
   let list,titleHits=0;
   if(useDeep){const a=[],b=[];for(const x of rows){if(!inCategory(x,cur))continue;if(inTitle(x))a.push(x);else if(deep.has(rowKey(x)))b.push(x)}list=a.concat(b);titleHits=a.length}
   else{list=rows.filter(x=>inCategory(x,cur)&&inTitle(x));titleHits=list.length}
+  /* «ready» মানে সব অংশ এসেছে — কিন্তু প্রথম পৃষ্ঠা দেখাতে তার দরকার নেই।
+     base (app.js-এর নিজের সারি) দিয়েই কয়েক পৃষ্ঠা তৈরি হয়, আর ঠিক ততটুকু
+     দেখানো হলে পাঠককে «…» দেখিয়ে অপেক্ষা করানো অর্থহীন। তাই তিনটি অবস্থা:
+       ready      — পুরো সূচি এসেছে, পৃষ্ঠাসংখ্যা চূড়ান্ত
+       showing    — এখন যা আছে তা-ই দেখানো হচ্ছে, পৃষ্ঠা বদলানো যাবে
+       untouched  — ভাগ/সার্চ ছোঁয়া হয়নি, ক্যাটালগ নামানো হয়নি, তাই সংখ্যা অজানা
+     আগে কেবল «ready» ছিল, ফলে ৩৯৯টি সারি হাতে থাকা সত্ত্বেও «পৃষ্ঠা ১ / …»
+     আর «সূচি লোড হচ্ছে…» দেখাত — ডেটার অপেক্ষা নয়, একটি লজিক ত্রুটি ছিল। */
   const ready=isReady(cur),loading=isLoading(cur),qs=q.length>=2?"&q="+encodeURIComponent(search.value.trim().slice(0,80)):"";
   /* পৃষ্ঠা-সংখ্যা কেবল সত্যিই লোড হওয়া সারি থেকে। আগে manifest-এর `count` ধরে আনুমানিক
      সংখ্যা বসানো হতো; কোনো অংশ লোড না হলে সেই অনুমানই থেকে যেত আর «১ / ৮,২০৮»-এর মতো
@@ -834,10 +887,30 @@ function setupLibrary(cfg){
   have=Math.max(1,Math.ceil(list.length/PER));
   /* সূচি পুরো লোড না হওয়া পর্যন্ত পৃষ্ঠা-সংখ্যায় এক ধাপ এগোনো যায় — সেই ধাপেই বাকি
      অংশ লোড হতে থাকে (`go()` → `load(cur)`)। সংখ্যাটি ততক্ষণ «…» হিসেবেই দেখানো হয়, অনুমান নয়। */
-  pages=ready?have:have+1;
+  /* `pages` = গোটা দৃশ্যের পৃষ্ঠা, চিপের সংখ্যা থেকেই (totalPages) — এখনো না-নামা
+     অংশও ধরা আছে। `have` = এই মুহূর্তে সত্যিই আঁকা যায় এমন পৃষ্ঠা। পাঠক `have`-এর
+     ভেতরে থাকলে সরাসরি আঁকা হয়; তার বেশি চাইলে তবেই বাকি অংশ নামে, আর তক্ষণ
+     `busy` সত্যই সত্যি («পৃষ্ঠা ৩ লোড হচ্ছে…»)।
+     আগে `pages` কেবল `have` (+১) ছিল, তাই প্রথম পেইন্টে «১ / ২১» লেখা থাকত —
+     অথচ সূচিতে ১,৩২৪ পৃষ্ঠা — আর «পরের» চাপলে ২১-এ গিয়েই থেমে যেত। */
+  const untouched=!ready&&!loading&&!hold&&!touched;
+  /* catalog-overlap.json lands a beat after app.js. Until then the chip count is
+     the raw manifest sum (২৬,৫৪৫) and the overlap is assumed ০ — which would make
+     the pager show ১,৩২৮ pages and then drop to ১,৩২৪ as the file arrives, a
+     visible flicker on the very number this bar is about. `overlapPending` is
+     true only in that window, and the pager waits for it rather than guessing. */
+  const overlapPending=Boolean(manifest.length)&&!overlapSeen;
+  /* A search makes the final page count unknowable until every part is in: the
+     chip's ২৬,৪৭২ is the view's size, not the matches'. Claiming ৭০৫ pages while
+     ৭০৮ rows match was the same lie in a new place, so while a search is still
+     streaming the pager says «…» and offers one step, which itself fetches. */
+  const searching=Boolean(q);
+  pages=ready?have:searching?Math.max(have+1,1):Math.max(have,untouched?have+1:0,overlapPending?0:totalPages(cur));
+  /* একটি পৃষ্ঠা সত্যি তখনই, যখন তার সারি হাতে আছে — তার বেশি চাওয়া মানে অপেক্ষা,
+     তাই `busy`; কিন্তু ততক্ষণ পেজারটি সত্যিই ব্যবহারযোগ্য আর নম্বরটিও সত্যি। */
   if(!(page>=1))page=1;
-  if(ready||(!loading&&!hold))page=Math.min(page,pages);
-  if(failed&&!loading&&!hold)page=Math.min(page,have);
+  if(ready&&page>pages)page=pages;
+  if(failed&&!loading&&!hold)page=Math.min(page,pages);
   /* busy = চাওয়া পৃষ্ঠার সারি এখনো আসেনি (সূচি লোড হচ্ছে) */
   const busy=page>have&&!ready,at=Math.min(page,have),first=(at-1)*PER;
   if(list.length){
@@ -855,12 +928,30 @@ function setupLibrary(cfg){
   }
   /* পৃষ্ঠা বদলের বার: ← আগের · পৃষ্ঠা ক / খ · নম্বর লেখার ঘর · যান · পরের → (এক পৃষ্ঠায় সব ধরে গেলে বারটি লুকানো থাকে) */
   pager.hidden=pages<=1&&!busy;
-  pgInfo.innerHTML=`পৃষ্ঠা <b>${formatCount(page)}</b> / ${!ready?"…":formatCount(pages)}`;
+  /* যে মুহূর্তে দেখানোর মতো সারি আছে, পৃষ্ঠাসংখ্যাও বলা যায় — «…» তখনই
+     সৎ, যখন সত্যিই কিছু জানা নেই (ক্যাটালগও নামেনি, base-ও খালি)। */
+  const known=ready||(!searching&&!overlapPending&&pages>1)||page>1;
+  pgInfo.innerHTML=`পৃষ্ঠা <b>${formatCount(page)}</b> / ${known?formatCount(pages):"…"}`;
   if(document.activeElement!==pgInput)pgInput.value=String(page);
-  pgPrev.disabled=busy||page<=1;pgNext.disabled=busy||page>=pages;pgGo.disabled=busy;pgInput.disabled=busy;
-  /* সূচি লোড হওয়ার আগে «মোট» ছাড়া আধা-বাক্য নয়: তখন পৃষ্ঠা-সংখ্যাও অনুমান, তাই
-     সৎভাবে «সূচি লোড হচ্ছে…» দেখানো হয়। লোড হলে এক লাইনেই মোট ও দেখানো-পরিসর। */
-  pgTotal.textContent=!ready?"সূচি লোড হচ্ছে…":!list.length?"":`মোট ${formatCount(list.length)}টির মধ্যে ${formatCount(first+1)}–${formatCount(Math.min(first+PER,list.length))} দেখানো হচ্ছে`;
+  /* পৃষ্ঠা বদল সবসময় খোলা — যে পৃষ্ঠার সারি এখনো আসেনি, তার জন্য `go()` নিজেই
+     দরকারি অংশ নামায় (`busy` কেবল তালিকার জায়গায় «লোড হচ্ছে» দেখায়)। আগে
+     `busy`-তে বোতাম নিষ্ক্রিয় থাকত, ফলে ক্যাটালগ নামার আগে পাঠক এক পৃষ্ঠাও
+     এগোতে পারতেন না — আর ২১ নম্বর পৃষ্ঠাতেই পথ শেষ হয়ে যেত। */
+  pgPrev.disabled=page<=1;pgNext.disabled=page>=pages;pgGo.disabled=false;pgInput.disabled=false;
+  /* «মোট» লাইনটি সবসময় একটি সত্যি বাক্য: চলতি পৃষ্ঠার সারি হাতে থাকলে ঠিক কতটি
+     দেখানো হচ্ছে, না থাকলে গোটা সূচিতে কতটি লেখা — «সূচি লোড হচ্ছে…» আর নয়,
+     কারণ সংখ্যাটি ম্যানিফেস্ট থেকেই জানা, অনুমান নয়। */
+  const totalAll=countOf(ALL),last=Math.min(first+PER,list.length);
+  pgTotal.textContent=!list.length?(totalAll?`মোট ${formatCount(totalAll)}টি লেখা`:"")
+   :busy?`মোট ${formatCount(totalAll)}টি লেখার মধ্যে ${formatCount(page)} নম্বর পৃষ্ঠা দেখানো হচ্ছে`
+   :searching?(ready?`“${search.value.trim().slice(0,40)}” খুঁজে ${formatCount(list.length)}টি পাওয়া গেছে · ${formatCount(first+1)}–${formatCount(last)} দেখানো হচ্ছে`
+              :`এখন পর্যন্ত ${formatCount(list.length)}টি মিলেছে · খোঁজা চলছে…`)
+   /* «শেষ পৃষ্ঠা» বলতে গোটা সূচির সংখ্যা; «দেখানো হচ্ছে» বলতে এখন যা আঁকা যায় তার
+      সংখ্যা — দুটো আলাদা প্রশ্ন, তাই দুটো আলাদা সত্যি বাক্য (আগে ৩৯৯ সারি হাতে
+      থাকতেও «মোট ২৬,৪৭২টির মধ্যে ১–২০» লেখা হতো)। */
+   :ready?`মোট ${formatCount(list.length)}টির মধ্যে ${formatCount(first+1)}–${formatCount(last)} দেখানো হচ্ছে`
+   :overlapPending?`${formatCount(list.length)}টি লেখা এখন হাতে · বাকি সূচির হিসাব আসছে…`
+   :`${formatCount(list.length)}টি লেখা এখন হাতে · সূচিতে মোট ${formatCount(totalAll)}টি · পরের পৃষ্ঠা চাইলে বাকিটা আসবে`;
   if(q&&ready&&!loading&&!failed)setStatus(useDeep?`“${search.value.trim()}” — শিরোনামে ${formatCount(titleHits)}টি${list.length>titleHits?`, লেখার ভেতরে আরও ${formatCount(list.length-titleHits)}টি`:""} পাওয়া গেছে`:deepBusy?"লেখার ভেতরেও খোঁজা হচ্ছে…":`“${search.value.trim()}” — শিরোনামে ${formatCount(titleHits)}টি পাওয়া গেছে`);
  }
  /* লেখার ভেতরে খোঁজা (৩ বা তার বেশি অক্ষর); ফল এলে তালিকা আবার আঁকা হয় */
@@ -908,10 +999,56 @@ function setupLibrary(cfg){
   return task;
  }
 
- async function load(category){
-  const selected=partsFor(category),missing=selected.filter(x=>!loaded.has(x.category));
+ /* A reader who searches or picks a chip asked for the WHOLE view, not one page of
+    it: `loadAll()` walks the parts a batch at a time until the view is complete,
+    redrawing after every batch so results appear as they arrive. A reader who
+    only opened the page gets `load()`'s few parts and nothing more. */
+ async function loadAll(category){
+  let guard=0;
+  while(!isReady(category)&&guard++<40&&!failed){
+   const before=loaded.size;
+   await load(category);
+   if(loaded.size===before)break;
+  }
+ }
+ async function load(category,want){
+  /* Which parts to fetch, and in what order. The old code fetched every part of
+     the selected view at once, so opening fatwa.html pulled all 9.0 MB before the
+     first page could settle — even though the first page's rows already sit in
+     `base` (app.js itself). The rules now:
+       1. smallest first, so the time-to-first-useful-page is the shortest part
+          rather than the 3.5 MB one;
+       2. when the reader has not narrowed anything down, only fill the pages
+          they can actually reach — the rest waits until they navigate or
+          search;
+       3. when they DID navigate (`want`), fetch the parts that cover the rows
+          they asked for, filling their pages rather than stacking small parts
+          from the top;
+       4. and keep going, a few parts per round, until those rows are on hand —
+          a deep jump to page 900 must not stop at whatever three parts the
+          first round happened to bring. */
+  const selected=partsFor(category);
+  let missing=selected.filter(x=>!loaded.has(x.category))
+    .sort((a,b)=>(a.count||0)-(b.count||0));
+  const target=Number.isFinite(want)?Math.max(1,want):0;
+  if(target>have&&!isReady(category)){
+   missing=partsToReach(missing,target);
+   if(!missing.length)return;
+   failed=false;touched=true;const jobs=missing.map(loadPart);
+   setStatus(cfg.loadingText);draw();
+   try{await Promise.all(jobs)}
+   catch(e){await Promise.allSettled(jobs);failed=true;setStatus("সূচি লোড হয়নি — ইন্টারনেট সংযোগ দেখে আবার সার্চ/বিভাগ নির্বাচন করুন।")}
+   hold=false;draw();sync();
+   /* Still short of the page they asked for? `busy` only advances one page past
+      what is on hand, so the next round must be asked for that same page — a jump
+      to 900 would otherwise stop at 22 and look finished. */
+   if(!isReady(category)&&!failed&&(have<pages||page>have))return load(category,page);
+   if(restored){restored=false;toTop(true)}
+   return;
+  }
+  missing=defaultPartBudget(missing,base,PER);
   if(!missing.length)return;
-  failed=false;const jobs=missing.map(loadPart);
+  failed=false;touched=true;const jobs=missing.map(loadPart);
   setStatus(cfg.loadingText);draw();
   try{
    await Promise.all(jobs);
@@ -934,7 +1071,7 @@ function setupLibrary(cfg){
   try{sessionStorage.setItem("dawahx-list-"+cfg.id,v)}catch(e){}}
  /* পৃষ্ঠা বদল: দরকারি সারি এখনো লোড না হয়ে থাকলে আগে পূর্ণ সূচি আনা হয় */
  function go(n){n=Math.min(Math.max(1,Math.floor(n)||1),pages);pgInput.value=String(n);if(n===page)return;
-  page=n;if(n>have&&!isReady(cur))load(cur);else draw();
+  page=n;if(n>have&&!isReady(cur))load(cur,page);else draw();
   pgInput.value=String(page);sync();toTop(false)}
  const typedPage=()=>{const n=parseInt(String(pgInput.value).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/[^0-9]/g,""),10);return n>=1?n:page};
  pager.addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(!b||b.disabled)return;const k=b.dataset.pg;go(k==="prev"?page-1:k==="next"?page+1:typedPage())});
@@ -942,9 +1079,9 @@ function setupLibrary(cfg){
  pgInput.addEventListener("focus",()=>pgInput.select());
  /* ঘর ছাড়লে লেখা নম্বরটি মুছে ফেলা হয় না: "যান" চাপলে আগে ঘরটি ফোকাস হারায়, তারপর ক্লিক আসে */
 
- chips.addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cur=b.dataset.c;page=1;draw();load(cur);sync();chips.querySelector(".chip.on")?.focus({preventScroll:true})});
+ chips.addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cur=b.dataset.c;page=1;draw();loadAll(cur);sync();chips.querySelector(".chip.on")?.focus({preventScroll:true})});
  let drawTimer;
- const onSearch=now=>{clearTimeout(drawTimer);drawTimer=setTimeout(()=>{page=1;runDeep();draw();if(query().length>=2)load(cur);sync()},now?0:220)};
+ const onSearch=now=>{clearTimeout(drawTimer);drawTimer=setTimeout(()=>{page=1;runDeep();draw();if(query().length>=2)loadAll(cur);sync()},now?0:220)};
  search.addEventListener("input",()=>onSearch(false));
  search.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();onSearch(true)}});
 
@@ -969,12 +1106,13 @@ function setupLibrary(cfg){
   if(query().length>=3)runDeep();
   /* ছোট সূচি (cfg.eager) পাতা খুলতেই পুরোটা আনা হয়; বড় সূচি শুধু দরকার হলে */
   const need=cfg.eager?ALL:(cur!==ALL||query().length>=2||page>have)?cur:null;
-  if(need!==null&&!isReady(need))load(need);else if(restored){hold=false;draw();sync();restored=false;toTop(true)}
+  if(need!==null&&!isReady(need)){if(page>have)load(need,page);else load(need)}
+  else if(restored){hold=false;draw();sync();restored=false;toTop(true)}
  }
  localTextsReady.then(x=>{if(x)draw()});
  /* The overlap file arrives after the first paint; when it does, the chip counts
     have to be recomputed. A named hook keeps that out of the reader's way. */
- redrawLibrary=()=>{if(countedFrozen)return;draw();intro()};
+ redrawLibrary=()=>{if(countedFrozen){draw();return}draw();intro()};
  return {draw,load};
 }
 
@@ -1516,12 +1654,50 @@ const FATWA_PARTS=[
  {category:"আত-তাহরীক · নতুন প্রশ্নোত্তর",src:"fatwa-catalog-part-08.js",count:39},
  {category:"আল-ইতিছাম · নতুন প্রবন্ধ",src:"fatwa-catalog-part-09.js",count:24},
  {category:"আল-ইতিছাম · নতুন প্রশ্নোত্তর",src:"fatwa-catalog-part-10.js",count:50},
- {category:"মাসিক আল-ইখলাছ · প্রবন্ধ",src:"fatwa-catalog-part-06.js",count:1031},
- {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর",src:"fatwa-catalog-part-05.js",count:3009},
- {category:"আত-তাহরীক",src:"fatwa-catalog-part-00.js",count:7996},
- {category:"আল-ইতিছাম",src:"fatwa-catalog-part-01.js",count:4641},
- {category:"আত-তাহরীক · প্রবন্ধ",src:"fatwa-catalog-part-02.js",count:3599},
- {category:"আল-ইতিছাম · প্রবন্ধ",src:"fatwa-catalog-part-03.js",count:2252},
+ {category:"মাসিক আল-ইখলাছ · প্রবন্ধ · অংশ 1",src:"fatwa-catalog-part-37.js",count:908},
+ {category:"মাসিক আল-ইখলাছ · প্রবন্ধ · অংশ 2",src:"fatwa-catalog-part-43.js",count:123},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 1",src:"fatwa-catalog-part-36.js",count:454},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 2",src:"fatwa-catalog-part-42.js",count:447},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 3",src:"fatwa-catalog-part-48.js",count:426},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 4",src:"fatwa-catalog-part-52.js",count:448},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 5",src:"fatwa-catalog-part-55.js",count:468},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 6",src:"fatwa-catalog-part-58.js",count:444},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 7",src:"fatwa-catalog-part-61.js",count:322},
+ {category:"আত-তাহরীক · অংশ 1",src:"fatwa-catalog-part-32.js",count:386},
+ {category:"আত-তাহরীক · অংশ 2",src:"fatwa-catalog-part-38.js",count:396},
+ {category:"আত-তাহরীক · অংশ 3",src:"fatwa-catalog-part-44.js",count:401},
+ {category:"আত-তাহরীক · অংশ 4",src:"fatwa-catalog-part-49.js",count:430},
+ {category:"আত-তাহরীক · অংশ 5",src:"fatwa-catalog-part-53.js",count:432},
+ {category:"আত-তাহরীক · অংশ 6",src:"fatwa-catalog-part-56.js",count:430},
+ {category:"আত-তাহরীক · অংশ 7",src:"fatwa-catalog-part-59.js",count:465},
+ {category:"আত-তাহরীক · অংশ 8",src:"fatwa-catalog-part-62.js",count:477},
+ {category:"আত-তাহরীক · অংশ 9",src:"fatwa-catalog-part-64.js",count:431},
+ {category:"আত-তাহরীক · অংশ 10",src:"fatwa-catalog-part-66.js",count:419},
+ {category:"আত-তাহরীক · অংশ 11",src:"fatwa-catalog-part-68.js",count:481},
+ {category:"আত-তাহরীক · অংশ 12",src:"fatwa-catalog-part-69.js",count:508},
+ {category:"আত-তাহরীক · অংশ 13",src:"fatwa-catalog-part-70.js",count:518},
+ {category:"আত-তাহরীক · অংশ 14",src:"fatwa-catalog-part-71.js",count:497},
+ {category:"আত-তাহরীক · অংশ 15",src:"fatwa-catalog-part-72.js",count:444},
+ {category:"আত-তাহরীক · অংশ 16",src:"fatwa-catalog-part-73.js",count:456},
+ {category:"আত-তাহরীক · অংশ 17",src:"fatwa-catalog-part-74.js",count:469},
+ {category:"আত-তাহরীক · অংশ 18",src:"fatwa-catalog-part-75.js",count:356},
+ {category:"আল-ইতিছাম · অংশ 1",src:"fatwa-catalog-part-33.js",count:419},
+ {category:"আল-ইতিছাম · অংশ 2",src:"fatwa-catalog-part-39.js",count:443},
+ {category:"আল-ইতিছাম · অংশ 3",src:"fatwa-catalog-part-45.js",count:454},
+ {category:"আল-ইতিছাম · অংশ 4",src:"fatwa-catalog-part-50.js",count:527},
+ {category:"আল-ইতিছাম · অংশ 5",src:"fatwa-catalog-part-54.js",count:523},
+ {category:"আল-ইতিছাম · অংশ 6",src:"fatwa-catalog-part-57.js",count:444},
+ {category:"আল-ইতিছাম · অংশ 7",src:"fatwa-catalog-part-60.js",count:511},
+ {category:"আল-ইতিছাম · অংশ 8",src:"fatwa-catalog-part-63.js",count:567},
+ {category:"আল-ইতিছাম · অংশ 9",src:"fatwa-catalog-part-65.js",count:513},
+ {category:"আল-ইতিছাম · অংশ 10",src:"fatwa-catalog-part-67.js",count:240},
+ {category:"আত-তাহরীক · প্রবন্ধ · অংশ 1",src:"fatwa-catalog-part-34.js",count:868},
+ {category:"আত-তাহরীক · প্রবন্ধ · অংশ 2",src:"fatwa-catalog-part-40.js",count:964},
+ {category:"আত-তাহরীক · প্রবন্ধ · অংশ 3",src:"fatwa-catalog-part-46.js",count:1030},
+ {category:"আত-তাহরীক · প্রবন্ধ · অংশ 4",src:"fatwa-catalog-part-51.js",count:737},
+ {category:"আল-ইতিছাম · প্রবন্ধ · অংশ 1",src:"fatwa-catalog-part-35.js",count:963},
+ {category:"আল-ইতিছাম · প্রবন্ধ · অংশ 2",src:"fatwa-catalog-part-41.js",count:1036},
+ {category:"আল-ইতিছাম · প্রবন্ধ · অংশ 3",src:"fatwa-catalog-part-47.js",count:253},
  {category:"আল-ইতিছাম · অতিরিক্ত প্রশ্নোত্তর",src:"fatwa-catalog-part-04.js",count:143},
  {category:"Islamic Authors · নতুন লেখা",src:"questions-catalog-part-03.js",count:11},
  {category:"From Muslims · নতুন লেখা",src:"questions-catalog-part-04.js",count:5},
