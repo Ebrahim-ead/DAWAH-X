@@ -2609,6 +2609,22 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
   document.body.appendChild(script);
 }
 
+/* Microsoft Clarity — সেশন-রিপ্লে, হিটম্যাপ ও পাঠকের আচরণ। লোডারটি
+   tawk-chat.js-এর মতোই এক জায়গা থেকে আসে, তাই ২৬৩টি পাতায় আলাদা স্নিপেট নেই।
+   clarity.js নিজেই প্রথম আঁকা শেষ হওয়া পর্যন্ত অপেক্ষা করে, আর নেটফল্ট/ব্লকারে
+   চুপচাপ থেমে যায় — সাইটের গতি বা কাজে কোনো হাত নেই। */
+{
+  const here=(document.currentScript&&document.currentScript.src)||
+    (document.querySelector('script[src$="app.js"]')||{}).src||
+    new URL('app.js',location.href).href;
+  const tag=document.createElement('script');
+  tag.src=new URL('clarity.js',here).href;
+  tag.defer=true;
+  /* Clarity না এলে পাঠককে কিছু বলার দরকার নেই — বিশ্লেষণ সাইটের কাজ নয়। */
+  tag.onerror=()=>tag.remove();
+  document.body.appendChild(tag);
+}
+
 /* ---- «সাইট সাময়িক বন্ধ»: মালিকের এক চাপ, পাঠকের এক পর্দা ---------------------
    The owner presses a button in the console and sets a time; until then every
    page shows a notice instead of the content. Three rules:
