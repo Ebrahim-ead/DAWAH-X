@@ -115,7 +115,7 @@
     ayahAudio.addEventListener('ended', function () {
       // Ignore an old queued event after a new source has been selected.
       if (!audioPlaying || !ayahAudio.ended) return;
-      if (sequenceSurah) audioMessage = 'সম্পূর্ণ সূরার তিলাওয়াত শেষ হয়েছে।';
+      if (sequenceSurah) audioMessage = 'সম্পূর্ণ সূরার তিলাওয়াত শেষ হয়েছে।';
       sequenceSurah = 0; audioPlaying = false; audioLoading = false; syncAudioButtons();
     });
     /* Fires once data has arrived, so this is what moves the button out of
@@ -208,7 +208,7 @@
     query: '',
     searchLimit: 40,
     searchSeq: 0,
-    /* সূরার তালিকায় নাম দিয়ে লাইভ ছাঁকা (টাইপ করলেই ১১৪টি কার্ড থেকে ছাঁটা হয়) */
+    /* সূরার তালিকায় নাম দিয়ে লাইভ ছাঁকা (টাইপ করলেই ১১৪টি কার্ড থেকে ছাঁটা হয়) */
     surahFilter: '',
     hadithQuery: '', hadithLimit: 20, hadithSearchLimit: 40, hadithSeq: 0,
     hadithBook: 'bukhari', hadithSec: 1, hadithScope: 'all',
@@ -523,7 +523,7 @@
      অনুবাদ না এলে ছবিতে সেই কথা সৎভাবে লেখা থাকে, ফাঁকা জায়গা নয়। */
   function bnPlain(s, a) {
     var t = bnText(s, a);
-    if (!t) return 'বাংলা অনুবাদ এখনো লোড হয়নি — অনুবাদ চালু করে আবার চেষ্টা করুন।';
+    if (!t) return 'বাংলা অনুবাদ এখনো লোড হয়নি — অনুবাদ চালু করে আবার চেষ্টা করুন।';
     return String(t).replace(/\[[০-৯]+\]/g, '').trim();
   }
   function fnLegend(s, a) {
@@ -628,7 +628,7 @@
   /* ------------------------------ home ------------------------------ */
   /* নাম দিয়ে মিল: বাংলা নাম, ইংরেজি নাম, আরবি নাম, অথবা সূরার নম্বর
      («ফাতিহা», «Fatiha», «فاتحة», ১/1 — একই ছাঁকা)। অক্ষরের হরফের তারতম্য
-     (কার/হসন্ত) বাদ দিয়ে মেলানো হয়, যাতে খোঁজা সহজ হয়। */
+     (কার/হসন্ত) বাদ দিয়ে মেলানো হয়, যাতে খোঁজা সহজ হয়। */
   function surahName(q) {
     return foldSurahText(q);
   }
@@ -731,7 +731,7 @@
   function surahGridHtml() {
     return filteredSurahs().map(surahCard).join('');
   }
-  /* লাইভ ছাঁকা: প্রতি কী-চাপে শুধু কার্ডের অংশটুকু আঁকা হয় (ইনপুট ফোকাস
+  /* লাইভ ছাঁকা: প্রতি কী-চাপে শুধু কার্ডের অংশটুকু আঁকা হয় (ইনপুট ফোকাস
      হারায় না), আর ফাঁকা ফল হলে স্পষ্ট বার্তা দেখায়। */
   function paintSurahGrid() {
     var grid = document.getElementById('surahGrid');
@@ -771,8 +771,8 @@
       '<a class="btn btn-ghost" href="#/bookmarks">★ সংরক্ষিত আয়াত</a></div>' +
       '<section class="surah-section" id="surahList">' +
         '<div class="surah-controls">' +
-          /* নাম দিয়ে লাইভ ছাঁকা: টাইপ করার সাথে সাথেই নিচের কার্ডগুলো ছাঁটা হয়
-             (সার্চ বোতাম চাপতে হয় না)। খালি রাখলে ১১৪টি সূরাই থাকে। */
+          /* নাম দিয়ে লাইভ ছাঁকা: টাইপ করার সাথে সাথেই নিচের কার্ডগুলো ছাঁটা হয়
+             (সার্চ বোতাম চাপতে হয় না)। খালি রাখলে ১১৪টি সূরাই থাকে। */
           '<label class="surah-find">' +
             '<span class="surah-find-icon" aria-hidden="true">' + ICON.search + '</span>' +
             '<input class="input" type="search" id="surahFind" data-action="surah-find" value="' + esc(state.surahFilter) + '" placeholder="সূরার নাম লিখুন — ফাতিহা, ইখলাস, কাহফ…" aria-label="নাম দিয়ে সূরা খুঁজুন" autocomplete="off"/>' +
@@ -1063,9 +1063,9 @@
       '<p class="source-note">' + (state.tafsirSource === 'ibn-kathir' ? IBN_KATHIR_LINE : SOURCE_LINE) + '</p>';
     fillTafsirModal(s, a);
   }
-  /* ===== আয়াতের ছবি (৯০০×৯০০) — সব কিছু এই ব্রাউজারেই আঁকা হয় =====
+  /* ===== আয়াতের ছবি (৯০০×৯০০) — সব কিছু এই ব্রাউজারেই আঁকা হয় =====
      কোনো সার্ভার বা বাইরের ছবি লাগে না; আরবি আয়াত, বাংলা অনুবাদ ও সূত্র
-     একসাথে এক ছবিতে। ফন্ট না এলে ডিফল্ট ফন্টেই ছবি তৈরি হয়, কিছু আটকে যায় না। */
+     একসাথে এক ছবিতে। ফন্ট না এলে ডিফল্ট ফন্টেই ছবি তৈরি হয়, কিছু আটকে যায় না। */
   var ayahImage = { s: 0, a: 0, blob: null, seq: 0, drawing: false };
   function ayahImageCanvas() {
     var canvas = document.getElementById('ayahImageCanvas');
@@ -1151,7 +1151,7 @@
     ayahImage.s = s; ayahImage.a = a;
     var ref = document.getElementById('ayahImageRef');
     if (ref) ref.textContent = label(s, a);
-    /* পুরোনো ব্রাউজারে <dialog> সমর্থন না থাকলে সাধারণ বাক্স হিসেবেই দেখানো হয় */
+    /* পুরোনো ব্রাউজারে <dialog> সমর্থন না থাকলে সাধারণ বাক্স হিসেবেই দেখানো হয় */
     try {
       if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
       else { dialog.hidden = false; dialog.setAttribute('open', ''); }
@@ -1176,7 +1176,7 @@
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     toast('ছবিটি ডাউনলোড হচ্ছে');
-    /* ছবির শরিং শেয়ার-শিটে গেলে আগে বন্ধ করা হয়, নইলে ছবিটা আটকে যেতে পারে */
+    /* ছবির শরিং শেয়ার-শিটে গেলে আগে বন্ধ করা হয়, নইলে ছবিটা আটকে যেতে পারে */
     if (navigator.share && navigator.canShare) {
       var file = new File([ayahImage.blob], name, { type: 'image/png' });
       if (navigator.canShare({ files: [file] })) {
@@ -1312,7 +1312,7 @@
       else pending.push('<span id="tafsirProgress">তাফসীরের ১১৪টি ফাইল</span>');
     }
     var html = pending.length ? '<p class="search-progress" role="status">' + pending.join(' · ') + ' লোড হচ্ছে…</p>' : '';
-    if (failed.length) html += '<p class="search-progress" role="status">অনুসন্ধান সম্পূর্ণ হয়নি: ' + failed.join(' · ') + ' লোড করা যায়নি।</p><button type="button" class="btn" data-action="retry-search">আবার চেষ্টা করুন</button>';
+    if (failed.length) html += '<p class="search-progress" role="status">অনুসন্ধান সম্পূর্ণ হয়নি: ' + failed.join(' · ') + ' লোড করা যায়নি।</p><button type="button" class="btn" data-action="retry-search">আবার চেষ্টা করুন</button>';
 
     if (direct) {
       html += '<div class="result-item" data-action="goto-ayah" data-s="' + direct.s + '" data-a="' + direct.a + '" role="button" tabindex="0">' +
@@ -1373,7 +1373,7 @@
             '<button class="btn btn-primary" type="submit">খুঁজুন</button>' +
           '</form>' +
           '<label class="toggle-line"><input type="checkbox" id="ignoreHarakat" ' + (state.ignore ? 'checked' : '') + '/> হরকত / তাশকিল উপেক্ষা করুন</label>' +
-          '<label class="toggle-line"><input type="checkbox" id="searchTafsir" ' + (state.searchTafsir ? 'checked' : '') + '/> তাফসীর / টীকার ভেতরেও খুঁজুন <small>(প্রথমবার ১১৪টি টীকা লোড হয়)</small></label>' +
+          '<label class="toggle-line"><input type="checkbox" id="searchTafsir" ' + (state.searchTafsir ? 'checked' : '') + '/> তাফসীর / টীকার ভেতরেও খুঁজুন <small>(প্রথমবার ১১৪টি টীকা লোড হয়)</small></label>' +
         '</div>' +
       '</section>' +
       '<div id="searchResults"></div>';
@@ -1413,7 +1413,7 @@
     }).join('');
     app.innerHTML =
       '<section class="page-head"><div class="eyebrow">পাঠ পরিকল্পনা</div><h1>পারা ও খতম</h1>' +
-      '<p>৩০ পারায় ভাগ করে পড়ুন — প্রতিদিন এক পারা হিসেবে ৩০ দিনে খতম। অগ্রগতি শুধু এই ব্রাউজারে সংরক্ষিত হয়।</p></section>' +
+      '<p>৩০ পারায় ভাগ করে পড়ুন — প্রতিদিন এক পারা হিসেবে ৩০ দিনে খতম। অগ্রগতি শুধু এই ব্রাউজারে সংরক্ষিত হয়।</p></section>' +
       '<div class="card-panel plan-summary">' +
         '<div class="plan-summary-head"><strong>আপনার অগ্রগতি</strong><span>' + bn(done) + ' / ' + bn(30) + ' পারা · ' + bn(pct) + '%</span></div>' +
         '<div class="plan-bar large" role="progressbar" aria-label="খতমের অগ্রগতি" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="30"><i style="width:' + pct + '%"></i></div>' +
@@ -1642,7 +1642,7 @@
         '<select class="select" name="grade" aria-label="মান বাছুন">' + gopts + '</select>' +
         '<button class="btn btn-primary" type="submit">খুঁজুন</button>' +
       '</form><p class="search-hint">' + bn(HTOTAL) + ' টি হাদিসে খোঁজা যায়। ' +
-      'কিছু হাদিসের আরবি বা অনুবাদ উৎসে নেই; ফাঁকা ঘর বানিয়ে ভরাট করা হয়নি। সব গ্রন্থে খুঁজতে অনেক তথ্য ডাউনলোড হতে পারে।</p></div>';
+      'কিছু হাদিসের আরবি বা অনুবাদ উৎসে নেই; ফাঁকা ঘর বানিয়ে ভরাট করা হয়নি। সব গ্রন্থে খুঁজতে অনেক তথ্য ডাউনলোড হতে পারে।</p></div>';
   }
   // Notes are the source edition's own commentary, not an inferred grade.
   function hadithReason(id, r) {
@@ -1707,8 +1707,8 @@
   function isHadithSaved(id, i) { return state.hadithBookmarks.indexOf(hadithKey(id, i)) !== -1; }
   function toggleHadithBookmark(id, i) {
     var k = hadithKey(id, i), at = state.hadithBookmarks.indexOf(k);
-    if (at === -1) { state.hadithBookmarks.push(k); toast('হাদিসটি সংরক্ষিত হয়েছে ★'); }
-    else { state.hadithBookmarks.splice(at, 1); toast('হাদিসটি সরানো হয়েছে'); }
+    if (at === -1) { state.hadithBookmarks.push(k); toast('হাদিসটি সংরক্ষিত হয়েছে ★'); }
+    else { state.hadithBookmarks.splice(at, 1); toast('হাদিসটি সরানো হয়েছে'); }
     save('hadithBookmarksEad', state.hadithBookmarks);
     document.querySelectorAll('[data-action="hadith-bookmark"][data-book="' + id + '"][data-i="' + i + '"]')
       .forEach(function (b) { b.classList.toggle('saved', isHadithSaved(id, i)); });
@@ -1737,7 +1737,7 @@
   }
   function renderHadithLegacy() {
     state.view = 'hadith'; state.hadithSeq++; setTitle('পুরোনো হাদিস লিংক'); setNav('hadith');
-    app.innerHTML = '<section class="page-head"><h1>সংগ্রহ পরিবর্তিত হয়েছে</h1><p>পুরোনো লিংকের ক্রম নতুন সংস্করণের নম্বরের সঙ্গে মেলে না, তাই ভুল হাদিস দেখানো হচ্ছে না। নতুন সংগ্রহে গ্রন্থ ও হাদিস নম্বর দিয়ে খুঁজুন। পুরোনো বুকমার্ক ব্রাউজারে সংরক্ষিত আছে, তবে স্বয়ংক্রিয়ভাবে স্থানান্তর করা হয়নি।</p><a class="btn btn-primary" href="#/hadith">নতুন সংগ্রহ দেখুন</a></section>';
+    app.innerHTML = '<section class="page-head"><h1>সংগ্রহ পরিবর্তিত হয়েছে</h1><p>পুরোনো লিংকের ক্রম নতুন সংস্করণের নম্বরের সঙ্গে মেলে না, তাই ভুল হাদিস দেখানো হচ্ছে না। নতুন সংগ্রহে গ্রন্থ ও হাদিস নম্বর দিয়ে খুঁজুন। পুরোনো বুকমার্ক ব্রাউজারে সংরক্ষিত আছে, তবে স্বয়ংক্রিয়ভাবে স্থানান্তর করা হয়নি।</p><a class="btn btn-primary" href="#/hadith">নতুন সংগ্রহ দেখুন</a></section>';
     window.scrollTo(0,0);
   }
   function renderHadithHome() {
@@ -1755,7 +1755,7 @@
       '<section class="page-head"><div class="eyebrow">' + bn(HBOOKS.length) + ' টি গ্রন্থ</div><h1>হাদিস</h1>' +
       '<p>বুখারী, মুসলিম, চার সুনান, মিশকাত ও অন্যান্য গ্রন্থ — ' +
       bn(HTOTAL) + 'টি হাদিস: আরবি মূল প্রথমে, তার নিচে বাংলা। ' +
-      'যে ঘরে উৎসে লেখা নেই সেখানে স্পষ্ট নোট; হাদিস-পাঠ বানানো হয়নি।</p></section>' +
+      'যে ঘরে উৎসে লেখা নেই সেখানে স্পষ্ট নোট; হাদিস-পাঠ বানানো হয়নি।</p></section>' +
       hadithSearchForm('', 'all', 'all') +
       '<div class="grade-row">' +
         '<a class="card-panel grade-card" href="#/hadith2/grade/daif"><span class="grade-ic warn">⚠</span>' +
@@ -1790,7 +1790,7 @@
       '<h1>' + esc(b.bn) + '</h1><p>' + (b.en ? esc(b.en) + ' · ' : '') + esc(b.edition) + ' · ' + bn(b.total) + ' টি হাদিস' +
       (b.langs && b.langs.bn ? '' : ' · <b>আরবি মূল; বাংলা/ইংরেজি অনুবাদ উৎসে নেই</b>') +
       ' · নম্বর উৎসের সংস্করণ অনুযায়ী' + '</p>' +
-      (b.source === 'tauhiderdak-mirror' ? '<p>এটি তাওহীদের ডাকের পুরোনো HadithBD অনুলিপি, বর্তমান HadithBD-এর ৩৫৪৬ রেকর্ডের সম্পূর্ণ সংস্করণ নয়। ১১৩, ৯১৪ ও ৩৩১২ নম্বর উৎসে দুবার এসেছে; ১১৪, ৯১৫ ও ৩৩১৩ নম্বর শিরোনামে নেই। একই নম্বরের বর্ণনাগুলো আলাদা রাখা হয়েছে। বাংলা ও আরবির নির্বাচিত অংশের পাশাপাশি উৎসের সম্পূর্ণ পাঠ ও টীকা দেখুন।</p>' : '') +
+      (b.source === 'tauhiderdak-mirror' ? '<p>এটি তাওহীদের ডাকের পুরোনো HadithBD অনুলিপি, বর্তমান HadithBD-এর ৩৫৪৬ রেকর্ডের সম্পূর্ণ সংস্করণ নয়। ১১৩, ৯১৪ ও ৩৩১২ নম্বর উৎসে দুবার এসেছে; ১১৪, ৯১৫ ও ৩৩১৩ নম্বর শিরোনামে নেই। একই নম্বরের বর্ণনাগুলো আলাদা রাখা হয়েছে। বাংলা ও আরবির নির্বাচিত অংশের পাশাপাশি উৎসের সম্পূর্ণ পাঠ ও টীকা দেখুন।</p>' : '') +
       (b.source === 'dbht' ? '<p>DBHT 7 সফটওয়্যারের পুরোনো অনুলিপি; সম্পূর্ণ বা বর্তমান HadithBD সংস্করণের সঙ্গে অভিন্ন বলে যাচাই হয়নি। উৎসে শিরোনাম ও পাঠের নম্বরের অমিল, পুনরাবৃত্ত নম্বর এবং অনুপস্থিত পাঠ আছে। দুই নম্বর দিয়েই খুঁজতে পারবেন; নম্বর অনুমান করে সংশোধন করা হয়নি। উৎসের পূর্ণ বাংলা ও আরবি ট্যাবের আলোচনাসহ পাঠ দেখানো হয়। স্বতন্ত্র মান শনাক্ত না হলে মূল পাঠ দেখুন।</p>' : '') + '</section>' +
       '<div class="card-panel search-panel">' +
         '<form class="search-form" data-action="hadith-goto" data-book="' + id + '">' +
@@ -1885,7 +1885,7 @@
       '<section class="page-head"><div class="eyebrow"><a class="back-link" href="#/hadith">← হাদিস</a></div>' +
       '<h1>' + (key === 'mawdu' ? 'জাল (মাওদু) হাদিস' : 'যঈফ হাদিস') + '</h1>' +
       '<p>উৎসের মান থেকে বিদ্যমান ' + bn(HBOOKS.length) +
-      ' গ্রন্থের ' + bn(list.length) + ' টি হাদিস ফিল্টার করা হয়েছে। অন্য মানগুলো পৃথকভাবে সংরক্ষিত আছে; আমলের আগে আলিমের পরামর্শ নিন।</p></section>' +
+      ' গ্রন্থের ' + bn(list.length) + ' টি হাদিস ফিল্টার করা হয়েছে। অন্য মানগুলো পৃথকভাবে সংরক্ষিত আছে; আমলের আগে আলিমের পরামর্শ নিন।</p></section>' +
       '<div id="hadithGradeResults"></div>' + hadithCredit();
     updateBookmarkCount(); window.scrollTo(0, 0);
     drawHadithGrade();
@@ -1906,7 +1906,7 @@
         var cards = slice.map(function (x) { var r = hFind(x[0], x[1]); return r ? hadithCard(x[0], r) : ''; }).join('');
         box.querySelector('.hadith-list').insertAdjacentHTML('beforeend', cards);
         shown = end;
-        box.querySelector('.result-meta').textContent = bn(list.length) + ' টির মধ্যে ' + bn(shown) + ' টি চাওয়া হয়েছে';
+        box.querySelector('.result-meta').textContent = bn(list.length) + ' টির মধ্যে ' + bn(shown) + ' টি চাওয়া হয়েছে';
         if (!complete) box.insertAdjacentHTML('beforeend', '<p class="search-progress">কিছু হাদিস লোড করা যায়নি। সংযোগ পরীক্ষা করে পাতা রিফ্রেশ করুন।</p>');
         else if (shown < list.length) watchHadithMore(box, appendBatch);
         else if (!shown) box.querySelector('.hadith-list').innerHTML = '<div class="empty-state"><h3>কিছু পাওয়া যায়নি</h3></div>';
@@ -1919,7 +1919,7 @@
     state.hadithSeq++;
     var legacy = load('hadithBookmarks', []);
     if (!Array.isArray(legacy)) legacy = [];
-    var legacyNotice = legacy.length ? '<details class="card-panel"><summary>পুরোনো সংগ্রহের ' + bn(legacy.length) + 'টি সংরক্ষিত ID</summary><p>এগুলো পুরোনো সংস্করণের পাঠক্রম, হাদিস নম্বর নয়। ভুল বর্ণনা দেখানো এড়াতে স্বয়ংক্রিয়ভাবে স্থানান্তর করা হয়নি। ব্যাকআপেও এগুলো থাকবে।</p><p>' + esc(legacy.join(', ')) + '</p></details>' : '';
+    var legacyNotice = legacy.length ? '<details class="card-panel"><summary>পুরোনো সংগ্রহের ' + bn(legacy.length) + 'টি সংরক্ষিত ID</summary><p>এগুলো পুরোনো সংস্করণের পাঠক্রম, হাদিস নম্বর নয়। ভুল বর্ণনা দেখানো এড়াতে স্বয়ংক্রিয়ভাবে স্থানান্তর করা হয়নি। ব্যাকআপেও এগুলো থাকবে।</p><p>' + esc(legacy.join(', ')) + '</p></details>' : '';
     app.innerHTML =
       '<section class="page-head"><div class="eyebrow"><a class="back-link" href="#/hadith">← হাদিস</a></div>' +
       '<h1>সংরক্ষিত হাদিস</h1><p>এই ব্রাউজারে সংরক্ষিত ' + bn(state.hadithBookmarks.length) + ' টি হাদিস।</p></section>' +
@@ -1927,7 +1927,7 @@
     updateBookmarkCount(); window.scrollTo(0, 0);
     var keys = state.hadithBookmarks.slice(), box = document.getElementById('hadithSaved');
     if (!keys.length) {
-      box.innerHTML = '<div class="empty-state"><span class="empty-icon">★</span><h3>এখনো কিছু সংরক্ষিত হয়নি</h3>' +
+      box.innerHTML = '<div class="empty-state"><span class="empty-icon">★</span><h3>এখনো কিছু সংরক্ষিত হয়নি</h3>' +
         '<p>যেকোনো হাদিসের ডানে ★ বাটনে চাপলে এখানে জমা হবে।</p>' +
         '<a class="btn" href="#/hadith">হাদিস পড়ুন ' + ICON.arrow + '</a></div>';
       return;
@@ -1979,7 +1979,7 @@
     }, function (complete) {
       if (state.view !== 'hadith' || seq !== state.hadithSeq) return;
       if (!complete) {
-        box.innerHTML = '<div class="empty-state"><h3>অনুসন্ধান সম্পূর্ণ হয়নি</h3><p>কিছু অধ্যায় লোড করা যায়নি। সংযোগ পরীক্ষা করে পাতা রিফ্রেশ করুন।</p></div>';
+        box.innerHTML = '<div class="empty-state"><h3>অনুসন্ধান সম্পূর্ণ হয়নি</h3><p>কিছু অধ্যায় লোড করা যায়নি। সংযোগ পরীক্ষা করে পাতা রিফ্রেশ করুন।</p></div>';
         return;
       }
       drawHadithSearch(q, scope);
@@ -2146,7 +2146,7 @@
       a.href = url; a.download = 'dawahx-backup-' + todayISO() + '.json';
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-      toast('ব্যাকআপ ডাউনলোড হয়েছে');
+      toast('ব্যাকআপ ডাউনলোড হয়েছে');
     } catch (e) { toast('ব্যাকআপ তৈরি করা যায়নি'); }
   }
   function applyBackup(data) {
@@ -2205,8 +2205,8 @@
   /* ------------------------------ interactions ------------------------------ */
   function toggleBookmark(s, a) {
     var k = refKey(s, a), i = state.bookmarks.indexOf(k);
-    if (i === -1) { state.bookmarks.push(k); toast('আয়াতটি সংরক্ষিত হয়েছে ★'); }
-    else { state.bookmarks.splice(i, 1); toast('আয়াতটি সরানো হয়েছে'); }
+    if (i === -1) { state.bookmarks.push(k); toast('আয়াতটি সংরক্ষিত হয়েছে ★'); }
+    else { state.bookmarks.splice(i, 1); toast('আয়াতটি সরানো হয়েছে'); }
     save('bookmarks', state.bookmarks);
     document.querySelectorAll('[data-action="bookmark"][data-s="' + s + '"][data-a="' + a + '"]').forEach(function (b) {
       b.classList.toggle('saved', isSaved(s, a));
@@ -2215,7 +2215,7 @@
     if (state.view === 'bookmarks') renderBookmarks();
   }
 
-  /* লেখার সাথে সাথে ছাঁকা — বোতাম চাপতে হয় না। */
+  /* লেখার সাথে সাথে ছাঁকা — বোতাম চাপতে হয় না। */
   document.addEventListener('input', function (e) {
     var el = e.target;
     if (!el || el.getAttribute('data-action') !== 'surah-find') return;
@@ -2305,13 +2305,13 @@
         var j = clamp(parseInt(el.dataset.j, 10) || 1, 1, 30);
         var at = state.plan.done.indexOf(j);
         if (at === -1) { state.plan.done.push(j); toast('পারা ' + bn(j) + ' সম্পন্ন ✓'); }
-        else { state.plan.done.splice(at, 1); toast('পারা ' + bn(j) + ' সরানো হয়েছে'); }
+        else { state.plan.done.splice(at, 1); toast('পারা ' + bn(j) + ' সরানো হয়েছে'); }
         save('plan', state.plan); renderPlan();
         break;
       }
       case 'plan-reset':
         state.plan = { done: [], start: todayISO() };
-        save('plan', state.plan); renderPlan(); toast('পরিকল্পনা রিসেট হয়েছে');
+        save('plan', state.plan); renderPlan(); toast('পরিকল্পনা রিসেট হয়েছে');
         break;
       case 'save-note': {
         var k = refKey(s, a);
@@ -2322,7 +2322,7 @@
           tag: String(tagEl ? tagEl.value : '').trim().slice(0, 60),
           text: String(noteEl ? noteEl.value : '').slice(0, 4000)
         };
-        save('notes', state.notes); toast('নোট সংরক্ষিত হয়েছে');
+        save('notes', state.notes); toast('নোট সংরক্ষিত হয়েছে');
         renderBookmarks();
         break;
       }
@@ -2346,16 +2346,16 @@
         // The bare citation — «সূরা আল-বাকারা ২:২৫৫» — for a caption, a slide or a
         // message where the whole ayah would be too long. Same source, no extra.
         copyText('সূরা ' + bnSuraName(s) + ' ' + bn(s) + ':' + bn(a));
-        toast('আয়াতের রেফারেন্স কপি হয়েছে');
+        toast('আয়াতের রেফারেন্স কপি হয়েছে');
         break;
       case 'copy':
         copyText(verse(s, a) + '\n\n' + bnText(s, a) +
           '\n\n— অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া, QuranEnc.com (bengali_zakaria v1.1.1)');
-        toast('আয়াত ও বাংলা অনুবাদ কপি হয়েছে');
+        toast('আয়াত ও বাংলা অনুবাদ কপি হয়েছে');
         break;
       case 'share':
         copyText(location.origin + location.pathname + '#/s/' + s + '/a/' + a);
-        toast('আয়াতের লিংক কপি হয়েছে');
+        toast('আয়াতের লিংক কপি হয়েছে');
         break;
       case 'bookmark': toggleBookmark(s, a); break;
       case 'retry-search':
@@ -2377,12 +2377,12 @@
       case 'hadith-bookmark': toggleHadithBookmark(el.dataset.book, parseInt(el.dataset.i, 10)); break;
       case 'hadith-copy': {
         var hc = hFind(el.dataset.book, parseInt(el.dataset.i, 10));
-        if (hc) { copyText(hadithCopyText(el.dataset.book, hc)); toast('হাদিস কপি হয়েছে'); }
+        if (hc) { copyText(hadithCopyText(el.dataset.book, hc)); toast('হাদিস কপি হয়েছে'); }
         break;
       }
       case 'hadith-share':
         copyText(location.origin + location.pathname + '#/hadith2/' + el.dataset.book + '/' + el.dataset.i);
-        toast('হাদিসের লিংক কপি হয়েছে');
+        toast('হাদিসের লিংক কপি হয়েছে');
         break;
     }
   });
@@ -2462,7 +2462,7 @@
       go('/s/' + clamp(parseInt(e.target.value, 10), 1, 114));
     }
   });
-  /* ছবির জানালায় বাইরে চাপলে বন্ধ হয় — ফোনে বন্ধের বোতাম খুঁজতে হয় না */
+  /* ছবির জানালায় বাইরে চাপলে বন্ধ হয় — ফোনে বন্ধের বোতাম খুঁজতে হয় না */
   (function () {
     var dialog = document.getElementById('ayahImageDialog');
     if (!dialog) return;
@@ -2511,7 +2511,7 @@
     function finish(txt) {
       try {
         applyBackup(JSON.parse(txt));
-        toast('ব্যাকআপ আমদানি হয়েছে');
+        toast('ব্যাকআপ আমদানি হয়েছে');
         renderRoute();
       } catch (err) { toast('ব্যাকআপ ফাইলটি পড়া যায়নি'); }
     }
@@ -2533,7 +2533,7 @@
     }
     navigator.serviceWorker.ready.then(function (reg) {
       var target = navigator.serviceWorker.controller || (reg && reg.active);
-      if (!target) { toast('সার্ভিস ওয়ার্কার এখনো সক্রিয় হয়নি — একটু পরে চেষ্টা করুন'); return; }
+      if (!target) { toast('সার্ভিস ওয়ার্কার এখনো সক্রিয় হয়নি — একটু পরে চেষ্টা করুন'); return; }
       var ch = new MessageChannel();
       ch.port1.onmessage = function (ev) {
         var d = ev.data || {};
