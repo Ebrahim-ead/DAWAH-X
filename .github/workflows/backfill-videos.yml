@@ -103,6 +103,7 @@ jobs:
           # Same reason as update-videos.yml: a GITHUB_TOKEN push does not start
           # build-data.yml, so the packed catalogue and the home fallback counts
           # have to be rebuilt in the run that adds the videos.
+          node tools/normalize-video-dates.cjs
           node tools/build-videos-min.cjs
           node tools/build-stats.cjs
           node tools/build-content-index.cjs
