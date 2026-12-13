@@ -1,5 +1,5 @@
 {
-  "version": "v225",
+  "version": "v226",
   "files": {
     "index.html": "56860d08732f5eec",
     "about.html": "1b825e8ce0891e64",
@@ -43,7 +43,7 @@
     "islamic-books.css": "112d2044d20ba33c",
     "islamic-books-hero.jpg": "358bf3e2167938c7",
     "style.css": "3e496cab4190caef",
-    "app.js": "214e385c6aad7feb",
+    "app.js": "b8cf13a1a13176d8",
     "reader-assistant-search.js": "30647a4e1d233423",
     "reader-search-dialog.js": "5ba4c91ce080090d",
     "assistant.js": "eaffdb68cc35c73e",

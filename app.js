@@ -639,13 +639,13 @@ let LOCAL_TEXTS=null;
 /* catalog-overlap.json (tools/build-stats.cjs): কতগুলো বাছাইকৃত (FT) সারি তৈরি
    ক্যাটালগেও আছে — «সব» চিপে একই লেখা দুইবার না গোনার জন্য। ফাইল না নামলে ০ ধরা
    হয়, অর্থাৎ পুরোনো আচরণেই চলে; কিছু ভাঙে না। */
-let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false,allPartsCounted=false;
+let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false,allPartsCounted=false,overlapSeen=false;
 const catalogOverlapReady=(location.protocol==="file:"?Promise.resolve(0)
  :fetch("catalog-overlap.json").then(r=>r.ok?r.json():null).then(x=>{
    CATALOG_OVERLAP=x&&Number.isFinite(x.alsoInCatalog)?x.alsoInCatalog:0;
    DISTINCT_TOTAL=x&&Number.isFinite(x.distinctTotal)?x.distinctTotal:0;
    return CATALOG_OVERLAP
-  }).catch(()=>0)).then(n=>{if(n&&redrawLibrary)redrawLibrary()});
+  }).catch(()=>0)).then(n=>{overlapSeen=true;if(redrawLibrary)redrawLibrary()});
 /* The alias table is needed by the reader as well as by the lists: an article that
    moved from /article_details/N to /view_question_answer/N keeps its old key in a
    bookmark, a shared link or an old card, and the reader is the page that has to
@@ -837,6 +837,25 @@ function setupLibrary(cfg){
  };
  const isReady=c=>partsFor(c).every(x=>loaded.has(x.category));
  const isLoading=c=>partsFor(c).some(x=>pending.has(x.category));
+ /* এখন এই দৃশ্যে সত্যিই কতগুলো সারি আঁকা যায় (base + নামা অংশ, একই পরিচয় একবার) */
+ const seenRows=c=>base.filter(x=>inCategory(x,c)).length+rows.filter(x=>inCategory(x,c)&&!base.includes(x)).length;
+ /* গোটা দৃশ্যের পৃষ্ঠাসংখ্যা — চিপের সংখ্যা (countOf) থেকেই, তাই পেজার আর চিপ
+    কখনো আলাদা কথা বলে না। এখনো না-নামা অংশও এতে ধরা আছে। */
+ const totalPages=c=>Math.max(1,Math.ceil(countOf(c)/PER),isReady(c)?Math.ceil(seenRows(c)/PER):0);
+ /* Which unloaded parts bring the requested page within reach. A jump to page 900
+    is not served by the three smallest files (2 + 3 + 5 rows) — it needs the big
+    ones. Rows already on hand count first, then the largest parts are taken until
+    the wanted page is covered, and the chosen ones are put back in smallest-first
+    order so the page still settles as early as it can. Capped at 8 files a round:
+    `load()` simply asks again for the next batch. */
+ const MAX_JUMP_PARTS=8;
+ const partsToReach=(missing,wanted)=>{
+  const need=wanted*PER,onHand=seenRows(cur);
+  if(onHand>=need)return [];
+  const bySize=missing.slice().sort((a,b)=>(b.count||0)-(a.count||0));let rows=onHand;const pick=[];
+  for(const part of bySize){if(pick.length>=MAX_JUMP_PARTS)break;pick.push(part);rows+=part.count||0;if(rows>=need)break;}
+  return pick.sort((a,b)=>(a.count||0)-(b.count||0));
+ };
  /* The category name is part of what a search matches, so a reader who types a
    publication still finds its rows even though the chips group them. */
  const rowText=row=>{let v=textCache.get(row);if(v===undefined){v=normalizeSearchText(row[0]+" "+row[1]);textCache.set(row,v)}return v};
@@ -868,14 +887,30 @@ function setupLibrary(cfg){
   have=Math.max(1,Math.ceil(list.length/PER));
   /* সূচি পুরো লোড না হওয়া পর্যন্ত পৃষ্ঠা-সংখ্যায় এক ধাপ এগোনো যায় — সেই ধাপেই বাকি
      অংশ লোড হতে থাকে (`go()` → `load(cur)`)। সংখ্যাটি ততক্ষণ «…» হিসেবেই দেখানো হয়, অনুমান নয়। */
-  /* এখন যা আছে তা-ই দেখানো হচ্ছে এমন অবস্থায় পৃষ্ঠাসংখ্যা সত্যিই `have`;
-     কেবল ছোঁয়াই না-হওয়া (untouched) অবস্থায় সংখ্যা অজানা, তখন এক ধাপ এগোনো
-     যায় যাতে বাকি অংশ নামতে শুরু করে। */
+  /* `pages` = গোটা দৃশ্যের পৃষ্ঠা, চিপের সংখ্যা থেকেই (totalPages) — এখনো না-নামা
+     অংশও ধরা আছে। `have` = এই মুহূর্তে সত্যিই আঁকা যায় এমন পৃষ্ঠা। পাঠক `have`-এর
+     ভেতরে থাকলে সরাসরি আঁকা হয়; তার বেশি চাইলে তবেই বাকি অংশ নামে, আর তক্ষণ
+     `busy` সত্যই সত্যি («পৃষ্ঠা ৩ লোড হচ্ছে…»)।
+     আগে `pages` কেবল `have` (+১) ছিল, তাই প্রথম পেইন্টে «১ / ২১» লেখা থাকত —
+     অথচ সূচিতে ১,৩২৪ পৃষ্ঠা — আর «পরের» চাপলে ২১-এ গিয়েই থেমে যেত। */
   const untouched=!ready&&!loading&&!hold&&!touched;
-  pages=ready?have:(untouched?have+1:have);
+  /* catalog-overlap.json lands a beat after app.js. Until then the chip count is
+     the raw manifest sum (২৬,৫৪৫) and the overlap is assumed ০ — which would make
+     the pager show ১,৩২৮ pages and then drop to ১,৩২৪ as the file arrives, a
+     visible flicker on the very number this bar is about. `overlapPending` is
+     true only in that window, and the pager waits for it rather than guessing. */
+  const overlapPending=Boolean(manifest.length)&&!overlapSeen;
+  /* A search makes the final page count unknowable until every part is in: the
+     chip's ২৬,৪৭২ is the view's size, not the matches'. Claiming ৭০৫ pages while
+     ৭০৮ rows match was the same lie in a new place, so while a search is still
+     streaming the pager says «…» and offers one step, which itself fetches. */
+  const searching=Boolean(q);
+  pages=ready?have:searching?Math.max(have+1,1):Math.max(have,untouched?have+1:0,overlapPending?0:totalPages(cur));
+  /* একটি পৃষ্ঠা সত্যি তখনই, যখন তার সারি হাতে আছে — তার বেশি চাওয়া মানে অপেক্ষা,
+     তাই `busy`; কিন্তু ততক্ষণ পেজারটি সত্যিই ব্যবহারযোগ্য আর নম্বরটিও সত্যি। */
   if(!(page>=1))page=1;
-  if(ready||(!loading&&!hold))page=Math.min(page,pages);
-  if(failed&&!loading&&!hold)page=Math.min(page,have);
+  if(ready&&page>pages)page=pages;
+  if(failed&&!loading&&!hold)page=Math.min(page,pages);
   /* busy = চাওয়া পৃষ্ঠার সারি এখনো আসেনি (সূচি লোড হচ্ছে) */
   const busy=page>have&&!ready,at=Math.min(page,have),first=(at-1)*PER;
   if(list.length){
@@ -895,13 +930,28 @@ function setupLibrary(cfg){
   pager.hidden=pages<=1&&!busy;
   /* যে মুহূর্তে দেখানোর মতো সারি আছে, পৃষ্ঠাসংখ্যাও বলা যায় — «…» তখনই
      সৎ, যখন সত্যিই কিছু জানা নেই (ক্যাটালগও নামেনি, base-ও খালি)। */
-  const known=ready||have>1||page>1||loading===false&&touched;
+  const known=ready||(!searching&&!overlapPending&&pages>1)||page>1;
   pgInfo.innerHTML=`পৃষ্ঠা <b>${formatCount(page)}</b> / ${known?formatCount(pages):"…"}`;
   if(document.activeElement!==pgInput)pgInput.value=String(page);
-  pgPrev.disabled=busy||page<=1;pgNext.disabled=busy||page>=pages;pgGo.disabled=busy;pgInput.disabled=busy;
-  /* সূচি লোড হওয়ার আগে «মোট» ছাড়া আধা-বাক্য নয়: তখন পৃষ্ঠা-সংখ্যাও অনুমান, তাই
-     সৎভাবে «সূচি লোড হচ্ছে…» দেখানো হয়। লোড হলে এক লাইনেই মোট ও দেখানো-পরিসর। */
-  pgTotal.textContent=!ready?"সূচি লোড হচ্ছে…":!list.length?"":`মোট ${formatCount(list.length)}টির মধ্যে ${formatCount(first+1)}–${formatCount(Math.min(first+PER,list.length))} দেখানো হচ্ছে`;
+  /* পৃষ্ঠা বদল সবসময় খোলা — যে পৃষ্ঠার সারি এখনো আসেনি, তার জন্য `go()` নিজেই
+     দরকারি অংশ নামায় (`busy` কেবল তালিকার জায়গায় «লোড হচ্ছে» দেখায়)। আগে
+     `busy`-তে বোতাম নিষ্ক্রিয় থাকত, ফলে ক্যাটালগ নামার আগে পাঠক এক পৃষ্ঠাও
+     এগোতে পারতেন না — আর ২১ নম্বর পৃষ্ঠাতেই পথ শেষ হয়ে যেত। */
+  pgPrev.disabled=page<=1;pgNext.disabled=page>=pages;pgGo.disabled=false;pgInput.disabled=false;
+  /* «মোট» লাইনটি সবসময় একটি সত্যি বাক্য: চলতি পৃষ্ঠার সারি হাতে থাকলে ঠিক কতটি
+     দেখানো হচ্ছে, না থাকলে গোটা সূচিতে কতটি লেখা — «সূচি লোড হচ্ছে…» আর নয়,
+     কারণ সংখ্যাটি ম্যানিফেস্ট থেকেই জানা, অনুমান নয়। */
+  const totalAll=countOf(ALL),last=Math.min(first+PER,list.length);
+  pgTotal.textContent=!list.length?(totalAll?`মোট ${formatCount(totalAll)}টি লেখা`:"")
+   :busy?`মোট ${formatCount(totalAll)}টি লেখার মধ্যে ${formatCount(page)} নম্বর পৃষ্ঠা দেখানো হচ্ছে`
+   :searching?(ready?`“${search.value.trim().slice(0,40)}” খুঁজে ${formatCount(list.length)}টি পাওয়া গেছে · ${formatCount(first+1)}–${formatCount(last)} দেখানো হচ্ছে`
+              :`এখন পর্যন্ত ${formatCount(list.length)}টি মিলেছে · খোঁজা চলছে…`)
+   /* «শেষ পৃষ্ঠা» বলতে গোটা সূচির সংখ্যা; «দেখানো হচ্ছে» বলতে এখন যা আঁকা যায় তার
+      সংখ্যা — দুটো আলাদা প্রশ্ন, তাই দুটো আলাদা সত্যি বাক্য (আগে ৩৯৯ সারি হাতে
+      থাকতেও «মোট ২৬,৪৭২টির মধ্যে ১–২০» লেখা হতো)। */
+   :ready?`মোট ${formatCount(list.length)}টির মধ্যে ${formatCount(first+1)}–${formatCount(last)} দেখানো হচ্ছে`
+   :overlapPending?`${formatCount(list.length)}টি লেখা এখন হাতে · বাকি সূচির হিসাব আসছে…`
+   :`${formatCount(list.length)}টি লেখা এখন হাতে · সূচিতে মোট ${formatCount(totalAll)}টি · পরের পৃষ্ঠা চাইলে বাকিটা আসবে`;
   if(q&&ready&&!loading&&!failed)setStatus(useDeep?`“${search.value.trim()}” — শিরোনামে ${formatCount(titleHits)}টি${list.length>titleHits?`, লেখার ভেতরে আরও ${formatCount(list.length-titleHits)}টি`:""} পাওয়া গেছে`:deepBusy?"লেখার ভেতরেও খোঁজা হচ্ছে…":`“${search.value.trim()}” — শিরোনামে ${formatCount(titleHits)}টি পাওয়া গেছে`);
  }
  /* লেখার ভেতরে খোঁজা (৩ বা তার বেশি অক্ষর); ফল এলে তালিকা আবার আঁকা হয় */
@@ -949,22 +999,54 @@ function setupLibrary(cfg){
   return task;
  }
 
- async function load(category){
+ /* A reader who searches or picks a chip asked for the WHOLE view, not one page of
+    it: `loadAll()` walks the parts a batch at a time until the view is complete,
+    redrawing after every batch so results appear as they arrive. A reader who
+    only opened the page gets `load()`'s few parts and nothing more. */
+ async function loadAll(category){
+  let guard=0;
+  while(!isReady(category)&&guard++<40&&!failed){
+   const before=loaded.size;
+   await load(category);
+   if(loaded.size===before)break;
+  }
+ }
+ async function load(category,want){
   /* Which parts to fetch, and in what order. The old code fetched every part of
      the selected view at once, so opening fatwa.html pulled all 9.0 MB before the
      first page could settle — even though the first page's rows already sit in
-     `base` (app.js itself). Two rules now apply:
+     `base` (app.js itself). The rules now:
        1. smallest first, so the time-to-first-useful-page is the shortest part
           rather than the 3.5 MB one;
        2. when the reader has not narrowed anything down, only fill the pages
           they can actually reach — the rest waits until they navigate or
-          search. `defaultPartBudget` keeps that honest without ever leaving a
-          page number the reader can press with no data behind it. */
+          search;
+       3. when they DID navigate (`want`), fetch the parts that cover the rows
+          they asked for, filling their pages rather than stacking small parts
+          from the top;
+       4. and keep going, a few parts per round, until those rows are on hand —
+          a deep jump to page 900 must not stop at whatever three parts the
+          first round happened to bring. */
   const selected=partsFor(category);
   let missing=selected.filter(x=>!loaded.has(x.category))
     .sort((a,b)=>(a.count||0)-(b.count||0));
+  const target=Number.isFinite(want)?Math.max(1,want):0;
+  if(target>have&&!isReady(category)){
+   missing=partsToReach(missing,target);
+   if(!missing.length)return;
+   failed=false;touched=true;const jobs=missing.map(loadPart);
+   setStatus(cfg.loadingText);draw();
+   try{await Promise.all(jobs)}
+   catch(e){await Promise.allSettled(jobs);failed=true;setStatus("সূচি লোড হয়নি — ইন্টারনেট সংযোগ দেখে আবার সার্চ/বিভাগ নির্বাচন করুন।")}
+   hold=false;draw();sync();
+   /* Still short of the page they asked for? `busy` only advances one page past
+      what is on hand, so the next round must be asked for that same page — a jump
+      to 900 would otherwise stop at 22 and look finished. */
+   if(!isReady(category)&&!failed&&(have<pages||page>have))return load(category,page);
+   if(restored){restored=false;toTop(true)}
+   return;
+  }
   missing=defaultPartBudget(missing,base,PER);
-  if(!missing.length)return;
   if(!missing.length)return;
   failed=false;touched=true;const jobs=missing.map(loadPart);
   setStatus(cfg.loadingText);draw();
@@ -989,7 +1071,7 @@ function setupLibrary(cfg){
   try{sessionStorage.setItem("dawahx-list-"+cfg.id,v)}catch(e){}}
  /* পৃষ্ঠা বদল: দরকারি সারি এখনো লোড না হয়ে থাকলে আগে পূর্ণ সূচি আনা হয় */
  function go(n){n=Math.min(Math.max(1,Math.floor(n)||1),pages);pgInput.value=String(n);if(n===page)return;
-  page=n;if(n>have&&!isReady(cur))load(cur);else draw();
+  page=n;if(n>have&&!isReady(cur))load(cur,page);else draw();
   pgInput.value=String(page);sync();toTop(false)}
  const typedPage=()=>{const n=parseInt(String(pgInput.value).replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/[^0-9]/g,""),10);return n>=1?n:page};
  pager.addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(!b||b.disabled)return;const k=b.dataset.pg;go(k==="prev"?page-1:k==="next"?page+1:typedPage())});
@@ -997,9 +1079,9 @@ function setupLibrary(cfg){
  pgInput.addEventListener("focus",()=>pgInput.select());
  /* ঘর ছাড়লে লেখা নম্বরটি মুছে ফেলা হয় না: "যান" চাপলে আগে ঘরটি ফোকাস হারায়, তারপর ক্লিক আসে */
 
- chips.addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cur=b.dataset.c;page=1;draw();load(cur);sync();chips.querySelector(".chip.on")?.focus({preventScroll:true})});
+ chips.addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cur=b.dataset.c;page=1;draw();loadAll(cur);sync();chips.querySelector(".chip.on")?.focus({preventScroll:true})});
  let drawTimer;
- const onSearch=now=>{clearTimeout(drawTimer);drawTimer=setTimeout(()=>{page=1;runDeep();draw();if(query().length>=2)load(cur);sync()},now?0:220)};
+ const onSearch=now=>{clearTimeout(drawTimer);drawTimer=setTimeout(()=>{page=1;runDeep();draw();if(query().length>=2)loadAll(cur);sync()},now?0:220)};
  search.addEventListener("input",()=>onSearch(false));
  search.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();onSearch(true)}});
 
@@ -1024,12 +1106,13 @@ function setupLibrary(cfg){
   if(query().length>=3)runDeep();
   /* ছোট সূচি (cfg.eager) পাতা খুলতেই পুরোটা আনা হয়; বড় সূচি শুধু দরকার হলে */
   const need=cfg.eager?ALL:(cur!==ALL||query().length>=2||page>have)?cur:null;
-  if(need!==null&&!isReady(need))load(need);else if(restored){hold=false;draw();sync();restored=false;toTop(true)}
+  if(need!==null&&!isReady(need)){if(page>have)load(need,page);else load(need)}
+  else if(restored){hold=false;draw();sync();restored=false;toTop(true)}
  }
  localTextsReady.then(x=>{if(x)draw()});
  /* The overlap file arrives after the first paint; when it does, the chip counts
     have to be recomputed. A named hook keeps that out of the reader's way. */
- redrawLibrary=()=>{if(countedFrozen)return;draw();intro()};
+ redrawLibrary=()=>{if(countedFrozen){draw();return}draw();intro()};
  return {draw,load};
 }
 

@@ -44,7 +44,9 @@ assert(/\.sort\(\(a,b\)=>\(a\.count\|\|0\)-\(b\.count\|\|0\)\)/.test(app),
 /* The reader must not show «…» for a page count it already knows. */
 assert(/const untouched=!ready&&!loading&&!hold&&!touched/.test(app),
  'a page count is shown as soon as it is knowable');
-assert(/const known=ready\|\|have>1\|\|page>1/.test(app),
+assert(/const totalPages=c=>Math\.max\(1,Math\.ceil\(countOf\(c\)\/PER\)/.test(app),
+ 'the pager denominator is the view\'s real size, so a bounded fetch cannot cap it at ২১');
+assert(/const known=ready\|\|/.test(app) && /formatCount\(pages\):"…"/.test(app),
  'the pager prints a real denominator instead of «…» once rows exist');
 
 console.log(`catalogue parts: ${manifest.length} files, ${rows} rows, none over ${CEILING/1024} KB; ` +

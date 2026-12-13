@@ -80,26 +80,41 @@ for (const [a, b] of merged) {
     'two different articles were collapsed into one:\n  ' + a + '\n  ' + b);
 }
 
-/* ---- পৃষ্ঠা-সংখ্যা: কেবল লোড হওয়া সারি থেকে, কখনোই অনুমান থেকে ---- */
-/* পৃষ্ঠা-সংখ্যা কেবল সত্যিকারের সারি থেকে — কিন্তু «সত্যিকারের» মানে «সব অংশ
-   লোড হয়েছে» নয়। base (app.js-এর নিজের সারি) দিয়েই কয়েক পৃষ্ঠা তৈরি হয়, আর
-   সেগুলো দেখানোর সময় «…» দেখানো পাঠককে ডেটা না থাকা সত্ত্বেও অপেক্ষা করাত —
-   ঠিক যে সমস্যাটা এই ফাইলটা আগে ধরেছিল, উল্টো দিক থেকে। এখন তিনটি অবস্থা:
-     ready     → পুরো সূচি এসেছে, সংখ্যা চূড়ান্ত
-     showing   → যা আছে তা-ই দেখানো হচ্ছে, সংখ্যা তার থেকেই
-     untouched → কিছুই জানা নেই, তখনই কেবল «…» */
-assert(/pages=ready\?have:\(untouched\?have\+1:have\);/.test(libSrc),
-  'page count comes from loaded rows — real when showing, one step ahead only while untouched');
+/* ---- পৃষ্ঠা-সংখ্যা: যা দেখানো হচ্ছে তা সত্যি, আর মোটও সত্যি ---- */
+/* এখানে দুটো ভিন্ন জিনিস, আর আগের সংস্করণগুলো দুটোই গুলিয়েছিল:
+     ১. «পৃষ্ঠা X» — যা এখন আঁকা হচ্ছে, তার নম্বর; এটি সবসময় সত্যি।
+     ২. «/ N»   — গোটা দৃশ্যের পৃষ্ঠা; manifest-এর গণনা থেকেই, তাই চিপের সংখ্যার
+                  সাথে এক। এটাই ১,৩২৪ — «এখন যা আছে» (১) নয়।
+   আগে denominator ছিল `have` (+১), তাই প্রথম পেইন্টে «১ / ২১» লেখা থাকত, অথচ
+   সূচিতে ১,৩২৪ পৃষ্ঠা; «পরের» চাপলে ২১-এ গিয়েই থেমে যেত। এখন `pages` =
+   max(have, totalPages(cur)), আর `busy` কেবল ততক্ষণ, যতক্ষণ সারি হাতে আসেনি। */
+assert(/const totalPages=c=>Math\.max\(1,Math\.ceil\(countOf\(c\)\/PER\)/.test(libSrc),
+  'the denominator is the view\'s own count (countOf) divided by the page size');
+assert(/pages=ready\?have:searching\?Math\.max\(have\+1,1\):/.test(libSrc),
+  'outside a search the page count never shrinks to what is merely on hand');
 assert(/const untouched=!ready&&!loading&&!hold&&!touched/.test(libSrc),
-  'the untouched state is explicit');
-assert(!/const waiting=/.test(libSrc), 'no manifest-based page estimate may come back');
-assert(!/Math\.ceil\(\(list\.length\+waiting\)\/PER\)/.test(libSrc), 'estimated pages are gone');
-assert(/const known=ready\|\|have>1\|\|page>1/.test(libSrc),
-  'the pager prints a real denominator as soon as rows exist');
-assert(/\$\{known\?formatCount\(pages\):"…"\}/.test(libSrc),
+  'the untouched state is still explicit');
+assert(/overlapPending=Boolean\(manifest\.length\)&&!overlapSeen/.test(libSrc),
+  'the pager waits for catalog-overlap.json instead of flickering ১,৩২৮ → ১,৩২৪');
+assert(/const known=ready\|\|/.test(libSrc) && /formatCount\(pages\):"…"/.test(libSrc),
   '«…» is shown only when the count is genuinely unknowable');
-assert(/pgTotal\.textContent=!ready\?"সূচি লোড হচ্ছে…"/.test(libSrc),
-  'the total line never shows half a sentence while loading');
+/* The «মোট» line must answer the question it is attached to: what is on the
+   screen now. It used to print ২৬,৪৭২ over a ৩৯৯-row table. */
+assert(/টি লেখা এখন হাতে · সূচিতে মোট/.test(libSrc),
+  'the total line says what is on hand and what the catalogue holds, not one number for both');
+assert(!/pgTotal\.textContent=!ready\?"সূচি লোড হচ্ছে…"/.test(libSrc),
+  'the «সূচি লোড হচ্ছে…» placeholder is gone — the count is known from the manifest');
+/* A search cannot know its final page count until every part is in; it must not
+   borrow the chip's figure (৭০৫ pages for ৭০৮ matches). */
+assert(/const searching=Boolean\(q\)/.test(libSrc),
+  'a search is treated as its own state');
+assert(/এখন পর্যন্ত \$\{formatCount\(list\.length\)\}টি মিলেছে · খোঁজা চলছে…/.test(libSrc),
+  'while searching, the line reports matches so far and says the search is still running');
+/* Every page control stays usable: `busy` no longer disables the whole bar. */
+assert(/pgPrev\.disabled=page<=1;pgNext\.disabled=page>=pages;pgGo\.disabled=false;pgInput\.disabled=false;/.test(libSrc),
+  'the pager never greys itself out while a page is loading');
+assert(/load\(cur,page\)/.test(libSrc) && /const partsToReach=\(missing,wanted\)=>\{/.test(libSrc),
+  'jumping to a page fetches the parts that can cover it');
 
 /* ---- গ্রুপ-চিপে সংখ্যা, আর সেটি ক্যাটালগের নিজের গণনা ---- */
 assert(/const countOf=c=>\{/.test(libSrc), 'chips count their group');
