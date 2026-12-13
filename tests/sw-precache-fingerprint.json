@@ -1,5 +1,5 @@
 {
-  "version": "v224",
+  "version": "v225",
   "files": {
     "index.html": "56860d08732f5eec",
     "about.html": "1b825e8ce0891e64",
@@ -43,7 +43,7 @@
     "islamic-books.css": "112d2044d20ba33c",
     "islamic-books-hero.jpg": "358bf3e2167938c7",
     "style.css": "3e496cab4190caef",
-    "app.js": "1c6bd1b1891b34a4",
+    "app.js": "214e385c6aad7feb",
     "reader-assistant-search.js": "30647a4e1d233423",
     "reader-search-dialog.js": "5ba4c91ce080090d",
     "assistant.js": "eaffdb68cc35c73e",
@@ -70,11 +70,11 @@
     "founder-sm.webp": "c4f19ca7972a5504",
     "fonts-arabic.css": "7e64d2c5986d7ff1",
     "manifest.webmanifest": "e50aa80141f8be1b",
-    "stats.json": "bd98840b9f1df094",
+    "stats.json": "d1c879ec4feee35b",
     "cross-links.json": "13903db258b893ba",
     "islamic-books-catalog.js": "d63144ae8e79c505",
-    "content-index.json": "155643ebb6c351b4",
-    "content-history.json": "006cbeabf9c33611",
+    "content-index.json": "9062282c1092214d",
+    "content-history.json": "6e9bbff93111f474",
     "texts/index.json": "326550df02753797",
     "admin.webmanifest": "69c75a029274b7d2"
   }

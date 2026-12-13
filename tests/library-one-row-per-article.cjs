@@ -81,11 +81,23 @@ for (const [a, b] of merged) {
 }
 
 /* ---- পৃষ্ঠা-সংখ্যা: কেবল লোড হওয়া সারি থেকে, কখনোই অনুমান থেকে ---- */
-assert(/pages=ready\?have:have\+1;/.test(libSrc), "page count comes from loaded rows, one step ahead while loading");
+/* পৃষ্ঠা-সংখ্যা কেবল সত্যিকারের সারি থেকে — কিন্তু «সত্যিকারের» মানে «সব অংশ
+   লোড হয়েছে» নয়। base (app.js-এর নিজের সারি) দিয়েই কয়েক পৃষ্ঠা তৈরি হয়, আর
+   সেগুলো দেখানোর সময় «…» দেখানো পাঠককে ডেটা না থাকা সত্ত্বেও অপেক্ষা করাত —
+   ঠিক যে সমস্যাটা এই ফাইলটা আগে ধরেছিল, উল্টো দিক থেকে। এখন তিনটি অবস্থা:
+     ready     → পুরো সূচি এসেছে, সংখ্যা চূড়ান্ত
+     showing   → যা আছে তা-ই দেখানো হচ্ছে, সংখ্যা তার থেকেই
+     untouched → কিছুই জানা নেই, তখনই কেবল «…» */
+assert(/pages=ready\?have:\(untouched\?have\+1:have\);/.test(libSrc),
+  'page count comes from loaded rows — real when showing, one step ahead only while untouched');
+assert(/const untouched=!ready&&!loading&&!hold&&!touched/.test(libSrc),
+  'the untouched state is explicit');
 assert(!/const waiting=/.test(libSrc), 'no manifest-based page estimate may come back');
 assert(!/Math\.ceil\(\(list\.length\+waiting\)\/PER\)/.test(libSrc), 'estimated pages are gone');
-assert(/pgInfo\.innerHTML=`পৃষ্ঠা <b>\$\{formatCount\(page\)\}<\/b> \/ \$\{!ready\?"…":formatCount\(pages\)\}`/.test(libSrc),
-  'the pager shows «…» until the list is really loaded');
+assert(/const known=ready\|\|have>1\|\|page>1/.test(libSrc),
+  'the pager prints a real denominator as soon as rows exist');
+assert(/\$\{known\?formatCount\(pages\):"…"\}/.test(libSrc),
+  '«…» is shown only when the count is genuinely unknowable');
 assert(/pgTotal\.textContent=!ready\?"সূচি লোড হচ্ছে…"/.test(libSrc),
   'the total line never shows half a sentence while loading');
 

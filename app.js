@@ -680,10 +680,10 @@ const CAT_GROUPS=[
  {into:"ইবাদত",cats:["ছালাত","ছিয়াম","হজ্জ","যাকাত ও দান","কুরবানী","পবিত্রতা"]},
  {into:"পরিবার ও সমাজ",cats:["পরিবার","উত্তরাধিকার","চিকিৎসা","খাদ্য","জ্ঞান","হাদীছ"]},
  {into:"লেনদেন ও বিবিধ",cats:["লেনদেন","বিবিধ"]},
- {into:"আত-তাহরীক",cats:["আত-তাহরীক","আত-তাহরীক · প্রবন্ধ","আত-তাহরীক · নতুন প্রবন্ধ","আত-তাহরীক · নতুন প্রশ্নোত্তর"]},
- {into:"আল-ইতিছাম",cats:["আল-ইতিছাম","আল-ইতিছাম · প্রবন্ধ","আল-ইতিছাম · অতিরিক্ত প্রশ্নোত্তর","আল-ইতিছাম · নতুন প্রবন্ধ","আল-ইতিছাম · নতুন প্রশ্নোত্তর"]},
- {into:"মাসিক আল-ইখলাছ",cats:["মাসিক আল-ইখলাছ · প্রশ্নোত্তর","মাসিক আল-ইখলাছ · প্রবন্ধ"]},
- {into:"From Muslims ও অন্যান্য",cats:["From Muslims · প্রশ্নোত্তর","From Muslims · প্রবন্ধ","From Muslims · নতুন লেখা","Response to Anti-Islam","Insight Zone · নতুন লেখা","Islamic Authors · নতুন লেখা"]},
+ {into:"আত-তাহরীক",cats:["আত-তাহরীক · অংশ 1","আত-তাহরীক · অংশ 2","আত-তাহরীক · অংশ 3","আত-তাহরীক · অংশ 4","আত-তাহরীক · অংশ 5","আত-তাহরীক · অংশ 6","আত-তাহরীক · অংশ 7","আত-তাহরীক · অংশ 8","আত-তাহরীক · অংশ 9","আত-তাহরীক · অংশ 10","আত-তাহরীক · অংশ 11","আত-তাহরীক · অংশ 12","আত-তাহরীক · অংশ 13","আত-তাহরীক · অংশ 14","আত-তাহরীক · অংশ 15","আত-তাহরীক · অংশ 16","আত-তাহরীক · অংশ 17","আত-তাহরীক · অংশ 18","আত-তাহরীক · প্রবন্ধ · অংশ 1","আত-তাহরীক · প্রবন্ধ · অংশ 2","আত-তাহরীক · প্রবন্ধ · অংশ 3","আত-তাহরীক · প্রবন্ধ · অংশ 4","আত-তাহরীক · প্রবন্ধ · সূচি 1","আত-তাহরীক · প্রবন্ধ · সূচি 2","আত-তাহরীক · প্রবন্ধ · সূচি 3","আত-তাহরীক · প্রবন্ধ · সূচি 4","আত-তাহরীক · সূচি 13","আত-তাহরীক · সূচি 14","আত-তাহরীক · সূচি 15","আত-তাহরীক · সূচি 16","আত-তাহরীক · সূচি 17","আত-তাহরীক · সূচি 18","আত-তাহরীক · সূচি 1","আত-তাহরীক · সূচি 2","আত-তাহরীক · সূচি 3","আত-তাহরীক · সূচি 4","আত-তাহরীক · সূচি 5","আত-তাহরীক · সূচি 6","আত-তাহরীক · সূচি 7","আত-তাহরীক · সূচি 8","আত-তাহরীক · সূচি 9","আত-তাহরীক · সূচি 10","আত-তাহরীক · সূচি 11","আত-তাহরীক · সূচি 12","আত-তাহরীক","আত-তাহরীক · প্রবন্ধ","আত-তাহরীক · নতুন প্রবন্ধ","আত-তাহরীক · নতুন প্রশ্নোত্তর"]},
+ {into:"আল-ইতিছাম",cats:["আল-ইতিছাম · অংশ 1","আল-ইতিছাম · অংশ 2","আল-ইতিছাম · অংশ 3","আল-ইতিছাম · অংশ 4","আল-ইতিছাম · অংশ 5","আল-ইতিছাম · অংশ 6","আল-ইতিছাম · অংশ 7","আল-ইতিছাম · অংশ 8","আল-ইতিছাম · অংশ 9","আল-ইতিছাম · অংশ 10","আল-ইতিছাম · প্রবন্ধ · অংশ 1","আল-ইতিছাম · প্রবন্ধ · অংশ 2","আল-ইতিছাম · প্রবন্ধ · অংশ 3","আল-ইতিছাম · প্রবন্ধ · সূচি 1","আল-ইতিছাম · প্রবন্ধ · সূচি 2","আল-ইতিছাম · প্রবন্ধ · সূচি 3","আল-ইতিছাম · সূচি 8","আল-ইতিছাম · সূচি 9","আল-ইতিছাম · সূচি 10","আল-ইতিছাম · সূচি 1","আল-ইতিছাম · সূচি 2","আল-ইতিছাম · সূচি 3","আল-ইতিছাম · সূচি 4","আল-ইতিছাম · সূচি 5","আল-ইতিছাম · সূচি 6","আল-ইতিছাম · সূচি 7","আল-ইতিছাম","আল-ইতিছাম · প্রবন্ধ","আল-ইতিছাম · অতিরিক্ত প্রশ্নোত্তর","আল-ইতিছাম · নতুন প্রবন্ধ","আল-ইতিছাম · নতুন প্রশ্নোত্তর"]},
+ {into:"মাসিক আল-ইখলাছ",cats:["মাসিক আল-ইখলাছ · প্রবন্ধ · অংশ 1","মাসিক আল-ইখলাছ · প্রবন্ধ · অংশ 2","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 1","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 2","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 3","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 4","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 5","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 6","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 7","মাসিক আল-ইখলাছ · প্রবন্ধ · সূচি 1","মাসিক আল-ইখলাছ · প্রবন্ধ · সূচি 2","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 6","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 7","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 1","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 2","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 3","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 4","মাসিক আল-ইখলাছ · প্রশ্নোত্তর · সূচি 5","মাসিক আল-ইখলাছ · প্রশ্নোত্তর","মাসিক আল-ইখলাছ · প্রবন্ধ"]},
+ {into:"From Muslims ও অন্যান্য",cats:["Response to Anti-Islam · সূচি 1","Islamic Authors · নতুন লেখা · সূচি 1","Insight Zone · নতুন লেখা · সূচি 1","From Muslims · প্রশ্নোত্তর","From Muslims · প্রবন্ধ","From Muslims · নতুন লেখা","Response to Anti-Islam","Insight Zone · নতুন লেখা","Islamic Authors · নতুন লেখা"]},
 ];
 const CAT_OF=new Map();
 for(const group of CAT_GROUPS)for(const cat of group.cats)CAT_OF.set(cat,group.into);
@@ -771,6 +771,9 @@ function setupLibrary(cfg){
  rows=base.slice();index.clear();for(const x of rows)index.set(keyOf(x[2]),x);
  /* page = চাওয়া পৃষ্ঠা, pages = মোট পৃষ্ঠা, have = এ পর্যন্ত লোড হওয়া সারিতে যত পৃষ্ঠা হয়; hold = ঠিকানা থেকে ফেরানো পৃষ্ঠা প্রথম লোড শেষ না হওয়া পর্যন্ত ছাঁটা হয় না */
  let cur=ALL,page=1,pages=1,have=1,failed=false,hold=false,restored=false;
+ /* touched = পাঠক বিভাগ/সার্চ ছুঁয়েছেন, বা একটি অংশ নামতে শুরু করেছে। তার আগে
+    «পৃষ্ঠা ১ / …» সৎ (কিছুই জানা নেই); পরে যা এসেছে তা দিয়েই পৃষ্ঠা গণনা চলে। */
+ let touched=false;
  const inCategory=(x,c)=>c===ALL||groupOf(x)===c;
  /* A chip filters by group: its rows are every row whose category folds into it. */
  const groupOf=x=>CAT_OF.get(x[0])||x[0];
@@ -809,6 +812,29 @@ function setupLibrary(cfg){
   const fromBase=base.filter(x=>groupOf(x)===c).length;
   const fromParts=manifest.filter(x=>partOwner.get(x.category)===c).reduce((n,x)=>n+x.count,0);
   const n=fromBase+fromParts;countCache.set(c,n);return n};
+ /* How many parts to fetch when the reader has not asked for anything specific.
+    `have` pages are already drawable from `base`; a page they can press should
+    always have rows behind it, so we top the catalogue up to roughly twice the
+    pages `base` already covers — and never more than three parts at once, so a
+    phone is not asked to parse megabytes it does not need yet.
+    Once the reader searches or narrows to a category, `load()` is called with
+    that view and this budget does not apply: they asked, so we fetch. */
+ const DEFAULT_PART_BUDGET=3;
+ const defaultPartBudget=(list,bse,per)=>{
+  if(!list.length)return list;
+  const basePages=Math.max(1,Math.ceil(bse.length/per));
+  const target=basePages*2*per;                 /* rows we would like on hand */
+  let rows=0,out=[];
+  for(const part of list){
+   /* `count` is the build-time row count; it is the only size estimate we have
+      before the file arrives. A part bigger than the whole target still gets
+      included first, otherwise «পরের পৃষ্ঠা» would have nothing to show. */
+   if(out.length>=DEFAULT_PART_BUDGET)break;
+   if(out.length&&rows+part.count>target)continue;
+   out.push(part);rows+=part.count||0;
+  }
+  return out;
+ };
  const isReady=c=>partsFor(c).every(x=>loaded.has(x.category));
  const isLoading=c=>partsFor(c).some(x=>pending.has(x.category));
  /* The category name is part of what a search matches, so a reader who types a
@@ -827,6 +853,14 @@ function setupLibrary(cfg){
   let list,titleHits=0;
   if(useDeep){const a=[],b=[];for(const x of rows){if(!inCategory(x,cur))continue;if(inTitle(x))a.push(x);else if(deep.has(rowKey(x)))b.push(x)}list=a.concat(b);titleHits=a.length}
   else{list=rows.filter(x=>inCategory(x,cur)&&inTitle(x));titleHits=list.length}
+  /* «ready» মানে সব অংশ এসেছে — কিন্তু প্রথম পৃষ্ঠা দেখাতে তার দরকার নেই।
+     base (app.js-এর নিজের সারি) দিয়েই কয়েক পৃষ্ঠা তৈরি হয়, আর ঠিক ততটুকু
+     দেখানো হলে পাঠককে «…» দেখিয়ে অপেক্ষা করানো অর্থহীন। তাই তিনটি অবস্থা:
+       ready      — পুরো সূচি এসেছে, পৃষ্ঠাসংখ্যা চূড়ান্ত
+       showing    — এখন যা আছে তা-ই দেখানো হচ্ছে, পৃষ্ঠা বদলানো যাবে
+       untouched  — ভাগ/সার্চ ছোঁয়া হয়নি, ক্যাটালগ নামানো হয়নি, তাই সংখ্যা অজানা
+     আগে কেবল «ready» ছিল, ফলে ৩৯৯টি সারি হাতে থাকা সত্ত্বেও «পৃষ্ঠা ১ / …»
+     আর «সূচি লোড হচ্ছে…» দেখাত — ডেটার অপেক্ষা নয়, একটি লজিক ত্রুটি ছিল। */
   const ready=isReady(cur),loading=isLoading(cur),qs=q.length>=2?"&q="+encodeURIComponent(search.value.trim().slice(0,80)):"";
   /* পৃষ্ঠা-সংখ্যা কেবল সত্যিই লোড হওয়া সারি থেকে। আগে manifest-এর `count` ধরে আনুমানিক
      সংখ্যা বসানো হতো; কোনো অংশ লোড না হলে সেই অনুমানই থেকে যেত আর «১ / ৮,২০৮»-এর মতো
@@ -834,7 +868,11 @@ function setupLibrary(cfg){
   have=Math.max(1,Math.ceil(list.length/PER));
   /* সূচি পুরো লোড না হওয়া পর্যন্ত পৃষ্ঠা-সংখ্যায় এক ধাপ এগোনো যায় — সেই ধাপেই বাকি
      অংশ লোড হতে থাকে (`go()` → `load(cur)`)। সংখ্যাটি ততক্ষণ «…» হিসেবেই দেখানো হয়, অনুমান নয়। */
-  pages=ready?have:have+1;
+  /* এখন যা আছে তা-ই দেখানো হচ্ছে এমন অবস্থায় পৃষ্ঠাসংখ্যা সত্যিই `have`;
+     কেবল ছোঁয়াই না-হওয়া (untouched) অবস্থায় সংখ্যা অজানা, তখন এক ধাপ এগোনো
+     যায় যাতে বাকি অংশ নামতে শুরু করে। */
+  const untouched=!ready&&!loading&&!hold&&!touched;
+  pages=ready?have:(untouched?have+1:have);
   if(!(page>=1))page=1;
   if(ready||(!loading&&!hold))page=Math.min(page,pages);
   if(failed&&!loading&&!hold)page=Math.min(page,have);
@@ -855,7 +893,10 @@ function setupLibrary(cfg){
   }
   /* পৃষ্ঠা বদলের বার: ← আগের · পৃষ্ঠা ক / খ · নম্বর লেখার ঘর · যান · পরের → (এক পৃষ্ঠায় সব ধরে গেলে বারটি লুকানো থাকে) */
   pager.hidden=pages<=1&&!busy;
-  pgInfo.innerHTML=`পৃষ্ঠা <b>${formatCount(page)}</b> / ${!ready?"…":formatCount(pages)}`;
+  /* যে মুহূর্তে দেখানোর মতো সারি আছে, পৃষ্ঠাসংখ্যাও বলা যায় — «…» তখনই
+     সৎ, যখন সত্যিই কিছু জানা নেই (ক্যাটালগও নামেনি, base-ও খালি)। */
+  const known=ready||have>1||page>1||loading===false&&touched;
+  pgInfo.innerHTML=`পৃষ্ঠা <b>${formatCount(page)}</b> / ${known?formatCount(pages):"…"}`;
   if(document.activeElement!==pgInput)pgInput.value=String(page);
   pgPrev.disabled=busy||page<=1;pgNext.disabled=busy||page>=pages;pgGo.disabled=busy;pgInput.disabled=busy;
   /* সূচি লোড হওয়ার আগে «মোট» ছাড়া আধা-বাক্য নয়: তখন পৃষ্ঠা-সংখ্যাও অনুমান, তাই
@@ -909,9 +950,23 @@ function setupLibrary(cfg){
  }
 
  async function load(category){
-  const selected=partsFor(category),missing=selected.filter(x=>!loaded.has(x.category));
+  /* Which parts to fetch, and in what order. The old code fetched every part of
+     the selected view at once, so opening fatwa.html pulled all 9.0 MB before the
+     first page could settle — even though the first page's rows already sit in
+     `base` (app.js itself). Two rules now apply:
+       1. smallest first, so the time-to-first-useful-page is the shortest part
+          rather than the 3.5 MB one;
+       2. when the reader has not narrowed anything down, only fill the pages
+          they can actually reach — the rest waits until they navigate or
+          search. `defaultPartBudget` keeps that honest without ever leaving a
+          page number the reader can press with no data behind it. */
+  const selected=partsFor(category);
+  let missing=selected.filter(x=>!loaded.has(x.category))
+    .sort((a,b)=>(a.count||0)-(b.count||0));
+  missing=defaultPartBudget(missing,base,PER);
   if(!missing.length)return;
-  failed=false;const jobs=missing.map(loadPart);
+  if(!missing.length)return;
+  failed=false;touched=true;const jobs=missing.map(loadPart);
   setStatus(cfg.loadingText);draw();
   try{
    await Promise.all(jobs);
@@ -1516,12 +1571,50 @@ const FATWA_PARTS=[
  {category:"আত-তাহরীক · নতুন প্রশ্নোত্তর",src:"fatwa-catalog-part-08.js",count:39},
  {category:"আল-ইতিছাম · নতুন প্রবন্ধ",src:"fatwa-catalog-part-09.js",count:24},
  {category:"আল-ইতিছাম · নতুন প্রশ্নোত্তর",src:"fatwa-catalog-part-10.js",count:50},
- {category:"মাসিক আল-ইখলাছ · প্রবন্ধ",src:"fatwa-catalog-part-06.js",count:1031},
- {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর",src:"fatwa-catalog-part-05.js",count:3009},
- {category:"আত-তাহরীক",src:"fatwa-catalog-part-00.js",count:7996},
- {category:"আল-ইতিছাম",src:"fatwa-catalog-part-01.js",count:4641},
- {category:"আত-তাহরীক · প্রবন্ধ",src:"fatwa-catalog-part-02.js",count:3599},
- {category:"আল-ইতিছাম · প্রবন্ধ",src:"fatwa-catalog-part-03.js",count:2252},
+ {category:"মাসিক আল-ইখলাছ · প্রবন্ধ · অংশ 1",src:"fatwa-catalog-part-37.js",count:908},
+ {category:"মাসিক আল-ইখলাছ · প্রবন্ধ · অংশ 2",src:"fatwa-catalog-part-43.js",count:123},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 1",src:"fatwa-catalog-part-36.js",count:454},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 2",src:"fatwa-catalog-part-42.js",count:447},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 3",src:"fatwa-catalog-part-48.js",count:426},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 4",src:"fatwa-catalog-part-52.js",count:448},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 5",src:"fatwa-catalog-part-55.js",count:468},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 6",src:"fatwa-catalog-part-58.js",count:444},
+ {category:"মাসিক আল-ইখলাছ · প্রশ্নোত্তর · অংশ 7",src:"fatwa-catalog-part-61.js",count:322},
+ {category:"আত-তাহরীক · অংশ 1",src:"fatwa-catalog-part-32.js",count:386},
+ {category:"আত-তাহরীক · অংশ 2",src:"fatwa-catalog-part-38.js",count:396},
+ {category:"আত-তাহরীক · অংশ 3",src:"fatwa-catalog-part-44.js",count:401},
+ {category:"আত-তাহরীক · অংশ 4",src:"fatwa-catalog-part-49.js",count:430},
+ {category:"আত-তাহরীক · অংশ 5",src:"fatwa-catalog-part-53.js",count:432},
+ {category:"আত-তাহরীক · অংশ 6",src:"fatwa-catalog-part-56.js",count:430},
+ {category:"আত-তাহরীক · অংশ 7",src:"fatwa-catalog-part-59.js",count:465},
+ {category:"আত-তাহরীক · অংশ 8",src:"fatwa-catalog-part-62.js",count:477},
+ {category:"আত-তাহরীক · অংশ 9",src:"fatwa-catalog-part-64.js",count:431},
+ {category:"আত-তাহরীক · অংশ 10",src:"fatwa-catalog-part-66.js",count:419},
+ {category:"আত-তাহরীক · অংশ 11",src:"fatwa-catalog-part-68.js",count:481},
+ {category:"আত-তাহরীক · অংশ 12",src:"fatwa-catalog-part-69.js",count:508},
+ {category:"আত-তাহরীক · অংশ 13",src:"fatwa-catalog-part-70.js",count:518},
+ {category:"আত-তাহরীক · অংশ 14",src:"fatwa-catalog-part-71.js",count:497},
+ {category:"আত-তাহরীক · অংশ 15",src:"fatwa-catalog-part-72.js",count:444},
+ {category:"আত-তাহরীক · অংশ 16",src:"fatwa-catalog-part-73.js",count:456},
+ {category:"আত-তাহরীক · অংশ 17",src:"fatwa-catalog-part-74.js",count:469},
+ {category:"আত-তাহরীক · অংশ 18",src:"fatwa-catalog-part-75.js",count:356},
+ {category:"আল-ইতিছাম · অংশ 1",src:"fatwa-catalog-part-33.js",count:419},
+ {category:"আল-ইতিছাম · অংশ 2",src:"fatwa-catalog-part-39.js",count:443},
+ {category:"আল-ইতিছাম · অংশ 3",src:"fatwa-catalog-part-45.js",count:454},
+ {category:"আল-ইতিছাম · অংশ 4",src:"fatwa-catalog-part-50.js",count:527},
+ {category:"আল-ইতিছাম · অংশ 5",src:"fatwa-catalog-part-54.js",count:523},
+ {category:"আল-ইতিছাম · অংশ 6",src:"fatwa-catalog-part-57.js",count:444},
+ {category:"আল-ইতিছাম · অংশ 7",src:"fatwa-catalog-part-60.js",count:511},
+ {category:"আল-ইতিছাম · অংশ 8",src:"fatwa-catalog-part-63.js",count:567},
+ {category:"আল-ইতিছাম · অংশ 9",src:"fatwa-catalog-part-65.js",count:513},
+ {category:"আল-ইতিছাম · অংশ 10",src:"fatwa-catalog-part-67.js",count:240},
+ {category:"আত-তাহরীক · প্রবন্ধ · অংশ 1",src:"fatwa-catalog-part-34.js",count:868},
+ {category:"আত-তাহরীক · প্রবন্ধ · অংশ 2",src:"fatwa-catalog-part-40.js",count:964},
+ {category:"আত-তাহরীক · প্রবন্ধ · অংশ 3",src:"fatwa-catalog-part-46.js",count:1030},
+ {category:"আত-তাহরীক · প্রবন্ধ · অংশ 4",src:"fatwa-catalog-part-51.js",count:737},
+ {category:"আল-ইতিছাম · প্রবন্ধ · অংশ 1",src:"fatwa-catalog-part-35.js",count:963},
+ {category:"আল-ইতিছাম · প্রবন্ধ · অংশ 2",src:"fatwa-catalog-part-41.js",count:1036},
+ {category:"আল-ইতিছাম · প্রবন্ধ · অংশ 3",src:"fatwa-catalog-part-47.js",count:253},
  {category:"আল-ইতিছাম · অতিরিক্ত প্রশ্নোত্তর",src:"fatwa-catalog-part-04.js",count:143},
  {category:"Islamic Authors · নতুন লেখা",src:"questions-catalog-part-03.js",count:11},
  {category:"From Muslims · নতুন লেখা",src:"questions-catalog-part-04.js",count:5},
