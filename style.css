@@ -992,7 +992,9 @@ dialog.dxp::backdrop{background:rgba(2,7,11,.74);backdrop-filter:blur(7px) satur
 @keyframes dxpIn{from{opacity:0;transform:translateY(-8px) scale(.99)}to{opacity:1;transform:none}}
 .dxp-head{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid rgba(173,193,215,.14);color:var(--gold2)}
 .dxp-head .ic{width:18px;height:18px;flex:none}
-#dxp-q{flex:1;min-width:0;padding:4px 0;border:0;background:none;outline:none;color:var(--text);font:inherit;font-size:15.5px;animation:none!important}
+/* প্রথমে/শেষে প্যাডিং: লেখা আইকন ছোঁয়া না পায়, আর নেটিভ ক্লিয়ার (×) মডালের
+   ক্লোস (×)-এর সাথে লেগে থাকে না — দুই বাটনের মাঝে স্পষ্ট ফাঁক থাকে। */
+#dxp-q{flex:1;min-width:0;padding:4px 8px 4px 6px;border:0;background:none;outline:none;color:var(--text);font:inherit;font-size:15.5px;animation:none!important}
 /* ফোকাসের চিহ্ন পুরো সারিতে, আলাদা বাক্সে নয় */
 #dxp-q:focus-visible{outline:none!important}
 .dxp-head:focus-within{border-bottom-color:rgba(246,196,83,.45);background:rgba(246,196,83,.045)}

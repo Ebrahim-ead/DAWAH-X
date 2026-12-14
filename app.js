@@ -388,13 +388,18 @@ const keyAt=n=>{const at=Number(n)*14;return Number.isFinite(at)&&at>=0?at:0};
    no way out. A timeout turns a permanent hang into the ordinary failure path,
    which the caller already knows how to report. */
 const SEARCH_TIMEOUT=12000;
+/* Race, not AbortController: aborting a pending fetch prints
+   `net::ERR_ABORTED` in the reader's console for a request nobody asked to
+   see — «দ্রুত টাইপ করে মডাল বন্ধ করলে search/*.json fetch বাতিল» was that noise,
+   not a failure. The caller still gets its timeout (the promise rejects at
+   SEARCH_TIMEOUT, so a stalled connection keeps the ordinary error path the
+   comment above describes); the underlying request is left alone to finish
+   or die on its own, and a later attempt reuses the HTTP cache. */
 const searchFetch=(url,as)=>{
-  const controller=typeof AbortController==='function'?new AbortController():null;
-  const timer=controller?setTimeout(()=>controller.abort(),SEARCH_TIMEOUT):null;
-  const clear=()=>{if(timer)clearTimeout(timer)};
-  return fetch(url,controller?{signal:controller.signal}:undefined)
-    .then(r=>{if(!r.ok)throw 0;return as==='text'?r.text():r.json()})
-    .then(v=>{clear();return v},e=>{clear();throw e});
+  let timer=null;
+  const timeout=new Promise((_,rej)=>{timer=setTimeout(()=>rej(Error('timeout')),SEARCH_TIMEOUT)});
+  const work=fetch(url).then(r=>{if(!r.ok)throw 0;return as==='text'?r.text():r.json()});
+  return Promise.race([work,timeout]).then(v=>{clearTimeout(timer);return v},e=>{clearTimeout(timer);throw e});
 };
 const DEEP={meta:null,stop:null,keys:"",shards:new Map(),ready:null,
  init(){return this.ready||(this.ready=Promise.all([searchFetch("search/meta.json","json"),searchFetch("search/keys.txt","text")])
@@ -2072,7 +2077,7 @@ const DXP={
   this.count=dlg.querySelector("#dxp-count");this.all=dlg.querySelector("#dxp-all");
   dlg.querySelector(".dxp-close").addEventListener("click",()=>this.close());
   dlg.addEventListener("click",e=>{if(e.target===dlg)this.close()});
-  dlg.addEventListener("close",()=>{this.input.value="";this.render("",null);this.active=-1});
+  dlg.addEventListener("close",()=>{clearTimeout(this.timer);document.body.classList.remove("dxp-open");this.input.value="";this.render("",null);this.active=-1});
   this.input.addEventListener("input",()=>{clearTimeout(this.timer);const q=this.input.value;this.timer=setTimeout(()=>this.run(q),200)});
   this.input.addEventListener("keydown",e=>{
    const list=this.items;
@@ -2118,6 +2123,7 @@ const DXP={
  },
  close(){
   const d=this.dlg;if(!d)return;
+  clearTimeout(this.timer);
   if(typeof d.close==="function"&&d.open)d.close();else{d.removeAttribute("open");this.input.value="";this.render("",null)}
   document.body.classList.remove("dxp-open");
  },

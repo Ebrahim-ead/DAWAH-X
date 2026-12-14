@@ -9,7 +9,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {SITE,fromQuestions,esc}=require('./page-template.cjs');
 const ROOT=path.join(__dirname,'..');
 
-const names={bidaya:'আল বিদায়া ওয়ান নিহায়া',ibnkathir:'তাফসীর ইবনে কাসীর',zilal:'তাফসীর ফি যিলালিল কুরআন',usmani:'তাফসীরে উসমানী',jalalain:'তাফসীরে জালাইলাইন',maarif:'তাফসীরে মারেফুল কুরআন',tawjih:'তাফসীরে তাওযীহুল কুরআন',tabari:'তাফসীরে তাবারী',mazhari:'তাফসীরে মাযহারী',ahmad:'মুসনাদে আহমদ'};
+const names={bidaya:'আল বিদায়া ওয়ান নিহায়া',ibnkathir:'তাফসীর ইবনে কাসীর',zilal:'তাফসীর ফি যিলালিল কুরআন',usmani:'তাফসীরে উসমানী',jalalain:'তাফসীরে জালালাইন',maarif:'তাফসীরে মারেফুল কুরআন',tawjih:'তাফসীরে তাওযীহুল কুরআন',tabari:'তাফসীরে তাবারী',mazhari:'তাফসীরে মাযহারী',ahmad:'মুসনাদে আহমদ'};
 const labels={bidaya:'ইতিহাস',ahmad:'হাদিস'};
 
 /* ---------- ১. তাওহীদ লাইব্রেরী (একই উৎস, ফ্লিপবুক) ---------- */
