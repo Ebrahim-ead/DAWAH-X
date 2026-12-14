@@ -421,13 +421,14 @@ footer{background:rgba(0,0,0,.13)}
 @keyframes menuPanelIn{from{opacity:.97;transform:translateX(-50%) translateY(-9px) scale(.985)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
 @keyframes menuItemIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:1099px){
- /* `body{overflow:hidden}` alone does not stop a page from scrolling: the
-   scrolling element is the document element, so the overflow on <body> is
-   honoured as a block box, not as the viewport lock. The drawer therefore
-   never locked anything — the reader could still scroll, and the sticky
-   header carried the open menu up with it. Locking the root element too, with
-   overscroll-behavior to stop the rubber-band, is what actually holds still. */
-html.menu-open,body.menu-open{overflow:hidden}
+ /* The lock lives on <html> alone. `body{overflow:hidden}` is not a viewport
+   lock (the scrolling element is the document element) — worse, it turns <body>
+   into a scroll container, so the sticky header inside it stops sticking: the
+   open drawer hung off that header went with it, off the top of the screen
+   (visible on every width once the reader had scrolled). Root-only lock,
+   with overscroll-behavior to stop the rubber-band, holds the page still and
+   keeps the bar pinned where the drawer needs it. */
+html.menu-open{overflow:hidden}
 /* `scrollbar-gutter:stable` reserves the bar's width, so locking the root does
    not shift the page sideways by the width of the scrollbar when the drawer
    opens. Scoped to the open state: reserving the gutter on every page would
