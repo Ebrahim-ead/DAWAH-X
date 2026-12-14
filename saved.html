@@ -17,6 +17,16 @@
 <link href="https://ebrahim-ead.github.io/DAWAH-X/saved.html" rel="canonical"/>
 <meta content="https://ebrahim-ead.github.io/DAWAH-X/og-image.jpg" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/>
 
+<style>
+.saved-confirm{border:0;padding:0;background:transparent;max-width:min(92vw,420px)}
+.saved-confirm::backdrop{background:rgba(4,10,14,.6)}
+.saved-confirm-box{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.saved-confirm-box p{margin:0 0 16px;font-size:16px;line-height:1.6}
+.saved-confirm-actions{display:flex;gap:10px;justify-content:flex-end}
+.saved-confirm-actions button{font:inherit;cursor:pointer;border-radius:9px;padding:9px 16px;min-height:42px}
+.saved-confirm-yes{border:1px solid #b3261e;background:#b3261e;color:#fff;font-weight:700}
+.saved-confirm-yes:hover{background:#c62f26}
+</style>
 </head>
 <body data-page="read"><div aria-hidden="true" class="ambient-motion"><i></i><i></i><i></i></div><div aria-hidden="true" class="cursor-light"></div>
 <svg aria-hidden="true" height="0" style="position:absolute" width="0">
@@ -112,7 +122,15 @@
  }
  if(clear)clear.addEventListener("click",function(){
   if(!load().length)return;
-  if(window.confirm("সংরক্ষিত সব লেখা তালিকা থেকে মুছে ফেলবেন?")){save([]);draw()}
+  /* ব্রাউজারের নিজের confirm() নয় — সাইটের নিজের ছোট ডায়ালগ, যাতে নোঙর
+     করেও (কীবোর্ড/স্ক্রিনরিডার) পাঠক একইভাবে নিশ্চিত হতে পারেন। */
+  const dlg=document.createElement("dialog");
+  dlg.className="saved-confirm";
+  dlg.setAttribute("aria-label","সব মুছে ফেলার নিশ্চয়তা");
+  dlg.innerHTML='<form method="dialog" class="saved-confirm-box"><p>সংরক্ষিত সব লেখা তালিকা থেকে মুছে ফেলবেন?</p><div class="saved-confirm-actions"><button type="submit" value="no" class="tool-btn">বাতিল</button><button type="submit" value="yes" class="saved-confirm-yes">মুছে ফেলুন</button></div></form>';
+  document.body.appendChild(dlg);
+  dlg.addEventListener("close",function(){if(dlg.returnValue==="yes"){save([]);draw()}dlg.remove()});
+  if(typeof dlg.showModal==="function")dlg.showModal();else dlg.setAttribute("open","");
  });
  draw();
  window.addEventListener("storage",function(e){if(e.key===KEY||e.key==="dawahx-progress")draw()});

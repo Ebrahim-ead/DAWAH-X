@@ -188,7 +188,10 @@ html[data-theme="light"] .site-closed-mark{color:#fffdf8}
 .lv i{width:8px;height:8px;border-radius:50%;background:#fff;animation:lvp 1.5s infinite}
 @keyframes lvp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.75)}100%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}
 @media(max-width:560px){.btn{width:100%}}
-.ccards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:900px;margin:0 auto}
+/* ঠিক তিনটি কার্ড: auto-fit অসম করে দিত (২ কলাম + একা তৃতীয়) — ধরে রাখা,
+   জায়গা না থাকলে এক সারি, ফাঁকা ঘর থাকে না। */
+.ccards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:900px;margin:0 auto}
+@media(max-width:860px){.ccards{grid-template-columns:1fr}}
 .ccard{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:20px;background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.01));transition:.25s}
 .ccard:hover{border-color:var(--gold);transform:translateY(-4px);box-shadow:0 12px 30px rgba(0,0,0,.35)}
 .ccard>.i{font-size:40px;color:var(--gold)}
@@ -344,6 +347,8 @@ body{background:radial-gradient(ellipse at 85% 8%,rgba(31,103,91,.15),transparen
    pointer move, and the picture is behind a dark gradient anyway. */
 .hero{background-position:right center}
 .card,.qcard,.ccard{position:relative;overflow:hidden}
+a.card{text-decoration:none;color:inherit;display:flex;flex-direction:column;align-items:flex-start}
+a.card:hover{border-color:var(--gold)}
 /* The pointer-following sheen grows the card's paint area past its own box while
    it is on screen, so the cards that carry it keep their paint contained. */
 .card::after,.qcard::after,.ccard::after{content:"";position:absolute;z-index:0;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;background:radial-gradient(340px circle at var(--shine-x,50%) var(--shine-y,40%),rgba(255,247,221,.10),transparent 72%);contain:paint}
