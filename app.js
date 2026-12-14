@@ -644,13 +644,14 @@ let LOCAL_TEXTS=null;
 /* catalog-overlap.json (tools/build-stats.cjs): কতগুলো বাছাইকৃত (FT) সারি তৈরি
    ক্যাটালগেও আছে — «সব» চিপে একই লেখা দুইবার না গোনার জন্য। ফাইল না নামলে ০ ধরা
    হয়, অর্থাৎ পুরোনো আচরণেই চলে; কিছু ভাঙে না। */
-let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false,allPartsCounted=false,overlapSeen=false;
+let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false,allPartsCounted=false,overlapSeen=false,GROUP_COUNTS=null,resetLibraryCounts=null;
 const catalogOverlapReady=(location.protocol==="file:"?Promise.resolve(0)
  :fetch("catalog-overlap.json").then(r=>r.ok?r.json():null).then(x=>{
    CATALOG_OVERLAP=x&&Number.isFinite(x.alsoInCatalog)?x.alsoInCatalog:0;
    DISTINCT_TOTAL=x&&Number.isFinite(x.distinctTotal)?x.distinctTotal:0;
+   GROUP_COUNTS=x&&x.groups&&typeof x.groups==="object"?x.groups:null;
    return CATALOG_OVERLAP
-  }).catch(()=>0)).then(n=>{overlapSeen=true;if(redrawLibrary)redrawLibrary()});
+  }).catch(()=>0)).then(n=>{overlapSeen=true;if(resetLibraryCounts)resetLibraryCounts();if(redrawLibrary)redrawLibrary()});
 /* The alias table is needed by the reader as well as by the lists: an article that
    moved from /article_details/N to /view_question_answer/N keeps its old key in a
    bookmark, a shared link or an old card, and the reader is the page that has to
@@ -788,6 +789,8 @@ function setupLibrary(cfg){
  /* গ্রুপের মোট লেখা: ক্যাটালগের অংশগুলোর গণনা + বাছাইকৃত সারি (base)। একই লিংক দুই অংশে থাকলে
     কোথাও দুইবার গোনা হয় না — ক্যাটালগ এমনিতেই এক-একটি অনন্য সারি। */
  const countCache=new Map();
+ /* catalog-overlap.json এলে ও সব অংশ এলে চিপের সংখ্যা নতুন করে গোনা হয় */
+ resetLibraryCounts=()=>countCache.clear();
  /* একই লেখা দুই ক্যাটালগ-অংশে থাকলে চিপে একবারই গোনা হয় — নইলে ফাঁক পূরণের নতুন অংশের
     সারিগুলো পুরোনো অংশের সাথে মিলে সংখ্যা বেশি দেখাত। তালিকা লোড হওয়ার পর প্রকৃত সারি থেকেই
     গোনা হয় (একই পরিচয় একবার); তার আগে অংশগুলোর গণনা ধরে, যেখানে একই `src` দুইবার গোনা হয় না। */
@@ -813,10 +816,17 @@ function setupLibrary(cfg){
    return manifest.reduce((n,x)=>n+x.count,0);
   }
   if(countCache.has(c))return countCache.get(c);
-  if(loaded.size){const n=base.filter(x=>groupOf(x)===c).length+rows.filter(x=>groupOf(x)===c&&!base.includes(x)).length;countCache.set(c,n);return n}
-  const fromBase=base.filter(x=>groupOf(x)===c).length;
-  const fromParts=manifest.filter(x=>partOwner.get(x.category)===c).reduce((n,x)=>n+x.count,0);
-  const n=fromBase+fromParts;countCache.set(c,n);return n};
+  /* একটি লেখা একটিমাত্র চিপে: overlap-এর build-time গ্রুপ-সত্য আসা পর্যন্ত পুরনো
+     আন্দাজ, তারপর সত্যি। সব অংশ এলে `index`-এর ভেতরেই গোনা হয় — দুই পথেই
+     যোগফল «সব»-এর সমান (২৬,৪৭২); আগে ছিল ২৬,৯৪৪ (৩৯৯ সারি দুইবার + ৭৩ ডুপ্লিকেট)। */
+  let n=null;
+  if(allPartsCounted){n=0;for(const x of index.values())if(groupOf(x)===c)n++}
+  else if(GROUP_COUNTS&&overlapSeen)n=GROUP_COUNTS[c]||0;
+  if(n===null){
+   if(loaded.size)n=base.filter(x=>groupOf(x)===c).length+rows.filter(x=>groupOf(x)===c&&!base.includes(x)).length;
+   else n=base.filter(x=>groupOf(x)===c).length+manifest.filter(x=>partOwner.get(x.category)===c).reduce((a,x)=>a+x.count,0);
+  }
+  countCache.set(c,n);return n};
  /* How many parts to fetch when the reader has not asked for anything specific.
     `have` pages are already drawable from `base`; a page they can press should
     always have rows behind it, so we top the catalogue up to roughly twice the
@@ -992,7 +1002,7 @@ function setupLibrary(cfg){
     countedFrozen=true;
     /* every part loaded? then `index` is the whole catalogue and the measured
        total is the truth; until then countOf(ALL) keeps the build-time one. */
-    if(manifest.every(m=>loaded.has(m.category)))allPartsCounted=true;
+    if(manifest.every(m=>loaded.has(m.category))){allPartsCounted=true;countCache.clear()}
     redrawLibrary&&redrawLibrary();
     delete parts[entry.category];loaded.add(entry.category);resolve()};
    script.onerror=()=>{script.remove();reject(new Error("catalog chunk failed"))};
