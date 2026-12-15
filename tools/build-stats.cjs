@@ -127,8 +127,19 @@ const overlap=FT_ROWS.filter(r=>catalogKeys.has(keyOfLink(r[2]))).length;
 /* Distinct rows the whole list will hold: every catalogued row counts once even when two
    part files carry it, plus the hand-kept rows no part file has. */
 const distinctTotal=new Set([...catalogKeys,...FT_ROWS.map(r=>keyOfLink(r[2]))]).size;
+/* গ্রুপভিত্তিক সত্য সংখ্যা — একটি লেখা একটিমাত্র চিপে, ঠিক সেই চিপে যেটি পাঠক
+   ছাঁকনি চাপলে দেখেন। বাছাইকৃত (FT) সারির ক্যাটালগ-প্রতিরূপ তার নিজের বিভাগে
+   (আকীদা/ইবাদত/পরিবার/লেনদেন) গোনা হয়, কারণ ছাঁকনিতে ওই কপিটি দেখানো হয় না;
+   বাকি প্রতিটি অনন্য লেখা ক্যাটালগের নিজের বিভাগে। ফলে চিপ-যোগফল «সব»-এর সমান
+   (২৬,৪৭২) — আগে ছিল ২৬,৯৪৪ (৩৯৯ বাছাইকৃত সারি দুইবার + ৭৩টি ভেতরের ডুপ্লিকেট)। */
+const catGroupOf=(()=>{try{const m=appSrc.match(/const CAT_GROUPS=\[[\s\S]*?\n\];/);if(!m)return{};const gs=vm.runInNewContext(m[0]+';CAT_GROUPS',{});
+ const o={};for(const g of gs)for(const c of g.cats)o[c]=g.into;return o}catch(e){return{}}})();
+const groups={},groupSeen=new Set();
+const claim=(k,cat)=>{if(groupSeen.has(k))return;groupSeen.add(k);const g=catGroupOf[cat];if(g)groups[g]=(groups[g]||0)+1};
+for(const r of FT_ROWS)claim(keyOfLink(r[2]),r[0]);
+for(const [cat,rows] of Object.entries(allParts))for(const r of rows)claim(keyOfLink(r[2]),cat);
 const overlapFile=path.join(ROOT,'catalog-overlap.json');
-const overlapNext=JSON.stringify({base:FT_ROWS.length,alsoInCatalog:overlap,catalogRows:Object.values(allParts).reduce((n,a)=>n+a.length,0),catalogIdentities:catalogKeys.size,distinctTotal})+'\n';
+const overlapNext=JSON.stringify({base:FT_ROWS.length,alsoInCatalog:overlap,catalogRows:Object.values(allParts).reduce((n,a)=>n+a.length,0),catalogIdentities:catalogKeys.size,distinctTotal,groups})+'\n';
 let overlapOld='';try{overlapOld=fs.readFileSync(overlapFile,'utf8')}catch(e){}
 if(overlapOld!==overlapNext){fs.writeFileSync(overlapFile,overlapNext);console.log('catalog-overlap.json: '+overlapNext.trim())}
 else console.log('catalog-overlap.json অপরিবর্তিত');

@@ -22,6 +22,13 @@
   if (!listEl) return;
 
   let articles = [];
+  // Reader-side filters: a search box and one chip per kind. Both only narrow
+  // what is already loaded, so they work offline and can never hide a source
+  // that failed to load — the list itself still shows whatever arrived.
+  const searchEl = $('own-search');
+  const tagsEl = $('own-tags');
+  let query = '';
+  let activeTag = '';
   const scrollBehavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
   const say = (text, tone) => {
@@ -134,14 +141,18 @@
   function render(items) {
     listEl.replaceChildren();
     if (countEl) {
-      countEl.textContent = items.length
-        ? new Intl.NumberFormat('bn-BD').format(items.length) + 'টি লেখা'
+      const total = articles.length;
+      const shown = items.length;
+      countEl.textContent = shown
+        ? new Intl.NumberFormat('bn-BD').format(shown) + 'টি লেখা' + (shown !== total ? ' (মোট ' + new Intl.NumberFormat('bn-BD').format(total) + ')' : '')
         : '';
     }
     if (!items.length) {
       const empty = document.createElement('p');
       empty.className = 'own-empty';
-      empty.textContent = 'এখনও কোনো লেখা প্রকাশ করা হয়নি। লেখাগুলো শীঘ্রই এখানে আসবে, ইনশাআল্লাহ।';
+      empty.textContent = articles.length
+        ? 'এই খোঁজে কোনো লেখা মেলেনি। অন্য শব্দ বা ধরন দিয়ে চেষ্টা করুন।'
+        : 'এখনও কোনো লেখা প্রকাশ করা হয়নি। লেখাগুলো শীঘ্রই এখানে আসবে, ইনশাআল্লাহ।';
       listEl.appendChild(empty);
       return;
     }
@@ -177,6 +188,46 @@
       foot.append(read, date);
       card.append(kind, heading, desc, foot);
       listEl.appendChild(card);
+    }
+  }
+
+  const kindOf = (item) => item.kind || 'নিজস্ব প্রবন্ধ';
+  function filtered() {
+    const q = query.trim().toLowerCase();
+    return articles.filter((item) => {
+      if (activeTag && kindOf(item) !== activeTag) return false;
+      if (!q) return true;
+      return (item.title + ' ' + (item.excerpt || '') + ' ' + kindOf(item)).toLowerCase().includes(q);
+    });
+  }
+
+  function buildTags() {
+    if (!tagsEl) return;
+    const kinds = [];
+    for (const item of articles) {
+      const kind = kindOf(item);
+      if (!kinds.includes(kind)) kinds.push(kind);
+    }
+    if (kinds.length < 2) {
+      // One kind (or none) is not a choice — a lone chip would just be noise.
+      tagsEl.replaceChildren();
+      tagsEl.hidden = true;
+      return;
+    }
+    tagsEl.hidden = false;
+    tagsEl.replaceChildren();
+    for (const label of ['সব', ...kinds]) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip' + ((activeTag || 'সব') === label ? ' on' : '');
+      chip.setAttribute('aria-pressed', String((activeTag || 'সব') === label));
+      chip.textContent = label;
+      chip.addEventListener('click', () => {
+        activeTag = label === 'সব' ? '' : label;
+        buildTags();
+        render(filtered());
+      });
+      tagsEl.appendChild(chip);
     }
   }
 
@@ -225,8 +276,16 @@
     } else {
       say('', '');
     }
-    render(articles);
+    buildTags();
+    render(filtered());
     if (!openFromHash()) listEl.hidden = false;
+  }
+
+  if (searchEl && typeof searchEl.addEventListener === 'function') {
+    searchEl.addEventListener('input', () => {
+      query = searchEl.value || '';
+      render(filtered());
+    });
   }
 
   backBtn?.addEventListener('click', showList);

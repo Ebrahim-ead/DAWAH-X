@@ -22,9 +22,30 @@
   select.addEventListener('change',()=>{clearTimeout(timer);limit=50;more.textContent='আরও দেখুন';draw()});search.addEventListener('input',()=>{clearTimeout(timer);sequence++;limit=50;more.textContent='আরও দেখুন';timer=setTimeout(draw,180)});more.addEventListener('click',()=>{if(more.textContent==='আবার চেষ্টা করুন')more.textContent='আরও দেখুন';else limit+=50;draw()});source.replaceChildren(select,search,count,list,more);draw();
  }).catch(()=>{source.textContent='তালিকা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'});
  if(recent)fetch('recent-data.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
-  recent.replaceChildren();const h=el('h2','সাম্প্রতিক প্রকাশিত লেখা'),ol=el('ol','','topic-list');recent.append(h,ol);
-  for(const x of data.texts){const li=el('li'),a=link(x.t,'s/'+x.k+'.html'),small=el('small',(data.names[x.s]||'')+' · '+x.shown);a.append(small);li.append(a);ol.append(li)}
-  const vh=el('h2','সাম্প্রতিক প্রকাশিত ভিডিও'),vl=el('ol','','topic-list');recent.append(vh,vl);
-  for(const v of data.videos){const li=el('li'),a=link(v.t,'videos.html?v='+encodeURIComponent(v.id)),small=el('small',v.c+' · '+v.d.slice(0,10));a.append(small);li.append(a);vl.append(li)}
+  recent.replaceChildren();
+  /* তারিখ এক ধাঁচে: «৭ ডিসেম্বর, ২০২৬»। পুরনো recent-data-তে যদি ভিন্ন ফরম্যাট
+     থাকে (Dec 07, 2026 / 2026-11-18), এখানেই সেটিও সাজিয়ে দেওয়া হয়। */
+  const MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  const EN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const bn=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+  const fmt=raw=>{const s=String(raw||'').trim().replace(/T.*$/,'');if(!s)return '';
+   let m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);if(m)return bn(+m[3])+' '+MON[+m[2]-1]+', '+m[1];
+   m=/^(\d{4})-(\d{1,2})$/.exec(s);if(m)return MON[+m[2]-1]+' '+m[1];
+   m=/^([A-Za-z]{3,})\s+(\d{1,2}),?\s+(\d{4})$/.exec(s);
+   if(m){const i=EN.indexOf(m[1].slice(0,3).toLowerCase());if(i>=0)return bn(+m[2])+' '+MON[i]+', '+m[3]}
+   return s;};
+  const h=el('h2','সাম্প্রতিক প্রকাশিত লেখা'),ol=el('ol','','topic-list');
+  for(const x of data.texts){const li=el('li'),a=link(x.t,'s/'+x.k+'.html'),small=el('small',(data.names[x.s]||'')+' · '+(fmt(x.shown)||fmt(x.d)));a.append(small);li.append(a);ol.append(li)}
+  const vh=el('h2','সাম্প্রতিক প্রকাশিত ভিডিও'),vl=el('ol','','topic-list');
+  for(const v of data.videos){const li=el('li'),a=link(v.t,'videos.html?v='+encodeURIComponent(v.id)),small=el('small',v.c+' · '+(fmt(v.shown)||fmt(v.d)));a.append(small);li.append(a);vl.append(li)}
+  /* সব / লেখা / ভিডিও — এক তালিকায় দুই ধরনের লেখা থাকলে পাঠক নিজে বাছে */
+  const filter=el('div','','qchips recent-filter');
+  const modes=[['all','সব'],['texts','লেখা'],['videos','ভিডিও']];
+  const btns=modes.map(([mode,label])=>{const b=el('button',label,'chip'+(mode==='all'?' on':''));b.type='button';b.dataset.mode=mode;b.setAttribute('aria-pressed',mode==='all');return b});
+  filter.append(...btns);
+  const apply=mode=>{h.hidden=mode==='videos';ol.hidden=mode==='videos';vh.hidden=mode==='texts';vl.hidden=mode==='texts';
+   for(const b of btns){const on=b.dataset.mode===mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}};
+  filter.addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(b)apply(b.dataset.mode)});
+  recent.append(filter,h,ol,vh,vl);apply('all');
  }).catch(()=>{recent.textContent='তালিকা লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'});
 })();

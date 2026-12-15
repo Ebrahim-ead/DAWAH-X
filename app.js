@@ -388,13 +388,22 @@ const keyAt=n=>{const at=Number(n)*14;return Number.isFinite(at)&&at>=0?at:0};
    no way out. A timeout turns a permanent hang into the ordinary failure path,
    which the caller already knows how to report. */
 const SEARCH_TIMEOUT=12000;
+/* Race, not AbortController: aborting a pending fetch prints
+   `net::ERR_ABORTED` in the reader's console for a request nobody asked to
+   see — «দ্রুত টাইপ করে মডাল বন্ধ করলে search/*.json fetch বাতিল» was that noise,
+   not a failure. The caller still gets its timeout (the promise rejects at
+   SEARCH_TIMEOUT, so a stalled connection keeps the ordinary error path the
+   comment above describes); the underlying request is left alone to finish
+   or die on its own, and a later attempt reuses the HTTP cache. */
 const searchFetch=(url,as)=>{
-  const controller=typeof AbortController==='function'?new AbortController():null;
-  const timer=controller?setTimeout(()=>controller.abort(),SEARCH_TIMEOUT):null;
-  const clear=()=>{if(timer)clearTimeout(timer)};
-  return fetch(url,controller?{signal:controller.signal}:undefined)
-    .then(r=>{if(!r.ok)throw 0;return as==='text'?r.text():r.json()})
-    .then(v=>{clear();return v},e=>{clear();throw e});
+  const work=fetch(url).then(r=>{if(!r.ok)throw 0;return as==='text'?r.text():r.json()});
+  /* The vm sandboxes the regression tests build this block inside model a page
+     without timer APIs; without a timer there is simply no timeout to race —
+     the caller's own timeout still covers a stalled connection. */
+  if(typeof setTimeout!=='function')return work;
+  let timer=null;
+  const timeout=new Promise((_,rej)=>{timer=setTimeout(()=>rej(Error('timeout')),SEARCH_TIMEOUT)});
+  return Promise.race([work,timeout]).then(v=>{clearTimeout(timer);return v},e=>{clearTimeout(timer);throw e});
 };
 const DEEP={meta:null,stop:null,keys:"",shards:new Map(),ready:null,
  init(){return this.ready||(this.ready=Promise.all([searchFetch("search/meta.json","json"),searchFetch("search/keys.txt","text")])
@@ -639,13 +648,14 @@ let LOCAL_TEXTS=null;
 /* catalog-overlap.json (tools/build-stats.cjs): কতগুলো বাছাইকৃত (FT) সারি তৈরি
    ক্যাটালগেও আছে — «সব» চিপে একই লেখা দুইবার না গোনার জন্য। ফাইল না নামলে ০ ধরা
    হয়, অর্থাৎ পুরোনো আচরণেই চলে; কিছু ভাঙে না। */
-let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false,allPartsCounted=false,overlapSeen=false;
+let CATALOG_OVERLAP=0,DISTINCT_TOTAL=0,redrawLibrary=null,countedFrozen=false,allPartsCounted=false,overlapSeen=false,GROUP_COUNTS=null,resetLibraryCounts=null;
 const catalogOverlapReady=(location.protocol==="file:"?Promise.resolve(0)
  :fetch("catalog-overlap.json").then(r=>r.ok?r.json():null).then(x=>{
    CATALOG_OVERLAP=x&&Number.isFinite(x.alsoInCatalog)?x.alsoInCatalog:0;
    DISTINCT_TOTAL=x&&Number.isFinite(x.distinctTotal)?x.distinctTotal:0;
+   GROUP_COUNTS=x&&x.groups&&typeof x.groups==="object"?x.groups:null;
    return CATALOG_OVERLAP
-  }).catch(()=>0)).then(n=>{overlapSeen=true;if(redrawLibrary)redrawLibrary()});
+  }).catch(()=>0)).then(n=>{overlapSeen=true;if(resetLibraryCounts)resetLibraryCounts();if(redrawLibrary)redrawLibrary()});
 /* The alias table is needed by the reader as well as by the lists: an article that
    moved from /article_details/N to /view_question_answer/N keeps its old key in a
    bookmark, a shared link or an old card, and the reader is the page that has to
@@ -783,6 +793,8 @@ function setupLibrary(cfg){
  /* গ্রুপের মোট লেখা: ক্যাটালগের অংশগুলোর গণনা + বাছাইকৃত সারি (base)। একই লিংক দুই অংশে থাকলে
     কোথাও দুইবার গোনা হয় না — ক্যাটালগ এমনিতেই এক-একটি অনন্য সারি। */
  const countCache=new Map();
+ /* catalog-overlap.json এলে ও সব অংশ এলে চিপের সংখ্যা নতুন করে গোনা হয় */
+ resetLibraryCounts=()=>countCache.clear();
  /* একই লেখা দুই ক্যাটালগ-অংশে থাকলে চিপে একবারই গোনা হয় — নইলে ফাঁক পূরণের নতুন অংশের
     সারিগুলো পুরোনো অংশের সাথে মিলে সংখ্যা বেশি দেখাত। তালিকা লোড হওয়ার পর প্রকৃত সারি থেকেই
     গোনা হয় (একই পরিচয় একবার); তার আগে অংশগুলোর গণনা ধরে, যেখানে একই `src` দুইবার গোনা হয় না। */
@@ -808,10 +820,17 @@ function setupLibrary(cfg){
    return manifest.reduce((n,x)=>n+x.count,0);
   }
   if(countCache.has(c))return countCache.get(c);
-  if(loaded.size){const n=base.filter(x=>groupOf(x)===c).length+rows.filter(x=>groupOf(x)===c&&!base.includes(x)).length;countCache.set(c,n);return n}
-  const fromBase=base.filter(x=>groupOf(x)===c).length;
-  const fromParts=manifest.filter(x=>partOwner.get(x.category)===c).reduce((n,x)=>n+x.count,0);
-  const n=fromBase+fromParts;countCache.set(c,n);return n};
+  /* একটি লেখা একটিমাত্র চিপে: overlap-এর build-time গ্রুপ-সত্য আসা পর্যন্ত পুরনো
+     আন্দাজ, তারপর সত্যি। সব অংশ এলে `index`-এর ভেতরেই গোনা হয় — দুই পথেই
+     যোগফল «সব»-এর সমান (২৬,৪৭২); আগে ছিল ২৬,৯৪৪ (৩৯৯ সারি দুইবার + ৭৩ ডুপ্লিকেট)। */
+  let n=null;
+  if(allPartsCounted){n=0;for(const x of index.values())if(groupOf(x)===c)n++}
+  else if(GROUP_COUNTS&&overlapSeen)n=GROUP_COUNTS[c]||0;
+  if(n===null){
+   if(loaded.size)n=base.filter(x=>groupOf(x)===c).length+rows.filter(x=>groupOf(x)===c&&!base.includes(x)).length;
+   else n=base.filter(x=>groupOf(x)===c).length+manifest.filter(x=>partOwner.get(x.category)===c).reduce((a,x)=>a+x.count,0);
+  }
+  countCache.set(c,n);return n};
  /* How many parts to fetch when the reader has not asked for anything specific.
     `have` pages are already drawable from `base`; a page they can press should
     always have rows behind it, so we top the catalogue up to roughly twice the
@@ -987,7 +1006,7 @@ function setupLibrary(cfg){
     countedFrozen=true;
     /* every part loaded? then `index` is the whole catalogue and the measured
        total is the truth; until then countOf(ALL) keeps the build-time one. */
-    if(manifest.every(m=>loaded.has(m.category)))allPartsCounted=true;
+    if(manifest.every(m=>loaded.has(m.category))){allPartsCounted=true;countCache.clear()}
     redrawLibrary&&redrawLibrary();
     delete parts[entry.category];loaded.add(entry.category);resolve()};
    script.onerror=()=>{script.remove();reject(new Error("catalog chunk failed"))};
@@ -2072,7 +2091,7 @@ const DXP={
   this.count=dlg.querySelector("#dxp-count");this.all=dlg.querySelector("#dxp-all");
   dlg.querySelector(".dxp-close").addEventListener("click",()=>this.close());
   dlg.addEventListener("click",e=>{if(e.target===dlg)this.close()});
-  dlg.addEventListener("close",()=>{this.input.value="";this.render("",null);this.active=-1});
+  dlg.addEventListener("close",()=>{clearTimeout(this.timer);document.body.classList.remove("dxp-open");this.input.value="";this.render("",null);this.active=-1});
   this.input.addEventListener("input",()=>{clearTimeout(this.timer);const q=this.input.value;this.timer=setTimeout(()=>this.run(q),200)});
   this.input.addEventListener("keydown",e=>{
    const list=this.items;
@@ -2118,6 +2137,7 @@ const DXP={
  },
  close(){
   const d=this.dlg;if(!d)return;
+  clearTimeout(this.timer);
   if(typeof d.close==="function"&&d.open)d.close();else{d.removeAttribute("open");this.input.value="";this.render("",null)}
   document.body.classList.remove("dxp-open");
  },
@@ -2607,6 +2627,22 @@ window.dawahxAssistantSearch=q=>assistantSearch(q);
     }
   };
   document.body.appendChild(script);
+}
+
+/* Microsoft Clarity — সেশন-রিপ্লে, হিটম্যাপ ও পাঠকের আচরণ। লোডারটি
+   tawk-chat.js-এর মতোই এক জায়গা থেকে আসে, তাই ২৬৩টি পাতায় আলাদা স্নিপেট নেই।
+   clarity.js নিজেই প্রথম আঁকা শেষ হওয়া পর্যন্ত অপেক্ষা করে, আর নেটফল্ট/ব্লকারে
+   চুপচাপ থেমে যায় — সাইটের গতি বা কাজে কোনো হাত নেই। */
+{
+  const here=(document.currentScript&&document.currentScript.src)||
+    (document.querySelector('script[src$="app.js"]')||{}).src||
+    new URL('app.js',location.href).href;
+  const tag=document.createElement('script');
+  tag.src=new URL('clarity.js',here).href;
+  tag.defer=true;
+  /* Clarity না এলে পাঠককে কিছু বলার দরকার নেই — বিশ্লেষণ সাইটের কাজ নয়। */
+  tag.onerror=()=>tag.remove();
+  document.body.appendChild(tag);
 }
 
 /* ---- «সাইট সাময়িক বন্ধ»: মালিকের এক চাপ, পাঠকের এক পর্দা ---------------------
