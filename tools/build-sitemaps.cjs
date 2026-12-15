@@ -17,7 +17,7 @@ for(const f of rootPages)stat+=entry(f==='index.html'?'':f,!changed.has(f)?dates
 stat+='</urlset>\n';save('sitemap-static.xml',stat);
 const dir=path.join(ROOT,'s'),arts=fs.readdirSync(dir).filter(f=>/^[0-9a-f]{14}\.html$/.test(f)).sort().filter(f=>!/<meta\b[^>]*\bnoindex/i.test(fs.readFileSync(path.join(dir,f),'utf8')));
 const children=['sitemap-static.xml'];
-for(let i=0;i<arts.length;i+=20000){const name='sitemap-articles-'+(Math.floor(i/20000)+1)+'.xml';children.push(name);let xml=xmlHeader+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';for(const f of arts.slice(i,i+20000))xml+=entry('s/'+f,!changed.has('s/'+f)?dates['s/'+f]:'');xml+='</urlset>\n';save(name,xml)}
+for(let i=0;i<arts.length;i+=500){const name='sitemap-articles-'+(Math.floor(i/500)+1)+'.xml';children.push(name);let xml=xmlHeader+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';for(const f of arts.slice(i,i+500))xml+=entry('s/'+f,!changed.has('s/'+f)?dates['s/'+f]:'');xml+='</urlset>\n';save(name,xml)}
 for(const f of fs.readdirSync(ROOT))if(/^sitemap-articles-\d+\.xml$/.test(f)&&!children.includes(f))fs.unlinkSync(path.join(ROOT,f));
 let index=xmlHeader+'<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';for(const f of children)index+='  <sitemap><loc>'+esc(SITE+f)+'</loc></sitemap>\n';index+='</sitemapindex>\n';save('sitemap.xml',index);
 save('robots.txt','User-agent: *\nAllow: /\n\nSitemap: '+SITE+'sitemap.xml\n');

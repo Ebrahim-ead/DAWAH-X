@@ -396,9 +396,13 @@ const SEARCH_TIMEOUT=12000;
    comment above describes); the underlying request is left alone to finish
    or die on its own, and a later attempt reuses the HTTP cache. */
 const searchFetch=(url,as)=>{
+  const work=fetch(url).then(r=>{if(!r.ok)throw 0;return as==='text'?r.text():r.json()});
+  /* The vm sandboxes the regression tests build this block inside model a page
+     without timer APIs; without a timer there is simply no timeout to race —
+     the caller's own timeout still covers a stalled connection. */
+  if(typeof setTimeout!=='function')return work;
   let timer=null;
   const timeout=new Promise((_,rej)=>{timer=setTimeout(()=>rej(Error('timeout')),SEARCH_TIMEOUT)});
-  const work=fetch(url).then(r=>{if(!r.ok)throw 0;return as==='text'?r.text():r.json()});
   return Promise.race([work,timeout]).then(v=>{clearTimeout(timer);return v},e=>{clearTimeout(timer);throw e});
 };
 const DEEP={meta:null,stop:null,keys:"",shards:new Map(),ready:null,

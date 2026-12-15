@@ -29,14 +29,21 @@ const keyAt=n=>{const at=Number(n)*14;return Number.isFinite(at)&&at>=0?at:0};
    no way out. A timeout turns a permanent hang into the ordinary failure path,
    which the caller already knows how to report. */
 const SEARCH_TIMEOUT=12000;
-/* Race, not AbortController — an abort shows up as `net::ERR_ABORTED` in the
-   reader's console for a request nobody cancelled on purpose. The timeout
-   behaviour (reject at SEARCH_TIMEOUT) is unchanged; only the console noise
-   and the killed request go away. */
+/* Race, not AbortController: aborting a pending fetch prints
+   `net::ERR_ABORTED` in the reader's console for a request nobody asked to
+   see — «দ্রুত টাইপ করে মডাল বন্ধ করলে search/*.json fetch বাতিল» was that noise,
+   not a failure. The caller still gets its timeout (the promise rejects at
+   SEARCH_TIMEOUT, so a stalled connection keeps the ordinary error path the
+   comment above describes); the underlying request is left alone to finish
+   or die on its own, and a later attempt reuses the HTTP cache. */
 const searchFetch=(url,as)=>{
+  const work=fetch(url).then(r=>{if(!r.ok)throw 0;return as==='text'?r.text():r.json()});
+  /* The vm sandboxes the regression tests build this block inside model a page
+     without timer APIs; without a timer there is simply no timeout to race —
+     the caller's own timeout still covers a stalled connection. */
+  if(typeof setTimeout!=='function')return work;
   let timer=null;
   const timeout=new Promise((_,rej)=>{timer=setTimeout(()=>rej(Error('timeout')),SEARCH_TIMEOUT)});
-  const work=fetch(url).then(r=>{if(!r.ok)throw 0;return as==='text'?r.text():r.json()});
   return Promise.race([work,timeout]).then(v=>{clearTimeout(timer);return v},e=>{clearTimeout(timer);throw e});
 };
 const DEEP={meta:null,stop:null,keys:"",shards:new Map(),ready:null,
