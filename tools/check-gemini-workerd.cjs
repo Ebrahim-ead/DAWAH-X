@@ -18,13 +18,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('n
   // Point every Gemini model endpoint at the local mock; the adapter walks a
   // short model chain, so the origin is what must be swapped, not one URL.
   const helper=fs.readFileSync('ai-worker/gemini.mjs','utf8').replace(/^export /gm,'').replace('https://generativelanguage.googleapis.com',`http://127.0.0.1:${port}`);
-  const script=helper+`\nexport default {async fetch(){const ai=answerAI({GEMINI_ENABLED:'true',gem:'disposable-test-key',AI:{run(){throw Error('unexpected fallback')}}},'primary');const result=await ai.run('primary',{messages:[{role:'system',content:'test system'},{role:'user',content:'test question'}],max_tokens:12});return new Response(result.response)}};`;
+  const script=helper+`\nexport default {async fetch(){const ai=answerAI({GEMINI_ENABLED:'true',gem:'disposable-test-key-0123456789abcd',AI:{run(){throw Error('unexpected fallback')}}},'primary');const result=await ai.run('primary',{messages:[{role:'system',content:'test system'},{role:'user',content:'test question'}],max_tokens:12});return new Response(result.response)}};`;
   mf=new Miniflare({modules:true,script,compatibilityDate:'2025-04-01'});
   const res=await mf.dispatchFetch('http://test/');
   assert.equal(res.status,200);
   assert.equal(await res.text(),'পরীক্ষা [1]');
   assert.equal(seen.length,2,'one exhausted model hands over to the next');
-  assert(seen.every(x=>x.key==='disposable-test-key'),'the key travels with the chain');
+  assert(seen.every(x=>x.key==='disposable-test-key-0123456789abcd'),'the key travels with the chain');
   // The chain may be edited as Google retires free models; what must hold is
   // that the first model is asked once, then a different one takes over.
   assert.match(seen[0].url,/gemini-[a-z0-9.-]+:generateContent/);
