@@ -68,7 +68,7 @@
     was the worst offender: a rewritten custom property makes the browser repaint
     that masked conic gradient, every scrolled pixel. It now moves in steps of
     one percent. */
- let lastPct=-1,lastVisible=null;
+ let lastPct=-1,lastVisible=null,lastEnd=null;
  const updateProgress=()=>{
   const y=window.scrollY;
   const max=document.documentElement.scrollHeight-window.innerHeight;
@@ -78,6 +78,14 @@
   if(pct!==lastPct){lastPct=pct;backToTop.style.setProperty('--pct',String(pct))}
   const visible=y>480;
   if(visible!==lastVisible){lastVisible=visible;backToTop.classList.toggle('is-visible',visible)}
+  /* The footer used to carry 140px of empty padding so that none of the floating
+     controls could lie on top of its last line. That silent band is gone; instead
+     the controls are tucked away for the last 140px of the scroll (style.css,
+     html.footer-end). A page that is barely taller than the window is left alone —
+     its footer is not something the reader scrolled to, and the AI card must stay
+     reachable there. */
+  const atEnd=max>170&&max-y<=140;
+  if(atEnd!==lastEnd){lastEnd=atEnd;document.documentElement.classList.toggle('footer-end',atEnd)}
  };
  let progressQueued=false;const queueProgress=()=>{if(progressQueued)return;progressQueued=true;requestAnimationFrame(()=>{progressQueued=false;updateProgress()})};
  window.addEventListener('scroll',queueProgress,{passive:true});window.addEventListener('resize',queueProgress);updateProgress();

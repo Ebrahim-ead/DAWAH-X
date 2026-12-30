@@ -12,10 +12,16 @@ const assistantCss = read('assistant.css');
 const app = read('app.js');
 
 // --- 1. nothing floats on top of the page's own words -------------------------
-// The footer ends above the fixed buttons at EVERY width, not only on phones.
-assert(/footer#footer\{padding-bottom:140px\}/.test(css), 'desktop footer keeps a clear strip under the last line');
-assert(/@media \(max-width:700px\)\{footer \.copy\{padding-right:58px;min-height:44px\}footer#footer\{padding-bottom:136px\}\}/.test(css), 'phones keep a little more (the buttons are smaller, the column is narrower)');
-assert(/footer \.copy\{padding-right:62px;min-height:44px\}/.test(css), 'the rights line keeps clear of the back-to-top button');
+// The bottom band is no longer paid for with empty page: the footer ends with its
+// text and the floating buttons are tucked away while that text is on screen.
+assert(!/footer#footer\{padding-bottom:1[34][0-9]px\}/.test(css), 'the empty strip under the last footer line is gone');
+assert(/footer#footer\{padding-bottom:34px\}/.test(css), 'the page ends where its text ends');
+assert(/@media \(max-width:700px\)\{footer \.copy\{padding-right:58px;min-height:44px\}footer#footer\{padding-bottom:30px\}\}/.test(css), 'phones end the same way');
+assert(/footer \.copy\{padding-right:62px;min-height:44px\}/.test(css), 'the rights line still keeps clear of the back-to-top button during the fade');
+assert(/html\.footer-end :is\(\.back-to-top,\.dxa-trigger\)\{opacity:0;visibility:hidden;pointer-events:none/.test(css), 'the arrow and the AI card step out of the last strip');
+assert(/html\.footer-end body\.dxa-open \.dxa-trigger\{opacity:1;visibility:visible;pointer-events:auto\}/.test(css), 'an open conversation is not page furniture — its card stays');
+assert(/documentElement\.classList\.toggle\('footer-end'/.test(read('effects.js')), 'effects.js marks the last 140px of the scroll');
+assert(/documentElement\.classList\.toggle\('footer-end'/.test(read('assistant.js')), 'the two reader pages, which never load effects.js, tuck the card themselves');
 // The AI button shrinks on a phone and gets smaller still on the narrowest ones.
 assert(/@media\(max-width:700px\)\{\.dxa-trigger\{width:46px;height:46px;left:14px;bottom:14px\}\}/.test(assistantCss));
 assert(/@media\(max-width:380px\)\{\.dxa-trigger\{width:42px;height:42px\}\}/.test(assistantCss));

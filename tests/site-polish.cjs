@@ -27,10 +27,10 @@ const backTop = /\.back-to-top\{position:fixed;z-index:40;right:max\(18px[^}]*bo
 assert(!backTop, 'back-to-top no longer sits in the chat bubble’s corner');
 assert(/\.back-to-top\{position:fixed;z-index:90[^}]*bottom:calc\(max\(20px,env\(safe-area-inset-bottom\)\) \+ 68px\)/.test(css),
   'it is lifted above the chat bubble');
-assert(/footer#footer\{padding-bottom:140px\}/.test(css),
-  'every screen keeps a clear strip under the last footer line');
-assert(css.includes('footer#footer{padding-bottom:136px}'),
-  'phones keep a clear strip too');
+assert(/footer#footer\{padding-bottom:34px\}/.test(css) && !/padding-bottom:1[34][0-9]px/.test(css),
+  'the footer ends with its own text — no reserved band of empty page under it');
+assert(/html\.footer-end :is\(/.test(css),
+  'the floating buttons are the ones that move, not the words');
 const assistant = read('assistant.css');
 assert(/@media\(max-width:700px\)\{\.dxa-trigger\{width:46px;height:46px;left:14px;bottom:14px\}\}/.test(assistant),
   'the assistant button shrinks and tucks into the corner on phones');
