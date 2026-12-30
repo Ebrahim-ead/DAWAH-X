@@ -43,6 +43,20 @@ const report=(label,data)=>reports.push(label+' '+JSON.stringify({grounded:data.
     ...(Number.isInteger(data.evidence_shown)&&Number.isInteger(data.evidence_dropped)?{evidence:data.evidence_shown+' of '+(data.evidence_shown+data.evidence_dropped)}:{})}));
 const watchdog=setTimeout(()=>{console.error('Live smoke failed: overall deadline exceeded');annotation('error','Live smoke failed: overall deadline exceeded');process.exit(1)},10*60*1000);
 (async()=>{
+ /* Say which build is answering. `/version`'s `build` is raised by a test whenever
+    ai-worker/ changes, and `build_commit` is the commit the deploy workflow passed, so
+    this line makes «did the fix I merged actually go live?» a fact instead of a guess —
+    the confusion that made a weak-answer report undiagnosable for a week. Names of
+    secret variables are reported, never values. */
+  let deployed={};
+  try{
+   deployed=await (await read(API.replace(/\/$/,'')+'/version')).json();
+   const safe={build:deployed.build,build_commit:deployed.build_commit,engines:deployed.engines,gemini_keys:Array.isArray(deployed.gemini_keys)?deployed.gemini_keys:[],gemini_models:Array.isArray(deployed.models?.gemini)?deployed.models.gemini:[]};
+   annotation('notice','deployed Worker: '+JSON.stringify(safe));
+   if(Array.isArray(deployed.gemini_keys_invalid)&&deployed.gemini_keys_invalid.length)annotation('warning','a Gemini key secret is set but malformed (not usable): '+deployed.gemini_keys_invalid.join(', '));
+   if(safe.engines&&safe.engines.any!==true)annotation('error','no answer engine is configured on the deployed Worker');
+  }catch(error){annotation('warning','/version unavailable: '+error.message)}
+
  const [app,client]=await Promise.all(['app.js','assistant.js'].map(async file=>{
   const live=await (await read(SITE+file,{cache:'no-store'})).text();
   // Only `main` deploys the site, so a branch revision is expected to differ from
