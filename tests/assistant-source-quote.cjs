@@ -23,7 +23,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   }
   let data=await ask('এর বিষয়ে বলুন',[key],[{role:'user',content:'কোর্টে বিবাহ কি জায়েজ'}]);assert.notEqual(data.mode,'source_quote','no follow-up shortcut');
   response='উৎসভিত্তিক ব্যাখ্যা [1]';data=await ask('কোর্টে বিবাহ কি জায়েজ');assert.equal(data.grounded,true);assert.equal(data.answer,response,'successful AI answers stay unchanged');
-  const client=fs.readFileSync(path.join(root,'assistant.js'),'utf8');assert(client.includes("data.mode==='source_quote'?'source_quote'"));assert(client.includes("citations(data.sources,data.mode==='source_quote')"));
+  const client=fs.readFileSync(path.join(root,'assistant.js'),'utf8');assert(client.includes("data.mode==='source_quote'?'source_quote'"));assert(client.includes("citations(data.sources,data.mode==='source_quote',answerBubble)"),"the quoted source list is rendered for the answer that quotes it");
+  // and the [n] the answer prints has to reach that source, or the citation is decoration
+  assert(/function markCitations\(el,byNum\)/.test(client),'answer citation markers are wired');
   console.log('assistant source quote: real court-marriage title, attributed complete excerpt, abstention and condition safeguards pass');
  }finally{global.fetch=old}
 })().catch(e=>{console.error(e);process.exitCode=1});

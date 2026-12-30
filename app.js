@@ -1830,6 +1830,23 @@ const askDbSave=async data=>{
   const saveDraft=()=>{try{const d={};for(const id of draftIds){const el=$(id);if(el)d[id]=el.value}sessionStorage.setItem(DRAFT,JSON.stringify(d))}catch(e){}};
   try{const d=JSON.parse(sessionStorage.getItem(DRAFT)||"null");if(d)for(const id of draftIds){const el=$(id);if(el&&typeof d[id]==="string"){el.value=d[id];if(el.value!==d[id]&&el.options)el.selectedIndex=0}}}catch(e){}
   for(const id of draftIds)$(id)?.addEventListener("input",saveDraft);
+  /* A question the assistant could not answer arrives here already written:
+     `?q=` fills the box, `?topic=` picks one of the published subjects. The values
+     come from the address but are only ever assigned to a field — capped, trimmed,
+     and never turned into markup — and a draft the reader was already typing wins,
+     so nothing typed is overwritten. */
+  try{
+   const ASK_P=new URLSearchParams(location.search),carried=(ASK_P.get("q")||"").trim().slice(0,4000),carriedTopic=(ASK_P.get("topic")||"").trim();
+   if(carried&&!aq.value.trim()){
+    aq.value=carried;
+    const carry=$("askcarried");if(carry)carry.hidden=false;
+    saveDraft();
+    // the subject is optional decoration: a page without that <select> (or an
+    // older field) must still receive the question
+    const at=$("at");if(at&&carriedTopic&&at.options)for(const opt of at.options){if(opt.value===carriedTopic||opt.text===carriedTopic){at.value=opt.value;break}}
+    if(typeof aq.scrollIntoView==="function")aq.scrollIntoView({block:"center"})
+   }
+  }catch(e){}
 
   /* প্রশ্ন লেখার সময়ই সাইটে থাকা মিলে-যাওয়া লেখা ও ভিডিও দেখানো (SUGGEST) — লেখা নতুন ট্যাবে খোলে, ভিডিও এই পাতাতেই চলে */
   const sug=$("asksug");let sugSeq=0,sugTimer=0,sugFor=null;
