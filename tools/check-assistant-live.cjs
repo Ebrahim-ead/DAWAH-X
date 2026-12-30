@@ -40,7 +40,8 @@ const reports=[];
    this one line is what a diagnosis actually rests on. */
 const ENGINE=/^(gemini|openrouter|workers_ai)$/,ATTEMPT=/^[a-z_]{3,12}:[a-z_]{3,12}$/;
 const report=(label,data)=>reports.push(label+' '+JSON.stringify({grounded:data.grounded,partial:data.partial,failures:Array.isArray(data.search_failures)?data.search_failures.filter(x=>/^(quran|hadith|site_search|site_pages|articles|direct_lookup)$/.test(x)):[],mode:data.mode,reason:/^[a-z_]{3,40}$/.test(String(data.reason||''))?data.reason:undefined,source_count:Array.isArray(data.sources)?data.sources.length:0,...(ENGINE.test(String(data.answered_by||''))?{answered_by:data.answered_by}:{}),...(Array.isArray(data.provider_attempts)?{attempts:data.provider_attempts.filter(x=>ATTEMPT.test(String(x))).slice(0,6)}:{}),
-    ...(Number.isInteger(data.evidence_shown)&&Number.isInteger(data.evidence_dropped)?{evidence:data.evidence_shown+' of '+(data.evidence_shown+data.evidence_dropped)}:{})}));
+    ...(Number.isInteger(data.evidence_shown)&&Number.isInteger(data.evidence_dropped)?{evidence:data.evidence_shown+' of '+(data.evidence_shown+data.evidence_dropped)}:{}),
+    ...(Number.isInteger(data.prompt_chars)?{prompt_chars:data.prompt_chars}:{})}));
 const watchdog=setTimeout(()=>{console.error('Live smoke failed: overall deadline exceeded');annotation('error','Live smoke failed: overall deadline exceeded');process.exit(1)},10*60*1000);
 (async()=>{
  /* Say which build is answering. `/version`'s `build` is raised by a test whenever

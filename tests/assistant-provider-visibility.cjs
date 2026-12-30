@@ -73,7 +73,21 @@ const vm = require('node:vm');
     reset(); queue(gem, [gemini(503, '')]); queue(or, [new Response('', { status: 503 })]); cfQueue = [{ response: 'Workers AI উত্তর [1]।' }];
     r = await ask();
     assert.equal(r.body.answered_by, 'workers_ai', 'the last-resort engine is visible');
-    assert.deepEqual(r.body.provider_attempts, ['gemini:unavailable', 'openrouter:unavailable'], JSON.stringify(r.body.provider_attempts));
+    assert.deepEqual(r.body.provider_attempts, ['gemini:http503', 'openrouter:http503'], JSON.stringify(r.body.provider_attempts));
+    // The reason has to be specific enough to act on: a refused model name and a
+    // provider outage are different problems, and both used to say «unavailable».
+    reset(); queue(gem, [gemini(400, '')]); queue(or, [new Response('', { status: 404 })]);
+    cfQueue = [{ response: 'Workers AI উত্তর [1]।' }];
+    r = await ask();
+    assert.deepEqual(r.body.provider_attempts, ['gemini:http400', 'openrouter:http404'], JSON.stringify(r.body.provider_attempts));
+
+    // Workers AI failures keep Cloudflare's own code, so «the model refused this
+    // prompt» and «the binding is broken» are not reported as the same thing.
+    reset(); queue(gem, [gemini(400, '')]); queue(or, [new Response('', { status: 400 })]);
+    cfQueue = [Object.assign(new Error('Usage limit reached'), { code: 7002 })];
+    r = await ask();
+    assert(r.body.provider_attempts.includes('workers_ai:ai7002'), JSON.stringify(r.body.provider_attempts));
+    assert(!JSON.stringify(r.body).includes('Usage limit reached'), 'the provider message never leaves the Worker');
 
     // older cached clients stay inside Cloudflare, and say so
     reset(); cfQueue = [{ response: 'Workers AI উত্তর [1]।' }];

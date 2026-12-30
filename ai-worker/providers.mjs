@@ -76,7 +76,7 @@ export function openRouterKeys(env) {
 }
 
 const plain = value => typeof value === 'string' ? value : '';
-const unavailable = reason => Object.assign(new Error('Provider unavailable'), { unavailable: true, ...(reason ? { reason } : {}) });
+const unavailable = (reason, code) => Object.assign(new Error('Provider unavailable'), { unavailable: true, ...(reason ? { reason } : {}), ...(code ? { code: String(code).slice(0, 12) } : {}) });
 
 // Only a used-up quota moves the chain on to the *next provider*; an outage also
 // moves on, but the difference is reported honestly to the user.
@@ -89,6 +89,7 @@ function openRouterAI(env, models) {
   return {
     async run(model, args) {
       const failures = [];
+      let lastCode = '';
       // A spent key does not end the chain: the next key may still have room.
       // The free router picks a model at random, so it is asked only after the
       // named spare models the owner chose in OPENROUTER_MODELS.
@@ -125,13 +126,14 @@ function openRouterAI(env, models) {
               // (a model this key cannot use, a provider outage) is a reason to
               // try the next model with the same key.
               spent = QUOTA_STATUS.has(response.status);
-              failures.push(spent ? 'quota' : 'unavailable');
+              failures.push(spent ? 'quota' : 'http' + response.status);
+              lastCode = spent ? 'quota' : 'http' + response.status;
               try { await response.body?.cancel() } catch (_) {}
               if (spent) break;
               continue;
             }
             const reader = response.body?.getReader();
-            if (!reader) { failures.push('unavailable'); continue; }
+            if (!reader) { failures.push('no-body'); lastCode = 'no-body'; continue; }
             const chunks = []; let size = 0;
             while (true) {
               const { done, value } = await reader.read();
@@ -140,11 +142,11 @@ function openRouterAI(env, models) {
               if (size > MAX_BYTES) { await reader.cancel(); break; }
               chunks.push(value);
             }
-            if (size > MAX_BYTES) { failures.push('unavailable'); continue; }
+            if (size > MAX_BYTES) { failures.push('too-large'); lastCode = 'too-large'; continue; }
             const bytes = new Uint8Array(size); let offset = 0;
             for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
             data = JSON.parse(new TextDecoder().decode(bytes));
-          } catch (_) { failures.push('unavailable'); continue; }
+          } catch (error) { const code = /timeout|abort/i.test(String(error?.name || '') + String(error?.message || '')) ? 'timeout' : 'network'; failures.push(code); lastCode = code; continue; }
           const choice = data?.choices?.[0];
           const reason = plain(choice?.finish_reason);
           if (reason === 'content_filter' || data?.error) { failures.push('unavailable'); continue; }
@@ -155,7 +157,7 @@ function openRouterAI(env, models) {
         }
         if (!spent) break;
       }
-      throw unavailable(failures.length && failures.every(x => x === 'quota') ? 'quota' : 'unavailable');
+      throw unavailable(failures.length && failures.every(x => x === 'quota') ? 'quota' : 'unavailable', lastCode);
     },
   };
 }
@@ -176,6 +178,18 @@ export function answerModelFor(env, privacyNoticeVersion) {
   if (!gemini && !openRouter) return env.AI;
   return chainAI(env, { gemini, openRouter, primary: MODEL }, multi && openRouter ? openRouterModels(env) : []);
 }
+
+/* Cloudflare's own AI errors carry a numeric code or an `AI_*` name. Reduced to a
+   fixed short token so «nothing answered» can be told apart from «the prompt was
+   refused» without ever copying provider message text into a response. */
+function aiCode(error) {
+  const numeric = Number(error?.code ?? error?.error?.code);
+  if (Number.isFinite(numeric) && numeric > 0) return ('ai' + numeric).slice(0, 14);
+  const name = typeof error?.name === 'string' ? error.name : '';
+  if (/^AI_[A-Za-z_]{2,12}$/.test(name)) return name.slice(0, 14);
+  return 'error';
+}
+const attemptLabel = (engine, error, reason) => engine + ':' + String(error?.code || reason || 'unavailable').slice(0, 14);
 
 function chainAI(env, engines, models) {
   /* Which engine actually answered, and what each of the others said. A chain that
@@ -201,7 +215,7 @@ function chainAI(env, engines, models) {
           // to shop for a different answer elsewhere.
           if (error?.safetyBlocked) { tried.push('gemini:declined'); throw error; }
           const reason = error?.reason === 'quota' ? 'quota' : 'unavailable';
-          failures.push(reason); tried.push('gemini:' + reason);
+          failures.push(reason); tried.push(attemptLabel('gemini', error, reason));
         }
       }
       if (engines.openRouter && models.length) {
@@ -212,15 +226,15 @@ function chainAI(env, engines, models) {
         }
         catch (error) {
           const reason = error?.reason === 'quota' ? 'quota' : 'unavailable';
-          failures.push(reason); tried.push('openrouter:' + reason);
+          failures.push(reason); tried.push(attemptLabel('openrouter', error, reason));
         }
       }
       // Workers AI keeps this request answerable even when every outside engine
       // is spent. Its own failure is reported as a quota only if every outside
       // engine said quota — never on a single ambiguous failure.
       try { const result = await env.AI.run(engines.primary, args); chain.answered_by = 'workers_ai'; return result; }
-      catch (_) {
-        tried.push('workers_ai:unavailable');
+      catch (error) {
+        tried.push(attemptLabel('workers_ai', { code: aiCode(error) }, 'unavailable'));
         const outsideQuota = failures.length > 0 && failures.every(x => x === 'quota');
         throw unavailable(outsideQuota ? 'quota' : 'unavailable');
       }

@@ -666,7 +666,7 @@ const ROUTES = ['comments','submit-writing','questions','videos','new-videos','a
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-30-key-aliases';
+const BUILD = '2026-12-30-refusal-codes';
 
 // Any alias may hold the Gemini credential (gemini.mjs), so the engine check cannot
 // be a single property lookup.
@@ -1147,7 +1147,7 @@ function verifiedFallbackQuote(articles,question){
    /* The reader deserves to know when the answer came from the last-resort engine,
       and the owner deserves one field that says why answers went quiet — without a
       key, a provider body or the question ever reaching the response. */
-   const provenance={...(answerModel&&answerModel.answered_by?{answered_by:answerModel.answered_by}:{}),...(answerModel&&Array.isArray(answerModel.attempts)&&answerModel.attempts.length?{provider_attempts:answerModel.attempts.slice(0,6)}:{})};
+   const provenance={...(answerModel&&answerModel.answered_by?{answered_by:answerModel.answered_by}:{}),...(answerModel&&Array.isArray(answerModel.attempts)&&answerModel.attempts.length?{provider_attempts:answerModel.attempts.slice(0,6)}:{}),...(evidence?{prompt_chars:contextHead.length+evidence.chars+promptTail.length}:{})};
    return reply({answer:answer+(camelUrine(query)?'\n\n'+CAMEL_URINE_WARNING:''),sources:cited,...provenance,...(evidence&&evidence.dropped>0?{evidence_shown:evidence.shown,evidence_dropped:evidence.dropped}:{}),...(spellingCorrection?{searchCorrection:spellingCorrection}:{}),grounded:true,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(sourceCoverage?{source_coverage:sourceCoverage}:{}),...(limited?{search_limited:true}:{}),...(result.incomplete?{incomplete:true}:{})},200,origin,allowed);
   } catch (error) {
    // A worker-level misconfiguration has its own fixed code; anything else is an

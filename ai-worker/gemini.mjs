@@ -75,7 +75,7 @@ export function geminiModels(env) {
   return chain.slice(0, GEMINI_CHAIN_LIMIT);
 }
 const endpoint = model => 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
-const unavailable = reason => Object.assign(new Error('Gemini unavailable'), { geminiUnavailable: true, ...(reason ? { reason } : {}) });
+const unavailable = (reason, code) => Object.assign(new Error('Gemini unavailable'), { geminiUnavailable: true, ...(reason ? { reason } : {}), ...(code ? { code: String(code).slice(0, 12) } : {}) });
 const blocked = () => Object.assign(new Error('Gemini declined request'), { safetyBlocked: true });
 
 // Distinguish a used-up quota from a transient outage so the next engine is
@@ -97,6 +97,7 @@ export function answerAI(env, primary) {
       const body = { systemInstruction: { parts: [{ text: system.join('\n\n') }] }, contents, generationConfig: { maxOutputTokens: args.max_tokens } };
       const payload = JSON.stringify(body);
       const failures = [];
+      let lastCode='';
       const keys = geminiKeys(env);
       let attempts = 0;
       outer:
@@ -113,32 +114,36 @@ export function answerAI(env, primary) {
             // next model in the chain may still have room. 400/404 mean this
             // model name is not available to the key. Anything else is an
             // outage, which also moves on but is not reported as a quota.
-            failures.push(QUOTA_STATUS.has(response.status) ? 'quota' : 'unavailable');
+            // A fixed code, never a provider body: 403/429 are quota, 400/404 mean the model
+            // name or this key cannot serve it, anything else is an outage. The number is
+            // what makes «why did nothing answer?» answerable.
+            failures.push(QUOTA_STATUS.has(response.status) ? 'quota' : 'http' + response.status);
+            lastCode = QUOTA_STATUS.has(response.status) ? 'quota' : 'http' + response.status;
             continue;
           }
           // Bound the JSON response before parsing. Do not print provider content.
           const reader = response.body?.getReader();
-          if (!reader) { failures.push('unavailable'); continue; }
+          if (!reader) { failures.push('no-body'); lastCode='no-body'; continue; }
           const chunks = []; let size = 0;
           while (true) { const { done, value } = await reader.read(); if (done) break; size += value.byteLength; if (size > 262144) { await reader.cancel(); break; } chunks.push(value); }
-          if (size > 262144) { failures.push('unavailable'); continue; }
+          if (size > 262144) { failures.push('too-large'); lastCode='too-large'; continue; }
           const bytes = new Uint8Array(size); let offset = 0;
           for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
           data = JSON.parse(new TextDecoder().decode(bytes));
-        } catch (_) { failures.push('unavailable'); continue; }
+        } catch (error) { const code = /timeout|abort/i.test(String(error?.name||'')+String(error?.message||'')) ? 'timeout' : 'network'; failures.push(code); lastCode = code; continue; }
         if (data?.promptFeedback?.blockReason) throw blocked();
         const candidate = data?.candidates?.[0], reason = candidate?.finishReason;
         if (reason && !['STOP', 'MAX_TOKENS'].includes(reason)) throw blocked();
         const parts = candidate?.content?.parts;
-        if (!Array.isArray(parts)) { failures.push('unavailable'); continue; }
+        if (!Array.isArray(parts)) { failures.push('no-parts'); lastCode='no-parts'; continue; }
         const text = parts.filter(p => p && p.thought !== true && typeof p.text === 'string').map(p => p.text).join('');
-        if (!text.trim()) { failures.push('unavailable'); continue; }
+        if (!text.trim()) { failures.push('empty'); lastCode='empty'; continue; }
         return { response: text, ...(reason === 'MAX_TOKENS' ? { finish_reason: 'length' } : {}), usage: { completion_tokens: data?.usageMetadata?.candidatesTokenCount } };
       }
       }
       // Every Gemini model failed: report it so the worker shifts to Workers AI
       // and can still say honestly that a quota, not the question, ran out.
-      throw unavailable(failures.length && failures.every(x => x === 'quota') ? 'quota' : 'unavailable');
+      throw unavailable(failures.length && failures.every(x => x === 'quota') ? 'quota' : 'unavailable', lastCode);
     },
   };
 }
