@@ -748,9 +748,19 @@ Neurons per 1M output tokens** — one long answer can spend the whole day's
 allowance. The fallback `@cf/openai/gpt-oss-120b` is cheaper (68,182) but shares
 the same daily pool. Nothing in the Worker could report this, so the page said
 «check your connection». `/version` now returns an `engines` object
-(`workers_ai`, `gemini`, `openrouter`, `any`) and the model names — configuration,
-never credentials. **When «nothing answers», fetch `/version` first:** if
-`engines.any` is true the code path is fine and the provider is spent.
+(`workers_ai`, `gemini`, `openrouter`, `any`), the model names, `gemini_keys` (which
+secret names hold a usable Gemini key; `gemini_keys_invalid` for a name that is set but
+malformed) and `build`/`build_commit` — configuration and identity, never credentials.
+**When «nothing answers», fetch `/version` first**, but read it for what it is: it proves
+the bindings exist, not that a provider was reached or answered. On 2026-12-30
+`engines` reported `gemini:true, openrouter:true` while a freshly created Google key sat
+unread under the name `APIKey` (the code read only `env.gem`) and the provider path failed
+on every substantive question — so «`engines.any` is true, therefore the provider is spent»
+was exactly the wrong conclusion, and it cost a week of guessing. Per-answer truth is
+`answered_by` and `provider_attempts` (`gemini:quota`, `openrouter:unavailable`,
+`gemini:declined`) on the `/answer` reply, which is why those fields exist; and whether the
+deployed code is the code you merged is now provable from `build`, which
+`tests/worker-build-version.cjs` forces every `ai-worker/` change to raise.
 
 **The 502 lost its own explanation.** `assistant.js` believed
 `error_code: 'model_unavailable'` only when the 502 also carried a `candidates`

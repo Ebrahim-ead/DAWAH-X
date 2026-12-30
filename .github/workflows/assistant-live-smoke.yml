@@ -8,12 +8,36 @@ name: Assistant live smoke test
 #   [assistant-safety-check]        the reviewed safety-sensitive samples
 #   [assistant-preview-check]       same, against this branch's Worker preview
 #   [assistant-books-check]         the book-inventory samples
+#   [assistant-gemini-live-check]   send the Gemini privacy notice (older gate)
+#   [assistant-multi-live-check]    send `multi-v1`, the notice the shipped client
+#                                   sends: only this value lets the Worker reach
+#                                   Gemini or OpenRouter, so only this run measures
+#                                   the provider path readers actually get
 #
 # In sweep mode a bare 5xx or a spent free quota is recorded as an
 # infrastructure refusal and does not fail the run: those are supply problems,
 # not wrong answers. Every generated answer is still printed for manual review.
 on:
+  # A manual run chooses the same settings the commit tags choose, so «why is the
+  # assistant weak right now?» can be asked without inventing a commit.
   workflow_dispatch:
+    inputs:
+      focus:
+        description: 'Which fixed, public question set to send'
+        type: choice
+        required: true
+        default: 'default'
+        options: ['default', 'review', 'sweep', 'books', 'safety', 'camel']
+      notice:
+        description: 'privacyNoticeVersion to send. Only multi-v1 lets the Worker reach Gemini or OpenRouter, which is what the shipped client sends and what a reader actually gets.'
+        type: choice
+        required: true
+        default: 'multi-v1'
+        options: ['none', 'gemini-v1', 'multi-v1']
+      preview:
+        description: "Test this branch's Worker preview instead of production"
+        type: boolean
+        default: false
   push:
     branches:
       - "arena/**"
@@ -21,7 +45,7 @@ permissions:
   contents: read
 jobs:
   smoke:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[assistant-live-check]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[assistant-live-check]') || contains(github.event.head_commit.message, '[assistant-multi-live-check]')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -29,11 +53,44 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # One place decides what this run measures. `github.event.head_commit` does not
+      # exist for a manual run, so the inline expressions that used to live here all
+      # read as false: dispatching the workflow could never select the provider notice
+      # — precisely what is needed when production answers are failing. The commit
+      # tags keep working unchanged for automatic runs on pushes to arena/**.
+      - name: Choose what this run checks
+        env:
+          EVENT: ${{ github.event_name }}
+          MSG: ${{ github.event.head_commit.message }}
+          IN_FOCUS: ${{ inputs.focus }}
+          IN_NOTICE: ${{ inputs.notice }}
+          IN_PREVIEW: ${{ inputs.preview }}
+        run: |
+          has() { case "$MSG" in *"$1"*) return 0 ;; *) return 1 ;; esac; }
+          focus= notice= preview=false
+          if [ "$EVENT" = workflow_dispatch ]; then
+            focus="$IN_FOCUS" notice="$IN_NOTICE" preview="$IN_PREVIEW"
+            [ "$focus" = default ] && focus=
+          else
+            has '[assistant-sweep-check]' && focus=sweep
+            has '[assistant-review-check]' && focus=review
+            has '[assistant-safety-check]' && focus=safety
+            has '[assistant-books-check]' && focus=books
+            has '[assistant-focus-check]' && focus=camel
+            has '[assistant-gemini-live-check]' && notice=gemini-v1
+            has '[assistant-multi-live-check]' && notice=multi-v1
+            has '[assistant-preview-check]' && preview=true
+          fi
+          flag() { [ "$1" = "$2" ] && echo true || echo false; }
+          {
+            echo "ASSISTANT_LIVE_FOCUS=$focus"
+            echo "ASSISTANT_GEMINI_NOTICE=$(flag "$notice" gemini-v1)"
+            echo "ASSISTANT_MULTI_NOTICE=$(flag "$notice" multi-v1)"
+            echo "ASSISTANT_PREVIEW=$preview"
+          } >> "$GITHUB_ENV"
+          echo "mode: focus=${focus:-main} notice=${notice:-none} preview=$preview"
       - name: Test deployed site search and Worker
         env:
-          ASSISTANT_LIVE_FOCUS: ${{ contains(github.event.head_commit.message, '[assistant-sweep-check]') && 'sweep' || contains(github.event.head_commit.message, '[assistant-review-check]') && 'review' || contains(github.event.head_commit.message, '[assistant-safety-check]') && 'safety' || contains(github.event.head_commit.message, '[assistant-books-check]') && 'books' || contains(github.event.head_commit.message, '[assistant-focus-check]') && 'camel' || '' }}
-          ASSISTANT_GEMINI_NOTICE: ${{ contains(github.event.head_commit.message, '[assistant-gemini-live-check]') && 'true' || 'false' }}
-          ASSISTANT_PREVIEW: ${{ contains(github.event.head_commit.message, '[assistant-preview-check]') && 'true' || 'false' }}
           PREVIEW_BRANCH: ${{ github.ref_name }}
         run: node tools/check-assistant-live.cjs
       - name: Save fixed public questions and responses for manual source review

@@ -5,7 +5,7 @@
 // Privacy: this module never logs. It does not print a key, a request body, a
 // response body or provider error text. Callers get a fixed reason code
 // ('quota', 'unavailable') and nothing more.
-import {answerAI, geminiModels} from './gemini.mjs';
+import {answerAI, geminiModels, geminiKeys} from './gemini.mjs';
 
 export const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 // A neighbouring Cloudflare model with a separate quota, kept as the last line.
@@ -23,6 +23,11 @@ const ONLY_FREE = 'openrouter/free';
 // spent key is left after its first refusal instead of being retried.
 const MAX_MODELS = 6;
 const MAX_TRIES = 3;
+/* One answer never walks the whole grid of keys × names. Each attempt can wait the
+   full timeout, so an OpenRouter outage with several keys configured would keep the
+   reader waiting for minutes before Workers AI was asked at all: the walk stops at
+   four requests. Free daily caps are shared anyway, so a fifth name buys nothing. */
+const MAX_ATTEMPTS = 4;
 // Spare free engines, tried in this order when a key still has room. Every id
 // was free on 2026-12-01; the list is a preference, not a promise: ids come and
 // go, a 400/404 moves on, and the variable can replace the whole list without a
@@ -41,8 +46,18 @@ const MAX_BYTES = 262144;
 export function openRouterModels(env) {
   const raw = typeof env?.OPENROUTER_MODELS === 'string' ? env.OPENROUTER_MODELS.split(',') : [...SPARE_FREE, ONLY_FREE];
   const names = raw.map(x => String(x).trim().toLowerCase()).filter(x => FREE_MODEL.test(x) && x.length <= 120);
-  // Even a misconfigured list of paid names can only ever reach free models.
-  return [...new Set(names.length ? names : [ONLY_FREE])].slice(0, MAX_MODELS);
+  /* A configured list adds to the built-in free models, it never replaces them.
+     `openrouter/free` is a router that picks a model at random: useful as the last
+     resort, poor as the only choice for a Bengali answer that has to cite numbered
+     excerpts. Naming free models used to drop the built-in ones (and naming only the
+     router dropped every named model), so one variable decided that fallback answers
+     came from a model nobody chose — the same shape of bug the Gemini chain had with
+     its spare. Even a misconfigured list of paid names can only reach free models. */
+  const named = [...new Set(names)].filter(x => x !== ONLY_FREE);
+  const built = SPARE_FREE.filter(x => x !== ONLY_FREE && !named.includes(x));
+  const list = [...named, ...built].slice(0, Math.max(1, MAX_MODELS - 1));
+  // The free router keeps the last place: model ids come and go, the router does not.
+  return [...new Set([...list, ONLY_FREE])].slice(0, MAX_MODELS);
 }
 
 // A key is a credential, not a name: refuse anything that does not look like
@@ -78,9 +93,13 @@ function openRouterAI(env, models) {
       // The free router picks a model at random, so it is asked only after the
       // named spare models the owner chose in OPENROUTER_MODELS.
       const ordered = [...models.filter(x => x !== ONLY_FREE), ...(models.includes(ONLY_FREE) ? [ONLY_FREE] : [])];
+      let attempts = 0;
       for (const apiKey of keys) {
+        if (attempts >= MAX_ATTEMPTS) break;
         let spent = false;
         for (const name of ordered.slice(0, MAX_TRIES)) {
+          if (attempts >= MAX_ATTEMPTS) break;
+          attempts++;
           let data;
           try {
             const response = await fetch(OPENROUTER_URL, {
@@ -145,7 +164,9 @@ function openRouterAI(env, models) {
 // only left when its own quota is spent (or it is unreachable); OpenRouter is
 // the next supply; Workers AI is the last line and always present.
 export function answerModelFor(env, privacyNoticeVersion) {
-  const geminiOn = env?.GEMINI_ENABLED === 'true' && typeof env?.gem === 'string' && env.gem.trim();
+  // any alias the owner may have used, see gemini.mjs (a key under a sensible name
+  // must not be silently unused)
+  const geminiOn = env?.GEMINI_ENABLED === 'true' && geminiKeys(env).length > 0;
   const openRouterOn = env?.OPENROUTER_ENABLED === 'true' && openRouterKeys(env).length > 0;
   // Older cached clients never agreed to an outside provider, so they stay on
   // Workers AI alone until the site itself is reloaded.
@@ -157,33 +178,55 @@ export function answerModelFor(env, privacyNoticeVersion) {
 }
 
 function chainAI(env, engines, models) {
-  return {
+  /* Which engine actually answered, and what each of the others said. A chain that
+     quietly walks past a spent provider leaves the site answering from its weakest
+     engine for a whole day with nothing on screen to explain it — the owner's only
+     clue was that answers got worse. `answered_by` and `attempts` are read back off
+     this object after the call, so no signature anywhere else has to change, and
+     neither field carries a key, a response body or a user's question. */
+  const chain = {
+    answered_by: '', attempts: [],
     async run(model, args) {
       if (model !== engines.primary) return env.AI.run(model, args);
       const failures = [];
+      const tried = chain.attempts;
       if (engines.gemini) {
-        try { return await answerAI({ ...env, GEMINI_ENABLED: 'true' }, engines.primary).run(model, args); }
+        try {
+          const result = await answerAI({ ...env, GEMINI_ENABLED: 'true' }, engines.primary).run(model, args);
+          chain.answered_by = 'gemini';
+          return result;
+        }
         catch (error) {
           // A provider safety decision is the caller's to handle, not a reason
           // to shop for a different answer elsewhere.
-          if (error?.safetyBlocked) throw error;
-          failures.push(error?.reason === 'quota' ? 'quota' : 'unavailable');
+          if (error?.safetyBlocked) { tried.push('gemini:declined'); throw error; }
+          const reason = error?.reason === 'quota' ? 'quota' : 'unavailable';
+          failures.push(reason); tried.push('gemini:' + reason);
         }
       }
       if (engines.openRouter && models.length) {
-        try { return await openRouterAI(env, models).run(model, args); }
-        catch (error) { failures.push(error?.reason === 'quota' ? 'quota' : 'unavailable'); }
+        try {
+          const result = await openRouterAI(env, models).run(model, args);
+          chain.answered_by = 'openrouter';
+          return result;
+        }
+        catch (error) {
+          const reason = error?.reason === 'quota' ? 'quota' : 'unavailable';
+          failures.push(reason); tried.push('openrouter:' + reason);
+        }
       }
       // Workers AI keeps this request answerable even when every outside engine
       // is spent. Its own failure is reported as a quota only if every outside
       // engine said quota — never on a single ambiguous failure.
-      try { return await env.AI.run(engines.primary, args); }
+      try { const result = await env.AI.run(engines.primary, args); chain.answered_by = 'workers_ai'; return result; }
       catch (_) {
+        tried.push('workers_ai:unavailable');
         const outsideQuota = failures.length > 0 && failures.every(x => x === 'quota');
         throw unavailable(outsideQuota ? 'quota' : 'unavailable');
       }
     },
   };
+  return chain;
 }
 
 // Kept for callers that want the Gemini chain without the rest.
