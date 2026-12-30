@@ -17,6 +17,17 @@
  /* the stylesheet reserves room for the button once this class is present */
  if(document.body.classList)document.body.classList.add("has-assistant");
  document.body.append(trigger,panel);
+ /* quran.html and hadith.html load this widget but not effects.js, and the last
+    line of the footer shares the bottom strip with this card. The same tuck that
+    effects.js drives everywhere else is done here from that one row: it is the
+    last thing on the page, so the moment it is on screen the reader has reached
+    the end and the card can step aside. A page barely taller than the window is
+    left alone — there the card is the only way to reach the assistant. */
+ const copyRow=typeof document.querySelector==='function'&&document.querySelector('footer#footer .copy');
+ if(copyRow&&!document.querySelector('script[src*="effects.js"]')&&typeof IntersectionObserver==='function'){
+   const tall=()=>document.documentElement.scrollHeight-window.innerHeight>170;
+   new IntersectionObserver(entries=>{document.documentElement.classList.toggle('footer-end',tall()&&entries.some(e=>e.isIntersecting))}).observe(copyRow);
+ }
  const chat=panel.querySelector('.dxa-chat'),form=panel.querySelector('form'),input=panel.querySelector('textarea'),send=form.querySelector('button'),close=panel.querySelector('.dxa-close');
  let history=[],busy=false;
  // No permission is collected: the owner decided the failed questions are always

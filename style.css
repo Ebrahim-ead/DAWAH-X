@@ -274,9 +274,8 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}
 .back-to-top:focus-visible{outline:2px solid var(--gold2);outline-offset:4px}
 @media(max-width:560px){.back-to-top{right:max(12px,env(safe-area-inset-right));
   bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);width:42px;height:42px}}
-/* The chat bubble and the assistant both sit at the bottom corners; the last
-   row of the footer would be covered by them. This keeps a clear strip under
-   the text on phones, and the copy line already reserves room on the right. */
+/* The chat bubble and the assistant both sit in the bottom corners. They do not
+   get a strip of empty page for themselves any more — see .footer-end below. */
 
 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}::view-transition-old(root),::view-transition-new(root){animation:none!important}}
@@ -643,23 +642,26 @@ a,button,input,select,textarea,.chip,.qcard{touch-action:manipulation;-webkit-ta
 .ask-copy:hover{border-color:var(--gold2)}
 #subm a{color:var(--gold);text-decoration:underline}
 .qmore:disabled{opacity:.65;cursor:progress}
-/* Keep the fixed back-to-top button from covering the last footer line on small screens */
-/* The fixed back-to-top button sits above the chat bubble in the bottom-right
-   corner. The footer's last row keeps that corner clear at every width — before,
-   only phones did, so a laptop footer put «All rights reserved.» under the
-   widget. */
 footer .copy{padding-right:62px;min-height:44px}
-/* The bottom strip of the page belongs to the fixed buttons: the AI button in the
-   left corner, the chat bubble and the back-to-top button in the right one. The
-   strip is measured from their real geometry:
-     back-to-top  20 + 68 = 88px from the bottom, 48px tall → needs 136px
-     phone        14 + 76 = 90px,                     42px → needs 132px
-   so the footer ends above 140px on a desktop and 136px on a phone, and no line
-   — «পরিচালনায়:», «All rights reserved.», «পরামর্শ লিখুন» or the footer's own
-   설명 — can be covered by them. The rights line also keeps a right-hand gap for
-   the button when the page is scrolled to the very end. */
-footer#footer{padding-bottom:140px}
-@media (max-width:700px){footer .copy{padding-right:58px;min-height:44px}footer#footer{padding-bottom:136px}}
+/* The footer used to buy its quiet with 140px of empty padding under the last
+   line — the biggest blank area on every page, with «পরিচালনায়:» left floating a
+   screen-corner above the bottom, over nothing. It was measured against the
+   floating controls: the arrow at 88–136px (90–132px on a phone), the AI card at
+   22–74px, the analytics bubble at ~20–80px in the right corner.
+   Two of those three do not need the space at all. The arrow sits *above* the
+   copy line (34–78px) and never touches it, and the bubble is dodged by the
+   right-hand gap on the row, which is kept. Only the AI card shares the line's
+   band — and a card is not worth 140px of page. So the band is gone: the page
+   ends where its text ends, and while that last row is on screen <html> carries
+   .footer-end (effects.js on the content pages, assistant.js on the two reader
+   pages that never load it) and the arrow and the card fade out — neither is
+   doing anything at the bottom of a page you have finished reading. */
+footer#footer{padding-bottom:34px}
+@media (max-width:700px){footer .copy{padding-right:58px;min-height:44px}footer#footer{padding-bottom:30px}}
+html.footer-end :is(.back-to-top,.dxa-trigger){opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s ease,visibility .16s ease}
+/* A conversation in progress is not page furniture: with the assistant panel open
+   its card stays put, and the panel itself was never inside this strip. */
+html.footer-end body.dxa-open .dxa-trigger{opacity:1;visibility:visible;pointer-events:auto}
 /* Easier to tap on phones: small source links */
 .guidance-source{margin-top:5px;padding:8px 0}
 .video-footnote a{display:inline-block;padding:6px 2px}
