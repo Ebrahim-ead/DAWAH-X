@@ -1,11 +1,12 @@
 {
- "build": "2026-12-30-provenance",
+ "build": "2026-12-30-evidence-budget",
  "files": [
   "admin-log.mjs",
   "admin-security.mjs",
   "comments-schema.sql",
   "comments.mjs",
   "ensure-tables.mjs",
+  "evidence.mjs",
   "feedback-common.mjs",
   "gemini.mjs",
   "hadith-index.mjs",
@@ -40,5 +41,5 @@
   "worker.mjs",
   "wrangler.toml"
  ],
- "hash": "6accc2450c3da7c620151857ac9418c30b842612db7581259121b3ceb065b86f"
+ "hash": "2a38d9e1a3f48ed11aa146ef2c0525d63deaea19d3e7be8bb7c282d73900f8fc"
 }
