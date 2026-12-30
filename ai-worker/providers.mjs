@@ -23,6 +23,11 @@ const ONLY_FREE = 'openrouter/free';
 // spent key is left after its first refusal instead of being retried.
 const MAX_MODELS = 6;
 const MAX_TRIES = 3;
+/* One answer never walks the whole grid of keys × names. Each attempt can wait the
+   full timeout, so an OpenRouter outage with several keys configured would keep the
+   reader waiting for minutes before Workers AI was asked at all: the walk stops at
+   four requests. Free daily caps are shared anyway, so a fifth name buys nothing. */
+const MAX_ATTEMPTS = 4;
 // Spare free engines, tried in this order when a key still has room. Every id
 // was free on 2026-12-01; the list is a preference, not a promise: ids come and
 // go, a 400/404 moves on, and the variable can replace the whole list without a
@@ -41,8 +46,18 @@ const MAX_BYTES = 262144;
 export function openRouterModels(env) {
   const raw = typeof env?.OPENROUTER_MODELS === 'string' ? env.OPENROUTER_MODELS.split(',') : [...SPARE_FREE, ONLY_FREE];
   const names = raw.map(x => String(x).trim().toLowerCase()).filter(x => FREE_MODEL.test(x) && x.length <= 120);
-  // Even a misconfigured list of paid names can only ever reach free models.
-  return [...new Set(names.length ? names : [ONLY_FREE])].slice(0, MAX_MODELS);
+  /* A configured list adds to the built-in free models, it never replaces them.
+     `openrouter/free` is a router that picks a model at random: useful as the last
+     resort, poor as the only choice for a Bengali answer that has to cite numbered
+     excerpts. Naming free models used to drop the built-in ones (and naming only the
+     router dropped every named model), so one variable decided that fallback answers
+     came from a model nobody chose — the same shape of bug the Gemini chain had with
+     its spare. Even a misconfigured list of paid names can only reach free models. */
+  const named = [...new Set(names)].filter(x => x !== ONLY_FREE);
+  const built = SPARE_FREE.filter(x => x !== ONLY_FREE && !named.includes(x));
+  const list = [...named, ...built].slice(0, Math.max(1, MAX_MODELS - 1));
+  // The free router keeps the last place: model ids come and go, the router does not.
+  return [...new Set([...list, ONLY_FREE])].slice(0, MAX_MODELS);
 }
 
 // A key is a credential, not a name: refuse anything that does not look like
@@ -78,9 +93,13 @@ function openRouterAI(env, models) {
       // The free router picks a model at random, so it is asked only after the
       // named spare models the owner chose in OPENROUTER_MODELS.
       const ordered = [...models.filter(x => x !== ONLY_FREE), ...(models.includes(ONLY_FREE) ? [ONLY_FREE] : [])];
+      let attempts = 0;
       for (const apiKey of keys) {
+        if (attempts >= MAX_ATTEMPTS) break;
         let spent = false;
         for (const name of ordered.slice(0, MAX_TRIES)) {
+          if (attempts >= MAX_ATTEMPTS) break;
+          attempts++;
           let data;
           try {
             const response = await fetch(OPENROUTER_URL, {

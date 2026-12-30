@@ -1,5 +1,5 @@
 {
- "build": "2026-12-30-evidence-budget",
+ "build": "2026-12-30-openrouter-spare",
  "files": [
   "admin-log.mjs",
   "admin-security.mjs",
@@ -41,5 +41,5 @@
   "worker.mjs",
   "wrangler.toml"
  ],
- "hash": "2a38d9e1a3f48ed11aa146ef2c0525d63deaea19d3e7be8bb7c282d73900f8fc"
+ "hash": "99dcaa673cffecf65d081e8de1b18a8dd2b07e40e39e27e0ce67e653c075d530"
 }
