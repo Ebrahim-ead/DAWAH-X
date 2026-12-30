@@ -302,13 +302,50 @@ async function typoVocabulary(mirrors, meta, titles) {
 
 // Body index (search/NNN.json): word → article ids, for answers whose wording is
 // in the body while the title says something else.
+// How many subject words of one question are searched, and how many index files
+// that may cost. Ten was the original ceiling: an eleventh word was never looked
+// up, so an article that answered the question through that word alone was out of
+// reach, and a long question was reported as unanswered. The ceiling now sits with
+// the files it can afford — every group costs about one index file, and the request
+// still has to leave room for the article texts it fetches afterwards.
+const MAX_QUESTION_GROUPS = 16;
+// How many index files one question may read. The Worker has a hard limit on
+// upstream requests per invocation, and the answer texts still need their share.
+const MAX_BODY_SHARDS = 24;
+/* Reading the index is the part of one request that may be cut short: the articles
+   found still have to be read, and the other source files still have to be asked.
+   Without a reserve a long question spent every upstream request on index shards and
+   then reached no article text at all — many files searched, nothing to show. */
+const TEXT_FETCH_RESERVE = 12;
+
 async function bodyHits(groups, mirrors, meta) {
   const tokens = [...new Set(groups.flat())];
   const count = meta.shards, shardIds = [...new Set(tokens.map(t => shardOf(t, count)))];
-  if (shardIds.length > 24) return { failed: false, hits: new Map(), seen: new Set(), limited: true };
+  /* Each asked word hashes into exactly one body-index file, and that one file
+     holds every article carrying the word — so reading it searches the word
+     completely. A long question, though, can name more files than one request may
+     read. The old behaviour was to read none of them and report a bounded search:
+     a reader who wrote a full sentence got «the site holds no answer» while the
+     answers sat in the very files that were skipped. Now the files that carry the
+     subject are read first. A word counted in more than one spelling group is the
+     word the question is really about, and a longer word carries more meaning than
+     the everyday verb beside it, so both raise a file's claim on the budget. */
+  const groupCount = new Map();
+  for (const forms of groups) for (const token of new Set(forms)) groupCount.set(token, (groupCount.get(token) || 0) + 1);
+  const claims = new Map();
+  for (const token of tokens) {
+    const shard = shardOf(token, count);
+    const claim = claims.get(shard) || { shard, strength: 0 };
+    claim.strength += (groupCount.get(token) || 0) * 10 + [...token].length;
+    claims.set(shard, claim);
+  }
+  const spent = mirrors && typeof mirrors.fetches === 'number' ? mirrors.fetches : 0;
+  const room = Math.max(4, Math.min(MAX_BODY_SHARDS, MAX_FETCHES - spent - TEXT_FETCH_RESERVE));
+  const wanted = [...claims.values()].sort((a, b) => b.strength - a.strength || a.shard - b.shard)
+    .slice(0, room).map(claim => claim.shard);
   const byShard = new Map();
-  for (let i = 0; i < shardIds.length; i += 3) {
-    const batch = shardIds.slice(i, i + 3);
+  for (let i = 0; i < wanted.length; i += 3) {
+    const batch = wanted.slice(i, i + 3);
     const parts = await Promise.allSettled(batch.map(n => cachedJSON('search/' + String(n).padStart(3, '0') + '.json', 'shard', mirrors, 4 * 1024 * 1024)));
     parts.forEach((part, j) => {
       if (part.status !== 'fulfilled' || !part.value || typeof part.value !== 'object' || Array.isArray(part.value)) return;
@@ -415,7 +452,7 @@ async function search(query, mirrors, options = {}) {
     const typed = askedWords.find(w => variants(w).some(f => forms.includes(f)));
     forms.typed = strictFold(typed || word);
     groups.push(forms);
-    if (groups.length === 10) break;
+    if (groups.length === MAX_QUESTION_GROUPS) break;
   }
   for (const extra of widen(raw)) {
     const forms = variants(extra).filter(form => !stop.has(form));
@@ -611,7 +648,7 @@ async function search(query, mirrors, options = {}) {
     items.push({ key: row.key, side: sideOf(titles, row.id), title: record[0].slice(0, 250), category: typeof record[1] === 'string' ? record[1].slice(0, 120) : '', matched, titleScore: row.titleScore, coverage: Math.round(row.cover * 100) / 100 });
     if (items.length === limit) break;
   }
-  return { items, failed: false, limited: body.limited === true || groups.length === 10, ...(correction ? { correction } : {}) };
+  return { items, failed: false, limited: body.limited === true || groups.length >= MAX_QUESTION_GROUPS, ...(correction ? { correction } : {}) };
 }
 
 // Reload one article from texts/ so the model gets the published body, not a
