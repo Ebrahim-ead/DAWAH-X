@@ -6,6 +6,7 @@
    actually receives the question without overwriting anything being typed. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 
 (async () => {
@@ -119,6 +120,12 @@ const vm = require('node:vm');
 
   const huge = run('?q=' + encodeURIComponent('ক'.repeat(9000)), {});
   assert(huge.nodes.aq.value.length <= 4000, 'the carried question is capped to the field limit');
+
+  // the mocked field names have to be the ones the published page actually has
+  const page = fs.readFileSync(path.join(__dirname, '..', 'ask.html'), 'utf8');
+  assert(/<textarea[^>]*id="aq"[^>]*maxlength="4000"/.test(page), 'ask.html carries the question field the link fills');
+  assert(/id="askcarried"/.test(page), 'ask.html publishes the carried-question notice app.js reveals');
+  assert(/id="at"/.test(page), 'ask.html still has the subject select');
 
   console.log('assistant ask carry: no-answer offers the question to the team, and ask.html receives it without clobbering a draft');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
