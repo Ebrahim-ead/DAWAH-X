@@ -259,6 +259,11 @@ const voiceQuestion=voicePending,sourceFilter='all';voicePending=false;stopSpeec
     if(missing.length)bubble('সীমিত অনুসন্ধানে সরাসরি '+missing.join(' ও ')+'ের পাঠ মেলেনি; এর মানে এই নয় যে সেখানে কোনো দলিল নেই।','status');
     if(skipped.length)bubble(skipped.join(' ও ')+'-এ বিষয়ভিত্তিক অনুসন্ধান করা যায়নি।','status')}
    if(data.snapshot_search===true)bubble('কিছু অনুসন্ধান বা উৎসে বিকল্প স্থির সংস্করণ ব্যবহার হয়েছে; বর্তমান সাইটের পাঠ ভিন্ন হতে পারে। বিকল্প পাঠ ব্যবহার হলে উৎসের পাশে সংস্করণের লিংক দেওয়া আছে।','status');
+   /* A last-resort answer is not the same supply as the normal one: the primary engines
+     were tried and refused. Saying so in one line turns «the AI got worse this week»
+     from a mystery into a fact the reader can weigh — and no key or provider detail
+     is shown, only which of the site's own engines answered. */
+   if(data.answered_by==='workers_ai'&&Array.isArray(data.provider_attempts)&&data.provider_attempts.length)bubble('এই উত্তরটি AI সেবার বিকল্প ইঞ্জিন দিয়ে তৈরি — প্রধান ইঞ্জিনগুলো এই মুহূর্তে উত্তর দিতে পারেনি। উত্তরটি মূল উৎস থেকে যাচাই করুন।','status');
    if(data.incomplete===true)bubble('উত্তর সম্পূর্ণ করা যায়নি। প্রশ্নটি ছোট অংশে ভাগ করে আবার করুন।','status');
    // Start a long answer at its beginning instead of jumping past it to citations.
    if(answerBubble.offsetHeight>chat.clientHeight*0.7)chat.scrollTop+=answerBubble.getBoundingClientRect().top-chat.getBoundingClientRect().top-8;

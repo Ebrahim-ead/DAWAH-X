@@ -664,7 +664,7 @@ const ROUTES = ['comments','submit-writing','questions','videos','new-videos','a
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-11-engines';
+const BUILD = '2026-12-30-provenance';
 
 const TOPIC_FALLBACK=[
  {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
@@ -722,7 +722,14 @@ export default {
    const engines={workers_ai:!!env.AI,gemini:env.GEMINI_ENABLED==='true'&&typeof env.gem==='string'&&!!env.gem.trim(),
     openrouter:env.OPENROUTER_ENABLED==='true'&&openRouterKeys(env).length>0};
    engines.any=engines.workers_ai||engines.gemini||engines.openrouter;
-   return new Response(JSON.stringify({ok:true, build:BUILD, routes:ROUTES, engines,
+      /* `build` used to be a hand-edited constant that kept saying the same thing long
+      after the code moved, so «is the fix I merged actually running?» had no answer.
+      Two fields now: `build` is the stamp in the shipped file, which a test forces
+      every ai-worker change to raise, and `build_commit` is the commit the deploy
+      workflow passed — present when GitHub deployed, null when Cloudflare's own
+      Workers Builds did. Either way the answer is provable from outside. */
+   const buildCommit=typeof env.BUILD_ID==='string'&&/^[0-9a-f]{7,40}$/.test(env.BUILD_ID)?env.BUILD_ID:null;
+   return new Response(JSON.stringify({ok:true, build:BUILD, build_commit:buildCommit, routes:ROUTES, engines,
      models:{answer:MODEL, fallback:FALLBACK_MODEL, gemini:engines.gemini?geminiModels(env):[]}}), {
     status:200, headers:{...corsHeaders(origin, allowed), 'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'},
    });
@@ -996,7 +1003,7 @@ export default {
       error_code:'model_unavailable',answer_unverified:true,search_failures:failures,
       ...(mirrors.size?{snapshot_search:true}:{})},200,origin,allowed);
     }
-    return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(quota?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),candidates:cites,partial,search_limited:true,...(partial?{search_failures:failures}:{})},502,origin,allowed);
+    return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(answerModel&&Array.isArray(answerModel.attempts)&&answerModel.attempts.length?{provider_attempts:answerModel.attempts.slice(0,6)}:{}),...(quota?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),candidates:cites,partial,search_limited:true,...(partial?{search_failures:failures}:{})},502,origin,allowed);
    }
    // The rejected shape decides how the one retry is asked for. A fixed list of
 // instructions; it never repeats the rejected answer and never adds new evidence.
@@ -1099,7 +1106,11 @@ function verifiedFallbackQuote(articles,question){
    const cited=[...new Set(marks)].map(n=>referenceInfo(refs[n-1],n));
    // A spelling the server had to correct is disclosed, never silent.
    const spellingCorrection=corpusRefs.correction&&body.searchCorrection?.to!==corpusRefs.correction.to?corpusRefs.correction:null;
-   return reply({answer:answer+(camelUrine(query)?'\n\n'+CAMEL_URINE_WARNING:''),sources:cited,...(spellingCorrection?{searchCorrection:spellingCorrection}:{}),grounded:true,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(sourceCoverage?{source_coverage:sourceCoverage}:{}),...(limited?{search_limited:true}:{}),...(result.incomplete?{incomplete:true}:{})},200,origin,allowed);
+   /* The reader deserves to know when the answer came from the last-resort engine,
+      and the owner deserves one field that says why answers went quiet — without a
+      key, a provider body or the question ever reaching the response. */
+   const provenance={...(answerModel&&answerModel.answered_by?{answered_by:answerModel.answered_by}:{}),...(answerModel&&Array.isArray(answerModel.attempts)&&answerModel.attempts.length?{provider_attempts:answerModel.attempts.slice(0,6)}:{})};
+   return reply({answer:answer+(camelUrine(query)?'\n\n'+CAMEL_URINE_WARNING:''),sources:cited,...provenance,...(spellingCorrection?{searchCorrection:spellingCorrection}:{}),grounded:true,partial,...(mirrors.size?{snapshot_search:true}:{}),...(partial?{search_failures:failures}:{}),...(sourceCoverage?{source_coverage:sourceCoverage}:{}),...(limited?{search_limited:true}:{}),...(result.incomplete?{incomplete:true}:{})},200,origin,allowed);
   } catch (error) {
    // A worker-level misconfiguration has its own fixed code; anything else is an
    // answer-path failure, and it keeps its public reason (a spent free quota is
@@ -1112,7 +1123,7 @@ function verifiedFallbackQuote(articles,question){
    // 'processing_failed', so the lookup is guarded.
    let route = null;
    try { route = typeof topicFallbackQuestion === 'function' ? topicFallbackQuestion(String(body.message || '')) : null; } catch (_) { route = null; }
-   return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(error?.reason==='quota'?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),partial:false,search_limited:true},502,origin,allowed);
+   return reply({error:'Assistant unavailable',error_code:'model_unavailable',...(answerModel&&Array.isArray(answerModel.attempts)&&answerModel.attempts.length?{provider_attempts:answerModel.attempts.slice(0,6)}:{}),...(error?.reason==='quota'?{model_reason:'quota'}:{}),...(route?{answer:route.message}:{}),partial:false,search_limited:true},502,origin,allowed);
   }
  }
 };

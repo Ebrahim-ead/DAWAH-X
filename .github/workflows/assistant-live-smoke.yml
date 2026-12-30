@@ -8,6 +8,11 @@ name: Assistant live smoke test
 #   [assistant-safety-check]        the reviewed safety-sensitive samples
 #   [assistant-preview-check]       same, against this branch's Worker preview
 #   [assistant-books-check]         the book-inventory samples
+#   [assistant-gemini-live-check]   send the Gemini privacy notice (older gate)
+#   [assistant-multi-live-check]    send `multi-v1`, the notice the shipped client
+#                                   sends: only this value lets the Worker reach
+#                                   Gemini or OpenRouter, so only this run measures
+#                                   the provider path readers actually get
 #
 # In sweep mode a bare 5xx or a spent free quota is recorded as an
 # infrastructure refusal and does not fail the run: those are supply problems,
@@ -21,7 +26,7 @@ permissions:
   contents: read
 jobs:
   smoke:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[assistant-live-check]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[assistant-live-check]') || contains(github.event.head_commit.message, '[assistant-multi-live-check]')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -33,6 +38,7 @@ jobs:
         env:
           ASSISTANT_LIVE_FOCUS: ${{ contains(github.event.head_commit.message, '[assistant-sweep-check]') && 'sweep' || contains(github.event.head_commit.message, '[assistant-review-check]') && 'review' || contains(github.event.head_commit.message, '[assistant-safety-check]') && 'safety' || contains(github.event.head_commit.message, '[assistant-books-check]') && 'books' || contains(github.event.head_commit.message, '[assistant-focus-check]') && 'camel' || '' }}
           ASSISTANT_GEMINI_NOTICE: ${{ contains(github.event.head_commit.message, '[assistant-gemini-live-check]') && 'true' || 'false' }}
+          ASSISTANT_MULTI_NOTICE: ${{ contains(github.event.head_commit.message, '[assistant-multi-live-check]') && 'true' || 'false' }}
           ASSISTANT_PREVIEW: ${{ contains(github.event.head_commit.message, '[assistant-preview-check]') && 'true' || 'false' }}
           PREVIEW_BRANCH: ${{ github.ref_name }}
         run: node tools/check-assistant-live.cjs

@@ -17,14 +17,24 @@ const DEFAULT_CHAIN = [
 // A fast, small model answers the chat-versus-sources classifier. Keeping this
 // on Gemini would make an outage there turn a factual question into small talk,
 // so it stays on Workers AI; this list is only a reminder of what is cheap.
-export const GEMINI_CHAIN_LIMIT = 4;
+export const GEMINI_CHAIN_LIMIT = 5;
 // Only these model names may ever be requested; a variable cannot point the
 // secret at an arbitrary URL path.
 const ALLOWED = /^gemini-[a-z0-9.-]{3,60}$/;
 export function geminiModels(env) {
   const listed = typeof env?.GEMINI_MODEL === 'string' ? env.GEMINI_MODEL.split(',') : [GEMINI_MODEL];
-  const chain = [...listed, ...DEFAULT_CHAIN].map(x => String(x).trim().toLowerCase()).filter(x => ALLOWED.test(x));
-  return [...new Set(chain)].slice(0, GEMINI_CHAIN_LIMIT);
+  const clean = x => String(x).trim().toLowerCase();
+  const named = listed.map(clean).filter(x => ALLOWED.test(x));
+  const chain = [...new Set([...named, ...DEFAULT_CHAIN.map(clean)].filter(x => ALLOWED.test(x)))];
+  /* A spare the owner did not name always keeps the last place in the chain.
+     Before this, `GEMINI_MODEL` holding exactly the limit many names cut the
+     built-in older models off the end: when the newest models were all busy or
+     out of daily quota, Gemini had nothing left to try, so the question dropped
+     to the next provider without Gemini ever being properly exhausted — and the
+     reader only saw a weaker answer, never an error. */
+  const spare = DEFAULT_CHAIN.map(clean).find(x => named.length >= GEMINI_CHAIN_LIMIT && !named.includes(x));
+  if (spare) return named.slice(0, GEMINI_CHAIN_LIMIT - 1).concat(spare);
+  return chain.slice(0, GEMINI_CHAIN_LIMIT);
 }
 const endpoint = model => 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
 const unavailable = reason => Object.assign(new Error('Gemini unavailable'), { geminiUnavailable: true, ...(reason ? { reason } : {}) });

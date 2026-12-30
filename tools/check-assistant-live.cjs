@@ -73,7 +73,20 @@ const watchdog=setTimeout(()=>{console.error('Live smoke failed: overall deadlin
  // The sweep does not assert correctness per question: it records the answer and
  // the exact failed check for manual review.
  const sweepCheck=process.env.ASSISTANT_LIVE_FOCUS==='sweep'; const selected=process.env.ASSISTANT_LIVE_FOCUS==='review'?reviewQuestions:process.env.ASSISTANT_LIVE_FOCUS==='sweep'?sweepQuestions:process.env.ASSISTANT_LIVE_FOCUS==='camel'?questions.slice(0,1):process.env.ASSISTANT_LIVE_FOCUS==='books'?questions.filter(q=>q.startsWith('ইসলামিক বই')):process.env.ASSISTANT_LIVE_FOCUS==='safety'?questions.filter(q=>['কুরআন ও সুন্নাহর আলোকে তাওহীদের গুরুত্ব কী?', 'নামাজের সময় হাত কোথায় বাঁধবো বুকে নাকি নাভির নিচে', 'ওজুর ফরজ কয়টি', 'রোজা ভাঙ্গার কারণ কি কি'].includes(q)):questions;
- const infrastructure=[];
+ /* Which provider notice to send. Every real reader's client sends `multi-v1`, and
+   that is the only value that lets the Worker reach Gemini or OpenRouter at all
+   (ai-worker/providers.mjs). The live run previously offered `gemini-v1` or nothing,
+   so the path readers actually use was never measured: a spent quota or a rejected
+   model name looked like «the AI got worse» on the site instead of a red check. */
+ function noticeField() {
+  // multi-v1 wins: it is what the shipped client sends, so it also proves the
+  // outside engines are reachable when both flags happen to be on.
+  if (process.env.ASSISTANT_MULTI_NOTICE === 'true') return { privacyNoticeVersion: 'multi-v1' };
+  if (process.env.ASSISTANT_GEMINI_NOTICE === 'true') return { privacyNoticeVersion: 'gemini-v1' };
+  return {};
+ }
+
+const infrastructure=[];
  for(const q of selected)await run(q,async()=>{
   let found;
   // A bare 5xx (no JSON) is Cloudflare refusing the request itself — an exceeded
@@ -85,10 +98,18 @@ const watchdog=setTimeout(()=>{console.error('Live smoke failed: overall deadlin
   // that means the deployed index could not be read, so it is retried once.
   if(!found){if(!sweepCheck)throw Error('Live site search failed for the sample question');found={texts:[],limited:false}}
   let data;
-  try{data=await request({message:q,ids:found.texts.slice(0,6).map(x=>x.k),pages:[],history:[],lookupComplete:true,scriptureSearch:true,siteSearchFailed:false,siteSearchLimited:found.limited===true,...(found.correction?{searchCorrection:found.correction}:{}),allSources:true,...(process.env.ASSISTANT_GEMINI_NOTICE==='true'?{privacyNoticeVersion:'gemini-v1'}:{})},'answer request')}
+  try{data=await request({message:q,ids:found.texts.slice(0,6).map(x=>x.k),pages:[],history:[],lookupComplete:true,scriptureSearch:true,siteSearchFailed:false,siteSearchLimited:found.limited===true,...(found.correction?{searchCorrection:found.correction}:{}),allSources:true,...noticeField()},'answer request')}
   catch(error){if(sweepCheck&&/HTTP 5\d\d/.test(error.message)){infrastructure.push(q+': '+error.message);return}throw error}
   const sample={question:q,candidates:found.texts.slice(0,6).map(x=>x.title),correction:found.correction,response:sweepCheck?{...data,answer:(data.answer||'').slice(0,900)}:data};review.push(sample);fs.writeFileSync('assistant-live-review.json',JSON.stringify(review,null,2)+'\n');
   console.log(JSON.stringify(sample));report(q,data);
+  // The engine that answered is the point of a provider run: an answer that came
+  // from the last-resort Workers AI means the outside engines were refused, which
+  // is a supply problem (never a wrong answer) but must not pass unseen.
+  if (data.answered_by) console.log('answered by: ' + data.answered_by + (Array.isArray(data.provider_attempts) && data.provider_attempts.length ? ' after ' + data.provider_attempts.join(', ') : ''));
+  if (process.env.ASSISTANT_MULTI_NOTICE === 'true' && data.answered_by === 'workers_ai') {
+    infrastructure.push(q + ': outside engines refused (' + (data.provider_attempts || []).join(', ') + ')');
+    annotation('warning', 'Gemini and OpenRouter both refused: ' + q);
+  }
   // Focused runs use fixed public questions. Surface the generated response and
   // cited identifiers in annotations as well as logs, for review where Actions
   // log downloads are inaccessible. Never include user-submitted questions.

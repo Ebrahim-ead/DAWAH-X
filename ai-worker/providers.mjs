@@ -157,33 +157,55 @@ export function answerModelFor(env, privacyNoticeVersion) {
 }
 
 function chainAI(env, engines, models) {
-  return {
+  /* Which engine actually answered, and what each of the others said. A chain that
+     quietly walks past a spent provider leaves the site answering from its weakest
+     engine for a whole day with nothing on screen to explain it — the owner's only
+     clue was that answers got worse. `answered_by` and `attempts` are read back off
+     this object after the call, so no signature anywhere else has to change, and
+     neither field carries a key, a response body or a user's question. */
+  const chain = {
+    answered_by: '', attempts: [],
     async run(model, args) {
       if (model !== engines.primary) return env.AI.run(model, args);
       const failures = [];
+      const tried = chain.attempts;
       if (engines.gemini) {
-        try { return await answerAI({ ...env, GEMINI_ENABLED: 'true' }, engines.primary).run(model, args); }
+        try {
+          const result = await answerAI({ ...env, GEMINI_ENABLED: 'true' }, engines.primary).run(model, args);
+          chain.answered_by = 'gemini';
+          return result;
+        }
         catch (error) {
           // A provider safety decision is the caller's to handle, not a reason
           // to shop for a different answer elsewhere.
-          if (error?.safetyBlocked) throw error;
-          failures.push(error?.reason === 'quota' ? 'quota' : 'unavailable');
+          if (error?.safetyBlocked) { tried.push('gemini:declined'); throw error; }
+          const reason = error?.reason === 'quota' ? 'quota' : 'unavailable';
+          failures.push(reason); tried.push('gemini:' + reason);
         }
       }
       if (engines.openRouter && models.length) {
-        try { return await openRouterAI(env, models).run(model, args); }
-        catch (error) { failures.push(error?.reason === 'quota' ? 'quota' : 'unavailable'); }
+        try {
+          const result = await openRouterAI(env, models).run(model, args);
+          chain.answered_by = 'openrouter';
+          return result;
+        }
+        catch (error) {
+          const reason = error?.reason === 'quota' ? 'quota' : 'unavailable';
+          failures.push(reason); tried.push('openrouter:' + reason);
+        }
       }
       // Workers AI keeps this request answerable even when every outside engine
       // is spent. Its own failure is reported as a quota only if every outside
       // engine said quota — never on a single ambiguous failure.
-      try { return await env.AI.run(engines.primary, args); }
+      try { const result = await env.AI.run(engines.primary, args); chain.answered_by = 'workers_ai'; return result; }
       catch (_) {
+        tried.push('workers_ai:unavailable');
         const outsideQuota = failures.length > 0 && failures.every(x => x === 'quota');
         throw unavailable(outsideQuota ? 'quota' : 'unavailable');
       }
     },
   };
+  return chain;
 }
 
 // Kept for callers that want the Gemini chain without the rest.
