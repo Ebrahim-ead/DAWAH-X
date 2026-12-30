@@ -61,6 +61,16 @@ body.dxa-open .dxa-trigger{bottom:max(6px,env(safe-area-inset-bottom))}
 .dxa-sources{border-color:#1f3a50;background:#0d1e2b}
 .dxa-sources strong{color:#9ad9c0}
 .dxa-sources a{color:#7fd7bd}
+/* A citation number inside the answer is a wayfinding control, so it reads as a
+   control (underline, pointer, focus ring from the panel rule) without breaking
+   the line it sits in. The two hop classes alternate so one click re-starts the
+   highlight without a timer, and the ring — not a filled background — carries it,
+   which keeps the gold-contrast rule untouched and works on both themes. */
+.dxa-cite{border:0;background:none;padding:1px 3px;margin:0 1px;font:inherit;font-size:12px;font-weight:700;line-height:1.2;color:#7fd7bd;cursor:pointer;border-radius:6px;text-decoration:underline;text-underline-offset:2px}
+.dxa-cite:hover{color:#b6ecd6;background:#15374a}
+.dxa-cite-hop-a,.dxa-cite-hop-b{animation:dxaCiteFlash .9s ease-out}
+@keyframes dxaCiteFlash{0%{box-shadow:0 0 0 3px #7fd7bd80;background:#123043}70%{box-shadow:0 0 0 3px #7fd7bd33}100%{box-shadow:0 0 0 0 transparent;background:transparent}}
+@media(prefers-reduced-motion:reduce){.dxa-cite-hop-a,.dxa-cite-hop-b{animation:none;box-shadow:0 0 0 3px #7fd7bd80}}
 .dxa-bottom{background:#08141c;border-top-color:#1b3346}
 .dxa-privacy{color:#8fa2b8}
 .dxa-form{border-color:#26445f;background:#0c1b26}
@@ -92,6 +102,8 @@ html[data-theme="light"] .dxa-modes,html[data-theme="light"] .dxa-source-note,ht
 html[data-theme="light"] .dxa-sources{border-color:#dae4d8;background:#eff5ed}
 html[data-theme="light"] .dxa-sources strong{color:#345c4a}
 html[data-theme="light"] .dxa-sources a{color:#25614d}
+html[data-theme="light"] .dxa-cite{color:#25614d}
+html[data-theme="light"] .dxa-cite:hover{color:#174c3e;background:#e2eee4}
 html[data-theme="light"] .dxa-bottom{background:#fff;border-top-color:#e5eadf}
 html[data-theme="light"] .dxa-privacy{color:#68796f}
 html[data-theme="light"] .dxa-form{border-color:#cfdad0;background:#fafbf8}

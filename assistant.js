@@ -78,7 +78,35 @@
  function isFollowUp(q){const t=q.trim();return /^(?:আমার ক্ষেত্রে|আমার অবস্থায়|আমার অবস্থায়|আমি সফরে থাকলে|আমি অসুস্থ থাকলে|আমি গর্ভবতী হলে|আমি যদি|আমার যদি)(?:\s|[?？।!,:ঃ]|$)/u.test(t)||/^(?:এটা|এটি|এগুলো|ওটা|সেটা|সেটি|সেগুলো|এর|এদের|তার|তাদের|তাহলে|আর|আরও|আরো|তারপর|এ বিষয়ে|এ বিষয়ে|ওই বিষয়ে|ওই বিষয়ে|এই আয়াতের|এই আয়াতের|এই হাদিসের|এই হাদীসের|এ আয়াতের|এ আয়াতের|এ হাদিসের|এ হাদীসের)(?:\s|[?？।!,:ঃ]|$)/u.test(t)||/^(?:কেন|কীভাবে|কিভাবে|কখন|কোথায়|কোথায়|বিস্তারিত|ব্যাখ্যা)(?:\s*(?:বলুন|বলেন|বলবেন|জানান|করুন|চাই|দিন))?\s*[?？।!]*$/u.test(t)||/^(?:why|how|what about (?:it|that|this)|explain|tell me more)[?.!\s]*$/i.test(t)}
  function searchContext(q){if(!isFollowUp(q))return q;const parts=[q],users=history.filter(m=>m.role==='user');for(let i=users.length-1;i>=0;i--){parts.push(users[i].content);if(!isFollowUp(users[i].content))break}return parts.join(' ')}
  function pageMatches(q){const site=/(?:dawah\s*x|দা[ওউ]য়?া?হ|দাওয়াহ|দাওয়াহ|ওয়েবসাইট|ওয়েবসাইট|ওয়েবসাইট|সাইট|আপনাদের|তোমাদের)/i.test(q);if(!site)return [];const pages=['about.html'];if(/সেবা|কার্যক্রম|কাজ|উদ্দেশ্য|service/i.test(q))pages.push('services.html');if(/যোগাযোগ|ফোন|নম্বর|whatsapp|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ/i.test(q))pages.push('contact.html');if(/নীতি|তথ্যসূত্র|উৎস|রেফারেন্স|সংশোধন/i.test(q))pages.push('policy.html');return pages}
- function citations(items,candidates=false){if(!items.length)return;const box=document.createElement('div');box.className='dxa-sources';const title=document.createElement('strong');title.textContent=candidates?'সম্ভাব্য উৎস — প্রশ্নের উত্তর হিসেবে যাচাই করা হয়নি':'উত্তরে উল্লেখিত উৎস — মূল লেখা যাচাই করুন';box.append(title);
+ /* The answer quotes its evidence as [1] [2] …, but `bubble` writes plain text, so
+   until now those numbers were decoration: a reader who wanted to check a claim
+   had to hunt the list below the answer by eye. `citations` now remembers which
+   anchor carries which number and `markCitations` turns each number in the answer
+   into a button that moves the focus to that source. A number the model invented
+   (no such excerpt was supplied) is left as text — the click must never promise a
+   link that does not exist. Nothing here trusts the model's wording: the label and
+   the URL still come from the published record, and only DOM nodes are appended. */
+function citeNumber(token){return Number(String(token).replace(/[\u09e6-\u09ef]/g,d=>d.charCodeAt(0)-0x9e6))}
+function markCitations(el,byNum){
+ if(!el||!byNum||!byNum.size)return;
+ const text=String(el.textContent||'');
+ if(!/\[[\u09e6-\u09ef0-9]{1,2}\]/u.test(text))return;
+ el.textContent='';let turn=0;
+ for(const part of text.split(/(\[[\u09e6-\u09ef0-9]{1,2}\])/u)){
+  const m=/^\[([\u09e6-\u09ef0-9]{1,2})\]$/u.exec(part);
+  const n=m?citeNumber(m[1]):0;
+  if(!m||!byNum.has(n)){el.append(part);continue}
+  const button=document.createElement('button');button.type='button';button.className='dxa-cite';button.textContent=part;
+  button.setAttribute('aria-label','উৎস '+n+' এর লেখা দেখুন');
+  button.addEventListener('click',()=>{const target=byNum.get(n);if(!target)return;
+   /* two classes that alternate: re-starting the highlight needs no timer */
+   turn=(turn+1)%2;target.className='dxa-cite-link '+(turn?'dxa-cite-hop-a':'dxa-cite-hop-b');
+   try{if(typeof target.focus==='function')target.focus({preventScroll:true})}catch(_){}
+   if(typeof target.scrollIntoView==='function')target.scrollIntoView({block:'nearest'})});
+  el.append(button);
+ }
+}
+function citations(items,candidates=false,answer){if(!items.length)return;const box=document.createElement('div');box.className='dxa-sources';const title=document.createElement('strong');title.textContent=candidates?'সম্ভাব্য উৎস — প্রশ্নের উত্তর হিসেবে যাচাই করা হয়নি':'উত্তরে উল্লেখিত উৎস — মূল লেখা যাচাই করুন';box.append(title);
   function link(label,href){const a=document.createElement('a');a.textContent=label;a.href=href;a.target='_blank';a.rel='noopener noreferrer';box.append(a)}
   function snapshot(item,repo,path){if(/^[a-f0-9]{40}$/.test(item.snapshot||''))link('ব্যবহৃত বিকল্প উৎসের নির্দিষ্ট সংস্করণ (সাইটের বর্তমান পাঠ ভিন্ন হতে পারে)'+(item.key?' · লেখার ID: '+item.key:''),'https://github.com/Ebrahim-ead/'+repo+'/blob/'+item.snapshot+'/'+path)}
   const books={bukhari:'বুখারী',muslim:'মুসলিম','abu-dawud':'আবু দাউদ',tirmidhi:'তিরমিজি',nasai:'নাসাঈ','ibn-majah':'ইবনে মাজাহ',mishkat:'মিশকাত'};
@@ -122,7 +150,19 @@
    }
    if(!/^[a-f0-9]{14}$/.test(item.key||'')&&!sitePages.has(item.path))continue;
    link('['+item.number+'] '+item.title,item.path&&sitePages.has(item.path)?url(item.path):url('read.html?k='+encodeURIComponent(item.key)));snapshot(item,'DAWAH-X',item.path==='islamic-books.html'?'islamic-books-catalog.js':item.path&&sitePages.has(item.path)?item.path:'texts/'+item.key.slice(-3)+'.json');
-  }chat.append(box);chat.scrollTop=chat.scrollHeight}
+  }
+  /* which rendered source carries which number — the label is the first thing
+     `link` writes, so a dropped or filtered source is simply absent here */
+  const byNum=new Map();
+  for(const a of box.children){const m=/^\[([\u09e6-\u09ef0-9]{1,2})\]/u.exec(String(a&&a.textContent||''));if(m&&a&&a.tagName==='a'){const n=citeNumber(m[1]);if(n>=1&&!byNum.has(n)){a.className='dxa-cite-link';byNum.set(n,a)}}}
+  chat.append(box);markCitations(answer,byNum);chat.scrollTop=chat.scrollHeight}
+  /* A reader who gets no answer should not have to go hunting for the form. This
+    offers the question as it was written: `ask.html` reads `?q=` and fills it in,
+    and nothing is sent until the reader adds their name and presses পাঠান. The
+    heading is passed in because «the site holds no answer» and «the answer engine
+    was down» are different statements, and only the first one is true here. */
+ function askOption(question,note){const box=document.createElement('div');box.className='dxa-sources dxa-ask';const strong=document.createElement('strong');strong.textContent=note;box.append(strong);
+  const a=document.createElement('a');a.textContent='টিমকে এই প্রশ্নটি পাঠান ↗';a.href=url('ask.html')+'?q='+encodeURIComponent(String(question||'').slice(0,4000));a.target='_blank';a.rel='noopener noreferrer';box.append(a);chat.append(box);chat.scrollTop=chat.scrollHeight}
  function manualSearch(){const box=document.createElement('div');box.className='dxa-sources';const a=document.createElement('a');a.href=url('search-all.html');a.textContent='নিজে কুরআন, ২৮ হাদিস সংগ্রহ ও বইয়ের তালিকায় খুঁজুন ↗';a.target='_blank';a.rel='noopener noreferrer';box.append(a);chat.append(box);}
  // A share link is a clearly labelled, user-controlled excerpt in the URL
  // fragment; it is not a server-stored or authenticated AI answer.
@@ -212,7 +252,7 @@ const voiceQuestion=voicePending,sourceFilter='all';voicePending=false;stopSpeec
    else if(data.grounded===true&&sourceFilter==='all')sources(texts,videos);
    if(typeof data.answer!=='string'||!data.answer.trim()||!Array.isArray(data.sources)||typeof data.grounded!=='boolean'||(data.grounded&&!data.sources.length))throw Error('unsupported');
    status.remove();if(data.grounded===true&&data.sources.some(s=>s&&s.key))bubble('উত্তরটি উল্লেখিত লেখাগুলোর বক্তব্যের সারাংশ; মতভেদ থাকতে পারে। মূল উৎস যাচাই করুন।','status');const corrected=data.searchCorrection&&typeof data.searchCorrection.from==='string'&&typeof data.searchCorrection.to==='string'?data.searchCorrection:spelling;
-   if(corrected&&typeof corrected.from==='string'&&typeof corrected.to==='string')bubble('উৎস খোঁজায় সম্ভাব্য বানান ব্যবহার করা হয়েছে: '+corrected.from+' → '+corrected.to+'। অর্থ ভিন্ন হলে প্রশ্নটি সংশোধন করুন।','status');modeLabel(data.mode==='chat'?'chat':data.mode==='source_quote'?'source_quote':data.grounded?'grounded':data.verification_failed?'verification':data.partial?'failed':'no-source');const answerBubble=bubble(data.answer,'assistant');if(voiceQuestion&&!panel.hidden){if(speakAnswer)speakAnswer(data.answer);else bubble('এই ব্রাউজারে কণ্ঠে উত্তর শোনানোর সুবিধা নেই।','status')}citations(data.sources,data.mode==='source_quote');shareAnswer(q,data);if(data.grounded===false&&data.mode!=='source_quote'&&Array.isArray(data.candidates))citations(data.candidates.slice(0,6),true);if(data.grounded===false&&data.mode!=='chat')manualSearch();if(data.partial===true){const labels={quran:'কুরআন',hadith:'হাদিস',site_search:'সাইটের লেখা খোঁজা',site_pages:'সাইটের তথ্য',articles:'বাছাই করা লেখা',corpus:'সাইটের লেখার সূচি',videos:'ভিডিও তালিকা',books:'বইয়ের তালিকা',direct_lookup:'নির্দিষ্ট আয়াত বা হাদিস'};
+   if(corrected&&typeof corrected.from==='string'&&typeof corrected.to==='string')bubble('উৎস খোঁজায় সম্ভাব্য বানান ব্যবহার করা হয়েছে: '+corrected.from+' → '+corrected.to+'। অর্থ ভিন্ন হলে প্রশ্নটি সংশোধন করুন।','status');modeLabel(data.mode==='chat'?'chat':data.mode==='source_quote'?'source_quote':data.grounded?'grounded':data.verification_failed?'verification':data.partial?'failed':'no-source');const answerBubble=bubble(data.answer,'assistant');if(voiceQuestion&&!panel.hidden){if(speakAnswer)speakAnswer(data.answer);else bubble('এই ব্রাউজারে কণ্ঠে উত্তর শোনানোর সুবিধা নেই।','status')}citations(data.sources,data.mode==='source_quote',answerBubble);shareAnswer(q,data);if(data.grounded===false&&data.mode!=='source_quote'&&Array.isArray(data.candidates))citations(data.candidates.slice(0,6),true);if(data.grounded===false&&data.mode!=='chat'){manualSearch();askOption(q,data.verification_failed===true?'উত্তরটি নির্ভরযোগ্যভাবে যাচাই করা যায়নি — চাইলে টিমকে প্রশ্নটি পাঠান।':'DAWAH X-এর লেখায় এই প্রশ্নের উত্তর পাওয়া যায়নি — চাইলে টিমকে প্রশ্নটি পাঠান।')}if(data.partial===true){const labels={quran:'কুরআন',hadith:'হাদিস',site_search:'সাইটের লেখা খোঁজা',site_pages:'সাইটের তথ্য',articles:'বাছাই করা লেখা',corpus:'সাইটের লেখার সূচি',videos:'ভিডিও তালিকা',books:'বইয়ের তালিকা',direct_lookup:'নির্দিষ্ট আয়াত বা হাদিস'};
     const failed=Array.isArray(data.search_failures)?[...new Set(data.search_failures.filter(x=>Object.prototype.hasOwnProperty.call(labels,x)).map(x=>labels[x]))]:[];
     bubble(failed.length?'এই অংশগুলোতে সমস্যা হয়েছে: '+failed.join(', ')+'। অনুসন্ধান সম্পূর্ণ হয়নি।':'কিছু উৎস এই মুহূর্তে পাওয়া যায়নি; অনুসন্ধান সম্পূর্ণ হয়নি।','status')}if(data.search_limited===true)bubble(data.mode==='chat'?'এই সাধারণ কথায় বিষয়ভিত্তিক উৎস অনুসন্ধান সীমিত ছিল।':'উৎসগুলোতে বিষয়ভিত্তিক অনুসন্ধান সীমিত ছিল; প্রয়োজন হলে বিষয় ও প্রাসঙ্গিক শর্ত স্পষ্ট করে আবার চেষ্টা করুন।','status');if(data.grounded===true&&data.source_coverage){const c=data.source_coverage,names={quran:'কুরআন',hadith:'হাদিস'};
     const missing=Object.keys(names).filter(k=>c[k]==='no_match').map(k=>names[k]),skipped=Object.keys(names).filter(k=>c[k]==='skipped').map(k=>names[k]);
@@ -226,8 +266,8 @@ const voiceQuestion=voicePending,sourceFilter='all';voicePending=false;stopSpeec
   }catch(e){status.remove();if(!input.value)input.value=q;
    if(e.message==='model_unavailable'){
     bubble((e.quota?'এআই সেবা দৈনিক ব্যবহারের সীমা শেষ হয়েছে বলে জানিয়েছে।':'এআই দিয়ে ব্যাখ্যা তৈরির সেবা এখন কাজ করছে না।')+' নিচে সম্ভাব্য উৎস দেওয়া হলো; এগুলো আপনার প্রশ্নের সঠিক উত্তর কি না যাচাই করা হয়নি। মূল লেখা দেখুন বা পরে আবার চেষ্টা করুন।'+(e.guidance?'\n\n'+e.guidance:''),'assistant');
-    citations(e.candidates||[],true);if(e.partial)bubble('কিছু উৎসে অনুসন্ধান সম্পূর্ণ হয়নি।','status');manualSearch();
-   }else {manualSearch();bubble(e.message==='429'?'অনেকগুলো অনুরোধ এসেছে। একটু পরে আবার চেষ্টা করুন।':e.message==='search'?'সাইটের লেখা এখন খোঁজা যাচ্ছে না। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।':e.message==='unsupported'?'এআই সেবা এখনো হালনাগাদ হয়নি। পরে আবার চেষ্টা করুন, অথবা টিমকে প্রশ্ন পাঠান।':'এখন উত্তর পাওয়া যাচ্ছে না। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন, অথবা টিমকে প্রশ্ন পাঠান।','assistant')}}
+    citations(e.candidates||[],true);if(e.partial)bubble('কিছু উৎসে অনুসন্ধান সম্পূর্ণ হয়নি।','status');manualSearch();askOption(q,'এই মুহূর্তে উত্তর তৈরি করা যায়নি — সাইটের লেখায় উত্তর নেই বলা হয়নি।');
+   }else {manualSearch();askOption(q,'এখন উত্তর দেওয়া যাচ্ছে না — সাইটের লেখায় উত্তর নেই বলা হয়নি।');bubble(e.message==='429'?'অনেকগুলো অনুরোধ এসেছে। একটু পরে আবার চেষ্টা করুন।':e.message==='search'?'সাইটের লেখা এখন খোঁজা যাচ্ছে না। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।':e.message==='unsupported'?'এআই সেবা এখনো হালনাগাদ হয়নি। পরে আবার চেষ্টা করুন, অথবা টিমকে প্রশ্ন পাঠান।':'এখন উত্তর পাওয়া যাচ্ছে না। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন, অথবা টিমকে প্রশ্ন পাঠান।','assistant')}}
 
   finally{busy=false;send.disabled=false;if(reset)reset.disabled=false;if(!panel.hidden)input.focus()}
  }
