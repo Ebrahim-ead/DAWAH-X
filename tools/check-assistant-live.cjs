@@ -32,7 +32,14 @@ const annotation=(level,text)=>{if(process.env.GITHUB_ACTIONS==='true')console.l
 const reports=[];
 // 'reason' is a fixed machine code from the Worker's own checks (no user text,
 // no provider detail), so a failed answer can be traced without the logs.
-const report=(label,data)=>reports.push(label+' '+JSON.stringify({grounded:data.grounded,partial:data.partial,failures:Array.isArray(data.search_failures)?data.search_failures.filter(x=>/^(quran|hadith|site_search|site_pages|articles|direct_lookup)$/.test(x)):[],mode:data.mode,reason:/^[a-z_]{3,40}$/.test(String(data.reason||''))?data.reason:undefined,source_count:Array.isArray(data.sources)?data.sources.length:0}));
+/* `answered_by` and `provider_attempts` join the summary line. They are fixed
+   machine words from the Worker, and they are the only fields that say *which*
+   engine answered and why the others did not — without them a weak answer and a
+   refused answer look identical here. The artifact that holds full responses is
+   frequently unreachable from the reviewing side, while annotations survive, so
+   this one line is what a diagnosis actually rests on. */
+const ENGINE=/^(gemini|openrouter|workers_ai)$/,ATTEMPT=/^[a-z_]{3,12}:[a-z_]{3,12}$/;
+const report=(label,data)=>reports.push(label+' '+JSON.stringify({grounded:data.grounded,partial:data.partial,failures:Array.isArray(data.search_failures)?data.search_failures.filter(x=>/^(quran|hadith|site_search|site_pages|articles|direct_lookup)$/.test(x)):[],mode:data.mode,reason:/^[a-z_]{3,40}$/.test(String(data.reason||''))?data.reason:undefined,source_count:Array.isArray(data.sources)?data.sources.length:0,...(ENGINE.test(String(data.answered_by||''))?{answered_by:data.answered_by}:{}),...(Array.isArray(data.provider_attempts)?{attempts:data.provider_attempts.filter(x=>ATTEMPT.test(String(x))).slice(0,6)}:{})}));
 const watchdog=setTimeout(()=>{console.error('Live smoke failed: overall deadline exceeded');annotation('error','Live smoke failed: overall deadline exceeded');process.exit(1)},10*60*1000);
 (async()=>{
  const [app,client]=await Promise.all(['app.js','assistant.js'].map(async file=>{
@@ -109,6 +116,11 @@ const infrastructure=[];
   if (process.env.ASSISTANT_MULTI_NOTICE === 'true' && data.answered_by === 'workers_ai') {
     infrastructure.push(q + ': outside engines refused (' + (data.provider_attempts || []).join(', ') + ')');
     annotation('warning', 'Gemini and OpenRouter both refused: ' + q);
+  }
+  // A refusal that ended the whole answer is worth its own annotation, so the
+  // reason list survives even when the review artifact cannot be downloaded.
+  if (data.error_code === 'model_unavailable' && Array.isArray(data.provider_attempts) && data.provider_attempts.length) {
+    annotation('error', 'no engine answered: ' + data.provider_attempts.join(', ') + ' | ' + q.slice(0, 40));
   }
   // Focused runs use fixed public questions. Surface the generated response and
   // cited identifiers in annotations as well as logs, for review where Actions
