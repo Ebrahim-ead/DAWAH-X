@@ -1,5 +1,5 @@
 {
- "build": "2026-12-30-openrouter-spare",
+ "build": "2026-12-30-key-aliases",
  "files": [
   "admin-log.mjs",
   "admin-security.mjs",
@@ -41,5 +41,5 @@
   "worker.mjs",
   "wrangler.toml"
  ],
- "hash": "99dcaa673cffecf65d081e8de1b18a8dd2b07e40e39e27e0ce67e653c075d530"
+ "hash": "41d96033931895443a87e703eaf39d8da841189d74cb9eed79f11cee01888f66"
 }

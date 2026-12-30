@@ -5,7 +5,7 @@
 // Privacy: this module never logs. It does not print a key, a request body, a
 // response body or provider error text. Callers get a fixed reason code
 // ('quota', 'unavailable') and nothing more.
-import {answerAI, geminiModels} from './gemini.mjs';
+import {answerAI, geminiModels, geminiKeys} from './gemini.mjs';
 
 export const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 // A neighbouring Cloudflare model with a separate quota, kept as the last line.
@@ -164,7 +164,9 @@ function openRouterAI(env, models) {
 // only left when its own quota is spent (or it is unreachable); OpenRouter is
 // the next supply; Workers AI is the last line and always present.
 export function answerModelFor(env, privacyNoticeVersion) {
-  const geminiOn = env?.GEMINI_ENABLED === 'true' && typeof env?.gem === 'string' && env.gem.trim();
+  // any alias the owner may have used, see gemini.mjs (a key under a sensible name
+  // must not be silently unused)
+  const geminiOn = env?.GEMINI_ENABLED === 'true' && geminiKeys(env).length > 0;
   const openRouterOn = env?.OPENROUTER_ENABLED === 'true' && openRouterKeys(env).length > 0;
   // Older cached clients never agreed to an outside provider, so they stay on
   // Workers AI alone until the site itself is reloaded.

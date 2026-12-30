@@ -36,6 +36,45 @@ const assert=require('node:assert/strict');
   reset();cfResults=[{response:'পুরোনো মডেল [1]'}];r=await ask({...env,GEMINI_ENABLED:'false'});assert.equal(gemCalls.length,0);assert.equal(cfCalls[0].model,'@cf/meta/llama-3.3-70b-instruct-fp8-fast');
   reset();cfResults=[{response:'পুরোনো মডেল [1]'}];r=await ask({...env,gem:undefined});assert.equal(gemCalls.length,0);assert.equal(r.status,200);
   reset();cfResults=[{response:'পুরোনো মডেল [1]'}];r=await ask(env,null);assert.equal(gemCalls.length,0,'old clients without disclosure cannot invoke Gemini');assert.equal(r.status,200);
+  /* A freshly minted Google AI Studio key usually gets stored under the name the
+     Cloudflare template suggests. The Worker read only `gem`, so the new key simply
+     was never looked at while /version still said gemini:true from whatever `gem`
+     already held — the owner saw a working configuration and weak answers. Names are
+     aliases now, and /version reports which ones it read. */
+  reset();gemResults=[response('নতুন নামের চাবি [1]')];
+  r=await ask({...env,gem:undefined,APIKey:secret});
+  assert.equal(gemCalls.length,1,'a key stored as APIKey is read at all');
+  assert.equal(gemCalls[0].headers['x-goog-api-key'],secret,'and it is the key that gets sent');
+  assert.equal(r.body.answer,'নতুন নামের চাবি [1]');
+
+  reset();gemResults=[response('alias [1]')];
+  r=await ask({...env,gem:undefined,GEMINI_API_KEY:secret});
+  assert.equal(gemCalls.length,1,'GEMINI_API_KEY is an alias too');
+
+  reset();cfResults=[{response:'চাবি ছাড়া [1]'}];
+  r=await ask({...env,gem:undefined,APIKey:'too short'});
+  assert.equal(gemCalls.length,0,'a malformed value never reaches the provider');
+  assert(cfCalls.length>0,'and the question is still answered from Cloudflare');
+
+  // Two aliases, two keys: the free quota is per key and per model, so a spent first
+  // key must hand the chain to the second one instead of falling out of Gemini.
+  reset();
+  const other='second-test-secret-value-0123456789';
+  gemResults=[...Array(5).fill(new Response('',{status:429})),response('দ্বিতীয় চাবি [1]')];
+  r=await ask({...env,APIKey:other});
+  assert.equal(r.body.answer,'দ্বিতীয় চাবি [1]','the second key answers after the first is spent');
+  const sent=[...new Set(gemCalls.map(c=>c.headers['x-goog-api-key']))];
+  assert.deepEqual(sent,[secret,other],'keys are walked in alias order');
+  assert(gemCalls.length<=10,'and the walk stays bounded: '+gemCalls.length+' requests');
+
+  // /version: names, never values.
+  reset();
+  const ver=await worker.fetch(new Request('https://worker.test/version',{headers:{Origin:origin}}),{...env,APIKey:'oops',GEMINI_API_KEY:secret});
+  const vb=await ver.json();
+  assert.deepEqual(vb.gemini_keys,['gem','GEMINI_API_KEY'],'/version lists the aliases it read');
+  assert.deepEqual(vb.gemini_keys_invalid,['APIKey'],'and names one that is set but unusable');
+  assert(!JSON.stringify(vb).includes(secret),'no key value leaves /version');
+
   console.log('Gemini: opt-in, secret safety, evidence, fallback, block, continuation, citation retry and legacy opt-outs pass');
  }finally{global.fetch=old}
 })().catch(e=>{console.error(e);process.exitCode=1});

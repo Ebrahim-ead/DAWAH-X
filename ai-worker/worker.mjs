@@ -1,5 +1,6 @@
 import {answerModelFor, openRouterKeys, MODEL as ANSWER_MODEL, FALLBACK_MODEL as ANSWER_FALLBACK} from './providers.mjs';
 import { EVIDENCE_BUDGETS, evidenceBlock } from './evidence.mjs';
+import { geminiKeys, geminiKeyNames } from './gemini.mjs';
 import {geminiModels} from './gemini.mjs';
 import {SITE_PAGES, SITE_MAP, GATEWAY_NOTE, SECTION_WHAT, DYNAMIC_PAGES} from './site-knowledge.mjs';
 import {ownWriting,ownWritingArchive} from './own-writing.mjs';
@@ -665,7 +666,11 @@ const ROUTES = ['comments','submit-writing','questions','videos','new-videos','a
 // Bump this with every deploy that changes the routes: the console's health panel
 // compares the route list it gets with the newest route in its own source, and the
 // name is what the owner recognises in the Cloudflare deploy list.
-const BUILD = '2026-12-30-openrouter-spare';
+const BUILD = '2026-12-30-key-aliases';
+
+// Any alias may hold the Gemini credential (gemini.mjs), so the engine check cannot
+// be a single property lookup.
+function enginesGemini(env){return env.GEMINI_ENABLED==='true'&&geminiKeys(env).length>0}
 
 const TOPIC_FALLBACK=[
  {words:['গিবত','গীবত'],title:'গীবত থেকে বাঁচার উপায়',href:'fatwa.html',hint:'গীবত সম্পর্কে প্রশ্নোত্তর'},
@@ -720,7 +725,7 @@ export default {
       next such incident into one request. They report *configuration*, not a
       provider call: a `true` here means "this was offered to the answer chain",
       and `/version` stays a cheap GET. */
-   const engines={workers_ai:!!env.AI,gemini:env.GEMINI_ENABLED==='true'&&typeof env.gem==='string'&&!!env.gem.trim(),
+   const engines={workers_ai:!!env.AI,gemini:enginesGemini(env),
     openrouter:env.OPENROUTER_ENABLED==='true'&&openRouterKeys(env).length>0};
    engines.any=engines.workers_ai||engines.gemini||engines.openrouter;
       /* `build` used to be a hand-edited constant that kept saying the same thing long
@@ -729,9 +734,13 @@ export default {
       every ai-worker change to raise, and `build_commit` is the commit the deploy
       workflow passed — present when GitHub deployed, null when Cloudflare's own
       Workers Builds did. Either way the answer is provable from outside. */
+   const keyNames=geminiKeyNames(env);
    const buildCommit=typeof env.BUILD_ID==='string'&&/^[0-9a-f]{7,40}$/.test(env.BUILD_ID)?env.BUILD_ID:null;
    return new Response(JSON.stringify({ok:true, build:BUILD, build_commit:buildCommit, routes:ROUTES, engines,
-     models:{answer:MODEL, fallback:FALLBACK_MODEL, gemini:engines.gemini?geminiModels(env):[]}}), {
+     models:{answer:MODEL, fallback:FALLBACK_MODEL, gemini:engines.gemini?geminiModels(env):[]},
+     // Names only, never a value: which secret names the Worker actually reads, and
+     // which look set but are unusable (a truncated paste, a stray space).
+     gemini_keys:keyNames.found,...(keyNames.ignored.length?{gemini_keys_invalid:keyNames.ignored}:{})}), {
     status:200, headers:{...corsHeaders(origin, allowed), 'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'},
    });
   }
